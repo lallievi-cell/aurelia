@@ -27,6 +27,7 @@ const reflections=previewReflections();
 function releaseRenderer(){reflections.dispose();const r=activeRenderer;activeRenderer=undefined;if(r){r.dispose();r.forceContextLoss();}}
 const requestPreview=createPreviewQueue(releaseRenderer);
 type Preview = {
+ detailed?:boolean;
  room?:RoomPreviewSpec;
  portrait?:PortraitSpec;
  program?:ProgramArt;
@@ -35,27 +36,29 @@ type Preview = {
 };
 function enqueue(id:string,signal:AbortSignal|undefined,view:Preview){
  if(typeof document==="undefined")return Promise.resolve(undefined);
- return requestPreview(id,async wanted=>performance.now()<retryAfter?undefined:renderPreview(id,view,wanted),signal);
+ // Only the large viewer requests the denser image. Keep the queue,
+ // camera and bounded cache shared with the shop and technology tree.
+ return requestPreview(view.detailed?id+":3x":id,async wanted=>performance.now()<retryAfter?undefined:renderPreview(id,view,wanted),signal);
 }
 export const hasCatalogPreview=(id:string)=>hasStarterAsset(id)||hasProductionAsset(id);
-export function catalogPreview(id:string,level=1,mat?:MatKey,signal?:AbortSignal):Promise<string|undefined>{
+export function catalogPreview(id:string,level=1,mat?:MatKey,signal?:AbortSignal,detailed=false):Promise<string|undefined>{
  if(!hasCatalogPreview(id))return Promise.resolve(undefined);
  // Keep the 4:3 shop framing for installed gear, including upgrades and rack contents.
  const key="gear:"+id+":"+level+":"+(mat??"");
- return enqueue(key,signal,{gear:{id,level,mat}});
+ return enqueue(key,signal,{detailed,gear:{id,level,mat}});
 }
-export function upgradePreview(id:string,level:number,signal?:AbortSignal){
+export function upgradePreview(id:string,level:number,signal?:AbortSignal,detailed=false){
  if(!hasCatalogPreview(id))return Promise.resolve(undefined);
- if(id==="reattore"&&(level===2||level===3))return technologyPortrait(level===2?"reattore50":"scaleup",signal);
- return enqueue("upgrade:"+id+":"+level,signal,{portrait:{props:[{id,level}],accent:"#8bd7ff",motif:"Potenziamento"}});
+ if(id==="reattore"&&(level===2||level===3))return technologyPortrait(level===2?"reattore50":"scaleup",signal,detailed);
+ return enqueue("upgrade:"+id+":"+level,signal,{detailed,portrait:{props:[{id,level}],accent:"#8bd7ff",motif:"Potenziamento"}});
 }
-export function roomCatalogPreview(def:RoomDef,furnished=true,options:PreviewOptions={},signal?:AbortSignal):Promise<string|undefined>{
+export function roomCatalogPreview(def:RoomDef,furnished=true,options:PreviewOptions={},signal?:AbortSignal,detailed=false):Promise<string|undefined>{
  const {door,exampleSize,installed}=options,level=roomFinishLevel(def.type,options.level);
  const entrance=door===undefined?"default":door===null?"none":door.side+":"+door.offset;
  const key=[furnished?"room":"shell",def.type,def.w+"x"+def.h,level,entrance,exampleSize?exampleSize.w+"x"+exampleSize.h:"",installed?JSON.stringify(installed):""].join(":");
- return enqueue(key,signal,{room:{...def,view:{level,door,exampleSize,installed}}});
+ return enqueue(key,signal,{detailed,room:{...def,view:{level,door,exampleSize,installed}}});
 }
-export function technologyPortrait(id:TechId,signal?:AbortSignal):Promise<string|undefined>{return enqueue("tech-portrait:"+id,signal,{portrait:TECHNOLOGY_PORTRAITS[id]});}
+export function technologyPortrait(id:TechId,signal?:AbortSignal,detailed=false):Promise<string|undefined>{return enqueue("tech-portrait:"+id,signal,{detailed,portrait:TECHNOLOGY_PORTRAITS[id]});}
 export function researchStationPortrait(stage:Stage,signal?:AbortSignal):Promise<string|undefined>{
  const spec=RESEARCH_STATION_ART[stage];return spec?enqueue("research-station:"+stage,signal,{portrait:spec}):Promise.resolve(undefined);
 }
@@ -101,7 +104,7 @@ function portraitLights(scene:THREE.Scene,accent?:string){
  return sun;
 }
 
-async function renderPreview(id:string,{room,portrait,program,staff,gear}:Preview,wanted:()=>boolean):Promise<string|undefined>{
+async function renderPreview(id:string,{room,portrait,program,staff,gear,detailed}:Preview,wanted:()=>boolean):Promise<string|undefined>{
  const glbStaff=staff?await createStaffGlbPortraitAsset(staff):null;
  if(!wanted()){glbStaff?.dispose();return;}
  const illustrated=!!(portrait||program||staff);
@@ -135,7 +138,8 @@ async function renderPreview(id:string,{room,portrait,program,staff,gear}:Previe
   const renderer=activeRenderer;
   // WebGLRenderer starts at pixel ratio 1. Both setPixelRatio and setSize
   // reallocate the drawing buffer, even if the new dimensions are identical.
-  const width=illustrated?192:PREVIEW_WIDTH,height=illustrated?192:PREVIEW_HEIGHT;
+  const scale=detailed?3:1;
+  const width=scale*(illustrated?192:PREVIEW_WIDTH),height=scale*(illustrated?192:PREVIEW_HEIGHT);
   if(renderer.domElement.width!==width||renderer.domElement.height!==height)renderer.setSize(width,height,false);
   renderer.toneMappingExposure=staff||program?1.08:LIGHT_RIG.exposure;
   asset.pose("idle",0);

@@ -1,0 +1,107 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { load } from "./aurelia-test-loader.mjs";
+
+const m = load("src/tycoon/model.ts");
+const { setupPilot } = load("src/tycoon/engine/simulator.ts");
+const { technologyDossier } = load("src/tycoon/engine/technologyDossier.ts");
+const { technologyOffer } = load("src/tycoon/engine/technologyOffer.ts");
+const start = (version = 2) => m.newGame("Aurora", "sintesi", version);
+
+function offer(game, tech, itemId) {
+  const item = technologyDossier(game, tech).unlocks.find(i => i.id === itemId);
+  assert.ok(item, itemId);
+  return technologyOffer(game, item);
+}
+
+function purchased(game, next, quote) {
+  assert.notEqual(typeof next, "string", typeof next === "string" ? next : "");
+  // A placement may also award a goal. Verify the charge independently of the reward.
+  const entries = next.pendingCash.slice(game.pendingCash?.length ?? 0);
+  assert.deepEqual(entries.filter(e => e.kind === "capex").map(e => e.amount), [-quote.cost]);
+  const reward = entries.filter(e => e.kind === "goals").reduce((total, e) => total + e.amount, 0);
+  assert.equal(next.cash, game.cash - quote.cost + reward);
+  assert.equal(game.science, next.science);
+  return next;
+}
+
+test("TECH.6 · every unlocked item has its own catalogue price and explanation on both campus layouts", () => {
+  for (const version of [1, 2]) {
+    const game = start(version);
+    const before = structuredClone(game);
+    const kinds = new Set();
+    for (const tech of m.TECH) {
+      for (const item of technologyDossier(game, tech.id).unlocks) {
+        const q = technologyOffer(game, item);
+        kinds.add(item.kind);
+        assert.ok(q.priceLabel && q.benefit && q.location, item.id);
+        assert.notEqual(q.benefit, item.name);
+        assert.doesNotMatch(q.benefit, /undefined|NaN|Attrezzatura di reparto\./);
+        assert.ok(Number.isSafeInteger(q.cost) && q.cost >= 0, item.id);
+        const price = item.kind === "upgrade"
+          ? m.upgradeGearCost({ defId: item.assetId, level: item.level - 1 }) : item.cost;
+        assert.equal(q.cost, price, item.id);
+      }
+    }
+    assert.deepEqual(kinds, new Set(["room", "upgrade", "equipment", "decor", "parcel"]));
+    assert.deepEqual(game, before);
+  }
+});
+
+test("TECH.6 · a room shows the empty shell at its reference size, including legacy fixed sizes", () => {
+  for (const version of [1, 2]) {
+    const game = start(version);
+    const room = offer(game, "gmp", "room-gown");
+    const reference = m.roomBuildQuote(game, "gown", 0, 0);
+    const larger = m.roomBuildQuote(game, "gown", 0, 0, { w: 3, h: 2 });
+    assert.equal(room.cost, reference.cost);
+    assert.match(room.priceLabel, /vuota/);
+    assert.match(room.location, /2 × 2/);
+    assert.equal(room.note.includes("superficie"), larger.cost > reference.cost);
+  }
+});
+
+test("TECH.6 · upgrade price covers one specific transition, independent of research and installed level", () => {
+  const empty = start();
+  const next = g => offer(g, "scaleup", "upgrade-reattore-3");
+  const third = next(empty);
+  assert.match(third.note, /livello 2/);
+  assert.notEqual(third.cost, m.techDef("scaleup").cash);
+  const { game } = setupPilot(empty);
+  game.tech.push("reattore50", "scaleup");
+  const [{ room, index }] = m.gearList(game, "reattore");
+  const second = offer(game, "reattore50", "upgrade-reattore-2");
+  assert.notEqual(second.cost, third.cost);
+  assert.equal(next(game).cost, third.cost);
+  const level2 = purchased(game, m.upgradeGear(game, room.id, index), second);
+  assert.equal(next(level2).note, undefined);
+  const level3 = purchased(level2, m.upgradeGear(level2, room.id, index), third);
+  assert.match(next(level3).note, /già raggiunto/);
+});
+
+test("TECH.6 · equipment and decorations use the real installation charges and placement restrictions", () => {
+  const { game } = setupPilot(start());
+  game.tech.push("gmp", "analitica");
+  const pilot = game.rooms.find(room => room.type === "pilot");
+  const hood = offer(game, "gmp", "gear-cappa");
+  assert.equal(hood.location, m.roomDef(pilot.type).name);
+  assert.equal(hood.benefit, m.gearNote("cappa"));
+  purchased(game, m.installGear(game, pilot.id, 1, "cappa"), hood);
+  assert.match(offer(game, "analitica", "gear-micro").note, /ampliata/);
+  const decor = offer(game, "gmp", "decor-targa-qualita");
+  purchased(game, m.buyRoomDecor(game, "hq", "targa-qualita"), decor);
+  assert.match(decor.priceLabel, /parete/);
+  assert.match(offer(game, "formazione", "decor-jukebox-riviera").priceLabel, /pavimento/);
+});
+
+test("TECH.6 · parcel quotes follow the current layout, adjacency and ownership", () => {
+  for (const version of [1, 2]) {
+    const game = start(version);
+    game.tech.push("classeC");
+    const quote = offer(game, "classeC", "parcel-produzione");
+    assert.ok(quote.benefit.includes(String(m.parcelSpace(game, "produzione").free)));
+    const owned = purchased(game, m.buyParcel(game, "produzione"), quote);
+    assert.match(offer(owned, "classeC", "parcel-produzione").benefit, /già tuo/);
+    assert.match(offer(game, "scoperta", "parcel-scienza").note, /confinare/);
+  }
+});
