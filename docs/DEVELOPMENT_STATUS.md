@@ -1,3 +1,10 @@
+## 2026-12-31 — G3.3 · Boschi mediterranei naturali e nuove chiome
+
+- **Base** · `G3.2` integrata in `main` in `eddbef4` ([PR #331](https://github.com/lallievi-cell/aurelia/pull/331), 5/5 controlli CI verdi; [Pages 52936256876](https://github.com/lallievi-cell/aurelia/actions/runs/52936256876) `completed` `success` in `19m52s`).
+- **Consegna `G3.3`** · [Report e confronti](implementation/G3.3.md) sul ramo `art/g3-3-boschi`. Nuove chiome scolpite in Blender 4.0.2 (`tools/blender/campus_grove.py` → `grove.generated.ts`: `canopy` 7 masse `380` tri `minAxisY=−0,45`, `cypress` curva a S `216` tri) e pino marittimo a 6 ventagli (`park.ts`, `246` tri); rimossi doppi filari rigidi e pois cromatici in `landscape.ts`, sostituiti con viali formali singoli + **6 boschetti mediterranei organici** (`89%` verde, fioriture focalizzate vicino a scalinata Borgo/Belvedere/parcheggio), macchia trilobata e vincolo costa `coastMetrics`. Regole, griglia, lotti e salvataggi invariati.
+- **Verifiche locali** · **139/139** test verdi (incluso il nuovo `scripts/g33-groves.test.mjs` collegato in `aurelia-starter-art.yml`), `typecheck`, ESLint (0 errori/avvisi), `build:dev` e build Pages riusciti. `scripts/g28-campus.mjs` verde su `20×16` e `32×24`, desktop (`1280×800`) e mobile (`390×844`): **`+0` draw call** (`266` desktop / `268` mobile su `32×24`) e **`−27.830` triangoli (−12,6%)** (`220.270→192.440` desktop, `223.010→195.180` mobile). Confronti in `docs/art/g33/`.
+- **Prossima consegna** · Verifica CI sulla PR, merge su `main` e avvio deploy Pages. Poi **`G3.4`**: case del Borgo sfalsate in profondità, alberi naturali al posto dei coni in fioriera e rifinitura Lungolago ovest / Belvedere.
+
 ## 2026-12-31 — G3.2 · Viabilità credibile, tre rotonde alberate e verde integrato
 
 - **Base** · `G3.0 + G3.1` integrate in `main` in `6cf1355` ([PR #330](https://github.com/lallievi-cell/aurelia/pull/330), 5/5 controlli CI verdi; Pages `52928569213` avviata, non attesa per preferenza di Luca).

@@ -41,6 +41,7 @@ on:
       - 'scripts/g212-*.mjs'
       - 'scripts/g31-*.mjs'
       - 'scripts/g32-*.mjs'
+      - 'scripts/g33-*.mjs'
       - 'scripts/g20-cast.mjs'
       - 'scripts/qc-catalog.mjs'
       - 'scripts/aurelia-decor-portraits.mjs'
@@ -78,6 +79,8 @@ jobs:
         run: node --experimental-strip-types --test scripts/g31-*.test.mjs
       - name: Check G3.2 three-roundabout road network, clearances and exterior budgets
         run: node --experimental-strip-types --test scripts/g32-*.test.mjs
+      - name: Check G3.3 Mediterranean groves, canopy meshes and foliage budgets
+        run: node --experimental-strip-types --test scripts/g33-*.test.mjs
       - name: Check G2.12 campus resources, scenery, staff and preview scheduling
         run: node --experimental-strip-types --test scripts/g212-*.test.mjs
       - name: Check G2.11 previews, visible models, variant framing and catalog consistency

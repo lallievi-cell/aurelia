@@ -17,13 +17,12 @@ export function treeGeometry(kind: keyof typeof grove){
   const colors=shade.flatMap((value,i)=>{
     const u=xyz[3*i]/1000,v=xyz[3*i+1]/1000,w=xyz[3*i+2]/1000;
     const t=value/255;
-    const breakUp=Math.sin(16*u+9*v)*Math.cos(14*w-7*v);
-    const tips=.89+.29*breakUp;
-    // Keep the undersides cool. Match alternating ridges of the Blender
-    // cypress and break the flat colour on sunny fruit-tree crowns.
+    const breakUp=Math.sin(14*u+8*v)*Math.cos(13*w-6*v);
+    const tips=.90+.26*breakUp;
+    // Rich deep blue-green undersides transitioning to warm sunlit olive ridges.
     return kind==="cypress"
-      ?[.08+1.23*t*t*tips,.26+.94*t*tips,.37+.31*t]
-      :[.19+1.06*t*tips,.26+.89*t*tips,.34+.43*t*tips];
+      ?[.06+1.18*t*t*tips,.22+.96*t*tips,.34+.34*t]
+      :[.17+1.04*t*tips,.24+.90*t*tips,.31+.42*t*tips];
   });
   geometry.setAttribute("color",new THREE.Float32BufferAttribute(colors,3));
   geometry.setIndex(index);
@@ -31,51 +30,54 @@ export function treeGeometry(kind: keyof typeof grove){
   return geometry;
 }
 
-/** Stone pines spread in overlapping fans on a forked trunk. The branches
- * belong to this instanced mesh so they always follow its yaw and culling. */
+/** Mediterranean stone pines spread in 6 overlapping sweeping fans on 3 warm splayed branches.
+ * Branches belong to this instanced mesh so they always follow its yaw and culling. */
 export function umbrellaPine(){
   const pos:number[]=[],shade:number[]=[],index:number[]=[];
   const point=(x:number,y:number,z:number,tint:THREE.Color,light=1)=>{
     pos.push(x,y,z);shade.push(tint.r*light,tint.g*light,tint.b*light);
     return pos.length/3-1;
   };
-  const branch=(x:number,z:number,endY:number)=>{
+  const branch=(x:number,z:number,endY:number,hex:string)=>{
     const start=new THREE.Vector3(0,-.48,0),end=new THREE.Vector3(x,endY,z);
     const axis=end.clone().sub(start).normalize();
     const u=new THREE.Vector3().crossVectors(axis,new THREE.Vector3(0,0,1)).normalize();
     const v=new THREE.Vector3().crossVectors(axis,u);
-    const wood=new THREE.Color("#9d6242"),first=pos.length/3;
+    const wood=new THREE.Color(hex),first=pos.length/3;
     for(let i=0;i<5;i++){
       const a=i*2*Math.PI/5;
       const d=u.clone().multiplyScalar(Math.cos(a)).addScaledVector(v,Math.sin(a));
-      const p=start.clone().addScaledVector(d,.038),q=end.clone().addScaledVector(d,.019);
-      point(p.x,p.y,p.z,wood,.68);point(q.x,q.y,q.z,wood,1.12);
+      const p=start.clone().addScaledVector(d,.042),q=end.clone().addScaledVector(d,.021);
+      point(p.x,p.y,p.z,wood,.66);point(q.x,q.y,q.z,wood,1.12);
       const j=first+i*2,k=first+(i+1)%5*2;
       index.push(j,k,k+1,j,k+1,j+1);
     }
   };
-  const fan=(x:number,z:number,y:number,w:number,d:number,h:number,twist:number,base:string)=>{
+  const fan=(x:number,z:number,y:number,w:number,d:number,h:number,twist:number,base:string,n=9)=>{
     const color=new THREE.Color(base);
-    // Warm shoulders with shadow already painted under each skirt.
-    const bottom=point(x,y-h*.8,z,new THREE.Color("#16443d"));
-    const top=point(x-.04,y+h,z+.024,color,1.35);
-    const n=10;
+    // Deep cool-pine shadow under each broad umbrella skirt; sunlit ridge across top.
+    const bottom=point(x,y-h*.68,z,new THREE.Color("#153e38"));
+    const top=point(x-.045,y+h,z+.028,color,1.32);
     for(let i=0;i<n;i++){
       const a=i*Math.PI*2/n+twist;
-      const rim=1-.075*Math.sin(3*a+twist);
+      const rim=1-.085*Math.sin(3*a+twist)+.04*Math.cos(2*a-twist);
       const xx=Math.sin(a)*w*rim,zz=Math.cos(a)*d*rim;
-      point(x+xx,y+.028*Math.sin(a*2),z+zz,color,.39+.08*Math.sin(a*3));
-      point(x+.73*xx-.013,y+.64*h+.027*Math.cos(a*3),z+.75*zz,color,1+.21*Math.sin(a*3+twist));
+      point(x+xx,y+.024*Math.sin(a*2),z+zz,color,.40+.09*Math.sin(a*3));
+      point(x+.74*xx-.014,y+.62*h+.025*Math.cos(a*3),z+.76*zz,color,1.02+.19*Math.sin(a*3+twist));
       const j=top+1+2*i,k=top+1+2*((i+1)%n);
       index.push(bottom,k,j,j,k,k+1,j,k+1,j+1,j+1,k+1,top);
     }
   };
-  branch(-.27,.04,.16);branch(.19,.23,.15);branch(.20,-.2,.19);
-  fan(-.233,.04,.12,.246,.243,.212,.12,"#559e62");
-  fan(.18,.205,.135,.257,.244,.193,.94,"#6ab465");
-  fan(.19,-.17,.179,.27,.25,.195,.5,"#5da655");
-  fan(-.086,-.224,.207,.228,.226,.173,1.87,"#65a45b");
-  fan(-.056,.02,.305,.296,.285,.188,2,"#8cbc5e");
+  branch(-.30,.05,.20,"#8d5539");
+  branch(.22,.24,.18,"#a66846");
+  branch(.22,-.22,.22,"#935a3d");
+  // 5 perimeter fans form a broad sweeping dome + 1 wide sunlit crown fan on top (6 fans × 36 tri + 30 trunk = 246 tri <= 276).
+  fan(-.27,.06,.16,.245,.235,.155,.15,"#3b8150",9);
+  fan(.18,.24,.175,.245,.232,.152,.98,"#4b9656",9);
+  fan(.22,-.18,.205,.258,.240,.156,.52,"#4b9656",9);
+  fan(-.09,-.26,.225,.226,.218,.145,1.88,"#5ba255",9);
+  fan(-.05,.22,.215,.220,.210,.140,2.55,"#6eb05a",9);
+  fan(-.02,.01,.325,.310,.292,.150,2.05,"#84be5f",9);
   const mesh=new THREE.BufferGeometry();
   mesh.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));
   mesh.setAttribute("color",new THREE.Float32BufferAttribute(shade,3));
