@@ -137,3 +137,8 @@
 @media (forced-colors:active) {
   .aurelia-atlas-map .aurelia-tech-map-node .atlas-seal svg { fill:none; stroke:ButtonText }
 }
+.campus-hud.aurelia-shell .aurelia-technology-workbench .aurelia-atlas-map {
+  & .aurelia-tech-map-node,
+  & .aurelia-atlas-lane { contain: layout style }
+  & .aurelia-tech-map-scroll[data-gesturing="true"] .aurelia-tech-map-canvas { will-change: transform }
+}

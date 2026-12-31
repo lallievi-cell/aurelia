@@ -7,12 +7,16 @@ type Segment = { from: string; to: string; source: TechId; destination: TechId; 
 
 /** The map retains acquired ancestors. Only technologyRoute decides what
  * remains to be paid and how missing steps are numbered. */
-export function technologyTrail(target: TechId) {
+export function technologyTrail(
+  target: TechId,
+  customDefs: ReadonlyMap<TechId, { need: readonly TechId[] }> = definitions,
+  areaOf: (id: TechId) => string = (id) => technologyArea[id],
+) {
   const ranks = new Map<TechId, number>();
   function visit(id: TechId, distance: number) {
     if ((ranks.get(id) ?? -1) >= distance) return;
     ranks.set(id, distance);
-    for (const need of definitions.get(id)!.need) visit(need, distance + 1);
+    for (const need of customDefs.get(id)!.need) visit(need, distance + 1);
   }
   visit(target, 0);
   const layers: Place[][] = [[{ key: target, id: target }]];
@@ -21,7 +25,7 @@ export function technologyTrail(target: TechId) {
   // to the centre of its children. A skipped row gets an empty routing slot
   // so a longer link never runs through the face of another button.
   let links = Array.from(ranks.keys()).flatMap(to =>
-    definitions.get(to)!.need.map(from => ({ source: from, destination: to, end: String(to) })));
+    customDefs.get(to)!.need.map(from => ({ source: from, destination: to, end: String(to) })));
   const depth = Math.max(...ranks.values());
   for (let rank = 1; rank <= depth; rank++) {
     const children = new Map(layers[0].map((p, index) => [p.key, index]));
@@ -38,7 +42,7 @@ export function technologyTrail(target: TechId) {
       entry.total += column;
       entry.count++;
       row.set(key, entry);
-      segments.push({ from: key, to: end, source, destination, cross: technologyArea[source] !== technologyArea[destination] });
+      segments.push({ from: key, to: end, source, destination, cross: areaOf(source) !== areaOf(destination) });
     }
     links = pending;
     layers.unshift([...row.values()].sort((a, b) => a.total / a.count - b.total / b.count)

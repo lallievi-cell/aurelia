@@ -1,4 +1,4 @@
-import { useContext, useLayoutEffect, useRef, useState, type CSSProperties, type Ref } from "react";
+import { memo, useContext, useLayoutEffect, useRef, useState, type CSSProperties, type Ref } from "react";
 import { createPortal } from "react-dom";
 import { Flag, X } from "lucide-react";
 import { euro, type TechId } from "@/tycoon/model";
@@ -26,7 +26,7 @@ type Route = ReturnType<typeof technologyRoute>;
 const onTrail = (trail: Atlas["trail"], edge: Board["edges"][number]) =>
   !!trail && trail.ids.has(edge.from) && trail.ids.has(edge.to);
 
-export function TechnologyEdges({ layout, links, trail, rows, revealFrom, revealed, celebrationMotion }: Atlas & {
+export const TechnologyEdges = memo(function TechnologyEdges({ layout, links, trail, rows, revealFrom, revealed, celebrationMotion }: Atlas & {
   revealFrom?: TechId; revealed: Set<TechId>; celebrationMotion?: "active" | "done" | "reduced";
 }) {
   // Paint active routes last. A narrow, solid underlay keeps the dashes
@@ -52,9 +52,9 @@ export function TechnologyEdges({ layout, links, trail, rows, revealFrom, reveal
       <path key={"pulse-" + edge.from + edge.to} className="reveal-pulse" pathLength={100} d={edge.path}/>
     ))}
   </svg>;
-}
+});
 
-export function TechnologyMinimap({ layout, links, trail, rows, selected, route, positions, viewport, locate, visit }: Atlas & Navigation & {
+export const TechnologyMinimap = memo(function TechnologyMinimap({ layout, links, trail, rows, selected, route, positions, viewport, locate, visit }: Atlas & Navigation & {
   route: Route | null;
   viewport: Ref<SVGRectElement>;
   locate: (x: number, y: number) => void;
@@ -102,7 +102,7 @@ export function TechnologyMinimap({ layout, links, trail, rows, selected, route,
     {open && route && trail && createPortal(
       <RouteMap {...{ rows, selected, route, positions, trail, visit }} dismiss={() => setOpen(false)}/>, document.body)}
   </>;
-}
+});
 
 // A shorter display turns the graph sideways. Measure the rendered slots
 // instead of hard-coding a second set of coordinates for each orientation.
