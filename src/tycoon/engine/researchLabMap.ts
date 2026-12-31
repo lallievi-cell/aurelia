@@ -24,16 +24,18 @@ export function researchLabMap(game:Game){
   const after=researchPlan(change);
   return demand.filter(p=>plan.projects[p.id]&&!after.projects[p.id]).map(p=>p.code);
  };
+ const scienceSacrificed=Math.max(0,Math.round((priority==="projects"?preview.science-overview.science:overview.science-preview.science)*100)/100);
  const studies=demand.map(program=>{
   const pace=labPace(game,program,plan);
   const index=rooms.findIndex(r=>r.project?.id===program.id);
+  const queueKind=index>=0?"active":!rooms.length||!overview.operational?"blocked_lab":priority==="knowledge"?"paused_by_priority":!overview.projects?"ideation_turn":"auto_queue";
   const reason=index>=0?null:!rooms.length?"Costruisci il primo laboratorio.":!overview.operational?
     "Nessun laboratorio operativo. Controlla le stanze qui sotto.":priority==="knowledge"?
     "Seleziona Progetti per riprendere.":!overview.projects?"Turno dedicato alla Lavagna idee.":
     "Posti occupati da "+affected.join(", ")+".";
-  return {program,index,reason,pace,displaced:index>=0?[]:displacedBy(program.id)};
+  return {program,index,reason,pace,queueKind,displaced:index>=0?[]:displacedBy(program.id)};
  });
- return {...overview,rooms,priority,alternative,affected,studies,preferred,
+ return {...overview,rooms,priority,alternative,affected,studies,preferred,scienceSacrificed,
   resetDisplaces:preferred?displacedBy(null):[],
   preview:{projects:preview.projects,knowledge:preview.knowledge,science:preview.science,queued:preview.queued.length},
   freeCrew:game.staff.filter(availableScientist).map(s=>({id:s.id,name:s.name,skill:s.skill}))};

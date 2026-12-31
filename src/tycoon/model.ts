@@ -5564,7 +5564,7 @@ export function launchProduct(g: Game, id: string) {
   refreshChapter(next);
   return next;
 }
-function shareCap(g: Game) {
+export function shareCap(g: Game) {
   if (!hasTech(g, "lancio")) return 34;
   return hasMastery(g, "lancio") ? 54 : 48;
 }
@@ -6364,11 +6364,21 @@ export function acquireRival(g: Game, rivalId: string): Game | string {
   (rival as any).acquired = true;
   const absorbedShare = Math.round(rival.share * 0.75);
   rival.share = Math.max(0, rival.share - absorbedShare);
-  next.playerShare = clamp(next.playerShare + absorbedShare, 0, shareCap(next));
+  const cap = shareCap(next);
+  const beforeShare = next.playerShare;
+  const beforeRep = next.reputation;
+  next.playerShare = clamp(next.playerShare + absorbedShare, 0, cap);
   next.reputation = clamp(next.reputation + 8, 0, 100);
+  const actualGain = Math.max(0, Math.round((next.playerShare - beforeShare) * 10) / 10);
+  const repGain = next.reputation - beforeRep;
 
-  pushLog(next, `M&A STRAORDINARIO: ${next.name} ha acquisito e fuso ${rival.name}! Quota assorbita +${absorbedShare}%.`, "good");
-  addFloating(`M&A: +${absorbedShare}% Quota`, "gold", 1, 1);
+  if (actualGain > 0) {
+    pushLog(next, `Acquisizione completata: ${next.name} ha rilevato ${rival.name}. Quota di mercato +${actualGain}% (tetto attuale ${cap}%), reputazione +${repGain}.`, "good");
+    addFloating(`Acquisizione: +${actualGain}% quota`, "gold", 1, 1);
+  } else {
+    pushLog(next, `Acquisizione completata: ${next.name} ha rilevato ${rival.name}. Quota già al tetto del campus (${cap}%), reputazione +${repGain}.`, "good");
+    addFloating(`Acquisizione: +${repGain} reputazione`, "gold", 1, 1);
+  }
   return next;
 }
 

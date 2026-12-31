@@ -43,7 +43,8 @@ import {
 } from "@/tycoon/valuation";
 import { ACHIEVEMENTS_LIST, type Achievement } from "@/tycoon/achievements";
 import { financeOverview,financeDashboard } from "@/tycoon/engine/financeOverview";
-import { debtPreview,equityPreview } from "@/tycoon/engine/financeCapital";
+import { acquireRivalPreview,debtPreview,equityPreview } from "@/tycoon/engine/financeCapital";
+import { useCampusConfirm } from "./atelier/CampusConfirm";
 
 interface FinanceViewProps {
   productId:string|null;
@@ -51,6 +52,7 @@ interface FinanceViewProps {
   onDeliveries:()=>void;
   onOrders:()=>void;
   onOffer:(id:string)=>void;
+  onInspectOrder?:(jobId:string)=>void;
   game: Game;
   apply: (g: Game | string) => void;
   reset: () => void;
@@ -77,17 +79,65 @@ function FinancialDashboard({game,overview,onBank}:{game:Game;overview:ReturnTyp
   <button type="button" className="aurelia-strategy-link" onClick={onBank}>Gestisci debito e credito</button>
  </section>;
 }
-function DebtPlanner({game,apply}:{game:Game;apply:(g:Game|string)=>void}){
- const [mode,setMode]=useState<"borrow"|"repay">("borrow");
- const [amount,setAmount]=useState("10000");
+function DebtPlanner({
+  game,
+  apply,
+  mode,
+  setMode,
+  amount,
+  setAmount,
+  plannerRef,
+}:{
+  game:Game;
+  apply:(g:Game|string)=>void;
+  mode:"borrow"|"repay";
+  setMode:(m:"borrow"|"repay")=>void;
+  amount:string;
+  setAmount:(v:string)=>void;
+  plannerRef:React.RefObject<HTMLElement|null>;
+}){
  const p=debtPreview(game,mode,Number(amount));
- return <section className="aurelia-finance-history-panel" data-testid="finance-debt-planner"><h3>Simula un movimento</h3><div className="aurelia-finance-chart-switch" role="group" aria-label="Tipo di movimento">{(["borrow","repay"] as const).map(m=><button type="button" key={m} aria-pressed={mode===m} onClick={()=>setMode(m)}>{m==="borrow"?"Prestito":"Rimborso"}</button>)}</div><div className="aurelia-finance-chart-detail"><label htmlFor="debt-amount">Importo in euro</label><input id="debt-amount" type="number" min="1" step="1" value={amount} onChange={e=>setAmount(e.target.value)} className="min-h-11 rounded-lg border border-line bg-card p-2"/><dl><div><dt>Importo effettivo</dt><dd>{euro(p.actual)}</dd></div><div><dt>Cassa dopo il movimento</dt><dd>{euro(p.cashAfter)}</dd></div><div><dt>Debito residuo</dt><dd>{euro(p.debtAfter)}</dd></div><div><dt>Interessi stimati / sett.</dt><dd>{euro(p.interestBefore)} → {euro(p.interestAfter)}</dd></div></dl><small>Stima al tasso attuale, soggetto a variazioni del rating.</small>{p.gate&&<p className="text-amber">{p.gate}</p>}<button type="button" disabled={!!p.gate} className="min-h-11 rounded-full bg-ink text-card disabled:opacity-40" onClick={()=>{soundCash();apply(mode==="borrow"?borrowMoney(game,p.actual):repayMoney(game,p.actual));}}>Conferma {mode==="borrow"?"prestito":"rimborso"}</button></div></section>;
+ const ratingChanged=p.ratingAfter!==p.ratingBefore;
+ return <section ref={plannerRef} className="aurelia-finance-history-panel" data-testid="finance-debt-planner">
+  <h3>Simula e conferma un movimento</h3>
+  <div className="aurelia-finance-chart-switch" role="group" aria-label="Tipo di movimento">
+   {(["borrow","repay"] as const).map(m=><button type="button" key={m} aria-pressed={mode===m} onClick={()=>setMode(m)}>{m==="borrow"?"Prestito":"Rimborso"}</button>)}
+  </div>
+  <div className="aurelia-finance-chart-detail">
+   <label htmlFor="debt-amount">Importo in euro</label>
+   <input id="debt-amount" type="number" min="1" step="1" value={amount} onChange={e=>setAmount(e.target.value)} className="min-h-11 rounded-lg border border-line bg-card p-2"/>
+   <dl>
+    <div><dt>Importo effettivo</dt><dd>{euro(p.actual)}</dd></div>
+    <div><dt>Cassa dopo il movimento</dt><dd>{euro(p.cashAfter)}</dd></div>
+    <div><dt>Debito residuo</dt><dd>{euro(p.debtAfter)}</dd></div>
+    <div><dt>Interessi stimati / sett.</dt><dd>{euro(p.interestBefore)} → {euro(p.interestAfter)}</dd></div>
+   </dl>
+   {ratingChanged&&!p.gate&&<p className="text-xs text-amber" data-testid="debt-rating-impact">
+    Merito creditizio previsto: {p.ratingBefore} → {p.ratingAfter}. Prossimo turno: {euro(p.interestAfter)}, dal turno successivo: {euro(p.interestNextTurn)} / sett.
+   </p>}
+   <small>{ratingChanged&&!p.gate?"Il nuovo tasso entra in vigore dal secondo turno dopo la variazione di rating.":"Stima al tasso attuale, soggetto a variazioni del rating."}</small>
+   {p.gate&&<p className="text-amber">{p.gate}</p>}
+   <button type="button" data-testid="debt-confirm" disabled={!!p.gate} className="min-h-11 rounded-full bg-ink text-card disabled:opacity-40" onClick={()=>{soundCash();apply(mode==="borrow"?borrowMoney(game,p.actual):repayMoney(game,p.actual));}}>
+    Conferma {mode==="borrow"?"prestito":"rimborso"}{!p.gate&&p.actual>0?` · ${euro(p.actual)}`:""}
+   </button>
+  </div>
+ </section>;
 }
-export function FinanceView({ game, apply, productId,onStudy,reset, onDeliveries, onOrders, onOffer }: FinanceViewProps) {
+export function FinanceView({ game, apply, productId,onStudy,reset, onDeliveries, onOrders, onOffer, onInspectOrder }: FinanceViewProps) {
+  const confirm=useCampusConfirm();
   const receipt=deliverySummary(game);
   const [subTab, setSubTab] = useState<SubTab>(productId?"mna":"pnl");
   const [advanced,setAdvanced]=useState(false);
+  const [debtMode,setDebtMode]=useState<"borrow"|"repay">("borrow");
+  const [debtAmount,setDebtAmount]=useState("10000");
+  const plannerRef=useRef<HTMLElement|null>(null);
   const workspace=useRef<HTMLDivElement>(null);
+  const selectDebt=(mode:"borrow"|"repay",value:number)=>{
+    soundClick();
+    setDebtMode(mode);
+    setDebtAmount(String(value));
+    requestAnimationFrame(()=>plannerRef.current?.scrollIntoView({block:"nearest",behavior:"smooth"}));
+  };
   const jump=(id:string)=>{const target=workspace.current?.querySelector<HTMLElement>(`[data-testid="${id}"]`);target?.scrollIntoView({block:"start",behavior:"instant"});};
   useLayoutEffect(()=>{
     if(!productId||subTab!=="mna")return;
@@ -247,87 +297,79 @@ export function FinanceView({ game, apply, productId,onStudy,reset, onDeliveries
               <div className="aurelia-credit-meter" role="progressbar" aria-label="Credito utilizzato" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(Math.min(100,100*loan/Math.max(1,ratingInfo.maxLoan)))}><i style={{width:Math.min(100,100*loan/Math.max(1,ratingInfo.maxLoan))+"%"}}/></div>
               <p className="mb-2 text-xs text-mist">Interessi sul debito attuale: {euro(loan*ratingInfo.interestRate)} / sett.</p>
               <div className="grid grid-cols-3 gap-2">
-                <button
-                  type="button"
-                  disabled={availableCredit < 10000}
-                  onClick={() => {
-                    soundCash();
-                    apply(borrowMoney(game, 10000));
-                  }}
-                  className="min-h-11 rounded-xl bg-card border border-line font-medium text-xs hover:border-teal disabled:opacity-40 cursor-pointer transition-colors active:scale-95"
-                >
-                  +10.000 €
-                </button>
-                <button
-                  type="button"
-                  disabled={availableCredit < 50000}
-                  onClick={() => {
-                    soundCash();
-                    apply(borrowMoney(game, 50000));
-                  }}
-                  className="min-h-11 rounded-xl bg-card border border-line font-medium text-xs hover:border-teal disabled:opacity-40 cursor-pointer transition-colors active:scale-95"
-                >
-                  +50.000 €
-                </button>
-                <button
-                  type="button"
-                  disabled={availableCredit < 200000}
-                  onClick={() => {
-                    soundCash();
-                    apply(borrowMoney(game, 200000));
-                  }}
-                  className="min-h-11 rounded-xl bg-card border border-line font-medium text-xs hover:border-teal disabled:opacity-40 cursor-pointer transition-colors active:scale-95"
-                >
-                  +200.000 €
-                </button>
+                {([10000, 50000, 200000] as const).map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    aria-pressed={debtMode === "borrow" && Number(debtAmount) === preset}
+                    disabled={availableCredit < preset}
+                    onClick={() => selectDebt("borrow", preset)}
+                    className={`min-h-11 rounded-xl border font-medium text-xs disabled:opacity-40 cursor-pointer transition-colors active:scale-95 ${
+                      debtMode === "borrow" && Number(debtAmount) === preset
+                        ? "bg-teal/15 border-teal text-ink"
+                        : "bg-card border-line hover:border-teal"
+                    }`}
+                  >
+                    +{euro(preset)}
+                  </button>
+                ))}
               </div>
+              <small className="mt-1.5 block text-[11px] text-mist">
+                Seleziona un importo per vederne gli effetti nel simulatore qui sotto prima di confermare.
+              </small>
             </div>
 
             {/* Repay Actions */}
             {loan > 0 && (
               <div className="mt-4">
                 <h4 className="text-xs font-semibold text-mist uppercase mb-2">
-                  Rimborsa Debito (Interessi settimanali: {euro(Math.round(loan * ratingInfo.interestRate))})
+                  Rimborsa debito (interessi stimati: {euro(Math.round(loan * ratingInfo.interestRate))} / sett.)
                 </h4>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="flex flex-wrap gap-2">
+                  {loan > 10000 && (
+                    <button
+                      type="button"
+                      aria-pressed={debtMode === "repay" && Number(debtAmount) === 10000}
+                      disabled={game.cash < 10000}
+                      onClick={() => selectDebt("repay", 10000)}
+                      className={`min-h-11 flex-1 min-w-[96px] rounded-xl border font-medium text-xs px-2 disabled:opacity-40 cursor-pointer transition-colors active:scale-95 ${
+                        debtMode === "repay" && Number(debtAmount) === 10000
+                          ? "bg-amber/20 border-amber text-ink"
+                          : "bg-card border-line hover:border-amber"
+                      }`}
+                    >
+                      −{euro(10000)}
+                    </button>
+                  )}
+                  {loan > 50000 && (
+                    <button
+                      type="button"
+                      aria-pressed={debtMode === "repay" && Number(debtAmount) === 50000}
+                      disabled={game.cash < 50000}
+                      onClick={() => selectDebt("repay", 50000)}
+                      className={`min-h-11 flex-1 min-w-[96px] rounded-xl border font-medium text-xs px-2 disabled:opacity-40 cursor-pointer transition-colors active:scale-95 ${
+                        debtMode === "repay" && Number(debtAmount) === 50000
+                          ? "bg-amber/20 border-amber text-ink"
+                          : "bg-card border-line hover:border-amber"
+                      }`}
+                    >
+                      −{euro(50000)}
+                    </button>
+                  )}
                   <button
                     type="button"
-                    disabled={game.cash < Math.min(10000,loan)}
-                    onClick={() => {
-                      soundClick();
-                      apply(repayMoney(game, 10000));
-                    }}
-                    className="min-h-11 rounded-xl bg-card border border-line font-medium text-xs hover:border-amber disabled:opacity-40 cursor-pointer transition-colors active:scale-95"
-                  >
-                    −{euro(Math.min(10000,loan))}
-                  </button>
-                  <button
-                    type="button"
-                    disabled={game.cash < Math.min(50000,loan)}
-                    onClick={() => {
-                      soundClick();
-                      apply(repayMoney(game, 50000));
-                    }}
-                    className="min-h-11 rounded-xl bg-card border border-line font-medium text-xs hover:border-amber disabled:opacity-40 cursor-pointer transition-colors active:scale-95"
-                  >
-                    −{euro(Math.min(50000,loan))}
-                  </button>
-                  <button
-                    type="button"
+                    aria-pressed={debtMode === "repay" && Number(debtAmount) === loan}
                     disabled={game.cash < loan}
-                    onClick={() => {
-                      soundClick();
-                      apply(repayMoney(game, loan));
-                    }}
-                    className="min-h-11 rounded-xl bg-teal text-card font-medium text-xs hover:opacity-90 disabled:opacity-40 cursor-pointer transition-all active:scale-95 shadow-sm"
+                    onClick={() => selectDebt("repay", loan)}
+                    className="min-h-11 flex-1 min-w-[128px] rounded-xl bg-teal text-card font-medium text-xs px-3 hover:opacity-90 disabled:opacity-40 cursor-pointer transition-all active:scale-95 shadow-sm"
                   >
-                    Estingui Debito
+                    Estingui debito ({euro(loan)})
                   </button>
                 </div>
               </div>
             )}
           </div>
-          <DebtPlanner game={game} apply={apply}/>
+          <DebtPlanner game={game} apply={apply} mode={debtMode} setMode={setDebtMode} amount={debtAmount} setAmount={setDebtAmount} plannerRef={plannerRef}/>
         </div>
       )}
 
@@ -406,13 +448,24 @@ export function FinanceView({ game, apply, productId,onStudy,reset, onDeliveries
                         type="button"
                         disabled={!canTake}
                         onClick={() => {
-                          if (round.id === "ipo") {
-                            soundSuccess();
-                            fireConfetti();
-                          } else {
-                            soundCash();
-                          }
-                          apply(acceptInvestmentRound(game, round.id));
+                          confirm({
+                            icon:"finance",
+                            title: round.id === "ipo" ? `Avviare ${round.name}?` : `Accettare ${round.name}?`,
+                            amount: round.cashRaised,
+                            balance: preview.cashAfter,
+                            investment: true,
+                            action: round.id === "ipo" ? "Avvia quotazione" : "Accetta investimento",
+                            detail: `Quota fondatore: ${preview.ownership.toFixed(2)}% → ${preview.after.toFixed(2)}%. Liquidità dopo il round: ${euro(preview.cashAfter)}.`,
+                            commit: () => {
+                              if (round.id === "ipo") {
+                                soundSuccess();
+                                fireConfetti();
+                              } else {
+                                soundCash();
+                              }
+                              apply(acceptInvestmentRound(game, round.id));
+                            },
+                          });
                         }}
                         className={`min-h-11 px-4 py-1.5 rounded-full text-xs font-semibold transition-all ${
                           canTake
@@ -454,6 +507,7 @@ export function FinanceView({ game, apply, productId,onStudy,reset, onDeliveries
                     product={product}
                     apply={apply}
                     onStudy={onStudy}
+                    onInspectOrder={onInspectOrder}
                     showPricing
                   />
                 ))}
@@ -470,16 +524,16 @@ export function FinanceView({ game, apply, productId,onStudy,reset, onDeliveries
               </span>
             </div>
             <p className="text-xs text-mist mb-3">
-              I rivali investono ed erodono quote. Con una valutazione superiore a 1.5x rispetto a loro,
-              puoi lanciare un'acquisizione societaria per incorporarne gli impianti e le quote di mercato.
+              Puoi rilevare la quota commerciale di un rivale quando la tua valutazione è almeno 1,5× la sua.
+              L’acquisizione aumenta la quota entro il tetto del campus e aggiunge reputazione, senza creare nuove stanze o impianti.
             </p>
 
             <div className="space-y-2.5">
               {game.rivals.map((rival) => {
-                const estVal = Math.round(rival.share * 1_500_000);
-                const cost = Math.round(estVal * 0.45);
-                const isAcquired = Boolean((rival as any).acquired);
-                const canAcquire = !isAcquired && valInfo.total >= estVal * 1.5 && game.cash >= cost;
+                const acq = acquireRivalPreview(game, rival.id);
+                if (!acq) return null;
+                const { estVal, cost, minValuation, acquired: isAcquired, actualShareGain, capped, shareCap: cap, repGain, cashAfter, gate } = acq;
+                const canAcquire = !isAcquired && !gate;
 
                 return (
                   <div key={rival.id} className="book-round rounded-xl border border-line bg-paper/50 p-3">
@@ -511,29 +565,51 @@ export function FinanceView({ game, apply, productId,onStudy,reset, onDeliveries
                       />
                     </div>
 
-                    <div className="mt-2.5 flex items-center justify-between text-xs pt-2 border-t border-line/40">
+                    {!isAcquired && (
+                      <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-mist" data-testid={"rival-preview-" + rival.id}>
+                        <span>Quota <strong className="text-ink">+{actualShareGain}%</strong>{capped ? ` (tetto ${cap}%)` : ""}</span>
+                        <span>Reputazione <strong className="text-ink">+{repGain}</strong></span>
+                        <span>Cassa dopo <strong className="text-ink">{euro(cashAfter)}</strong></span>
+                      </div>
+                    )}
+
+                    <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs pt-2 border-t border-line/40">
                       <span className="text-mist">
                         {isAcquired
                           ? `Azienda fusa nel gruppo ${game.name}`
-                          : `Richiede valutazione >= ${euro(Math.round(estVal * 1.5))}`}
+                          : `Richiede valutazione >= ${euro(minValuation)}`}
                       </span>
 
                       {!isAcquired && (
                         <button
                           type="button"
+                          data-testid={"acquire-rival-" + rival.id}
                           disabled={!canAcquire}
                           onClick={() => {
-                            soundSuccess();
-                            fireConfetti();
-                            apply(acquireRival(game, rival.id));
+                            confirm({
+                              icon: "finance",
+                              title: `Acquisire ${rival.name}?`,
+                              amount: cost,
+                              balance: cashAfter,
+                              purchase: true,
+                              action: "Acquisisci",
+                              detail: actualShareGain > 0
+                                ? `Quota effettiva +${actualShareGain}%${capped ? ` (limitata dal tetto del campus al ${cap}%)` : ""}, reputazione +${repGain}. Nessuna nuova stanza o impianto.`
+                                : `Quota già al tetto del campus (${cap}%): otterrai solo reputazione +${repGain}. Nessuna nuova stanza o impianto.`,
+                              commit: () => {
+                                soundSuccess();
+                                fireConfetti();
+                                apply(acquireRival(game, rival.id));
+                              },
+                            });
                           }}
-                          className={`px-3 py-1 rounded-full text-xs font-semibold transition-all ${
+                          className={`min-h-11 px-3.5 py-1 rounded-full text-xs font-semibold transition-all ${
                             canAcquire
                               ? "bg-amber text-ink hover:opacity-90 cursor-pointer shadow-sm active:scale-95"
                               : "bg-line/60 text-mist cursor-not-allowed"
                           }`}
                         >
-                          Acquisisci e Fondi ({euro(cost)})
+                          Acquisisci e fondi ({euro(cost)})
                         </button>
                       )}
                     </div>

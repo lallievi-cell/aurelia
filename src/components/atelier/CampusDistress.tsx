@@ -19,6 +19,15 @@ export function RescueButton({game,apply}:Props){
  return <button type="button" className="cash-rescue" data-testid="review-rescue" onClick={review}>Salva il campus</button>;
 }
 
+const EXPENSE_LABELS:Array<[keyof NonNullable<Game["ledger"]>[number]["expenses"],string]>=[
+ ["payroll","Personale"],
+ ["upkeep","Strutture"],
+ ["materials","Materiali"],
+ ["penalties","Penali"],
+ ["research","Ricerca"],
+ ["interest","Interessi"],
+];
+
 function ClosingReport({game,onNew,onMenu,recovery}:{recovery?:ReactNode;game:Game;onNew:()=>void;onMenu:()=>void}){
  const ref=useRef<HTMLDialogElement>(null);
  useLayoutEffect(()=>{
@@ -27,6 +36,12 @@ function ClosingReport({game,onNew,onMenu,recovery}:{recovery?:ReactNode;game:Ga
    el.querySelector("h2")?.focus({preventScroll:true});
    return ()=>el.close();
  },[]);
+ const ledger=game.ledger??[];
+ const topExpense=ledger.length
+  ? EXPENSE_LABELS.map(([k,label])=>({label,sum:ledger.reduce((s,row)=>s+(row.expenses?.[k]??0),0)}))
+     .filter(item=>item.sum>0)
+     .sort((a,b)=>b.sum-a.sum)[0]??null
+  : null;
  return <dialog ref={ref} role="alertdialog" aria-labelledby="closure-title" className="campus-alert-card"
    data-testid="campus-closure" onKeyDown={e=>{e.stopPropagation();if(e.key==="Escape")e.preventDefault();}}
    onCancel={e=>e.preventDefault()} onClose={e=>{const el=e.currentTarget;if(el.isConnected&&!el.open)el.showModal();}}>
@@ -40,6 +55,7 @@ function ClosingReport({game,onNew,onMenu,recovery}:{recovery?:ReactNode;game:Ga
     <div>Dipendenti <b>{game.staff.length}</b></div>
     <div>Cassa finale <b>{amount(game.cash)}</b></div>
    </div>
+   {topExpense&&<small data-testid="closure-top-expense">Maggiore voce di spesa osservata: {topExpense.label} ({amount(topExpense.sum)}).</small>}
    {!recovery&&<small>Puoi scegliere dove salvare la prossima azienda. Aprire la configurazione conserva questa partita.</small>}
    <button type="button" data-testid="closure-new" className="alert-primary" onClick={onNew}>Nuova azienda</button>
    <button type="button" data-testid="closure-menu" onClick={onMenu}>Torna al menù</button>

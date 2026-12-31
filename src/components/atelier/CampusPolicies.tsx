@@ -43,9 +43,28 @@ export function EnergyCenterPanel({ game, room, apply, visit }: PolicyProps) {
   const flow = network.sharing ? network.allocations : [];
   const draw = flow.reduce((sum, item) => sum + item.kw, 0);
   const last = network.lastAllocations;
+  const currentReport = powerReport(game);
+  const currentOffSig = currentReport.off.map(h => `${h.roomId}:${h.index}`).sort().join("|");
   const alternative = !suspended && battery.active && battery.charge > 0 ? toggleNetwork(game, room.id) : null;
   const comparison = alternative && typeof alternative !== "string" ? powerReport(alternative) : null;
-  const difference = comparison ? comparison.off.length - powerReport(game).off.length : 0;
+  const altOffSig = comparison ? comparison.off.map(h => `${h.roomId}:${h.index}`).sort().join("|") : currentOffSig;
+  const difference = comparison ? comparison.off.length - currentReport.off.length : 0;
+  const beneficiaryChanged = !!comparison && currentOffSig !== altOffSig;
+  const flowNames = flow
+    .map(({ roomId }) => game.rooms.find(r => r.id === roomId))
+    .filter((r): r is NonNullable<typeof r> => !!r)
+    .map(r => campusRoomName(game, r));
+  const altOffNames = comparison
+    ? Array.from(new Set(comparison.off.map(h => {
+        const hitRoom = game.rooms.find(r => r.id === h.roomId);
+        return hitRoom ? campusRoomName(game, hitRoom) : h.roomId;
+      })))
+    : [];
+  const activeBeneficiary = suspended
+    ? (battery.targetName ? `${battery.targetName} (ripiego locale, condivisione sospesa)` : "nessun reparto (condivisione sospesa)")
+    : network.sharing
+      ? (flowNames.length ? `${flowNames.join(", ")} (condivisa)` : "nessun picco da coprire")
+      : `${fallback} (locale)`;
   return (
     <section className="campus-course ops-module" data-testid="energy-network">
       <ServiceTitle symbol="energy" title="Riserva" status={
@@ -53,10 +72,17 @@ export function EnergyCenterPanel({ game, room, apply, visit }: PolicyProps) {
       } />
       <PolicySwitch id="network-sharing" label="Condividi tra reparti" active={network.enabled}
         change={() => apply(toggleNetwork(game, room.id))} />
-      <p role="status" className={suspended ? "course-warning" : undefined}>{network.status}</p>
-      {!!difference && <small data-testid="network-comparison">
-        {network.sharing ? "Con protezione locale" : "Con riserva condivisa"} · {Math.abs(difference)} {Math.abs(difference) === 1 ? "utenza spenta" : "utenze spente"} in {difference > 0 ? "più" : "meno"}.
-      </small>}
+      <p role="status" className={suspended ? "course-warning" : undefined} data-testid="network-beneficiary">
+        <strong>Protetti ora · </strong>{activeBeneficiary}
+      </p>
+      <small>{network.status}</small>
+      {(!!difference || beneficiaryChanged) && (
+        <small data-testid="network-comparison">
+          {difference !== 0
+            ? `${network.sharing ? "Con protezione locale" : "Con riserva condivisa"} · ${Math.abs(difference)} ${Math.abs(difference) === 1 ? "utenza spenta" : "utenze spente"} in ${difference > 0 ? "più" : "meno"}.`
+            : `A parità di utenze spente, cambierebbero i reparti fermi: ${altOffNames.join(", ") || "nessuno"}.`}
+        </small>
+      )}
       {battery.room && (
         <div className="policy-battery">
           <BatteryCharging aria-hidden size={24} />

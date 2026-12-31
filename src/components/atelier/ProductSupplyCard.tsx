@@ -21,12 +21,14 @@ export function ProductSupplyCard({
   apply,
   showPricing = false,
   onStudy,
+  onInspectOrder,
 }: {
   game: Game;
   product: Product;
   apply: (next: Game | string) => void;
   showPricing?: boolean;
   onStudy?: (id: string) => void;
+  onInspectOrder?: (jobId: string) => void;
 }) {
   const program = showPricing ? game.pipeline.find((p) => p.code === product.code && p.stage === "launched") : null;
   const info = productSupplyOverview(game, product.id);
@@ -134,10 +136,10 @@ export function ProductSupplyCard({
                 apply(updated);
               }}
             >
-              Conferma · {euro(FORMULATION.cash)} e {FORMULATION.science} conoscenza
+              Conferma · {euro(FORMULATION.cash)} e {FORMULATION.science} punti di conoscenza
             </button>
             {(game.cash < FORMULATION.cash || game.science < FORMULATION.science) && (
-              <p>{game.cash < FORMULATION.cash ? "Cassa insufficiente." : "Conoscenza insufficiente."}</p>
+              <p>{game.cash < FORMULATION.cash ? "Cassa insufficiente." : "Punti di conoscenza insufficienti."}</p>
             )}
           </details>
         </section>
@@ -182,8 +184,9 @@ export function ProductSupplyCard({
           role="progressbar"
           aria-label={`Scorte ${product.code}`}
           aria-valuemin={0}
-          aria-valuemax={info.targetStock}
+          aria-valuemax={Math.max(info.targetStock, info.stock, 1)}
           aria-valuenow={info.stock}
+          aria-valuetext={`${info.stock} unità in scorta su soglia ${info.targetStock}`}
           className="h-2 overflow-hidden rounded-full bg-[#e3ece8]"
         >
           <div
@@ -251,6 +254,25 @@ export function ProductSupplyCard({
           Terzista (62%)
         </button>
       </div>
+      <p className="text-[11px] leading-snug text-mist" data-testid={"product-supply-rule-" + product.id}>
+        {info.mode === "outsource"
+          ? "Vendi prima le tue scorte al 100%. Sulle unità mancanti incassi il 62% del ricavo lordo, senza occupare linee."
+          : `Produci sui tuoi impianti (100% del ricavo lordo). Passando a Terzista vendi prima le tue scorte e incassi il 62% sulle mancanti${info.inQueue ? "; il rifornimento in coda verrebbe annullato" : ""}${info.inProduction ? "; il lotto già in linea continua fino al termine" : ""}.`}
+      </p>
+      {(() => {
+        const supplyJob = game.jobs.find((j) => j.ownProductId === product.id && (j.status === "active" || j.status === "queued"));
+        if (!supplyJob || !onInspectOrder) return null;
+        return (
+          <button
+            type="button"
+            data-testid={"product-supply-order-" + product.id}
+            onClick={() => onInspectOrder(supplyJob.id)}
+            className="min-h-11 w-full rounded-lg border border-line bg-white px-3 text-xs font-semibold text-ink hover:border-teal transition-colors"
+          >
+            {supplyJob.status === "active" ? "Apri rifornimento in linea ›" : "Apri rifornimento in coda ›"}
+          </button>
+        );
+      })()}
 
       {info.mode === "inhouse" && (
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">

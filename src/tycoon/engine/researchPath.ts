@@ -1,4 +1,4 @@
-import {gearDef,hasGear,hasTech,roomDef,techDef,techGate,type Game,type Program,type RoomType,type Stage,type TechId} from "@/tycoon/model";
+import {gearDef,gearOn,hasGear,hasTech,launchProduct,ROLE_LABEL,roomDef,roomOnline,staffIn,techDef,techGate,type Game,type Program,type RoomType,type Stage,type TechId} from "@/tycoon/model";
 import {researchDossier} from "@/tycoon/engine/researchDossier";
 
 // A room used while a phase runs is not necessarily required to pay for entry.
@@ -20,6 +20,17 @@ const entry:Partial<Record<Stage,Facility>>={
  dossier:{type:"regulatory",items:["dossier"]}
 };
 
+export type WorkReadiness={
+ ready:boolean;
+ roomId:string|null;
+ roomName:string;
+ offline:boolean;
+ missingRoom:boolean;
+ missingItems:string[];
+ unpoweredItems:string[];
+ missingStaffRole:string|null;
+};
+
 function missingFacility(g:Game,facility?:Facility){
  if(!facility)return null;
  const def=roomDef(facility.type),room=g.rooms.find(r=>r.type===facility.type);
@@ -29,6 +40,36 @@ function missingFacility(g:Game,facility?:Facility){
  return {roomId:room?.id??null,roomName:def.name,items:items.map(i=>i.name),tech:tech??null};
 }
 
+export function workReadiness(g:Game,stage?:Stage):WorkReadiness|null{
+ if(!stage)return null;
+ const facility=running[stage];
+ if(!facility)return null;
+ const def=roomDef(facility.type);
+ const rooms=g.rooms.filter(r=>r.type===facility.type);
+ if(!rooms.length){
+  return {
+   ready:false,roomId:null,roomName:def.name,offline:false,missingRoom:true,
+   missingItems:facility.items.map(id=>gearDef(id).name),unpoweredItems:[],
+   missingStaffRole:def.role?ROLE_LABEL[def.role]:null,
+  };
+ }
+ const evaluate=(room:typeof rooms[number]):WorkReadiness=>{
+  const offline=!roomOnline(g,room)||room.halt>0||!!room.fault;
+  const missingItems:string[]=[];
+  const unpoweredItems:string[]=[];
+  for(const itemId of facility.items){
+   const slots=room.slots.map((s,i)=>({s,i})).filter(({s})=>s.item?.defId===itemId);
+   if(!slots.length)missingItems.push(gearDef(itemId).name);
+   else if(!slots.some(({i})=>gearOn(g,room.id,i)))unpoweredItems.push(gearDef(itemId).name);
+  }
+  const missingStaffRole=def.role&&staffIn(g,room.id,def.role).length===0?ROLE_LABEL[def.role]:null;
+  const ready=!offline&&!missingItems.length&&!unpoweredItems.length&&!missingStaffRole;
+  return {ready,roomId:room.id,roomName:def.name,offline,missingRoom:false,missingItems,unpoweredItems,missingStaffRole};
+ };
+ const results=rooms.map(evaluate);
+ return results.find(r=>r.ready)??results.find(r=>!r.offline)??results[0]!;
+}
+
 export function researchPath(g:Game,p:Program,d=researchDossier(g,p)){
  const terminal=["failed","launched","licensed","approved","review"].includes(p.stage);
  const required=terminal?null:missingFacility(g,p.waiting?entry[p.stage]:running[p.stage]);
@@ -36,11 +77,27 @@ export function researchPath(g:Game,p:Program,d=researchDossier(g,p)){
  const facility=required??prepare;
  const license=d.canLicense&&!!d.licenseBlock?"licenze":null;
  const fda=p.waiting&&p.stage==="dossier"&&!hasGear(g,"serial")&&!hasTech(g,"lancio")?"lancio":null;
- return {facility,preparation:!!prepare,license,fda,
+ const nextStageWork=!terminal&&p.waiting&&d.step?workReadiness(g,d.step.stage):null;
+ return {facility,preparation:!!prepare,license,fda,nextStageWork,
    shortfall:p.waiting&&d.step?Math.max(0,d.cost+d.vialCost-g.cash):0} as const;
 }
 
 export function researchTechPreview(g:Game,id:TechId){
  const t=techDef(id);
  return {id,name:t.name,cash:t.cash,science:t.sci,reason:techGate(g,id)};
+}
+
+export function launchSupplyPreview(g:Game,programId:string){
+ const launched=launchProduct(g,programId);
+ if(launched===g||launched.products.length<=g.products.length)return null;
+ const existingIds=new Set(g.products.map(p=>p.id));
+ const product=launched.products.find(p=>!existingIds.has(p.id))??launched.products.at(-1)!;
+ const competingJobs=g.jobs.filter(j=>j.status==="active"||j.status==="queued").length;
+ return {
+  mode:product.productionMode==="outsource"?"outsource" as const:"inhouse" as const,
+  initialStock:product.stock??0,
+  targetStock:product.targetStock??0,
+  weeklyDemand:product.weeklyDemand??0,
+  competingJobs,
+ };
 }

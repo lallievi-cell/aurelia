@@ -1,6 +1,6 @@
 import { campusNavigation } from "@/tycoon/engine/navigation";
 import { introUpgrades } from "@/tycoon/engine/session";
-import { wellnessService, meetingService, prototypeService, devStudioService, serviceBlock, classroomService, canPlace, deskLines, gearOn, loungeSeats, releaseReady, roomOnline, staffIn, roomDef, productionStatus,
+import { difficultyProfile, wellnessService, meetingService, prototypeService, devStudioService, serviceBlock, classroomService, canPlace, deskLines, gearOn, loungeSeats, releaseReady, roomOnline, staffIn, roomDef, productionStatus,
   waitingProgram, type Game, type Room, type RoomType, type BriefTab } from "@/tycoon/model";
 
 export type CampusHint={title:string; detail:string; action:string; tab:BriefTab; roomId?:string; staffRoomId?:string;
@@ -158,7 +158,7 @@ export function campusHint(g:Game,playing=false):CampusHint{
   const study=waitingProgram(g);
   if(study&&!g.pendingDecision&&!g.distress?.bankrupt)
     return hint(study.code+" · In pausa","Decidi ora o rinvia.","Dossier","research",0,"warning");
-  if(g.cash<0)return hint("Rischio chiusura","Ripristina la cassa o usa il piano di salvataggio.","Bilancio","world",0,"warning");
+  if(g.cash<0 && difficultyProfile(g).allowBankruptcy)return hint("Rischio chiusura","Ripristina la cassa o valuta il piano di salvataggio.","Bilancio","world",0,"warning");
   const pilot=g.rooms.find(r=>r.type==="pilot");
   const qc=g.rooms.find(r=>r.type==="qc");
   if(g.stats.batches===0){
