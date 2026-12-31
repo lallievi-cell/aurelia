@@ -10,6 +10,7 @@ import * as T from "three";
 import {createShoreLife} from "${src}/art/shoreLife.ts";
 import {createLandscape,perimeterLayout} from "${src}/art/landscape.ts";
 import {createAvenue} from "${src}/art/avenue.ts";
+import {roadLayout} from "${src}/art/roadNetwork.ts";
 import {createAvenueSession} from "${src}/art/avenueMotion.ts";
 import {createRiviera} from "${src}/art/riviera.ts";
 import {parkIsland,WATER} from "${src}/art/park.ts";
@@ -34,13 +35,14 @@ window.init=(w,d)=>{
  scene.background=new T.Color(WATER);
  createCampusLighting(scene);
  r=createRiviera(w,d);
- // Match the straight decks in ThreeCampus so the turnarounds join the plaza.
- const asphalt=withRepeat(asphaltTexture(),16,2);
- const east=withRepeat(asphaltTexture(),2,16);
- const southRoad=new T.Mesh(new T.BoxGeometry(w+24,.12,5.4),new T.MeshStandardMaterial({map:asphalt,roughness:.84}));
- const eastRoad=new T.Mesh(new T.BoxGeometry(5.4,.12,d+24),new T.MeshStandardMaterial({map:east,roughness:.84}));
- southRoad.position.set(0,-.22,d/2+4.2);
- eastRoad.position.set(w/2+4.2,-.222,0);
+ // Match the straight decks in ThreeCampus so the roundabouts join the plaza.
+ const net=roadLayout(w,d);
+ const asphalt=withRepeat(asphaltTexture(),net.southDeck.length/4.5,5.4/4.5);
+ const east=withRepeat(asphaltTexture(),5.4/4.5,net.eastDeck.length/4.5);
+ const southRoad=new T.Mesh(new T.BoxGeometry(net.southDeck.length,.12,5.4),new T.MeshStandardMaterial({map:asphalt,roughness:.84}));
+ const eastRoad=new T.Mesh(new T.BoxGeometry(5.4,.12,net.eastDeck.length),new T.MeshStandardMaterial({map:east,roughness:.84}));
+ southRoad.position.set(net.southDeck.centerX,-.22,net.roadZ);
+ eastRoad.position.set(net.roadX,-.222,net.eastDeck.centerZ);
  scene.add(southRoad,eastRoad);
  avenue=createAvenue(w,d,new T.Group(),createAvenueSession(),asphalt);
  scene.add(avenue.root);

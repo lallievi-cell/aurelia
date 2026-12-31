@@ -3,6 +3,7 @@ import test from "node:test";
 import * as T from "three";
 import {campusLayout} from "../src/tycoon/engine/campusLayout.ts";
 import {createLandscape,fieldLayout,perimeterLayout} from "../src/tycoon/art/landscape.ts";
+import {clearsRoundabouts} from "../src/tycoon/art/roadNetwork.ts";
 import {createLandBoundary} from "../src/tycoon/art/parcelLandscape.ts";
 
 function measure(group,inspect){
@@ -41,10 +42,9 @@ test("G2.8 · perimeter canopies join their stems, leave all road termini clear 
       const stem=pieces.find(p=>p.part==="trunk"&&p.x===crown.x&&p.z===crown.z);
       assert.ok(stem&&stem.y+stem.sy/2>=crown.y-.402*crown.sy,crown.part);
     }
-    const ends=[[w+12,d+4.2],[-w-12,d+4.2],[w+4.2,d+12],[w+4.2,-d-12]];
     const totals=measure(group,({x,z},name)=>{
       if(name.includes(":shade:"))return;
-      for(const [u,v] of ends)assert.ok(Math.hypot(u-x,v-z)>3.15,name+" at road end");
+      assert.ok(clearsRoundabouts(w*2,d*2,x,z,0),name+" inside roundabout");
       assert.ok(x>-w-16.5||Math.abs(z)>2.1,name+" at west pier");
     });
     t.diagnostic("Layout "+n+" · "+JSON.stringify(totals));

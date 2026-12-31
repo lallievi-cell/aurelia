@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { gate } from "./gate.generated.ts";
 import { batchStaticTree } from "./staticBatch.ts";
+import { Masonry, ring } from "./scenicMesh.ts";
 
 /** Decorative site architecture only. All dimensions in campus world units. */
 const P={ivory:"#F8F2E4",stone:"#DDD2BC",teal:"#248680",ink:"#284B4A",glass:"#7CC2CC",steel:"#B5C4C4",rubber:"#2E3A3C",wood:"#B57D4D",red:"#D9564A",amber:"#E5B24C",road:"#4B555E",white:"#FAF6EC",sage:"#66AD68",blue:"#3E84BA"};
@@ -323,14 +324,47 @@ export function createParking(site:SiteBox,driveway:SiteBox){
   visitorParking(k.box(p,site.width,.14,site.depth,0,.07,0,P.road,.065,false),site);
   // Access strip crosses the exterior promenade, not the playable tile grid.
   k.box(p,driveway.width,.16,driveway.depth,driveway.x-site.x,.10,driveway.z-site.z,P.road,.01,false);
-  for(let i=0;i<5;i++)k.box(p,.30,.012,.78,driveway.x-site.x-.84+i*.42,.188,driveway.z-site.z-1.10,P.white,.002,false);
-  for(let i=0;i<=6;i++)k.box(p,.055,.018,2.85,-5.4+i*1.8,.15,1.5,P.white,.002,false);
-  k.box(p,10.8,.018,.06,0,.15,.04,P.white,.002,false);
-  for(const x of [-5.7,5.7])k.box(p,.25,.19,7.05,x,.17,0,P.stone,.035);
+  // Batch the pedestrian walkway, driveway crosswalk, bay stripes, stone edging, corner planters,
+  // and sculpted laurel shrubs into one vertex-colored mesh (fewer draw calls than separate boxes).
+  const trim=new Masonry();
+  const walkX=driveway.x-site.x-driveway.width/2-.55;
+  const dwZ=driveway.z-site.z;
+  // Direct paved pedestrian path linking the parking walkway to the south road zebra approach.
+  trim.box(walkX,.01,dwZ-.05,.95,.14,driveway.depth+.2,0xddd2bc);
+  trim.box(walkX-.42,.01,dwZ-.05,.11,.15,driveway.depth+.2,0x248680);
+  // Driveway zebra crosswalk + bay dividers + back line + open 6th-bay teal bar.
+  for(let i=0;i<5;i++)trim.box(driveway.x-site.x-.84+i*.42,.182,dwZ-1.10,.30,.012,.78,0xfaf6ec);
+  for(let i=0;i<=6;i++)trim.box(-5.4+i*1.8,.141,1.5,.055,.018,2.85,0xfaf6ec);
+  trim.box(0,.141,.04,10.8,.018,.06,0xfaf6ec);
+  trim.box(4.5,.142,2.75,1.30,.018,.065,0x248680);
+  // Continuous warm stone edging around west, east and south sides.
+  for(const x of [-5.7,5.7])trim.box(x,.075,0,.25,.19,7.05,0xddd2bc);
+  trim.box(0,.075,3.52,11.65,.19,.24,0xddd2bc);
+  // Corner planter beds with sculpted multi-lobe Mediterranean laurel shrubs.
+  for(const sx of [-1,1]){
+    const px=sx*5.75, pz=3.3;
+    trim.box(px,0,pz,1.05,.34,.95,0xf8f2e4);
+    trim.box(px,.32,pz,.86,.03,.76,0x664839);
+    const shrubs:[number,number,number,number,number][]=[
+      [px,.44,pz,.32,sx>0?0x5d9d5f:0x4a8f5d],
+      [px-sx*.26,.41,pz-.14,.26,0x7fb858],
+      [px+sx*.20,.39,pz+.16,.24,0x3f7e55],
+    ];
+    for(const [cx,cy,cz,r,col] of shrubs){
+      const base=ring(cx,cy-.05,cz,r*.8,7);
+      const mid=ring(cx,cy+.10,cz,r,7);
+      const top=ring(cx,cy+.25,cz,r*.55,7);
+      trim.band(0x3a6e4c,base,mid,.82);
+      trim.band(col,mid,top,.92);
+      for(let i=0;i<7;i++)trim.face(col,top[i],top[(i+1)%7],[cx,cy+.33,cz]);
+    }
+  }
+  const trimMesh=trim.mesh();
+  trimMesh.name="aurelia-parking-landscape";
+  trimMesh.castShadow=false;trimMesh.receiveShadow=true;
+  p.add(trimMesh);
   const colors=[P.teal,P.ivory,P.blue,P.red,P.sage];
   for(let i=0;i<5;i++)car(k,p,-4.5+i*1.8,1.5,colors[i]!,i===0);
-  // Keep the sixth bay available, and distinguish it with an understated painted outline.
-  k.box(p,1.30,.018,.065,4.5,.151,2.75,P.teal,.002,false);
   k.sign(p,4.45,1.14,-2.72,1.5,.50,"P","VISITATORI");
   k.box(p,.11,.95,.12,4.45,.56,-2.72,P.ink,.01);
   return k.finish("aurelia-parking");
@@ -370,6 +404,27 @@ export function createUtilityYard(site:SiteBox){
     k.box(p,.065,.065,11.8,x,.98,0,P.ink,.008);
     k.box(p,.05,.05,11.8,x,.55,0,P.ink,.008);
   }
+  // Soft Mediterranean screening planters & organic hedges along outer west and north sides
+  // (keeps SERVIZI sign visible) batched into a single vertex-colored mesh.
+  const screen=new Masonry();
+  screen.box(-3.48,-.08,0,.74,.28,10.6,0xf8f2e4);
+  screen.box(-3.48,.19,0,.56,.03,10.4,0x664839);
+  for(let i=0;i<7;i++){
+    const cz=-4.3+i*1.43, h=i%2?.46:.54, col=i%2?0x4fa56d:0x66ad68;
+    screen.box(-3.48,.20,cz,.52,h,1.18,col);
+    screen.box(-3.48,.20+h,cz,.40,.08,.96,i%3===0?0x84bc5c:col);
+  }
+  screen.box(0,-.08,-6.58,5.6,.28,.66,0xf8f2e4);
+  screen.box(0,.19,-6.58,5.4,.03,.48,0x664839);
+  for(let i=0;i<4;i++){
+    const cx=-1.95+i*1.30, h=i%2?.48:.40, col=i%2?0x66ad68:0x4fa56d;
+    screen.box(cx,.20,-6.58,1.14,h,.46,col);
+    screen.box(cx,.20+h,-6.58,.92,.07,.36,i%2?0x84bc5c:col);
+  }
+  const screenMesh=screen.mesh();
+  screenMesh.name="aurelia-utilities-screen";
+  screenMesh.castShadow=false;screenMesh.receiveShadow=true;
+  p.add(screenMesh);
   k.sign(p,-.95,.89,5.95,2.7,.47,"SERVIZI","AREA TECNICA");
   k.box(p,.11,.78,.11,-.95,.53,5.95,P.ink,.01);
   return k.finish("aurelia-utilities");

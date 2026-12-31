@@ -8,6 +8,7 @@ import { createRiviera } from "../src/tycoon/art/riviera.ts";
 import { perimeterLayout } from "../src/tycoon/art/landscape.ts";
 import { exteriorVisibility } from "../src/tycoon/art/exteriorVisibility.ts";
 import { exteriorSitePlan } from "../src/tycoon/art/exteriorArchitecture.ts";
+import { roadLayout } from "../src/tycoon/art/roadNetwork.ts";
 
 const MAPS = [
   [48, 38.4],
@@ -76,13 +77,13 @@ test("G3.1 · micro-relief stays strictly flat across playable campus/roads/land
       }
     }
 
-    // Roads, parking, village plaza, utility yard, quay and belvedere stay flat.
+    // Roads, roundabouts, parking, village plaza, utility yard, quay and belvedere stay flat.
+    const net = roadLayout(w, d);
     const flatPoints = [
       [0, hd + 4.2],
-      [-hw - 12, hd + 4.2],
-      [hw + 12, hd + 4.2],
-      [hw + 4.2, -hd - 12],
-      [hw + 4.2, hd + 12],
+      [net.sw.x, net.sw.z],
+      [net.se.x, net.se.z],
+      [net.ne.x, net.ne.z],
       [site.parking.x, site.parking.z],
       [site.utilities.x, site.utilities.z],
       [0, -hd - 15],

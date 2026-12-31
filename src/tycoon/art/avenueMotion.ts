@@ -1,35 +1,57 @@
+import { LANE_OFFSET, roadLayout } from "./roadNetwork.ts";
+
 /** Distances on the two lanes, in world units. The x=0 westbound crossing
- * is the origin. Stops and turns use the same path on both island sizes. */
+ * is the origin. Stops, roundabout flares and turns share exact geometry with roadNetwork.ts. */
 type Span={start:number;end:number;x:number;z:number;yaw:number;curvature:number};
-const lane=1.35, bend=3.85;
+const lane=LANE_OFFSET;
 const cruise=5.8, braking=5, stopLine=4.8, bay=7.5;
 const mod=(n:number,m:number)=>((n%m)+m)%m;
 
 export function avenuePath(w:number,d:number){
-  const roadZ=d/2+4.2,roadX=w/2+4.2;
-  const west=w/2+8.8,north=d/2+8.8,cornerX=roadX-bend,cornerZ=roadZ-bend;
+  const net=roadLayout(w,d);
+  const {roadZ,sw,se,ne}=net;
   const spans:Span[]=[];
   let length=0;
-  function segment(x:number,z:number,yaw:number,run:number,curvature=0){
-    spans.push({x,z,yaw,start:length,end:length+run,curvature});
+  let curX=0,curZ=roadZ-lane,curYaw=-Math.PI/2;
+  function segment(run:number,curvature=0){
+    spans.push({x:curX,z:curZ,yaw:curYaw,start:length,end:length+run,curvature});
+    const endYaw=curYaw+run*curvature;
+    const dx=curvature?(Math.cos(curYaw)-Math.cos(endYaw))/curvature:Math.sin(curYaw)*run;
+    const dz=curvature?(Math.sin(endYaw)-Math.sin(curYaw))/curvature:Math.cos(curYaw)*run;
+    curX+=dx;curZ+=dz;curYaw=endYaw;
     length+=run;
   }
   const half=Math.PI/2;
-  segment(0,roadZ-lane,-half,west);
-  segment(-west,roadZ-lane,-half,Math.PI*lane,1/lane);
-  const eastCrossing=length+west;
-  segment(-west,roadZ+lane,half,west+cornerX);
+  // 1. South road westbound past gatehouse bay (x=-7.5) to SW roundabout flare.
+  segment(0-sw.xJoin,0);
+  // 2. SW roundabout ("Rotonda del Faro"): right flare -> CCW ring -> right flare.
+  segment(sw.rFlare*sw.alpha,-1/sw.rFlare);
+  segment(sw.rLane*(Math.PI+2*sw.alpha),1/sw.rLane);
+  segment(sw.rFlare*sw.alpha,-1/sw.rFlare);
+  // 3. South road eastbound through crossing (eastCrossing at x=0) to SE roundabout flare.
+  const eastCrossing=length+(0-sw.xJoin);
+  segment(se.xIn-sw.xJoin,0);
   const left=length;
-  segment(cornerX,roadZ+lane,half,half*(bend+lane),1/(bend+lane));
-  segment(roadX+lane,cornerZ,Math.PI,cornerZ+north);
-  segment(roadX+lane,-north,Math.PI,Math.PI*lane,1/lane);
-  segment(roadX-lane,-north,0,cornerZ+north);
-  const right=length;
-  segment(roadX-lane,cornerZ,0,half*(bend-lane),-1/(bend-lane));
-  segment(cornerX,roadZ-lane,-half,cornerX);
+  // 4. SE roundabout ("Rotonda del Belvedere"): right flare -> CCW ring around olive island -> right flare.
+  segment(se.rFlare*se.beta,-1/se.rFlare);
+  segment(se.rLane*(half+2*se.beta),1/se.rLane);
+  segment(se.rFlare*se.beta,-1/se.rFlare);
+  // 5. East road northbound to NE roundabout flare.
+  segment(se.zOut-ne.zJoin,0);
+  // 6. NE roundabout ("Piazzetta del Borgo"): right flare -> CCW ring -> right flare.
+  segment(ne.rFlare*ne.alpha,-1/ne.rFlare);
+  segment(ne.rLane*(Math.PI+2*ne.alpha),1/ne.rLane);
+  segment(ne.rFlare*ne.alpha,-1/ne.rFlare);
+  // 7. East road southbound to SE inner slip curve.
+  const right=length+(se.nwZStart-ne.zJoin);
+  segment(se.nwZStart-ne.zJoin,0);
+  // 8. SE inner right turn (East -> South westbound) staying clear of island and campus corner.
+  segment(half*se.rNw,-1/se.rNw);
+  // 9. Return to x=0 westbound crossing.
+  segment(se.nwXEnd-0,0);
   function sample(distance:number){
     const t=mod(distance,length);
-    const s=spans.find(p=>p.end>t)??spans[0];
+    const s=spans.find(p=>p.end>t)??spans[0]!;
     const u=t-s.start,k=s.curvature, yaw=s.yaw+u*k;
     const dx=k?(Math.cos(s.yaw)-Math.cos(yaw))/k:Math.sin(yaw)*u;
     const dz=k?(Math.sin(yaw)-Math.sin(s.yaw))/k:Math.cos(yaw)*u;

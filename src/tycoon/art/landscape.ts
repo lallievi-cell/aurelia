@@ -1,6 +1,7 @@
 import { ScenicView } from "./scenicView.ts";
 import { treeGeometry, treeShade, umbrellaPine } from "./park.ts";
 import { islandElevation } from "./coastProfile.ts";
+import { clearsRoundabouts, roadLayout } from "./roadNetwork.ts";
 import * as THREE from "three";
 
 /** Art-only site furniture: no tile ownership, route, collision, or utility effects. */
@@ -358,26 +359,31 @@ export function perimeterLayout(w:number,d:number){
     const y=islandElevation(w,d,x,z);
     return y-Math.min(.06,Math.max(0,(y+.32)*.08));
   };
+  const net=roadLayout(w,d);
+  const clearRb=(x:number,z:number,pad=1.35)=>clearsRoundabouts(w,d,x,z,pad);
+  const hitsNeBridge=(x:number,z:number)=>x>w/2-2.6&&x<net.ne.x-net.ne.rCurb+.4&&Math.abs(z-net.ne.z)<1.95;
+  const hitsParkingWalk=(x:number,z:number)=>x>2.8&&x<5.3&&z>roadOuter-.5&&z<roadOuter+5.2;
 
   // 2. North multi-row parkland grove (rich background backdrop)
   for(const rowZ of [-d/2-5.8,-d/2-10.2]){
     for(let x=-w/2-13.5;x<=w/2+14.0;x+=5.8){
-      // Skip East road corridor [-d/2-12, d/2+12] x [eRoadInner, eRoadOuter]
       if(x>eRoadInner-1.8&&x<eRoadOuter+1.8)continue;
       const ox=(seed(x,rowZ)-.5)*1.5,oz=(seed(rowZ,x)-.5)*1.1;
       const tx=x+ox,tz=rowZ+oz;
       if(rowZ < -d/2-9 && Math.abs(tx)<w/2+1)continue;
       if(Math.abs(tx)<3.3)continue;
       if(tx>eRoadInner-1.6&&tx<eRoadOuter+1.6)continue;
+      if(!clearRb(tx,tz,1.4)||hitsNeBridge(tx,tz))continue;
       l.tree(tx,ground(tx,tz),tz,pick(tx,tz),.95+seed(tz,tx)*.38,false,true);
       const sx=tx+1.7,sz=tz+1.1;
-      if(seed(x+7,rowZ+3)>.48&&!(sx>eRoadInner-1.8&&sx<eRoadOuter+1.8))l.shrub(sx,ground(sx,sz),sz,.85+seed(x,tz)*.35,seed(rowZ,tx)>.55);
+      if(seed(x+7,rowZ+3)>.48&&!(sx>eRoadInner-1.8&&sx<eRoadOuter+1.8)&&clearRb(sx,sz,1.0)&&!hitsNeBridge(sx,sz))l.shrub(sx,ground(sx,sz),sz,.85+seed(x,tz)*.35,seed(rowZ,tx)>.55);
     }
   }
   for(let x=-w/2-14.0;x<=w/2+14.0;x+=6.2){
     const ox=(seed(x+3,-d/2-14.8)-.5)*1.6,oz=(seed(-d/2-14.8,x)-.5)*1.0;
     const tx=x+ox,tz=-d/2-14.8+oz;
     if(Math.abs(tx)<w/2+1 || (tx>eRoadInner-1.8 && tx<eRoadOuter+1.8))continue;
+    if(!clearRb(tx,tz,1.4)||hitsNeBridge(tx,tz))continue;
     l.tree(tx,ground(tx,tz),tz,pick(x,-d/2-14.8),1.05+seed(x,d)*.42,false,true);
   }
 
@@ -396,12 +402,12 @@ export function perimeterLayout(w:number,d:number){
     l.add("box",P.curb,west-.88,-.14,cz,.14,.16,len,0,false);
     for(let z=z0+1.6;z<z1-1.2;z+=5.6){
       const tx=west-2.5;
-      l.tree(tx,ground(tx,z),z,pick(west,z),.95+seed(z,west)*.28,false,true);
+      if(clearRb(tx,z,1.3))l.tree(tx,ground(tx,z),z,pick(west,z),.95+seed(z,west)*.28,false,true);
       if(Math.abs(z)%11<5.6)l.lamp(west-.45,-.13,z,Math.PI/2);
       else l.hedge(west-1.30,-.32,z,2.0,false,.80,true);
     }
   }
-  // Far-west woodland grove behind utility yard (strictly clear of southRoad extension)
+  // Far-west woodland grove behind utility yard (strictly clear of SW roundabout)
   for(const colX of [-w/2-10.8,-w/2-15.2]){
     for(let z=-d/2-2.0;z<=d/2+8.0;z+=6.0){
       const ox=(seed(colX,z)-.5)*1.2,oz=(seed(z,colX)-.5)*1.4;
@@ -410,59 +416,61 @@ export function perimeterLayout(w:number,d:number){
       const besidePier=colX<-w/2-14&&Math.abs(tz)<3;
       const tx=colX+ox-(besideApron?2.2:0)+(besidePier?.72:0);
       if(tx>-w/2-13.2&&tz>roadInner-1.8&&tz<roadOuter+1.8)continue;
+      if(!clearRb(tx,tz,1.4))continue;
       l.tree(tx,ground(tx,tz),tz,pick(colX,z),1.0+seed(z+2,colX)*.35,false,true);
       if(seed(z,colX+5)>.55){
         const sx=tx+1.2,sz=tz+1.4;
-        if(Math.hypot(sx+w/2+12,sz-(d/2+4.2))>3.5&&!(sx>-w/2-13.2&&sz>roadInner-1.8&&sz<roadOuter+1.8))l.shrub(sx,ground(sx,sz),sz,.85,true);
+        if(clearRb(sx,sz,1.0)&&!(sx>-w/2-13.2&&sz>roadInner-1.8&&sz<roadOuter+1.8))l.shrub(sx,ground(sx,sz),sz,.85,true);
       }
     }
   }
 
-  // 4. South outer promenade (split cleanly around driveway x in [4.6, 7.0] and eastRoad x in [eRoadInner, eRoadOuter])
+  // 4. South outer promenade (split cleanly around parking/walkway and terminating at SW/SE roundabouts)
   const hitsEastRoad=(x:number,pad=1.6)=>x>eRoadInner-pad&&x<eRoadOuter+pad;
-  for(const [x0,x1] of [[-w/2-8.0,4.6],[7,eRoadInner-.2],[eRoadOuter+.3,w/2+8.8]] as const){
+  const swStopX=net.sw.xJoin-.1;
+  const seStopX=net.se.xIn-.1;
+  for(const [x0,x1] of [[swStopX,3.1],[7.1,seStopX]] as const){
     if(x1-x0<1.0)continue;
     const len=x1-x0,cx=(x0+x1)/2;
     l.promenade(cx,south,len,1.5,true);
     l.add("box",P.curb,cx,-.14,south+.82,len,.14,.12,0,false);
   }
-  for(let x=-w/2-4.0;x<=w/2+5.5;x+=6.0){
-    const inDriveway=x>3.2&&x<8.4;
-    if(Math.abs(x)>2.95&&!inDriveway&&!hitsEastRoad(x,1.4)){
+  for(let x=swStopX+2.0;x<=seStopX-1.0;x+=6.0){
+    const inDriveway=x>2.3&&x<8.4;
+    if(Math.abs(x)>2.95&&!inDriveway&&clearRb(x,south,.9)&&!hitsParkingWalk(x,south)){
       if(Math.round(Math.abs(x)/6)%2===0)l.lamp(x,-.13,south,Math.PI);
       else{
         l.bench(x,-.13,south+.25,0,.94);
-        if(!hitsEastRoad(x+1.9,1.2))l.flowerbed(x+1.9,-.13,south+.12,.82);
+        if(!hitsEastRoad(x+1.9,1.2)&&clearRb(x+1.9,south+.12,.9)&&x+1.9<seStopX-.8)l.flowerbed(x+1.9,-.13,south+.12,.82);
       }
     }
-    // Outer south park trees strictly outside parking footprint x in [2.5, 14.5] and eastRoad
     const hitsParking=(tx:number)=>tx>-.3&&tx<17.3;
-    if(!hitsParking(x)&&!hitsEastRoad(x,1.8))l.tree(x,ground(x,south+2.3),south+2.3,pick(x,south),.96+seed(x,south)*.28,false,true);
-    if(!hitsParking(x+2.4)&&!hitsEastRoad(x+2.4,1.8))l.tree(x+2.4,ground(x+2.4,south+6.5),south+6.5,pick(x+2,south+6),1.05+seed(south,x)*.32,false,true);
+    if(!hitsParking(x)&&clearRb(x,south+2.3,1.35))l.tree(x,ground(x,south+2.3),south+2.3,pick(x,south),.96+seed(x,south)*.28,false,true);
+    if(!hitsParking(x+2.4)&&clearRb(x+2.4,south+6.5,1.35))l.tree(x+2.4,ground(x+2.4,south+6.5),south+6.5,pick(x+2,south+6),1.05+seed(south,x)*.32,false,true);
   }
 
-  // 5. East outer promenade & park belt (clear of East road x in [eRoadInner, eRoadOuter] and southRoad z in [roadInner, roadOuter])
+  // 5. East outer promenade & park belt (terminating cleanly at NE/SE roundabouts)
   const hitsSouthRoad=(z:number,pad=1.6)=>z>roadInner-pad&&z<roadOuter+pad;
-  for(const [z0,z1] of [[-d/2-6.4,roadInner-.2],[roadOuter+.3,d/2+8.8]] as const){
-    if(z1-z0<1.0)continue;
-    const len=z1-z0,cz=(z0+z1)/2;
+  const neStopZ=net.ne.zJoin-.1;
+  const seStopZ=net.se.zOut-.1;
+  if(seStopZ-neStopZ>1.0){
+    const len=seStopZ-neStopZ,cz=(neStopZ+seStopZ)/2;
     l.promenade(east,cz,len,1.5,false);
     l.add("box",P.curb,east+.82,-.14,cz,.12,.14,len,0,false);
   }
-  for(let z=-d/2-3.0;z<=d/2+4.5;z+=6.0){
+  for(let z=neStopZ+1.6;z<=seStopZ-1.2;z+=6.0){
     const idx=Math.round((z+d/2)/6);
-    if(!hitsSouthRoad(z,1.4)){
+    if(!hitsSouthRoad(z,1.4)&&clearRb(east,z,.9)){
       if(idx%2===0)l.lamp(east,-.13,z,-Math.PI/2);
       else{
         l.bench(east,-.13,z,-Math.PI/2,.95);
-        if(!hitsSouthRoad(z+2.2,1.4))l.hedge(east+.52,-.13,z+2.2,2.0,false,.80,idx%4===1);
+        if(!hitsSouthRoad(z+2.2,1.4)&&clearRb(east+.52,z+2.2,.9)&&z+2.2<seStopZ-1.0)l.hedge(east+.52,-.13,z+2.2,2.0,false,.80,idx%4===1);
       }
-      l.tree(east+2.7,ground(east+2.7,z),z,pick(east,z),.98+seed(east,z)*.28,false,true);
+      if(clearRb(east+2.7,z,1.35))l.tree(east+2.7,ground(east+2.7,z),z,pick(east,z),.98+seed(east,z)*.28,false,true);
     }
-    const beyondApron=z+2.6>d/2-.6?9.2:7;
-    const tx=east+beyondApron,tz=z+2.6;
-    l.tree(tx,ground(tx,tz),tz,pick(east+7,z+2),1.06+seed(z,east+7)*.34,false,true);
-    if(idx%2===1&&!hitsSouthRoad(z-1.5,1.4))l.shrub(east+1.6,ground(east+1.6,z-1.5),z-1.5,.82,true);
+    const tx=east+7,tz=z+2.6;
+    if(clearRb(tx,tz,1.45))l.tree(tx,ground(tx,tz),tz,pick(east+7,z+2),1.06+seed(z,east+7)*.34,false,true);
+    if(idx%2===1&&!hitsSouthRoad(z-1.5,1.4)&&clearRb(east+1.6,z-1.5,1.0))l.shrub(east+1.6,ground(east+1.6,z-1.5),z-1.5,.82,true);
   }
 
   // A staggered low understorey softens the regular roadside rows.
@@ -472,6 +480,7 @@ export function perimeterLayout(w:number,d:number){
     const westBand=x<-w/2-9.5&&x>-w/2-14&&Math.abs(z)<d/2-2;
     const eastBand=x>w/2+10&&Math.abs(z)<d/2-2;
     if(northBand||westBand||eastBand){
+      if(!clearRb(x-.06,z+.58,1.0))continue;
       const sy=ground(x-.06,z+.58);
       l.add("shade","#355f39",x-.06,sy+.01,z+.58,3.55,1,1.97,0,false);
       l.shrub(x-.73,ground(x-.73,z+.64),z+.64,1.35,true);
