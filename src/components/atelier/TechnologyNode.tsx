@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { memo, useCallback } from "react";
 import { Flag, FlaskConical } from "lucide-react";
 import { euro, type Branch, type TechId } from "@/tycoon/model";
 import type { technologyAtlasLayout, technologyOverview } from "@/tycoon/engine/technologyOverview";
@@ -40,7 +40,7 @@ type NodeProps = {
   onSelect: (id: TechId) => void;
 };
 
-export function TechnologyNode({ node, row, selected, goal, step, related, fullArt, celebration, celebrationMotion, onSelect }: NodeProps) {
+export const TechnologyNode = memo(function TechnologyNode({ node, row, selected, goal, step, related, fullArt, celebration, celebrationMotion, onSelect }: NodeProps) {
   const { tech, state } = row;
   const { label, icon: Seal } = technologyStates[state];
   const acquired = state === "owned" || state === "mastered";
@@ -80,4 +80,4 @@ export function TechnologyNode({ node, row, selected, goal, step, related, fullA
       </span>}
     </button>
   );
-}
+});

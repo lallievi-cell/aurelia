@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { TechId } from "@/tycoon/model";
 import type { technologyAtlasLayout } from "@/tycoon/engine/technologyOverview";
 
@@ -44,13 +44,17 @@ export function useTechnologyCamera(layout: Board, origin: TechId, selected: Tec
     current.current = selected;
   }, [selected]);
 
-  return {
-    scroll, extent, canvas, minimapViewport, minus, reset, plus, fullArt,
+  const actions = useMemo(() => ({
     fit: () => controller.current?.fit(),
     step: (delta: number) => controller.current?.step(delta),
     jump: (id: TechId) => controller.current?.jump(id),
     navigate: (id: TechId) => controller.current?.navigate(id),
     locate: (x: number, y: number) => controller.current?.locate(x, y),
+  }), []);
+
+  return {
+    scroll, extent, canvas, minimapViewport, minus, reset, plus, fullArt,
+    ...actions,
   };
 }
 
@@ -58,7 +62,14 @@ function attach(layout: Board, el: HTMLDivElement, frame: HTMLDivElement, canvas
   mini: SVGRectElement, reset: HTMLButtonElement, minus: HTMLButtonElement, plus: HTMLButtonElement,
   setFullArt: (value: boolean) => void, selected: () => TechId | null) {
   let width = el.clientWidth, height = el.clientHeight;
+  let rectLeft = 0, rectTop = 0;
   let zoom = 1, fitted = false;
+  let lastX = "", lastY = "", lastW = "", lastH = "";
+  const readRect = () => {
+    const r = el.getBoundingClientRect();
+    rectLeft = r.left;
+    rectTop = r.top;
+  };
   const midpoint = () => ({ x: width / 2, y: height / 2 });
   const minZoom = () => Math.max(.01, Math.min(1, (width - 8) / layout.width, (height - 8) / layout.height));
   // A short axis is centred by auto margins. Subtract the margins before
@@ -68,10 +79,18 @@ function attach(layout: Board, el: HTMLDivElement, frame: HTMLDivElement, canvas
     y: (el.scrollTop + p.y - Math.max(0, height - layout.height * zoom) / 2) / zoom,
   });
   const sync = () => {
-    mini.setAttribute("x", String(el.scrollLeft / zoom));
-    mini.setAttribute("y", String(el.scrollTop / zoom));
-    mini.setAttribute("width", String(Math.min(layout.width, width / zoom)));
-    mini.setAttribute("height", String(Math.min(layout.height, height / zoom)));
+    const sx = String(el.scrollLeft / zoom);
+    const sy = String(el.scrollTop / zoom);
+    const sw = String(Math.min(layout.width, width / zoom));
+    const sh = String(Math.min(layout.height, height / zoom));
+    if (sx !== lastX) { mini.setAttribute("x", sx); lastX = sx; }
+    if (sy !== lastY) { mini.setAttribute("y", sy); lastY = sy; }
+    if (sw !== lastW) { mini.setAttribute("width", sw); lastW = sw; }
+    if (sh !== lastH) { mini.setAttribute("height", sh); lastH = sh; }
+  };
+  const setGesturing = (active: boolean) => {
+    if (active) el.dataset.gesturing = "true";
+    else delete el.dataset.gesturing;
   };
   const paint = (next: number, point = midpoint(), anchor = world(point)) => {
     const min = minZoom();
@@ -99,7 +118,11 @@ function attach(layout: Board, el: HTMLDivElement, frame: HTMLDivElement, canvas
   };
 
   let animation = 0;
-  const stop = () => { cancelAnimationFrame(animation); animation = 0; };
+  const stop = () => {
+    cancelAnimationFrame(animation);
+    animation = 0;
+    setGesturing(false);
+  };
   const find = (id: TechId) => layout.nodes.find(n => n.id === id)!;
   const focus = (id: TechId, scale = zoom) => {
     stop();
@@ -126,6 +149,7 @@ function attach(layout: Board, el: HTMLDivElement, frame: HTMLDivElement, canvas
   };
   const fit = () => { stop(); paint(minZoom()); };
   const resize = new ResizeObserver(() => {
+    readRect();
     const w = el.clientWidth, h = el.clientHeight;
     if (!w || !h || (w === width && h === height)) return;
     const anchor = world(midpoint());
@@ -144,10 +168,7 @@ function attach(layout: Board, el: HTMLDivElement, frame: HTMLDivElement, canvas
   let start: Point, previous: Point, base: Point, previousTime = 0;
   let moved = false, vx = 0, vy = 0;
   let pinch: { distance: number; zoom: number; anchor: Point } | null = null;
-  const local = (e: MouseEvent) => {
-    const r = el.getBoundingClientRect();
-    return { x: e.clientX - r.left, y: e.clientY - r.top };
-  };
+  const local = (e: MouseEvent) => ({ x: e.clientX - rectLeft, y: e.clientY - rectTop });
   const pair = () => {
     const [a, b] = pointers.values();
     return { distance: Math.max(1, distance(a, b)), mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } };
@@ -159,8 +180,10 @@ function attach(layout: Board, el: HTMLDivElement, frame: HTMLDivElement, canvas
     if (pointers.size >= 2) {
       const p = pair();
       pinch = { distance: p.distance, zoom, anchor: world(p.mid) };
+      setGesturing(true);
       moved = true;
     } else if (pointers.size === 1) {
+      setGesturing(false);
       start = previous = [...pointers.values()][0];
       base = { x: el.scrollLeft, y: el.scrollTop };
     }
@@ -168,6 +191,7 @@ function attach(layout: Board, el: HTMLDivElement, frame: HTMLDivElement, canvas
   const down = (e: PointerEvent) => {
     if (e.button !== 0) return;
     stop();
+    readRect();
     if (!pointers.size) moved = false;
     pointers.set(e.pointerId, local(e));
     begin(e.timeStamp);
@@ -193,14 +217,24 @@ function attach(layout: Board, el: HTMLDivElement, frame: HTMLDivElement, canvas
   };
   const glide = () => {
     const speed = Math.hypot(vx, vy);
-    if (speed < .12 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (speed < .12 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setGesturing(false);
+      return;
+    }
     const factor = Math.min(1, 1.6 / speed);
     const x = el.scrollLeft, y = el.scrollTop, t0 = performance.now();
+    let prevX = x, prevY = y, stepped = false;
+    setGesturing(true);
     const tick = (now: number) => {
       const t = Math.max(0, now - t0);
       const d = factor * 130 * (1 - Math.exp(-t / 130));
       el.scrollTo({ left: x + vx * d, top: y + vy * d, behavior: "instant" });
-      animation = t < 450 ? requestAnimationFrame(tick) : 0;
+      const clamped = stepped && Math.abs(el.scrollLeft - prevX) < .25 && Math.abs(el.scrollTop - prevY) < .25;
+      prevX = el.scrollLeft;
+      prevY = el.scrollTop;
+      stepped = true;
+      if (t < 450 && !clamped) animation = requestAnimationFrame(tick);
+      else { animation = 0; setGesturing(false); }
     };
     animation = requestAnimationFrame(tick);
   };
@@ -208,6 +242,7 @@ function attach(layout: Board, el: HTMLDivElement, frame: HTMLDivElement, canvas
     if (!pointers.delete(e.pointerId)) return;
     if (pointers.size) begin(e.timeStamp);
     else if (moved && e.type === "pointerup" && e.pointerType === "touch" && e.timeStamp - previousTime < 80) glide();
+    else setGesturing(false);
   };
   const lost = (e: PointerEvent) => {
     // Implicit capture moves from a child to the scroller on the first drag.
@@ -223,9 +258,11 @@ function attach(layout: Board, el: HTMLDivElement, frame: HTMLDivElement, canvas
     stop();
     if (!e.ctrlKey && !e.metaKey) return;
     e.preventDefault();
+    readRect();
     paint(zoom * Math.exp(-e.deltaY * (e.deltaMode === 1 ? .04 : .004)), local(e));
   };
   const cancel = () => { stop(); pointers.clear(); pinch = null; };
+  const onVisibility = () => { if (document.hidden) cancel(); };
   const abort = new AbortController();
   const { signal } = abort;
   el.addEventListener("scroll", sync, { passive: true, signal });
@@ -239,9 +276,11 @@ function attach(layout: Board, el: HTMLDivElement, frame: HTMLDivElement, canvas
   el.addEventListener("wheel", wheel, { passive: false, signal });
   el.addEventListener("keydown", stop, { signal });
   window.addEventListener("blur", cancel, { signal });
+  document.addEventListener("visibilitychange", onVisibility, { signal });
   resize.observe(el);
   return {
     start(saved: View | null, origin: TechId) {
+      readRect();
       if (saved?.fit) fit();
       else focus(selected() ?? saved?.nearest ?? origin, saved?.zoom ?? 1);
     },

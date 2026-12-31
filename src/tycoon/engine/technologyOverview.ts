@@ -1,7 +1,17 @@
 import { TECHNOLOGY_AREAS, technologyArea, type TechnologyArea } from "@/tycoon/engine/technologyAreas";
 import {TECH,hasTech,hasMastery,techGate,techOpens,type Game,type TechId} from "@/tycoon/model";
-export function technologyGraph(){
- const byId=new Map(TECH.map(t=>[t.id,t]));
+type TechEntry = { id: TechId; branch: typeof TECH[number]["branch"]; era: typeof TECH[number]["era"]; need: readonly TechId[] };
+let cachedGraph: {
+  nodes: { id: TechId; branch: typeof TECH[number]["branch"]; era: typeof TECH[number]["era"]; depth: number; need: TechId[]; unlocks: TechId[] }[];
+  edges: { from: TechId; to: TechId; crossBranch: boolean }[];
+} | undefined;
+function buildGraph(catalog: readonly TechEntry[]) {
+ const byId=new Map(catalog.map(t=>[t.id,t]));
+ const unlocks=new Map<TechId,TechId[]>();
+ for(const t of catalog)for(const need of t.need){
+  const list=unlocks.get(need);
+  if(list)list.push(t.id);else unlocks.set(need,[t.id]);
+ }
  const depths=new Map<TechId,number>(),visiting=new Set<TechId>();
  const depth=(id:TechId):number=>{
   if(depths.has(id))return depths.get(id)!;
@@ -12,9 +22,13 @@ export function technologyGraph(){
   const value=tech.need.length?1+Math.max(...tech.need.map(depth)):0;
   visiting.delete(id);depths.set(id,value);return value;
  };
- const nodes=TECH.map(t=>({id:t.id,branch:t.branch,era:t.era,depth:depth(t.id),need:[...t.need],unlocks:TECH.filter(n=>n.need.includes(t.id)).map(n=>n.id)}));
+ const nodes=catalog.map(t=>({id:t.id,branch:t.branch,era:t.era,depth:depth(t.id),need:[...t.need],unlocks:[...(unlocks.get(t.id)??[])]}));
  const edges=nodes.flatMap(n=>n.need.map(from=>({from,to:n.id,crossBranch:byId.get(from)!.branch!==n.branch})));
  return {nodes,edges};
+}
+export function technologyGraph(catalog:readonly TechEntry[]=TECH){
+ if(catalog===TECH)return (cachedGraph??=buildGraph(TECH));
+ return buildGraph(catalog);
 }
 export function technologyOverview(g:Game){
  const graph=technologyGraph();
@@ -49,7 +63,12 @@ export function technologyLayout(graph=technologyGraph()){
 /** Keep the seven areas in catalogue order for navigation, but flow them in
  * two stacks, three on wide screens, four on the widest maps. Column numbers are local to the area. Graph depth,
  * research order and IDs never depend on the layout. */
-export function technologyAtlasLayout(graph=technologyGraph(),compact=false,landscape:boolean|"wide"=false){
+export function technologyAtlasLayout(
+ graph=technologyGraph(),
+ compact=false,
+ landscape:boolean|"wide"=false,
+ areaOf:(id:TechId)=>TechnologyArea=(id)=>technologyArea[id],
+){
  const width=compact?136:216, height=compact?132:94;
  const gap=compact?26:44, pitch=width+gap, step=height+18, header=50;
  // Adjacent areas share many prerequisites. Keep the stacks stable even
@@ -66,7 +85,7 @@ export function technologyAtlasLayout(graph=technologyGraph(),compact=false,land
  ];
  type Node=typeof graph.nodes[number];
  const panels=TECHNOLOGY_AREAS.map(area=>{
-  const members=graph.nodes.filter(n=>technologyArea[n.id]===area);
+  const members=graph.nodes.filter(n=>areaOf(n.id)===area);
   const columns:Node[][]=[];
   const ranks=new Map<TechId,number>();
   for(const node of [...members].sort((a,b)=>a.depth-b.depth)){
@@ -83,7 +102,8 @@ export function technologyAtlasLayout(graph=technologyGraph(),compact=false,land
   const rows=Math.max(1,...columns.map(c=>c.length));
   return {area,columns,rows};
  });
- const panelsFor=(areas:TechnologyArea[])=>areas.map(a=>panels.find(p=>p.area===a)!);
+ const panelByArea=new Map(panels.map(p=>[p.area,p]));
+ const panelsFor=(areas:TechnologyArea[])=>areas.map(a=>panelByArea.get(a)!);
  let left=0, bottom=0;
  const gutter=gap+8;
  const placed=stacks.flatMap(areas=>{
@@ -104,14 +124,15 @@ export function technologyAtlasLayout(graph=technologyGraph(),compact=false,land
    return lane;
   });
  });
- const lanes=TECHNOLOGY_AREAS.map(area=>placed.find(l=>l.area===area)!);
+ const laneByArea=new Map(placed.map(l=>[l.area,l]));
+ const lanes=TECHNOLOGY_AREAS.map(area=>laneByArea.get(area)!);
  const nodes=lanes.flatMap(l=>l.nodes);
  const byId=new Map(nodes.map(n=>[n.id,n]));
  const edges=graph.edges.map((edge,index)=>{
   const from=byId.get(edge.from)!,to=byId.get(edge.to)!;
   const x1=from.x+width,y1=from.y+height/2,x2=to.x,y2=to.y+height/2;
   const crossBranch=from.area!==to.area;
-  const a=placed.find(l=>l.area===from.area)!,b=placed.find(l=>l.area===to.area)!;
+  const a=laneByArea.get(from.area)!,b=laneByArea.get(to.area)!;
   const pathStart="M "+x1+" "+y1;
   if(!crossBranch&&to.col===from.col+1){
    const mid=(x1+x2)/2;

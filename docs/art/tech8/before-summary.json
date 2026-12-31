@@ -1,0 +1,270 @@
+{
+  "before": true,
+  "ci": false,
+  "url": "http://127.0.0.1:8081/aurelia/",
+  "profiles": {
+    "390-webgl": {
+      "key": "390-webgl",
+      "width": 390,
+      "height": 844,
+      "light": false,
+      "mobile": true,
+      "errors": [],
+      "checks": {
+        "cold": {
+          "coldEntryMs": 15039,
+          "domNodes": 1366,
+          "techNodes": 51,
+          "edges": 60
+        },
+        "warmEntryMs": 1742,
+        "gesture": {
+          "n": 74,
+          "median": 16.7,
+          "p95": 1299.9,
+          "fps": 5.3,
+          "layoutDelta": 159,
+          "recalcDelta": 193
+        },
+        "memory": {
+          "checkpoints": [
+            {
+              "cycle": 0,
+              "heapMiB": 31.89,
+              "domNodes": 1373
+            },
+            {
+              "cycle": 2,
+              "heapMiB": 32.62,
+              "domNodes": 1368
+            },
+            {
+              "cycle": 4,
+              "heapMiB": 32.95,
+              "domNodes": 1368
+            },
+            {
+              "cycle": 6,
+              "heapMiB": 33.07,
+              "domNodes": 1368
+            }
+          ],
+          "heapDeltaMiB": 1.18
+        },
+        "recovery": {
+          "cancelCleared": true,
+          "selectionPreserved": true
+        }
+      }
+    },
+    "320-light": {
+      "key": "320-light",
+      "width": 320,
+      "height": 680,
+      "light": true,
+      "mobile": true,
+      "errors": [],
+      "checks": {
+        "cold": {
+          "coldEntryMs": 345,
+          "domNodes": 1370,
+          "techNodes": 51,
+          "edges": 60
+        },
+        "warmEntryMs": 185,
+        "gesture": {
+          "n": 96,
+          "median": 16.7,
+          "p95": 33.4,
+          "fps": 49.7,
+          "layoutDelta": 155,
+          "recalcDelta": 200
+        },
+        "memory": {
+          "checkpoints": [
+            {
+              "cycle": 0,
+              "heapMiB": 19.2,
+              "domNodes": 1370
+            },
+            {
+              "cycle": 2,
+              "heapMiB": 19.59,
+              "domNodes": 1370
+            },
+            {
+              "cycle": 4,
+              "heapMiB": 19.86,
+              "domNodes": 1370
+            },
+            {
+              "cycle": 6,
+              "heapMiB": 19.96,
+              "domNodes": 1370
+            }
+          ],
+          "heapDeltaMiB": 0.76
+        }
+      }
+    },
+    "390-light": {
+      "key": "390-light",
+      "width": 390,
+      "height": 844,
+      "light": true,
+      "mobile": true,
+      "errors": [],
+      "checks": {
+        "cold": {
+          "coldEntryMs": 349,
+          "domNodes": 1370,
+          "techNodes": 51,
+          "edges": 60
+        },
+        "warmEntryMs": 184,
+        "gesture": {
+          "n": 102,
+          "median": 16.7,
+          "p95": 49.9,
+          "fps": 49,
+          "layoutDelta": 154,
+          "recalcDelta": 200
+        },
+        "memory": {
+          "checkpoints": [
+            {
+              "cycle": 0,
+              "heapMiB": 19.26,
+              "domNodes": 1370
+            },
+            {
+              "cycle": 2,
+              "heapMiB": 19.65,
+              "domNodes": 1370
+            },
+            {
+              "cycle": 4,
+              "heapMiB": 19.93,
+              "domNodes": 1370
+            },
+            {
+              "cycle": 6,
+              "heapMiB": 20.03,
+              "domNodes": 1370
+            }
+          ],
+          "heapDeltaMiB": 0.77
+        },
+        "legacySave": {
+          "migrated": true,
+          "unlockedAndPersisted": true,
+          "noReplayOnReload": true
+        }
+      }
+    },
+    "667-light": {
+      "key": "667-light",
+      "width": 667,
+      "height": 375,
+      "light": true,
+      "mobile": true,
+      "errors": [],
+      "checks": {
+        "cold": {
+          "coldEntryMs": 359,
+          "domNodes": 1370,
+          "techNodes": 51,
+          "edges": 60
+        },
+        "warmEntryMs": 202,
+        "gesture": {
+          "n": 93,
+          "median": 16.7,
+          "p95": 50.1,
+          "fps": 46.1,
+          "layoutDelta": 159,
+          "recalcDelta": 204
+        },
+        "memory": {
+          "checkpoints": [
+            {
+              "cycle": 0,
+              "heapMiB": 19.22,
+              "domNodes": 1370
+            },
+            {
+              "cycle": 2,
+              "heapMiB": 19.61,
+              "domNodes": 1370
+            },
+            {
+              "cycle": 4,
+              "heapMiB": 19.81,
+              "domNodes": 1370
+            },
+            {
+              "cycle": 6,
+              "heapMiB": 19.91,
+              "domNodes": 1370
+            }
+          ],
+          "heapDeltaMiB": 0.69
+        },
+        "recovery": {
+          "cancelCleared": true,
+          "selectionPreserved": true
+        }
+      }
+    },
+    "1366-light": {
+      "key": "1366-light",
+      "width": 1366,
+      "height": 768,
+      "light": true,
+      "mobile": false,
+      "errors": [],
+      "checks": {
+        "cold": {
+          "coldEntryMs": 430,
+          "domNodes": 1364,
+          "techNodes": 51,
+          "edges": 60
+        },
+        "warmEntryMs": 255,
+        "gesture": {
+          "n": 78,
+          "median": 16.7,
+          "p95": 33.4,
+          "fps": 55.1,
+          "layoutDelta": 62,
+          "recalcDelta": 85
+        },
+        "memory": {
+          "checkpoints": [
+            {
+              "cycle": 0,
+              "heapMiB": 19.16,
+              "domNodes": 1364
+            },
+            {
+              "cycle": 2,
+              "heapMiB": 19.52,
+              "domNodes": 1364
+            },
+            {
+              "cycle": 4,
+              "heapMiB": 19.8,
+              "domNodes": 1364
+            },
+            {
+              "cycle": 6,
+              "heapMiB": 19.91,
+              "domNodes": 1364
+            }
+          ],
+          "heapDeltaMiB": 0.75
+        }
+      }
+    }
+  }
+}

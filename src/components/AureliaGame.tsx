@@ -267,6 +267,7 @@ import { technologyTrail, type TechnologyTrail } from "@/tycoon/engine/technolog
 import { technologyLinks } from "@/tycoon/engine/technologyLinks";
 import { TechnologyMinimap, TechnologyEdges } from "./atelier/TechnologyMinimap";
 import { useTechnologyCamera } from "./atelier/useTechnologyCamera";
+import { atlasMeter, isPerformanceMeterEnabled } from "./atelier/atlasMeter";
 import { technologyDossier } from "@/tycoon/engine/technologyDossier";
 import { technologyRoute, routeFocus } from "@/tycoon/engine/technologyRoute";
 import { technologyMastery,masteryOverview } from "@/tycoon/engine/technologyMastery";
@@ -3333,22 +3334,37 @@ function TechnologyMap({overview,selected,onSelect,onClear,route,celebration,cel
  },[]);
  const compact=format==="portrait";
  const layout=useMemo(()=>technologyAtlasLayout(undefined,format==="portrait",format==="wide"?"wide":format==="short"),[format]);
- const available=overview.rows.filter(r=>r.state==="ready");
+ const available=useMemo(()=>overview.rows.filter(r=>r.state==="ready"),[overview]);
  const origin=available.find(r=>r.tech.id==="gmp")?.tech.id??available[0]?.tech.id??overview.rows.find(r=>!r.missing.length&&r.state==="blocked")?.tech.id??"gmp";
  const [mapBranch,setMapBranch]=useState<TechnologyArea|"all">("all");
  const camera=useTechnologyCamera(layout,origin,selected);
- const rowById=new Map(overview.rows.map(r=>[r.tech.id,r]));
- const positions=new Map(route?.steps.map((step,index)=>[step.id,index+1]));
+ const stageRef=useRef<HTMLElement>(null);
+ const mountTimeRef=useRef(typeof performance!=="undefined"?performance.now():0);
+ useEffect(()=>{
+  if(!isPerformanceMeterEnabled())return;
+  const stage=stageRef.current,scroll=camera.scroll.current;
+  if(!stage||!scroll)return;
+  return atlasMeter(stage,scroll,mountTimeRef.current);
+ },[camera.scroll]);
+ const rowById=useMemo(()=>new Map(overview.rows.map(r=>[r.tech.id,r])),[overview]);
+ const positions=useMemo(()=>new Map(route?.steps.map((step,index)=>[step.id,index+1])),[route]);
  const links=useMemo(()=>technologyLinks(layout),[layout]);
- const jump=(id:TechId)=>{
+ const jump=useCallback((id:TechId)=>{
    camera.jump(id);
    camera.canvas.current?.querySelector<HTMLElement>('[data-testid="tech-node-'+id+'"]')?.focus({preventScroll:true});
- };
- useImperativeHandle(jumpRef,()=>jump);
- const revealed=new Set(celebration?.newReady??[]);
- const choose=(id:TechId)=>{setMapBranch("all");onSelect(id);};
+ },[camera.jump,camera.canvas]);
+ useImperativeHandle(jumpRef,()=>jump,[jump]);
+ const revealed=useMemo(()=>new Set(celebration?.newReady??[]),[celebration]);
+ const choose=useCallback((id:TechId)=>{setMapBranch("all");onSelect(id);},[onSelect]);
+ const visit=useCallback((id:TechId)=>{choose(id);jump(id);},[choose,jump]);
+ const branchItems=useMemo(()=>(["all",...TECHNOLOGY_AREAS] as const).map(id=>{
+   const entries=layout.nodes.filter(n=>id==="all"||n.area===id);
+   const ready=entries.filter(n=>rowById.get(n.id)?.state==="ready").length;
+   const owned=entries.filter(n=>["owned","mastered"].includes(rowById.get(n.id)?.state??"")).length;
+   return {id,label:id==="all"?"Tutti":id,detail:owned+"/"+entries.length+" · "+(ready===1?"1 pronta":ready+" pronte")};
+ }),[layout,rowById]);
  useLayoutEffect(()=>{if(selected||celebration)setMapBranch("all");},[selected,celebration]);
- return <section className="aurelia-technology-map aurelia-atlas-map" data-compact={compact} data-testid="technology-map" aria-label="Albero tecnologico">
+ return <section ref={stageRef} className="aurelia-technology-map aurelia-atlas-map" data-compact={compact} data-testid="technology-map" aria-label="Albero tecnologico">
    <div className="aurelia-technology-map-body">
     <div className="aurelia-atlas-tools">
      <button type="button" className="atlas-ready" aria-label={available.length?"Prossima tecnologia disponibile":"Mostra primo requisito"} data-testid="atlas-ready" onClick={()=>{
@@ -3356,12 +3372,7 @@ function TechnologyMap({overview,selected,onSelect,onClear,route,celebration,cel
        if(next){setMapBranch("all");onSelect(next.tech.id);camera.navigate(next.tech.id);}
      }} disabled={!available.length&&!overview.blocked}><Zap size={16} fill="currentColor"/>{available.length?<><span>Pronte</span>{available.length}</>:overview.blocked?"Requisiti":"Fatto"}</button>
      <MapChoices<TechnologyArea|"all"> kind="tech" label="Evidenzia ramo nell’albero" title="Rami dell’albero" current={mapBranch}
-       items={(["all",...TECHNOLOGY_AREAS] as const).map(id=>{
-         const entries=layout.nodes.filter(n=>id==="all"||n.area===id);
-         const ready=entries.filter(n=>rowById.get(n.id)?.state==="ready").length;
-         const owned=entries.filter(n=>["owned","mastered"].includes(rowById.get(n.id)?.state??"")).length;
-         return {id,label:id==="all"?"Tutti":id,detail:owned+"/"+entries.length+" · "+(ready===1?"1 pronta":ready+" pronte")};
-       })}
+       items={branchItems}
        choose={id=>{
          setMapBranch(id);onClear();
          const lane=layout.nodes.filter(n=>n.area===id);
@@ -3399,7 +3410,7 @@ function TechnologyMap({overview,selected,onSelect,onClear,route,celebration,cel
      </div>
      <TechnologyMinimap layout={layout} links={links} trail={trail} selected={selected} rows={rowById}
        route={route} positions={positions} viewport={camera.minimapViewport} locate={camera.locate}
-       visit={id=>{choose(id);jump(id);}}/>
+       visit={visit}/>
     </div>
 
    </div>
