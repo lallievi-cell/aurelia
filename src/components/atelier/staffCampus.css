@@ -69,6 +69,9 @@
  font-weight:1000;background:var(--button);border:1px solid #be7e18;box-shadow:inset 0 -3px #f4a52c,0 2px #96541e;color:#503106
 }
 .campus-hud .staff-lineup footer button{font-size:15px;padding-inline:4px;min-height:46px}
+.campus-hud .staff-lineup footer.staff-dual-actions button:not(.staff-hire-primary){
+ background:linear-gradient(white,#e3f2f8);border-color:#8db4c6;box-shadow:inset 0 -3px #c5e0ed;color:#164561;font-size:13px
+}
 .campus-hud .staff-lineup footer button:disabled{background:#dce7ee;box-shadow:none;border-color:#94afbe;color:#49616d;cursor:not-allowed}
 .campus-hud .staff-call button:not(:disabled):active{transform:translateY(2px);box-shadow:none}
 .campus-hud .staff-no-choice{margin:auto;display:grid;justify-items:center;gap:8px;text-align:center;max-width:380px;max-height:100%;overflow:auto}
@@ -102,6 +105,8 @@
  .campus-hud .staff-bio dt{font-size:11px}
  .campus-hud .staff-bio p{font-size:12px;padding:4px}
  .campus-hud .staff-lineup footer{padding:3px 5px 5px;display:flex;align-items:center;justify-content:space-between}
+ .campus-hud .staff-lineup footer.staff-dual-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+ .campus-hud .staff-lineup footer.staff-dual-actions .staff-joined{grid-column:1/-1;max-width:none}
  .campus-hud .staff-lineup footer button{flex:1;font-size:13px}
  .campus-hud .staff-lineup footer:has([role=status]){flex-wrap:wrap}
  .campus-hud .staff-lineup footer .staff-joined{max-width:42%;font-size:11px}

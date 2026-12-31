@@ -2,6 +2,7 @@ import {useCampusConfirm} from "./CampusConfirm";
 import {useState} from "react";
 import {
   ROLE_LABEL,
+  campusRoomName,
   gearDef,
   gearOn,
   euro,
@@ -92,7 +93,7 @@ export function WellnessSocialPanel({game, room, apply}: {game: Game; room: Room
               type="button"
               className="course-back"
               data-testid="cancel-recovery"
-              onClick={() => confirm({icon:"staff",title:"Interrompere il recupero?",detail:guest.name+" lascerà il Centro benessere prima del termine.",amount:0,action:"Interrompi",commit:()=>apply(cancelRecovery(game,guest.id))})}
+              onClick={() => confirm({icon:"staff",title:"Interrompere il recupero?",detail:guest.name+" lascerà il Centro benessere prima del termine. La quota versata non viene rimborsata.",amount:0,action:"Interrompi",commit:()=>apply(cancelRecovery(game,guest.id))})}
             >
               Interrompi recupero (senza rimborso)
             </button>
@@ -119,6 +120,17 @@ export function WellnessSocialPanel({game, room, apply}: {game: Game; room: Room
           ) : (
             candidates.map(s => {
               const q = recoveryQuote(game, room, s, weeks);
+              const expectedReturn = game.week + weeks + 1;
+              const durationNote = (weeks === 2 ? "Due settimane di recupero" : "Una settimana di recupero") + " · rientro previsto sett. " + expectedReturn + " · senza rimborso.";
+              const peers = q.home ? game.staff.filter(other => other.id !== s.id && other.roomId === q.home!.id && other.role === s.role && !other.course && !other.recovery) : [];
+              const homeName = q.home ? campusRoomName(game, q.home) : "";
+              const coverNote = !q.home
+                ? "Senza reparto assegnato"
+                : peers.some(other => game.staffMotion?.[other.id]?.state === "arrived")
+                  ? homeName + " · sostituto già al lavoro"
+                  : peers.length > 0
+                    ? homeName + " · sostituto in viaggio"
+                    : homeName + " · reparto scoperto fino al rientro";
               return (
                 <button
                   key={s.id}
@@ -132,7 +144,8 @@ export function WellnessSocialPanel({game, room, apply}: {game: Game; room: Room
                   <span>
                     <strong>{s.name} · {ROLE_LABEL[s.role]}</strong>
                     <small>Energia {Math.round(energyOf(s))}% → {q.energyTarget}% · Morale {Math.round(moraleOf(s))}% (+{q.moraleGain})</small>
-                    <small>{q.reason ?? (!s.roomId?"Senza reparto":q.uncovered ? "Reparto scoperto per il turno" : "Sostituto presente in reparto")}</small>
+                    <small>{q.reason ?? durationNote}</small>
+                    {!q.reason && <small>{coverNote}</small>}
                   </span>
                   <b>{q.reason?"Bloccato":"Prenota"}<br/>{euro(q.cost)}</b>
                 </button>

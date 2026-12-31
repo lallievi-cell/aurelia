@@ -2,6 +2,7 @@ import {useHireOffer} from "./StaffDecisions";
 import {useLayoutEffect,useRef,type ReactNode} from "react";
 import {assign,euro,ROLE_LABEL,seatsFor,TRAIT_LABEL,TRAIT_NOTE,type Game,type Staff} from "@/tycoon/model";
 import {recruitmentOverview} from "@/tycoon/engine/recruitmentOverview";
+import {roomHireQuote} from "@/tycoon/engine/roomHire";
 import {staffVacancies} from "@/tycoon/engine/staffVacancies";
 
 import "./staffCampus.css";
@@ -12,15 +13,16 @@ export function weeklyPay(amount:number){
 
 type Vacancy=ReturnType<typeof staffVacancies>[number];
 
-/** The vacancy is derived afresh each turn. The two buttons commit separate
- * engine actions, so leaving after a hire keeps the new employee available. */
+/** The vacancy is derived afresh each turn. Both direct room-hire (when valid)
+ * and separate team-only hire remain available, preserving full player choice. */
 export function RoomRecruitment({game,job,portrait,apply,onStaff,onManage,onTeam,onRoom}:{
   game:Game;job:Vacancy;portrait:(member:Staff)=>ReactNode;apply:(value:Game|string,inlineHire?:boolean)=>void;
   onRoom:(id:string)=>void;onStaff:(id:string)=>void;onManage:()=>void;onTeam:()=>void;
 }){
  const makeOffer=useHireOffer(game,next=>apply(next,true));
  const office=game.rooms.find(r=>r.type==="hq");
- const available=job.available.filter(m=>!m.course&&!m.recovery&&!m.booking);
+ const roomObj=game.rooms.find(r=>r.id===job.id);
+ const available=job.available;
  const hiring=available.length===0;
  const options=recruitmentOverview(game,job.role,"skill").rows;
  const members=hiring?options.map(row=>row.member):available;
@@ -48,6 +50,7 @@ export function RoomRecruitment({game,job,portrait,apply,onStaff,onManage,onTeam
       const offer=hiring?options.find(r=>r.member.id===m.id):undefined;
       const reason=offer?.reason==="cash"?"Mancano "+weeklyPay(-offer.remainingCash):offer?.reason==="capacity"?"Direzione piena":
         !seatsFor(game,m).some(s=>s.id===job.id&&s.open)?"Posto riservato":"";
+      const canHireForRoom=!!offer&&!reason&&!!roomObj&&typeof roomHireQuote(game,m.id,roomObj.id)!=="string";
       return <article key={(hiring?"offer-":"member-")+m.id} data-testid={"staff-choice-"+m.id} data-role={m.role}>
        <div className="staff-bio" tabIndex={0} role="region" aria-label={m.name}>
         <div className="staff-photo">{portrait(m)}<b>Liv. {m.skill}</b></div>
@@ -59,10 +62,13 @@ export function RoomRecruitment({game,job,portrait,apply,onStaff,onManage,onTeam
            <div><dt>Candidatura valida per</dt><dd>{offer.weeks} sett.</dd></div></>:<div><dt>Disponibilità</dt><dd>Immediata</dd></div>}
         </dl>
        </div>
-       <footer>
+       <footer className={canHireForRoom?"staff-dual-actions":undefined}>
         <strong className="staff-joined">{offer?weeklyPay(m.salary)+"/sett.":"In squadra · "+job.name}</strong>
         {reason&&<span role="status">{reason}</span>}
-        {offer?.reason==="capacity"&&office?<button type="button" onClick={()=>onRoom(office.id)}>Apri Direzione</button>:offer?<button data-testid={"staff-hire-"+m.id} disabled={!!reason} onClick={()=>makeOffer(m)}>Assumi · {euro(offer.cost)}</button>:
+        {offer?.reason==="capacity"&&office?<button type="button" onClick={()=>onRoom(office.id)}>Apri Direzione</button>:offer?<>
+          {canHireForRoom&&<button type="button" className="staff-hire-primary" data-testid={"staff-hire-room-"+m.id} onClick={()=>makeOffer(m,()=>onStaff(m.id),roomObj)}>Assumi per {job.name}</button>}
+          <button type="button" data-testid={"staff-hire-"+m.id} disabled={!!reason} onClick={()=>makeOffer(m)}>{canHireForRoom?"Assumi in squadra · ":"Assumi · "}{euro(offer.cost)}</button>
+        </>:
         <button data-testid={"staff-place-"+m.id} disabled={!!reason} onClick={()=>place(m)}>Assegna e segui</button>}
        </footer>
       </article>;

@@ -187,6 +187,8 @@ import {
   upgradeRoomCost,
   deferProgram,
   knowledgeGap,
+  lessonPartner,
+  staffAssignBlock,
   waitingProgram,
   yearOf,
   type Difficulty,
@@ -2392,7 +2394,7 @@ function ContractStationArt({station,icon,detail}:{detail?:boolean;station:"offe
  },[station]);
  return <span ref={host} className="aurelia-contract-station-art" data-testid={detail?undefined:"contract-station-art-"+station} data-art-state={src?"ready":"fallback"} aria-hidden="true">{src?<img src={src} width={192} height={192} alt="" draggable={false}/>:<AtelierIcon name={icon}/>}</span>;
 }
-function ContractDispatch({game,apply,onRoom,initialJob}:{initialJob?:string;game:Game;apply:(g:Game|string)=>void;onRoom:(id:string)=>void}){
+function ContractDispatch({game,apply,onRoom,onResolve,initialJob}:{initialJob?:string;game:Game;apply:(g:Game|string)=>void;onRoom:(id:string)=>void;onResolve?:(job:Job,roomId:string)=>void}){
  const desk=useMemo(()=>dispatchDesk(game),[game]);
  const [choice,setChoice]=useState<string|null>(()=>initialJob??desk.cards.find(c=>!reservedRenewal(c.job))?.job.id??null);
  const [peer,setPeer]=useState<string|null>(null);
@@ -2418,7 +2420,7 @@ function ContractDispatch({game,apply,onRoom,initialJob}:{initialJob?:string;gam
      <small>{TIER_LABEL[job.tier]} · {job.batches} {job.batches===1?"lotto":"lotti"}</small>
      <strong>{job.ownProductId?"Scorte":euro(job.pay)}</strong>
      <small data-late={job.due<game.week}>Scadenza S{job.due}</small>
-     <div><b>{assigned?"Linea prevista":"In attesa"}</b>
+     <div><b>{assigned?(card.material.ready?"Linea assegnata · pronto":"Linea assegnata · mancano materiali"):"In attesa"}</b>
        <small>{priority}</small>
        {assigned&&<strong>{name(assigned)}</strong>}
        {(!assigned||!card.material.ready)&&<small>{reason}</small>}
@@ -2431,7 +2433,8 @@ function ContractDispatch({game,apply,onRoom,initialJob}:{initialJob?:string;gam
    if(!result)return null;
    const changes=result.effects.map(({job,to})=>job.client+(to?" → "+name(to):" aspetta"));
    if(!result.assigned&&!result.effects.some(e=>e.job.id===chosen.id))changes.unshift(chosen.client+" resta in attesa");
-   return <p className="dispatch-preview" data-testid={id?"dispatch-impact":"dispatch-auto-impact"}><b>{id?"Se preferisci questa linea":"Se torni in automatico"}</b>{changes.length?changes.join(" · "):"Stessa assegnazione al prossimo turno"}</p>;
+   const offlineNote=id&&!desk.lines.find(l=>l.id===id)?.operational?" · Linea ferma: l’ordine attenderà qui senza passare ad altre linee.":"";
+   return <p className="dispatch-preview" data-testid={id?"dispatch-impact":"dispatch-auto-impact"}><b>{id?"Se usi solo questa linea":"Se lasci scegliere al campus"}</b>{(changes.length?changes.join(" · "):"Stessa assegnazione al prossimo turno")+offlineNote}</p>;
  }
  function pin(id:string|null){
    if(!chosen)return;
@@ -2449,7 +2452,7 @@ function ContractDispatch({game,apply,onRoom,initialJob}:{initialJob?:string;gam
     first&&<button type="button" className="aurelia-dispatch-secondary" onClick={()=>{setChoice(editable[0]?.job.id??null);setPeer(null)}}>La commessa è uscita dalla coda. Scegli un altro ordine ›</button>}
   {chosen&&<div className="dispatch-choice">
     {preview(null)}
-    <button type="button" className="aurelia-dispatch-action" data-testid="dispatch-auto" aria-pressed={!chosen.prefer} onClick={()=>pin(null)}>{chosen.prefer?"Ripristina automatica":"✓ Prima linea libera"} · {chosen.client}</button>
+    <button type="button" className="aurelia-dispatch-action" data-testid="dispatch-auto" aria-pressed={!chosen.prefer} onClick={()=>pin(null)}>{chosen.prefer?"Lascia scegliere al campus":"✓ Scelta automatica del campus"} · {chosen.client}</button>
   </div>}
   {!desk.lines.length&&<p className="aurelia-dispatch-note">Costruisci una linea produttiva per iniziare.</p>}
   {desk.lines.map(line=>{
@@ -2462,7 +2465,7 @@ function ContractDispatch({game,apply,onRoom,initialJob}:{initialJob?:string;gam
       {active&&<div className="aurelia-dispatch-current"><strong>{active.client}</strong><small>{productionStatus(game,active).label} · {Math.round(Math.max(0,Math.min(1,lotProgress(active)))*100)}%</small></div>}
       {line.planned.length>0&&<small className="dispatch-workload">Piano · {line.planned.length} in coda · {line.planned.map(job=>job.client+(reservedRenewal(job)?" (rinnovo)":"")).join(", ")}</small>}
       {preview(line.id)}
-      <div className="aurelia-dispatch-actions">{chosen&&<button type="button" data-testid="dispatch-pin" className="aurelia-dispatch-action" disabled={!fit} aria-pressed={preferred} onClick={()=>pin(line.id)}>{preferred?"Preferita":fit?"Preferisci linea":"Non compatibile"}{fit&&<small> · {chosen.client}</small>}</button>}<button type="button" className="aurelia-dispatch-secondary" onClick={()=>onRoom(line.id)}>Vai alla stanza</button></div>
+      <div className="aurelia-dispatch-actions">{chosen&&<button type="button" data-testid="dispatch-pin" className="aurelia-dispatch-action" disabled={!fit} aria-pressed={preferred} onClick={()=>pin(line.id)}>{preferred?"Vincolata qui":fit?"Usa solo questa linea":"Non compatibile"}{fit&&<small> · {chosen.client}</small>}</button>}<button type="button" className="aurelia-dispatch-secondary" onClick={()=>chosen&&onResolve?onResolve(chosen,line.id):onRoom(line.id)}>Vai alla stanza</button></div>
     </article>;
   })}
  </div>;
@@ -2643,7 +2646,7 @@ function ContractsBoard({game,apply,onRoom,onManage,offers,jobs,quotes,onGlossar
         <header><ContractStationArt station={station.id} icon={station.icon}/><div><strong>{station.name}</strong><small>{station.sub}</small></div><b>{station.id==="offers"?offers.length:station.jobs.length}</b></header>
         {station.id!=="offers"&&flow.blocked.some(({job})=>jobStation(job)===station.id)&&<div className="aurelia-contract-bottleneck" role="status"><AtelierIcon name="warning"/><span>Commesse bloccate · {flow.blocked.filter(({job})=>jobStation(job)===station.id).length}</span></div>}
         <div className="aurelia-contract-tokens">
-          {station.id==="offers"?offers.map(o=>{const q=quotes.get(o.id)!,tone=!q.feasible?"blocked":q.deadlineRisk?"risk":"ready",kind=contractKind(o),lotWord=o.batches===1?"lotto":"lotti";return <button key={o.id} type="button" className="aurelia-contract-token" data-testid="board-offer" data-offer-id={o.id} data-tone={tone} onClick={e=>select("offer",o.id,e.currentTarget)}><span className="aurelia-token-top"><strong className="aurelia-token-client">{o.client}</strong><b className="aurelia-token-value">{euro(o.pay)}</b></span><span className="aurelia-token-meta">{o.intro&&<span className="aurelia-token-tag">Primo ordine</span>}{!o.intro&&kind==="rush"&&<span className="aurelia-token-tag" data-kind="rush">Urgente</span>}{!o.intro&&kind==="specialist"&&<span className="aurelia-token-tag" data-kind="specialist">Specialistico</span>}<span>{TIER_LABEL[o.tier]} · {o.batches} {lotWord}</span></span><span className="quote-gain" data-loss={(q.profit??0)<0}>{q.profit===null?"Margine da stimare":"Margine stimato "+Math.round(q.margin!)+"% · "+euro(q.profit)}</span><span className="aurelia-token-foot"><em className="aurelia-token-status" data-tone={tone}><AtelierIcon name={tone==="blocked"?"blocked":tone==="risk"?"warning":"check"}/>{!q.feasible?"Non pronto":q.deadlineRisk?"A rischio":"Pronto"}</em><span className="aurelia-token-due">{q.expectedWeeks!==null?("Stima "+q.expectedWeeks+" · "):""}Entro {o.dueWeeks} sett.</span></span></button>}):station.jobs.map(j=>{const status=productionStatus(game,j),late=j.due!==undefined&&game.week>j.due,tone=status.blocked?"blocked":late?"risk":"ready",progress=Math.max(0,Math.min(1,lotProgress(j)));return <button key={j.id} type="button" data-testid="board-job" data-job-id={j.id} data-following={following===j.id} data-tone={tone} className="aurelia-contract-token" onClick={e=>select("job",j.id,e.currentTarget)}><span className="aurelia-token-top"><strong className="aurelia-token-client">{j.client}</strong><b className="aurelia-token-value">{j.done??0}/{j.batches}</b></span><span className="aurelia-token-meta"><span>{j.ownProductId?"Prodotto proprio":j.partnershipId?"Partnership":reservedRenewal(j)?"Riservata":j.renewalOf?"Rinnovo":TIER_LABEL[j.tier]} · {dueLabel(game,j)}</span></span><span className="aurelia-token-foot"><em className="aurelia-token-status" data-tone={tone}><AtelierIcon name={tone==="blocked"?"blocked":tone==="risk"?"warning":j.status==="active"?"clock":"check"}/>{status.label}</em>{j.status==="active"&&<span className="aurelia-token-pct">{Math.round(progress*100)}%</span>}</span>{j.status==="active"&&<i className="aurelia-contract-progress" role="progressbar" aria-label="Avanzamento lotto" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress*100)}><b style={{width:progress*100+"%"}}/></i>}</button>})}
+          {station.id==="offers"?offers.map(o=>{const q=quotes.get(o.id)!,tone=!q.feasible?"blocked":q.deadlineRisk?"risk":"ready",kind=contractKind(o),lotWord=o.batches===1?"lotto":"lotti";return <button key={o.id} type="button" className="aurelia-contract-token" data-testid="board-offer" data-offer-id={o.id} data-tone={tone} onClick={e=>select("offer",o.id,e.currentTarget)}><span className="aurelia-token-top"><strong className="aurelia-token-client">{o.client}</strong><b className="aurelia-token-value">{euro(o.pay)}</b></span><span className="aurelia-token-meta">{o.intro&&<span className="aurelia-token-tag">Primo ordine</span>}{!o.intro&&kind==="rush"&&<span className="aurelia-token-tag" data-kind="rush">Urgente</span>}{!o.intro&&kind==="specialist"&&<span className="aurelia-token-tag" data-kind="specialist">Specialistico</span>}<span>{TIER_LABEL[o.tier]} · {o.batches} {lotWord}</span></span><span className="quote-gain" data-loss={(q.profit??0)<0}>{q.profit===null?"Margine da stimare":"Stima dopo costi "+Math.round(q.margin!)+"% · "+euro(q.profit)}</span><span className="aurelia-token-foot"><em className="aurelia-token-status" data-tone={tone}><AtelierIcon name={tone==="blocked"?"blocked":tone==="risk"?"warning":"check"}/>{!q.feasible?"Non pronto":q.deadlineRisk?"A rischio":"Pronto"}</em><span className="aurelia-token-due">{q.expectedWeeks!==null?("Stima "+q.expectedWeeks+" · "):""}Entro {o.dueWeeks} sett.</span></span></button>}):station.jobs.map(j=>{const status=productionStatus(game,j),late=j.due!==undefined&&game.week>j.due,tone=status.blocked?"blocked":late?"risk":"ready",progress=Math.max(0,Math.min(1,lotProgress(j)));return <button key={j.id} type="button" data-testid="board-job" data-job-id={j.id} data-following={following===j.id} data-tone={tone} className="aurelia-contract-token" onClick={e=>select("job",j.id,e.currentTarget)}><span className="aurelia-token-top"><strong className="aurelia-token-client">{j.client}</strong><b className="aurelia-token-value">{j.done??0}/{j.batches}</b></span><span className="aurelia-token-meta"><span>{j.ownProductId?"Prodotto proprio":j.partnershipId?"Partnership":reservedRenewal(j)?"Riservata":j.renewalOf?"Rinnovo":TIER_LABEL[j.tier]} · {dueLabel(game,j)}</span></span><span className="aurelia-token-foot"><em className="aurelia-token-status" data-tone={tone}><AtelierIcon name={tone==="blocked"?"blocked":tone==="risk"?"warning":j.status==="active"?"clock":"check"}/>{status.label}</em>{j.status==="active"&&<span className="aurelia-token-pct">{Math.round(progress*100)}%</span>}</span>{j.status==="active"&&<i className="aurelia-contract-progress" role="progressbar" aria-label="Avanzamento lotto" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress*100)}><b style={{width:progress*100+"%"}}/></i>}</button>})}
           {(station.id==="offers"?offers.length:station.jobs.length)===0&&<div className="aurelia-contract-empty"><AtelierIcon name={station.icon}/><span>{station.id==="offers"?"Nessuna nuova offerta":"Nessuna commessa in questa fase"}</span></div>}
         </div>
       </section>)}
@@ -2653,8 +2656,8 @@ function ContractsBoard({game,apply,onRoom,onManage,offers,jobs,quotes,onGlossar
       <CampusBadge name="finance"/><span>{deliveries.length} {deliveries.length===1?"lotto rilasciato":"lotti rilasciati"}</span><strong>{paid?"Incasso +"+euro(paid):"Vedi rapporto"} ›</strong>
     </button>}
     {(selectedOffer||selectedJob||operations||released)&&<aside key={operations??(released?"receipt":"order")} className="aurelia-contract-drawer" data-testid="contract-board-drawer" aria-label="Scheda commessa"><header><strong>{operations==="lines"?"Linee produttive":operations==="materials"?"Scorte materiali":released?"Lotto rilasciato":operations==="deliveries"?"Rapporto consegne":selectedOffer?.intro?"Primo ordine":selectedOffer?"Offerta commerciale":"Ordine di produzione"}</strong>{selectedOffer?.intro&&offers.length>1&&<button type="button" className="first-compare" data-testid="compare-offers" onClick={close}>Altre offerte</button>}<button ref={closeButton} type="button" onClick={close} aria-label="Chiudi scheda commessa"><X size={20}/></button></header>{selectedOffer&&<Letter game={game} offer={selectedOffer} estimate={quotes.get(selectedOffer.id)!} open={details} apply={apply} onGlossary={onGlossary} toggle={()=>setDetails(v=>!v)} signed={accepted=>{if(accepted)follow(selectedOffer.id);close();}}/>}
-      {selectedJob&&<JobCard game={game} job={selectedJob} apply={apply} onDispatch={()=>{setDispatchId(selectedJob.id);setSelection(null);setOperations("lines")}} onRoom={id=>onResolve(selectedJob,id)} onFinance={onFinance}/>}
-      {selectedJob&&focus?.receipt.lots.length?<ContractDeliveries game={game} jobId={selectedJob.id} onFinance={onFinance} onRoom={onRoom}/>:null} {operations==="lines"&&<ContractDispatch initialJob={dispatchId} game={game} apply={apply} onRoom={onRoom}/>} {operations==="materials"&&<ContractMaterials game={game} apply={apply} onRoom={onRoom} jobs={jobs}/>} {(operations==="deliveries"||released)&&<ContractDeliveries game={game} jobId={released?selection?.id:undefined} onRoom={onRoom} onFinance={onFinance}/>}</aside>}
+      {selectedJob&&<JobCard game={game} job={selectedJob} apply={apply} onDispatch={()=>{follow(selectedJob.id);setDispatchId(selectedJob.id);setSelection(null);setOperations("lines")}} onRoom={id=>onResolve(selectedJob,id)} onFinance={onFinance}/>}
+      {selectedJob&&focus?.receipt.lots.length?<ContractDeliveries game={game} jobId={selectedJob.id} onFinance={onFinance} onRoom={onRoom}/>:null} {operations==="lines"&&<ContractDispatch initialJob={dispatchId} game={game} apply={apply} onRoom={onRoom} onResolve={onResolve}/>} {operations==="materials"&&<ContractMaterials game={game} apply={apply} onRoom={onRoom} jobs={jobs}/>} {(operations==="deliveries"||released)&&<ContractDeliveries game={game} jobId={released?selection?.id:undefined} onRoom={onRoom} onFinance={onFinance}/>}</aside>}
   </div>;
 }
 
@@ -2704,7 +2707,7 @@ function Deals({ game, apply, onRoom, onGlossary, ...links }: JourneyLinks & { g
         </div>
         {flow.blocked.length>0?<p className="mt-2 text-sm text-amber">{flow.blocked[0]!.job.client}: {flow.blocked[0]!.status.detail}</p>:<p className="mt-2 text-xs text-mist">{flow.waitingQC?"I controlli smaltiscono la coda.":"Nessun ordine bloccato."}</p>}
       </section>
-      <ContractDispatch key={target?.revision} initialJob={target?.id} game={game} apply={apply} onRoom={onRoom}/>
+      <ContractDispatch key={target?.revision} initialJob={target?.id} game={game} apply={apply} onRoom={onRoom} onResolve={links.onResolve}/>
       <section data-testid="contract-jobs" className="aurelia-deals-section grid gap-2">
         <div className="aurelia-deals-section-head"><h3>Commesse</h3><span>{activeCount} attive · {jobs.length-activeCount} in coda</span></div>
         {game.productionReport?.deliveries.map(lot=><div key={lot.lotId} className="dispatch-delivery">{lot.client} · {deliveryKind(lot)==="stock"?"In magazzino":(lot.paidNow?"Incassato ":"Fatturato ")+euro(lot.amount)}</div>)}
@@ -2871,7 +2874,7 @@ function Letter({game,offer,estimate,open,apply,toggle,signed,onGlossary}:{game:
     </div>
     <p className="mt-2 text-sm">{offer.intro?"Consegna un lotto senza scarti casuali.":kind==="rush"?"Il prezzo include il premio per la consegna rapida.":kind==="specialist"?"Più denaro, ma serve maggiore affidabilità.":"Un ordine regolare con tempi comodi."}</p>
     <div className="aurelia-offer-kpis mt-2 grid grid-cols-2 gap-2 text-sm">
-      <div className="offer-forecast" data-loss={(estimate.profit??0)<0}><CampusBadge name="finance"/><span>Margine stimato<strong>{estimate.margin===null?"Da stimare":Math.round(estimate.margin)+"%"}</strong></span><b>{estimate.profit===null?"—":exactPay(estimate.profit)}</b></div>
+      <div className="offer-forecast" data-loss={(estimate.profit??0)<0}><CampusBadge name="finance"/><span>Margine stimato (dopo i costi)<strong>{estimate.margin===null?"Da stimare":Math.round(estimate.margin)+"%"}</strong></span><b>{estimate.profit===null?"—":exactPay(estimate.profit)}</b></div>
       <div className="aurelia-offer-kpi rounded-xl bg-paper p-2"><p className="text-xs text-mist">Entro</p><strong>{offer.dueWeeks} sett.</strong></div>
       <div className="aurelia-offer-kpi rounded-xl bg-paper p-2"><p className="text-xs text-mist">Tempo stimato</p><strong>{estimate.expectedWeeks===null?"Non pronto":estimate.expectedWeeks+" sett."}</strong></div>
     </div>
@@ -3677,7 +3680,7 @@ function StaffCareerPanel({game,member,apply,compact=false,portrait=false}:{game
  function trainNow(){
    confirm({icon:"staff",title:"Formare "+member.name+"?",action:"Forma",purchase:true,
     amount:career.cost,balance:game.cash-career.cost,
-    detail:"Livello "+member.skill+" → "+career.nextSkill+" · Stipendio "+exactPay(member.salary)+" → "+exactPay(career.nextSalary)+"/sett. La formazione non assegna specializzazioni.",
+    detail:"Livello "+member.skill+" → "+career.nextSkill+" · Stipendio "+exactPay(member.salary)+" → "+exactPay(career.nextSalary)+"/sett. La formazione non assegna specializzazioni."+(member.skill===5&&!member.veteran?" Attenzione: se sale ora al livello 6, non potrà più diventare veterano.":""),
     commit:()=>{const result=train(game,member.id);if(typeof result!=="string")soundLevelUp();apply(result);}
    });
  }
@@ -3737,6 +3740,7 @@ function StaffInspector({game,member,apply,onRoom,onTeam,showCareer=true,attireO
    {restRoom&&<p className="text-sm text-mist">Pausa registrata questa settimana · {campusRoomName(game,restRoom)}</p>}
   </section>
   <section className="aurelia-inspector-section grid gap-2"><h3 className="aurelia-section-title"><AtelierIcon name="staff"/> Incarico <span>{weeklyPay(member.salary)}/sett.</span></h3><p className="text-sm">{TRAIT_NOTE[member.trait]}</p>
+   {(()=>{const block=staffAssignBlock(game,member);return block?<div className="grid gap-1 text-sm"><p>{block.reason}</p>{block.roomId&&<AtelierCommand data-testid="staff-block-room" onClick={()=>onRoom(block.roomId!)}>Apri {block.roomName??"stanza"} →</AtelierCommand>}</div>:null;})()}
    {!member.course&&!member.recovery&&<div className="post-list" data-testid="staff-posts">
     {seats.map(seat=>{
      const target=game.rooms.find(r=>r.id===seat.id)!;
@@ -3747,7 +3751,7 @@ function StaffInspector({game,member,apply,onRoom,onTeam,showCareer=true,attireO
        <small>{!online?"Scollegata":target.halt?"In pausa":"Liv. "+target.level} · Posti {seat.used}/{seat.cap}</small></span><b>{status}</b>
      </button>;
     })}
-    {member.booking?<small>Annulla la prenotazione sul Tabellone turni per cambiare incarico.</small>:member.roomId&&<AtelierCommand onClick={()=>apply(assign(game,member.id,null))}>Libera assegnazione</AtelierCommand>}
+    {member.booking?null:member.roomId&&<AtelierCommand onClick={()=>apply(assign(game,member.id,null))}>Libera assegnazione</AtelierCommand>}
     {!seats.length&&<small>Nessuna stanza per questo ruolo.</small>}
    </div>}
    <AtelierCommand data-testid="staff-inspector-roster" onClick={onTeam}>Gestisci tutto il personale</AtelierCommand>
@@ -4070,10 +4074,11 @@ function Team({ entry,squad,game, apply,onRoom,onBuildSite,onStaff,staffRoomId }
         <StaffWelfarePanel game={game} onRoom={onRoom} onBuildSite={onBuildSite} onStaff={onStaff}/>
         <details className="aurelia-inspector-disclosure aurelia-vacancies" data-testid="staff-vacancies"><summary><span><strong>Posti disponibili · {vacantCount}</strong><small>{vacancies.filter(v=>v.status==="empty").length} senza addetti</small></span><ChevronDown className="h-4 w-4" aria-hidden="true"/></summary>
       <div className="aurelia-vacancy-list">{vacancies.length===0?<p className="text-sm text-mist">Nessun posto libero per i ruoli selezionati.</p>:vacancies.map(v=><article key={v.id} data-testid={"vacancy-"+v.id} className="aurelia-vacancy-row" data-status={v.status}>
-       <div className="aurelia-vacancy-heading"><div><strong>{v.name}</strong><small>{ROLE_LABEL[v.role]} · {v.used}/{v.capacity} assegnati</small></div><span>{v.vacant} liber{v.vacant===1?"o":"i"}</span></div>
-       <p className="text-xs text-mist">{({empty:"Attrezzata, nessun addetto",vacant:"Posti aggiuntivi disponibili",unequipped:"Prima prepara le attrezzature",paused:"Stanza temporaneamente ferma",disconnected:"Prima collega la stanza"} as const)[v.status]}</p>
+       <div className="aurelia-vacancy-heading"><div><strong>{v.name}</strong><small>{ROLE_LABEL[v.role]} · {v.used}/{v.capacity} assegnati{v.reserved>0?" · "+v.reserved+" riservat"+(v.reserved===1?"o":"i")+" sett. "+(game.week+1):""}</small></div><span>{v.assignableVacant} liber{v.assignableVacant===1?"o":"i"}</span></div>
+       <p className="text-xs text-mist">{v.assignableVacant===0&&v.reserved>0?"Posto riservato sul Tabellone turni per la sett. "+(game.week+1)+".":({empty:"Attrezzata, nessun addetto",vacant:"Posti aggiuntivi disponibili",unequipped:"Prima prepara le attrezzature",paused:"Stanza temporaneamente ferma",disconnected:"Prima collega la stanza"} as const)[v.status]}</p>
        <button type="button" className="aurelia-vacancy-link" onClick={()=>onRoom(v.id)}>Apri stanza →</button>
-       {(v.status==="empty"||v.status==="vacant")&&<div className="aurelia-vacancy-options">{v.available.length?v.available.map(s=><button type="button" key={s.id} data-testid={"vacancy-assign-"+s.id+"-"+v.id} onClick={()=>{soundClick();apply(assign(game,s.id,v.id));}}>Assegna {s.name}</button>):<p className="text-xs text-mist">Nessun dipendente libero di questo ruolo.</p>}</div>}
+       {(v.status==="empty"||v.status==="vacant")&&v.assignableVacant>0&&<div className="aurelia-vacancy-options">{v.available.length?v.available.map(s=><button type="button" key={s.id} data-testid={"vacancy-assign-"+s.id+"-"+v.id} onClick={()=>{soundClick();apply(assign(game,s.id,v.id));}}>Assegna {s.name}</button>):<p className="text-xs text-mist">Nessun dipendente libero di questo ruolo.</p>}</div>}
+       {v.blockedAvailable.length>0&&<div className="grid gap-1 text-xs text-mist" data-testid={"vacancy-blocked-"+v.id}>{v.blockedAvailable.map(({staff:s,block})=><p key={s.id}>{s.name}: {block.reason}{block.roomId&&<> <button type="button" className="aurelia-vacancy-link" onClick={()=>onRoom(block.roomId!)}>Apri {block.kind==="booking"?"turno":block.kind==="course"?"aula":"recupero"} →</button></>}</p>)}</div>}
       </article>)}</div></details>
       </div>
       <details className="crew-filter" data-testid="crew-filter">
@@ -4093,8 +4098,13 @@ function Team({ entry,squad,game, apply,onRoom,onBuildSite,onStaff,staffRoomId }
       {visible.length===0&&<div className="aurelia-roster-empty"><p>Nessun dipendente corrisponde ai filtri.</p><button type="button" onClick={()=>{setRole("tutti");setFilter("all");setQuery("");}}>Azzera filtri</button></div>}
       {visible.map((member) => {
         const seats = seatsFor(game, member);
+        const assignBlock = staffAssignBlock(game, member);
+        const partner = lessonPartner(game, member);
         const pose=snapshots.get(member.id)?.pose??"idle";
         const destination=game.rooms.find(r=>r.id===member.roomId);
+        const leavesUncovered=!!destination&&staffIn(game,destination.id,member.role).filter(w=>w.id!==member.id&&!w.course&&!w.recovery).length===0;
+        const dismissDetail=(destination?"Lascerà la squadra e il posto in "+campusRoomName(game,destination)+(leavesUncovered?" (il reparto resterà scoperto).":"."):"Lascerà la squadra.")
+          +(partner?" Interromperà anche il corso con "+partner.name+" senza rimborso.":"");
         return (
           <article key={member.id} data-testid={`staff-${member.role}`} data-staff-id={member.id} data-pose={pose} className="aurelia-staff-card badge px-3 py-3" style={{ borderLeftColor: ROLE_INK[member.role] }}>
             <div className="flex items-start justify-between gap-2">
@@ -4113,10 +4123,12 @@ function Team({ entry,squad,game, apply,onRoom,onBuildSite,onStaff,staffRoomId }
             <p className="text-sm text-mist">{TRAIT_NOTE[member.trait]}</p>
             <div className="aurelia-staff-seats mt-2 flex flex-wrap gap-1">
               <p>Assegna postazione</p>
+              {assignBlock&&<div className="w-full text-xs text-mist" data-testid={"staff-block-"+member.id}>{assignBlock.reason}{assignBlock.roomId&&<> <button type="button" className="aurelia-vacancy-link" onClick={()=>onRoom(assignBlock.roomId!)}>Apri {assignBlock.roomName??"stanza"} →</button></>}</div>}
               {member.roomId ? (
                 <button
                   type="button"
-                  className="min-h-11 rounded-full bg-card px-3 text-sm hover:border-teal border border-transparent transition-colors"
+                  disabled={!!assignBlock}
+                  className="min-h-11 rounded-full bg-card px-3 text-sm disabled:opacity-40 hover:border-teal border border-transparent transition-colors"
                   onClick={() => {
                     soundClick();
                     apply(assign(game, member.id, null));
@@ -4146,7 +4158,7 @@ function Team({ entry,squad,game, apply,onRoom,onBuildSite,onStaff,staffRoomId }
              <StaffCareerPanel game={game} member={member} apply={apply} compact/>
             <button className="crew-dismiss-start" type="button" onClick={()=>confirm({
               title:"Congedare "+member.name+"?",balance:game.cash-member.salary*2,amount:-member.salary*2,icon:"staff",action:"Congeda",
-              detail:destination?"Lascerà la squadra e il posto in "+campusRoomName(game,destination)+".":"Lascerà la squadra.",
+              detail:dismissDetail,
               commit:()=>{soundClick();apply(dismiss(game,member.id));}
             })}>Congeda · {weeklyPay(member.salary*2)}</button>
             </details>

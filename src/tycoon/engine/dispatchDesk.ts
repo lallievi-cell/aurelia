@@ -25,7 +25,7 @@ export function dispatchDesk(game:Game){
    const line=options.find(l=>l.id===target)??options.find(l=>l.operational)??options[0];
    const ahead=!assigned&&line?.operational?(line.running??line.next):undefined;
    const material=materialReadiness(game,job);
-   const priority=reservedRenewal(job)?"Rinnovo riservato":job.prefer?"Linea preferita":"Automatica";
+   const priority=reservedRenewal(job)?"Rinnovo riservato":job.prefer?"Solo questa linea":"Automatica";
    const reason=assigned?(!material.ready?material.detail:"Linea libera"):
      !line?"Nessuna linea compatibile":!line.operational?line.why:
      ahead?precedence(ahead,job):"Attende una linea libera";
@@ -37,7 +37,7 @@ export function dispatchDesk(game:Game){
 function precedence(first:Job,waiting:Job){
  if(first.status==="active")return first.client+" è in lavorazione";
  if(reservedRenewal(first)&&!reservedRenewal(waiting))return first.client+" ha un rinnovo riservato";
- if(first.prefer&&!waiting.prefer)return first.client+" ha la preferenza";
+ if(first.prefer&&!waiting.prefer)return first.client+" ha la priorità di linea";
  return first.client+(first.due===waiting.due?" precede a parità di scadenza":" scade prima");
 }
 

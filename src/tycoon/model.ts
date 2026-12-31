@@ -854,7 +854,7 @@ const BLURB: Record<Shape, string> = {
   campione: "Due lotti piccoli, per vedere se il processo regge.",
   fornitura: "Se chiudi senza scarti, la casa rimette un ordine sul tavolo.",
   urgenza: "Finestra corta. Si paga meglio, ma la data non si sposta.",
-  trasferimento: "Poca cassa. A fine lavoro resta il processo, in scienza.",
+  trasferimento: "Poca cassa. A fine lavoro resta il processo, in punti di conoscenza.",
 };
 export const TIER_LABEL: Record<Tier, string> = { pilota: "Pilota", standard: "Standard", premium: "Scala", sterile: "Sterile" };
 export const SHAPE_LABEL: Record<Shape, string> = { campione: "Prova", fornitura: "Campagna", urgenza: "Urgenza", trasferimento: "Processo" };
@@ -2589,7 +2589,7 @@ export function masteryGate(g: Game, id: TechId) {
   const use = technologyUseGate(g, id);
   if (use) return use;
   const cost = masteryCost(id);
-  if (g.science < cost.sci) return `Mancano ${Math.ceil(cost.sci - g.science)} scienza.`;
+  if (g.science < cost.sci) return `Servono ancora ${Math.ceil(cost.sci - g.science)} punti di conoscenza.`;
   if (g.cash < cost.cash) return "Cassa insufficiente.";
   return null;
 }
@@ -3073,19 +3073,44 @@ export function campusRoomName(g: Game, room: Room) {
   const base = roomDef(room.type).name;
   return siblings.length > 1 && index >= 0 ? base + " " + (index + 1) : base;
 }
+export function staffAssignBlock(g: Game, member: Staff): { kind: "booking" | "course" | "recovery"; reason: string; roomId?: string; roomName?: string } | null {
+  if (member.booking) {
+    const room = g.rooms.find((r) => r.id === member.booking);
+    const roomName = room ? campusRoomName(g, room) : "Locale pilota";
+    return { kind: "booking", reason: "Prenotato sul Tabellone turni (" + roomName + ") per la sett. " + (g.week + 1) + ".", roomId: room?.id, roomName: room ? roomName : undefined };
+  }
+  if (member.course) {
+    const room = g.rooms.find((r) => r.id === member.roomId);
+    const roomName = room ? campusRoomName(g, room) : undefined;
+    return { kind: "course", reason: "In aula di formazione fino al rientro o ritiro.", roomId: room?.id, roomName };
+  }
+  if (member.recovery) {
+    const room = g.rooms.find((r) => r.id === member.roomId);
+    const roomName = room ? campusRoomName(g, room) : undefined;
+    return { kind: "recovery", reason: "In recupero al Centro benessere fino al rientro o annullamento.", roomId: room?.id, roomName };
+  }
+  return null;
+}
 export function seatsFor(g: Game, member: Staff) {
+  const blocked = !!staffAssignBlock(g, member);
   const rooms = g.rooms.filter((room) => roomDef(room.type).role === member.role);
   return rooms.map((room) => {
     const name = campusRoomName(g, room);
     const used = Math.max(staffIn(g, room.id).length, room.type==="pilot"?shiftOccupancy(g,room):0);
     const cap = slotsFor(room);
     const here = member.roomId === room.id;
-    return { id: room.id, name, open: here || (!member.booking && used < cap), here, used, cap };
+    return { id: room.id, name, open: here || (!blocked && used < cap), here, used, cap };
   });
 }
 export function dutyOf(g: Game, member: Staff) {
-  if(member.booking)return "Prenotazione · Locale pilota, settimana "+(g.week+1)+".";
-  if(member.shift)return "In turno nel Locale pilota. Rientro al prossimo cambio.";
+  if(member.booking){
+    const booked=g.rooms.find(r=>r.id===member.booking);
+    return "Prenotazione · "+(booked?campusRoomName(g,booked):"Locale pilota")+", settimana "+(g.week+1)+".";
+  }
+  if(member.shift){
+    const shifted=g.rooms.find(r=>r.id===member.shift?.room);
+    return "In turno in "+(shifted?campusRoomName(g,shifted):"Locale pilota")+". Rientro al prossimo cambio.";
+  }
   if(member.course)return courseStatus(g,member);
   if(member.recovery)return recoveryStatus(g,member);
   if (!member.roomId) {
@@ -3095,7 +3120,7 @@ export function dutyOf(g: Game, member: Staff) {
     if(visit)return "Disponibile · "+campusRoomName(g,visit)+". Puoi assegnare un incarico.";
     const bench: Record<Role, string> = {
       operator: "In panchina. Senza un operatore la linea non parte.",
-      scientist: "In panchina. Rende poca scienza, il laboratorio è fermo.",
+      scientist: "In panchina. Genera poca conoscenza, il laboratorio è fermo.",
       qa: "In panchina. Il QC non alza la qualità.",
       commercial: "In panchina. I contratti non prendono il premio.",
       clinical: "In panchina. Le fasi cliniche non avanzano.",
@@ -3482,7 +3507,7 @@ export function siteRead(g: Game) {
   const money = Math.abs(pay) < 2 ? "le buste pagano il prezzo pieno" : pay > 0 ? `le buste pagano il ${pay}% in più` : `le buste pagano il ${-pay}% in meno`;
   const qa = g.staff.some((member) => member.role === "qa" && g.rooms.find((room) => room.id === member.roomId)?.type === "qc");
   const watch = qa ? "Il QC tiene la qualità." : "Senza un analista in QC la qualità scende, e le buste peggiorano.";
-  return `Reputazione e rivali: ${money}. Un lotto pulito insegna scienza e toglie quota a un rivale. ${watch}`;
+  return `Reputazione e rivali: ${money}. Un lotto pulito genera conoscenza e toglie quota a un rivale. ${watch}`;
 }
 function nudgeRival(g: Game, delta: number) {
   if (!g.rivals.length) return;
@@ -4755,13 +4780,13 @@ function produce(g: Game) {
           }
           if (job.science > 0) {
             g.science += job.science;
-            pushLog(g, `${job.client}: il processo resta, +${job.science} scienza.`, "good");
+            pushLog(g, `${job.client}: il processo resta, +${job.science} punti di conoscenza.`, "good");
           }
           const clean = job.done;
           if (clean > 0) {
             const learned = Math.round(clean * BALANCE.research.productionExperience * 10) / 10;
             g.science += learned;
-            pushLog(g, `Dal lavoro di ${job.client} il sito impara +${learned.toFixed(1).replace(".", ",")} scienza.`, "good");
+            pushLog(g, `Dal lavoro di ${job.client} il sito impara +${learned.toFixed(1).replace(".", ",")} punti di conoscenza.`, "good");
           }
           nudgeRival(g, job.scrap > 0 ? 0.4 : -0.8);
           pushLog(g, `Contratto ${job.client} chiuso.`, "good");
@@ -5060,7 +5085,7 @@ export function pushScience(g: Game, id: string) {
   const program = next.pipeline.find((p) => p.id === id);
   if (!program || program.waiting || !["discovery", "lead", "preclinical", "dossier"].includes(program.stage)) return "Ora non si spinge col quaderno.";
   if (labPace(next, program).speed <= 0) return labPace(next, program).text;
-  if (next.science < 4) return "Servono 4 punti scienza.";
+  if (next.science < 4) return "Servono 4 punti di conoscenza.";
   next.science -= 4;
   const need = STAGE_NEED[program.stage] ?? 4;
   program.progress += 1.2;
@@ -5079,7 +5104,7 @@ export function houseGate(g: Game, id: string): string | null {
   if (!researchPlan(g).labs.length) return "Serve il lab di scoperta, con banco e uno scienziato.";
   const active = g.pipeline.filter((item) => !["failed", "launched", "licensed"].includes(item.stage)).length;
   if (active >= 1 + (hasTech(g, "piattaforma") ? 1 : 0)) return "La pipeline è piena.";
-  if (g.science < 6) return "Servono 6 punti scienza.";
+  if (g.science < 6) return "Servono 6 punti di conoscenza.";
   if (g.cash < 80_000) return "Servono 80 mila €.";
   return null;
 }
@@ -5872,7 +5897,7 @@ function worldEvent(g: Game) {
   } else if (n === 3 && hasGear(g, "banco")) {
     postCash(g, "grants", 160_000);
     g.science += 3;
-    pushLog(g, "Bando di ricerca. Cassa e scienza.", "good");
+    pushLog(g, "Bando di ricerca. Cassa e punti di conoscenza.", "good");
   } else if (n === 4) {
     g.candidates.push(person(g, "operator", 4, g.week + 4));
     pushLog(g, "Un operatore bussa.", "good");
@@ -6357,7 +6382,7 @@ export function extendPatent(g: Game, productId: string): Game | string {
   const {cash:cost,science:sciCost}=FORMULATION;
 
   if (next.cash < cost) return `Servono ${euro(cost)} per i trial della nuova formulazione.`;
-  if (next.science < sciCost) return `Servono almeno ${sciCost} punti scienza per la nuova formulazione.`;
+  if (next.science < sciCost) return `Servono almeno ${sciCost} punti di conoscenza per la nuova formulazione.`;
 
   postCash(next, "research", -(cost));
   next.science -= sciCost;
@@ -6373,8 +6398,8 @@ export const LESSONS: { title: string; text: string }[] = [
   { title: "Il campus", text: "Tocca una casella vuota. Prima il corridoio: porta la corrente. Poi la stanza, da quell'angolo verso est e verso sud." },
   { title: "Dentro la stanza", text: "Il guscio da solo non lavora. Nel pilota servono reattore e un operatore. Il lotto passa poi dal filtro e dal rilascio: senza un analista nel QC resta in quarantena." },
   { title: "I contratti", text: "Si firmano nell'altra linguetta. Se la linea non è pronta, la data scade lo stesso. Un lotto pulito insegna il processo di quella casa." },
-  { title: "Scienza e tecniche", text: "Gli scienziati in panchina fanno scienza. Ogni tecnica dice cosa apre. Se la approfondisci, il rigo sotto dice il numero che cambia." },
-  { title: "Le persone", text: "Il tratto conta: preciso fa meno scarti, svelto accelera, curioso fa scienza. Senza un analista nel QC, la qualità scende." },
+  { title: "Conoscenza e tecnologie", text: "Gli scienziati in panchina generano conoscenza. Ogni tecnologia dice cosa apre. Se la approfondisci, il rigo sotto dice il numero che cambia." },
+  { title: "Le persone", text: "Il tratto conta: preciso fa meno scarti, svelto accelera, curioso genera conoscenza. Senza un analista nel QC, la qualità scende." },
 ];
 
 export function advanceLesson(g: Game) {
