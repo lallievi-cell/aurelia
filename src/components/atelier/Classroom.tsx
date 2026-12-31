@@ -1,12 +1,23 @@
 import {useCampusConfirm} from "./CampusConfirm";
 import {useState} from "react";
-import {bookShift,shiftBlock,slotsFor,hasMastery,qualificationTypes,qualificationFee,qualificationsFor,startQualification,compatiblePartner,jointQuote,lessonDesk,lessonPartner,roomDecorState,startJointCourse,type LessonMode,classroomService,courseQuote,courseStatus,euro,roomDef,ROLE_LABEL,startCourse,trainCost,withdrawCourse,type Game,type Room,type Staff} from "@/tycoon/model";
+import {bookShift,campusRoomName,shiftBlock,slotsFor,hasMastery,qualificationTypes,qualificationFee,qualificationsFor,startQualification,compatiblePartner,jointQuote,lessonDesk,lessonPartner,roomDecorState,startJointCourse,type LessonMode,classroomService,courseQuote,courseStatus,euro,roomDef,ROLE_LABEL,startCourse,trainCost,withdrawCourse,type Game,type Room,type Staff} from "@/tycoon/model";
 import {PersonnelPortrait} from "./PersonnelPortrait";
 import {ServiceTitle} from "./ServiceTitle";
 import "./classroom.css";
 
 const price=(amount:number)=>amount.toLocaleString("it-IT")+" €";
 type Props={game:Game;apply:(value:Game|string)=>void};
+function homeCoverageNote(game:Game,home:Room,excludeId:string,role:Staff["role"]){
+  const peers=game.staff.filter(other=>other.id!==excludeId&&other.roomId===home.id&&other.role===role&&!other.course&&!other.recovery);
+  const name=campusRoomName(game,home);
+  if(peers.some(other=>game.staffMotion?.[other.id]?.state==="arrived")){
+    return {uncovered:false,text:"Sostituto già al lavoro in "+name+"."};
+  }
+  if(peers.length>0){
+    return {uncovered:false,text:"Sostituto in viaggio verso "+name+"."};
+  }
+  return {uncovered:true,text:name+" resterà senza personale fino al rientro o alla sostituzione."};
+}
 export function ShiftPanel({game,room,apply}:Props&{room:Room}){
   const booked=game.staff.filter(s=>s.booking===room.id);
   const onDuty=game.staff.filter(s=>s.shift?.room===room.id);
@@ -26,7 +37,7 @@ export function ShiftPanel({game,room,apply}:Props&{room:Room}){
         const reason=reserved?null:shiftBlock(game,room,s);
         const home=game.rooms.find(r=>r.id===(s.shift?s.shift.home:s.roomId));
         return <button type="button" className="course-candidate" key={s.id} data-testid={"book-shift-"+s.id} aria-pressed={reserved} disabled={!!reason} onClick={()=>apply(bookShift(game,room.id,s.id))}>
-          <PersonnelPortrait game={game} member={s}/><span><strong>{s.name} · Liv. {s.skill}</strong><small>{home?roomDef(home.type).name:"Disponibile"}{home&&home.id!==room.id?" · assente per il turno":""}</small></span>
+          <PersonnelPortrait game={game} member={s}/><span><strong>{s.name} · Liv. {s.skill}</strong><small>{home?campusRoomName(game,home):"Disponibile"}{home&&home.id!==room.id?" · assente per il turno":""}</small></span>
           <b>{reserved?"Annulla":reason??"Prenota"}</b>
         </button>;
       })}
@@ -42,7 +53,7 @@ function QualificationOffer({game,room,member,apply}:Props&{room:Room;member:Sta
     <ServiceTitle symbol="award" title="Qualifica di reparto" status="2 lezioni + viaggio"/>
     <p>+{hasMastery(game,"specializzazione")?15:10}% al contributo in reparto. Livello e stipendio invariati.</p>
     {member.qualification&&<p className="course-warning">La nuova qualifica sostituirà quella per {roomDef(member.qualification).name} al termine.</p>}
-    {home&&<small className="course-warning">{roomDef(home.type).name} · assente fino al rientro.</small>}
+    {home&&<small className="course-warning">{campusRoomName(game,home)} · assente fino al rientro.</small>}
     {game.cash<qualificationFee&&<small className="course-warning">Mancano {price(qualificationFee-game.cash)} per la qualifica.</small>}
     {targets.map(target=><button type="button" key={target} className="course-enrol" data-testid={"qualify-"+target} disabled={game.cash<qualificationFee} onClick={()=>apply(startQualification(game,room.id,member.id,target))}>{roomDef(target).name} · {price(qualificationFee)}</button>)}
   </section>;
@@ -73,11 +84,11 @@ export function CourseProgress({game,member,apply}:Props&{member:Staff}){
     {course.target&&<small>Qualifica · {roomDef(course.target).name}</small>}
     {partner&&<small>{course.mode==="pair"?"Esercizi a coppie":course.second?"Tutor":"Allievo"} · con {partner.name}</small>}
     <p>{courseStatus(game,member)}</p>
-    <small>Destinazione · {home?roomDef(home.type).name:"Direzione"}{home?" se c’è posto":""}</small>
+    <small>Destinazione · {home?campusRoomName(game,home):"Direzione"}{home?" se c’è posto":""}</small>
     {course.modules<2&&!course.returning&&<button type="button" className="course-back course-cancel" data-testid={"withdraw-"+member.id} onClick={()=>confirm({
-       icon:"staff",title:partner?"Ritirare entrambi?":"Interrompere il corso?",amount:0,
-       detail:partner?member.name+" e "+partner.name+" lasceranno il corso insieme.":member.name+" lascerà il corso prima del termine.",
-       action:partner?"Ritira entrambi":"Ritira",commit:()=>apply(withdrawCourse(game,member.id))
+       icon:"staff",title:partner?"Interrompere il corso per entrambi?":"Interrompere il corso?",amount:0,
+       detail:(partner?member.name+" e "+partner.name+" lasceranno il corso insieme.":member.name+" lascerà il corso prima del termine.")+" La quota versata non viene rimborsata."+(home?" Destinazione di rientro: "+campusRoomName(game,home)+".":""),
+       action:partner?"Ritira entrambi":"Ritira senza rimborso",commit:()=>apply(withdrawCourse(game,member.id))
      })}>{partner?"Interrompi per entrambi":"Interrompi corso"}</button>}
   </section>;
 }
@@ -87,6 +98,7 @@ function JointOffer({game,room,member,apply,mode}:Props&{room:Room;member:Staff;
   const choices=game.staff.filter(p=>compatiblePartner(member,p,mode));
   const other=choices.find(p=>p.id===picked);
   const quote=other&&jointQuote(game,room,member,other,mode);
+  const veteranRisk=(member.skill===5&&!member.veteran)||(!tutor&&!!other&&other.skill===5&&!other.veteran);
   return <section className="campus-course" data-testid="joint-offer">
     <ServiceTitle symbol="team" title={tutor?"Tutoraggio":"Esercizi a coppie"} status={tutor?"1 lezione + viaggio":"2 lezioni + viaggio"}/>
     <p>{tutor?"Scegli un tutor assegnato a un reparto, almeno di livello 4 e più esperto. Solo l’allievo sale di livello, con stipendio +8%.":"Scegli un altro ruolo. Entrambi guadagnano un livello e l’8% di stipendio."}</p>
@@ -97,6 +109,7 @@ function JointOffer({game,room,member,apply,mode}:Props&{room:Room;member:Staff;
     {other&&quote&&<>
       <div className="lesson-gain" role="status"><strong>{member.name} · Liv. {member.skill} → {member.skill+1}</strong>
       {!tutor&&<strong>{other.name} · Liv. {other.skill} → {other.skill+1}</strong>}</div>
+      {veteranRisk&&<p className="course-warning" data-testid="veteran-last-chance">Attenzione: se sale ora al livello 6 in aula, non potrà più ottenere il titolo di veterano sul campo.</p>}
       {quote.absent.map((a,i)=><p key={i} className={a.empty?"course-warning":""}>{a.name} · {a.count} in aula{a.empty?" · reparto scoperto":""}</p>)}
       <button type="button" data-testid="enrol-joint" className="course-enrol" disabled={!!quote.reason} onClick={()=>apply(startJointCourse(game,room.id,member.id,other.id,mode))}>{quote.reason??("Conferma per due · "+price(quote.cost))}</button>
     </>}
@@ -106,13 +119,15 @@ export function CourseOffer({game,apply,member,room}:Props&{member:Staff;room:Ro
   const q=courseQuote(game,room,member);
   if(q.reason&&(!q.shortfall||classroomService(game,room).student))return <p className="text-sm">{q.reason}</p>;
   const mode=(["tutor","pair"] as const).find(m=>room.slots.some(s=>s.item?.defId===lessonDesk(m)));
+  const cover=q.home?homeCoverageNote(game,q.home,member.id,member.role):null;
   return <>
     {mode&&<JointOffer key={member.id+mode} game={game} room={room} member={member} apply={apply} mode={mode}/>}
     <section className="campus-course" data-testid="course-offer">
     <ServiceTitle symbol="school" title="Corso interno" status={q.rate===2?"1 lezione + viaggio":"2 lezioni + viaggio"}/>
     <p className="lesson-gain">Abilità {member.skill} → {member.skill+1} · +{q.xp} XP</p>
     <small>Nuovo stipendio {euro(q.salary)}/sett. · Risparmi {price(trainCost(game,member.skill)-q.cost)} rispetto alla formazione immediata.</small>
-    {q.home&&<p className={q.uncovered?"course-warning":""} data-testid="course-cover">{roomDef(q.home.type).name}{q.uncovered?" resterà senza personale fino al rientro o alla sostituzione.":" avrà una persona in meno durante il corso."}</p>}
+    {member.skill===5&&!member.veteran&&<p className="course-warning" data-testid="veteran-last-chance">Attenzione: se sale ora al livello 6 in aula, non potrà più ottenere il titolo di veterano sul campo.</p>}
+    {cover&&<p className={cover.uncovered?"course-warning":""} data-testid="course-cover">{cover.text}</p>}
     <button type="button" data-testid={"enrol-"+member.id} disabled={!!q.reason} className="course-enrol" onClick={()=>apply(startCourse(game,room.id,member.id))}>{q.shortfall?"Mancano "+price(q.cost-game.cash):q.reason??("Iscrivi · "+price(q.cost))}</button>
   </section></>;
 }

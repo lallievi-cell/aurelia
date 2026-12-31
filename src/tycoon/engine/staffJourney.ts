@@ -13,9 +13,12 @@ export function staffJourney(g:Game,s:Staff){
   const report=g.productionReport?.week===g.week?g.productionReport:undefined;
   const homeId=s.course?.home??s.recovery?.home;
   const home=homeId?g.rooms.find(r=>r.id===homeId):undefined;
-  const uncovered=!!home&&!g.staff.some(other=>other.id!==s.id&&other.roomId===home.id&&other.role===s.role&&
+  const arrivedCover=!!home&&g.staff.some(other=>other.id!==s.id&&other.roomId===home.id&&other.role===s.role&&
     !other.course&&!other.recovery&&g.staffMotion?.[other.id]?.state==="arrived");
-  const cover=home?campusRoomName(g,home)+(uncovered?" · turno scoperto":" · sostituto presente"):"";
+  const travellingCover=!!home&&!arrivedCover&&g.staff.some(other=>other.id!==s.id&&other.roomId===home.id&&other.role===s.role&&
+    !other.course&&!other.recovery&&g.staffMotion?.[other.id]?.state==="walking");
+  const uncovered=!!home&&!arrivedCover;
+  const cover=home?campusRoomName(g,home)+(arrivedCover?" · sostituto già al lavoro":travellingCover?" · sostituto in viaggio":" · turno scoperto"):"";
   const blocked=m.state==="blocked";
   const upcoming=!blocked&&m.remaining.length>0;
   const cells=blocked?[]:upcoming?[m.cell,...m.remaining]:m.traversed;
