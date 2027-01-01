@@ -12,7 +12,7 @@ import { workContactPerformance } from "./staffWorkContact.ts";
 import { SeatItems,seatPerformance,needsFreeHands } from "./seatPerformance.ts";
 import { staffFace } from "./staffFace.ts";
 import { strideState, stridePerformance, updateStride } from "./staffStride.ts";
-import { walkPerformance } from "./staffPerformance.ts";
+import { carryPerformance, walkPerformance } from "./staffPerformance.ts";
 import { staffWalkStyle, type WalkStyle } from "./staffIdentity.ts";
 import { assembleStaffSkin, staffMotion } from "./staffSkin.ts";
 import type { Role } from "../model.ts";
@@ -33,6 +33,12 @@ export interface StaffGlbAgentView {
   group: THREE.Group;
   rig: StaffRig;
   gait?: number;
+}
+
+function clipWeight(inst:Instance,name:StaffGlbClipName){
+  const action=inst.actions.get(name);
+  // AnimationAction.stop retains its previous blend for the next play.
+  return action?.isScheduled()?action.weight:0;
 }
 
 type LoadedTemplate = {
@@ -70,6 +76,7 @@ type Instance = {
   stride: ReturnType<typeof strideState>;
   travel?: ReturnType<typeof stridePerformance>;
   carry: "L" | "R" | null;
+  loaded?: ReturnType<typeof carryPerformance>;
   occupiedHand: "L" | "R" | null;
   gesture?: ReturnType<typeof gesturePerformance>;
   passing?: ReturnType<typeof passingPerformance>;
@@ -479,6 +486,7 @@ export class StaffGlbLayer {
       inst.work?.reset();
       inst.gesture?.reset();
       inst.seat?.reset();
+      inst.loaded?.reset();
       inst.travel?.reset();
       const next = this.actionFor(inst, choice.clip);
       if (!next) continue;
@@ -527,8 +535,7 @@ export class StaffGlbLayer {
       }
       next.setEffectiveWeight(Math.max(0, 1 - outgoing));
       inst.currentClip = choice.clip;
-      const walk = inst.actions.get("Walk");
-      const walkWeight = !reduced && walk?.isScheduled() ? walk.weight : 0;
+      const walkWeight = reduced?0:clipWeight(inst,"Walk");
       if (!walkWeight) inst.stride.drive = 0;
       if (!visible) {
         // All clips loop, with explicit blend weights and playback speeds.
@@ -547,13 +554,19 @@ export class StaffGlbLayer {
           inst.travel ??= stridePerformance(inst.skeleton);
           inst.travel.pose(inst.stride, inst.walkPhase, walkWeight);
         }
+        if(inst.occupiedHand){
+          inst.loaded??=carryPerformance(inst.clone,inst.skeleton,inst.occupiedHand,!inst.carry);
+          const freeToRead=clipWeight(inst,"Work")+clipWeight(inst,"Work_Inspect")+
+            clipWeight(inst,"Stretch")+clipWeight(inst,"Celebrate");
+          inst.loaded.pose(inst.carry?1:1-freeToRead);
+        }
         inst.poseHands(curl + next.weight * (FINGER_CURL[choice.clip] + .24 * (acting?.press ?? 0)));
 
         if(!data.workContact&&needsFreeHands(data)&&!(data.cafeGesture&&data.counterKind==="banco-rapido")){
           inst.seat??=seatPerformance(inst.clone,inst.skeleton,this.seatItems);
           // The interview uses the desk stance, without a classroom pencil.
           const seatData=(visitor&&data.seatKind==="lesson")||data.cafeGesture?{...data,seatedActivity:undefined}:data;
-          inst.seat.pose(seatData,data.counterKind?data.counterBlend:Math.min(seatBlend,(inst.actions.get("Sit")?.weight??0)+(inst.actions.get("Sit_Work")?.weight??0)),reduced);
+          inst.seat.pose(seatData,data.counterKind?data.counterBlend:Math.min(seatBlend,clipWeight(inst,"Sit")+clipWeight(inst,"Sit_Work")),reduced);
         }else if(inst.seat)inst.seat.pose({},0,reduced);
         if(cue)inst.gesture??=gesturePerformance(inst.clone,inst.skeleton,this.seatItems);
         inst.gesture?.pose(cue&&reduced?{...cue,phase:0,delivery:undefined}:cue);

@@ -15,10 +15,12 @@ type Encounter={at:number;duration:number;peer:string;side:number;kind:PassingCu
 export type TrafficPlan={
   id:string; knots:Knot[]; doors:Door[]; holds:Hold[]; encounters:Encounter[];
   duration:number; arrival:number; departure:number;
+  transfer?:boolean;
 };
 const tile=ROOM_TILE_SIZE;
 const lane=Math.min(.34,ROOM_DOOR_WIDTH/2-PERSON_CLEARANCE-.03);
 const sill=Math.min(.305,lane);
+const cartClearance=.82;
 const eps=1e-7;
 const distance=(a:PointXZ,b:PointXZ)=>Math.hypot(a.x-b.x,a.z-b.z);
 const mix=(a:number,b:number,u:number)=>a+(b-a)*u;
@@ -103,7 +105,7 @@ function trace(trip:TrafficTrip):TrafficPlan{
   return {id:trip.id,knots,doors,holds:[],encounters:[],duration:t,arrival,departure};
 }
 
-type Hit={time:number;peer:string;reason:Hold["reason"];gap:number};
+type Hit={time:number;peer:string;reason:Hold["reason"];gap:number;cart?:TrafficPlan};
 type Meeting={time:number;d:number;side:number;dot:number};
 /** Continuous closest approach of two linear pieces on the same time
  * interval. A 4x frame can cross almost a whole tile. Never sample by FPS. */
@@ -143,8 +145,8 @@ function conflict(a:TrafficPlan,others:TrafficPlan[]){
     }
     sharedSegments(a,b,m=>{
       if(first?.peer===b.id&&first.reason==="door"&&Math.abs(first.time-m.time)<.35)return;
-      if(m.d<.595&&m.time>eps&&m.time<a.arrival+eps&&m.time<b.arrival+eps)
-        take({time:m.time,peer:b.id,reason:m.dot>.7?"queue":"crossing",gap:m.dot>.7?.39:.49});
+      if(m.d<(b.transfer?cartClearance:.595)&&(b.transfer||m.time>eps)&&m.time<a.arrival+eps&&m.time<b.arrival+eps)
+        take({time:m.time,peer:b.id,reason:m.dot>.7?"queue":"crossing",gap:m.dot>.7?.39:.49,cart:b.transfer?b:undefined});
     });
   }
   return first;
@@ -152,18 +154,41 @@ function conflict(a:TrafficPlan,others:TrafficPlan[]){
 
 /** Insert a rest on the approach, never on a threshold. All later
  * samples and their door reservations move by exactly the same amount. */
-function pause(p:TrafficPlan,hold:Hold):TrafficPlan{
+function pause(p:TrafficPlan,hold:Hold,offstage=false):TrafficPlan{
   const {at:t,duration:dt}=hold;
   const point=at(p,t);
-  const knots=[...p.knots.filter(k=>k.t<t-eps),point,{...point,t:t+dt},
-    ...p.knots.filter(k=>k.t>t+eps).map(k=>({...k,t:k.t+dt}))];
+  // An arriving visitor is hidden during their initial queue. Combining
+  // consecutive delays keeps the entire invisible interval unreserved.
+  const outside=offstage&&t===0;
+  const knots=outside?p.knots.map(k=>({...k,t:k.t+dt})):
+    [...p.knots.filter(k=>k.t<t-eps),point,{...point,t:t+dt},
+      ...p.knots.filter(k=>k.t>t+eps).map(k=>({...k,t:k.t+dt}))];
+  const prior=outside?p.holds.find(h=>h.at===0):undefined;
+  const holds=p.holds.filter(h=>h!==prior).map(h=>({...h,at:h.at>=t?h.at+dt:h.at}));
+  holds.push(prior?{...hold,duration:dt+prior.duration}:hold);
   const later=(n:number)=>n>t+eps?n+dt:n;
-  return {...p,knots,doors:p.doors.map(d=>({...d,t:later(d.t)})),
-    holds:[...p.holds.map(h=>({...h,at:h.at>=t?h.at+dt:h.at})),hold],
+  return {...p,knots,holds,doors:p.doors.map(d=>({...d,t:later(d.t)})),
     duration:p.duration+dt,arrival:p.arrival+dt,departure:later(p.departure)};
 }
 
-function reserve(source:TrafficPlan,others:TrafficPlan[]){
+/** A centre-line cart cannot pass someone waiting in its lane. Try
+ * progressively longer holds at one point, rejecting that point as soon
+ * as the cart would hit the waiting actor. The last trial lets it clear
+ * the whole route, bounding the cost independently of the trip length. */
+function yieldToCart(p:TrafficPlan,t:number,cart:TrafficPlan,offstage:boolean,others:TrafficPlan[]){
+  let fallback:TrafficPlan|undefined;
+  for(const dt of [.5,1,1.5,2.25,3,4,6,9,Math.max(10,cart.arrival-t)]){
+    const hold:Hold={at:t,peer:cart.id,reason:"crossing",duration:dt};
+    const proposed=pause(p,hold,offstage);
+    const next=conflict(proposed,others);
+    if(!next)return proposed;
+    if(next.time<=t+dt+eps)break;
+    if(!next.cart)fallback??=proposed;
+  }
+  return fallback;
+}
+
+function reserve(source:TrafficPlan,others:TrafficPlan[],offstage=false){
   let p=source;
   // Form the queue at separate room stances. Waiting at the centre of
   // a doorway would already obstruct the outgoing colleague.
@@ -191,7 +216,9 @@ function reserve(source:TrafficPlan,others:TrafficPlan[]){
     for(const t of candidates){
       if(t>0&&(p.doors.some(d=>Math.abs(d.t-t)<.33)||
         p.holds.some(h=>t>=h.at-eps&&t<h.at+h.duration-eps)))continue;
-      const proposed=pause(p,{at:t,peer:hit.peer,reason:hit.reason,duration:Math.max(.28,hit.gap)});
+      const proposed=hit.cart?yieldToCart(p,t,hit.cart,offstage,others):
+        pause(p,{at:t,peer:hit.peer,reason:hit.reason,duration:Math.max(.28,hit.gap)},offstage);
+      if(!proposed)continue;
       const next=conflict(proposed,others);
       if(!next){choice=proposed;break;}
       if(next.time>hit.time+eps&&!choice)choice=proposed;
@@ -222,16 +249,50 @@ function exchange(a:TrafficPlan,b:TrafficPlan){
   }
 }
 
-export function planTraffic(trips:TrafficTrip[]):Map<string,TrafficPlan>{
+export type LiveCrossing={plan:TrafficPlan;clock:number};
+
+/** Rebase immutable bookings on the new order. A negative cart clock is
+ * intentional: the vehicle still has to wait offstage before dispatch. */
+function remaining(live:readonly LiveCrossing[],replaced:Set<string>){
+  return live.filter(o=>!replaced.has(o.plan.id)&&o.clock<o.plan.arrival).map(({plan,clock})=>({
+    ...plan,arrival:plan.arrival-clock,departure:plan.departure-clock,duration:plan.duration-clock,
+    knots:plan.knots.map(k=>({...k,t:k.t-clock})),
+    doors:plan.doors.map(d=>({...d,t:d.t-clock})).filter(d=>d.t>-.55),
+  }));
+}
+
+export function planTraffic(trips:TrafficTrip[],live:readonly LiveCrossing[]=[]):Map<string,TrafficPlan>{
   const ordered=trips.filter(t=>t.path.length>=2).map(trip=>({trip,p:trace(trip)}));
   // Process departures before arrivals, then actual approach, then stable ID.
   ordered.sort((a,b)=>Number(!!b.p.doors[0]?.exit)-Number(!!a.p.doors[0]?.exit)||
     (b.trip.priority??0)-(a.trip.priority??0)||a.p.departure-b.p.departure||a.trip.id.localeCompare(b.trip.id));
-  const plans:TrafficPlan[]=[];
-  for(const entry of ordered){
-    const p=reserve(entry.p,plans);
-    for(const previous of plans)exchange(p,previous);
-    plans.push(p);
+  const booked=remaining(live,new Set(trips.map(t=>t.id)));
+  const carts=booked.filter(p=>p.transfer);
+  const dispatch=(retry:boolean)=>{
+    const active=booked.slice(),plans:TrafficPlan[]=[];
+    let blocked=false;
+    for(const {trip,p} of ordered){
+      let start=p;
+      if(retry&&p.doors[0]?.exit&&!trip.priority&&!trip.offset){
+        // Two people swapping rooms can block one another at the far
+        // door while yielding to a cart. Retry only fresh departures
+        // using that corridor, holding inside until the last cart clears.
+        let last:TrafficPlan|undefined;
+        for(const c of carts)if((!last||last.arrival<c.arrival)&&
+          c.knots.some(k=>k.t>=0&&p.knots.some(a=>distance(a,k)<cartClearance)))last=c;
+        if(last)start=pause(p,{at:0,peer:last.id,reason:"queue",duration:last.arrival});
+      }
+      const plan=reserve(start,active);
+      if(carts.length&&conflict(plan,active))blocked=true;
+      plans.push(plan);
+      active.push(plan);
+    }
+    return {plans,blocked};
+  };
+  const first=dispatch(false),retry=first.blocked?dispatch(true):undefined;
+  const plans=retry&&!retry.blocked?retry.plans:first.plans;
+  for(let i=0;i<plans.length;i++){
+    for(let j=0;j<i;j++)exchange(plans[i]!,plans[j]!);
   }
   // A single short acknowledgment is enough at a crowded junction.
   // Never start a second gesture midway through the first one.
@@ -266,11 +327,11 @@ export function bookTransfer(id:string,path:readonly PointXZ[],live:readonly Liv
     if(i)t+=distance(path[i-1]!,{x,z})/tile*1.25;
     return {x,z,t,travel:t};
   });
-  const plan:TrafficPlan={id,knots,duration:t,arrival:t,departure:0,doors:[],holds:[],encounters:[]};
+  const plan:TrafficPlan={id,knots,duration:t,arrival:t,departure:0,doors:[],holds:[],encounters:[],transfer:true};
   const fixed=parked.map(({x,z})=>({...plan,knots:[{x,z,t:0,travel:0},{x,z,t,travel:0}]}));
   const blocked=(other:TrafficPlan)=>{
     let hit=false;
-    sharedSegments(plan,other,m=>{if(m.d<.82)hit=true;});
+    sharedSegments(plan,other,m=>{if(m.d<cartClearance)hit=true;});
     return hit;
   };
   if(!t||fixed.some(blocked))return;
@@ -286,25 +347,20 @@ export function bookTransfer(id:string,path:readonly PointXZ[],live:readonly Liv
 
 /** A visitor joins an already running commute. Reserve the remaining
  * crossings in the visitor's time frame without rewinding any employee. */
-export type LiveCrossing={plan:TrafficPlan;clock:number};
 export function joinTraffic(trip:TrafficTrip,live:readonly LiveCrossing[]){
-  const others=live.filter(o=>o.plan.id!==trip.id&&o.clock<o.plan.arrival).map(({plan,clock})=>({
-    ...plan,arrival:plan.arrival-clock,departure:plan.departure-clock,duration:plan.duration-clock,
-    knots:plan.knots.map(k=>({...k,t:k.t-clock})),
-    doors:plan.doors.map(d=>({...d,t:d.t-clock})).filter(d=>d.t>-.55),
-  }));
+  const others=remaining(live,new Set([trip.id]));
   // Guests may enter the visible section of the same corridor together.
   // Keep the second one offstage until the first has cleared their origin.
   let p=trace(trip);
   if(p.doors.length&&!p.doors[0]!.exit){
     let release=0,peer="";
     for(const o of live){
-      if(o.plan.id===trip.id||o.clock>=o.plan.arrival||distance(at(o.plan,o.clock),trip.start)>.61)continue;
+      if(o.plan.transfer||o.plan.id===trip.id||o.clock>=o.plan.arrival||distance(at(o.plan,o.clock),trip.start)>.61)continue;
       const clear=o.plan.knots.find(k=>k.t>o.clock&&distance(k,trip.start)>.61);
       const gap=(clear?.t??o.plan.arrival)-o.clock;
       if(gap>release){release=gap;peer=o.plan.id;}
     }
-    if(release>eps)p=pause(p,{at:0,peer,reason:"queue",duration:release});
+    if(release>eps)p=pause(p,{at:0,peer,reason:"queue",duration:release},true);
   }
-  return reserve(p,others);
+  return reserve(p,others,p.doors[0]?.exit===false);
 }

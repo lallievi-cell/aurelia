@@ -115,6 +115,7 @@ export class CafeVisit {
       this.hostWalk=walker(host);this.guestWalk=walker(guest);
       this.guestWalk.last.copy(route.entry[0]!);
     }
+    const previousProgress=this.progress;
     if(quick)this.progress=stop!;
     else if(!reduced){
       // A late visitor may have spent part of this week walking here.
@@ -125,6 +126,7 @@ export class CafeVisit {
     if(this.progress>=1){this.phase="done";this.drive();return;}
     if(dt===0&&this.progress===0&&!reduced)return;
     const {phase,t}=sampleCafe(timeline,this.progress);
+    const redraw=dt===0&&previousProgress===this.progress&&this.phase===phase;
     this.phase=phase;
     const time=this.progress*timeline.duration;
     const bar=host.group,client=guest.group;
@@ -187,6 +189,13 @@ export class CafeVisit {
       client.position.copy(route.order);
       client.rotation.y=route.exchange?face(route.order,phase==="deliver"?bar.position:passing?route.hand:brew):this.counterYaw;
       poseStaffRig(guest.rig,"idle",time,0);
+    }
+    // The walker remembers the final heading, including the turn toward
+    // the counter. Reapplying that turn on a paused redraw would move the
+    // cup. Use the saved headings before binding hands to the new cup.
+    if(redraw){
+      bar.rotation.y=this.hostWalk.angle;
+      client.rotation.y=this.guestWalk.angle;
     }
     // The guest puts away work accessories once, for the whole order.
     if(phase==="order"||pouring||phase==="deliver"){

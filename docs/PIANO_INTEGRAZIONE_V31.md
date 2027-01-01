@@ -2,6 +2,8 @@
 
 ## Consegna tra gameplay e grafica · 1 gennaio 2027
 
+**[ANIM.3 · continuità dei movimenti](implementation/ANIM-3.md)** · Grafica lavora su `fix/anim3-continuita-campus` dalla [PR #350](https://github.com/lallievi-cell/aurelia/pull/350) integrata in `0ee3f16`. Riservati alla grafica `threeCampus.ts`, i moduli visivi di cast, sedute, bar e traffico, le prove di animazione, lo stato e la roadmap grafica. Nessun intervento sulle regole o sui salvataggi. Per riprendere da un altro ramo controllare le PR e riallinearsi prima di modificare la scena.
+
 **[ANIM.2 · passaggi e consegne](implementation/ANIM-2.md)** · Grafica lavora su `fix/anim2-passaggi-campus` dopo [Direzione #348](https://github.com/lallievi-cell/aurelia/pull/348) e [ANIM.1 #349](https://github.com/lallievi-cell/aurelia/pull/349). In carico a grafica `threeCampus.ts`, i moduli visivi di ospiti, magazzino, traffico e spogliatoio, le relative prove, lo stato e la roadmap grafica. Nessuna modifica alle regole, al modello, ai salvataggi o all’interfaccia. Prima di intervenire sulla scena, riallinearsi al risultato di queste PR.
 
 **[ANIM.1 · interazioni del campus](implementation/ANIM-1.md)** · Ramo `fix/campus-interazioni-anim1`, dipende dalla [Direzione #348](https://github.com/lallievi-cell/aurelia/pull/348) a `aeeb4bf`. Grafica prende in carico `threeCampus.ts`, le pose, alcuni modelli e prove B3–B19 e `DEVELOPMENT_STATUS.md`. Nessun cambio a catalogo, ingombri pubblicati, economia, turni dei dipendenti o salvataggi. Prima di intervenire sulla scena, integrare i due pacchetti in ordine e riallinearsi a main.

@@ -65,3 +65,66 @@ export function walkPerformance(
   cache.set(key,result);
   return result;
 }
+
+/** In a door lane a tall, broad jacket can put the board through a jamb.
+ * Turn the paper along the palm, then settle the load beside the thigh.
+ * Work in actor space so wardrobe scaling, lean and yaw stay independent. */
+export function carryPerformance(clone:THREE.Group,skeleton:THREE.Skeleton,side:"L"|"R",board:boolean) {
+  const upper=skeleton.getBoneByName("UpperArm"+side)!;
+  const hand=skeleton.getBoneByName("Hand"+side)!;
+  const forearm=hand.parent!;
+  const armQ=new THREE.Quaternion(), foreQ=new THREE.Quaternion(), wristQ=new THREE.Quaternion();
+  const sign=side==="L"?1:-1;
+  // Centres of the board and both cases in generate_staff_glb.py (Y up).
+  const center=board?new THREE.Vector3(.299,.408,.058):new THREE.Vector3(.247*sign,sign>0?.274:.284,.004);
+  const bind=skeleton.boneInverses[skeleton.bones.indexOf(hand)]!;
+  center.applyMatrix4(bind);
+  const angle=board?-1.03:0;
+  const edge=new THREE.Vector3(Math.cos(angle),0,Math.sin(angle)).transformDirection(bind);
+  const pivot=new THREE.Vector3(), arm=new THREE.Vector3(), x=new THREE.Vector3();
+  const actor=new THREE.Matrix4(), delta=new THREE.Quaternion(),identity=new THREE.Quaternion();
+  let active=false;
+  function reset(){
+    if(!active)return;
+    upper.quaternion.copy(armQ);
+    forearm.quaternion.copy(foreQ);
+    hand.quaternion.copy(wristQ);
+    active=false;
+  }
+  function pose(weight:number){
+    if(weight<.001)return;
+    active=true;
+    armQ.copy(upper.quaternion);foreQ.copy(forearm.quaternion);wristQ.copy(hand.quaternion);
+    actor.identity();
+    for(let b=upper.parent!;b!==clone.parent;b=b.parent!){
+      b.updateMatrix();
+      actor.premultiply(b.matrix);
+    }
+    // Share forearm pronation with the wrist instead of twisting the glove.
+    if(board)forearm.rotateY(.55*weight);
+    upper.updateMatrix();forearm.updateMatrix();
+    // In the shoulder's space, level the width of the kit with the lane.
+    // The light board turns lengthwise. Keep the original swinging pitch.
+    const m=actor.elements;
+    x.set(m[0],m[4],m[8]).normalize();
+    pivot.copy(x).applyQuaternion(delta.copy(upper.quaternion).invert()).applyQuaternion(delta.copy(forearm.quaternion).invert());
+    arm.copy(edge).applyQuaternion(wristQ);
+    hand.quaternion.premultiply(delta.setFromUnitVectors(arm,pivot).slerp(identity,1-weight));
+    hand.updateMatrix();
+    arm.copy(center).applyMatrix4(hand.matrix).applyMatrix4(forearm.matrix).applyMatrix4(upper.matrix).sub(upper.position);
+    pivot.copy(upper.position).applyMatrix4(actor);
+    // The parent scale varies by torso. Solve only the lateral component
+    // of the load vector, rotating the shoulder without lengthening bones.
+    x.set(m[0],m[4],m[8]).multiplyScalar(sign);
+    const reach=arm.length()*x.length();
+    const before=arm.dot(x);
+    const lateral=before+sign*pivot.x;
+    const target=THREE.MathUtils.clamp(lateral,.231,.241);
+    if(Math.abs(target-lateral)<1e-6||reach<1e-6)return;
+    const angle=Math.acos(THREE.MathUtils.clamp(before/reach,-1,1))-
+      Math.acos(THREE.MathUtils.clamp((target-sign*pivot.x)/reach,-1,1));
+    x.crossVectors(arm,x).normalize();
+    upper.quaternion.premultiply(delta.setFromAxisAngle(x,angle*weight));
+  }
+  return {pose,reset};
+}

@@ -4,7 +4,7 @@ import {Box3,Group,Vector3,Matrix4} from "three";
 import {loadAsset} from "./b10-staff-fixture.mjs";
 import {StaffGlbLayer} from "../src/tycoon/art/staffGlb.ts";
 import {createStaffRig} from "../src/tycoon/art/staffRig.ts";
-import {poseLeisure,leisureSpots,leisureClear} from "../src/tycoon/art/staffLeisure.ts";
+import {poseLeisure,leisureSpots,leisureClear,rebindLeisure,positionLeisureChair} from "../src/tycoon/art/staffLeisure.ts";
 import {fitDiningChairs,finishDiningFrame,diningTravel} from "../src/tycoon/art/diningChair.ts";
 import {createProductionAsset} from "../src/tycoon/art/productionAssets.ts";
 import {batchEquipment} from "../src/tycoon/art/equipmentBatch.ts";
@@ -28,6 +28,31 @@ function setup(t,turn=0){
   }
   return {table,box,spots,centre};
 }
+test("Mensa · a paused grip belongs to the same seat only, even when its slot is reused",t=>{
+  for(let turn=0;turn<4;turn++){
+    const old=setup(t,turn),live=setup(t,turn);
+    const {table,box,centre}=live;
+    table.userData.stationDefId="tavolo-mensa";
+    const original=old.spots[0],seat=rebindLeisure(original,table,box);
+    assert.equal(seat.model,table);
+    positionLeisureChair(seat,.5);
+    finishDiningFrame(table);
+    assert.ok(centre(0).distanceTo(old.centre(0))>.31);
+    assert.ok(centre(1).distanceTo(old.centre(1))<1e-6);
+    assert.equal(rebindLeisure(original,undefined,box),undefined);
+    table.userData.stationDefId="divano";
+    assert.equal(rebindLeisure(original,table,box),undefined);
+    table.userData.stationDefId="tavolo-mensa";
+    table.position.x+=1;
+    assert.equal(rebindLeisure(original,table,box),undefined);
+    table.position.x-=1;
+    const wall=bounds(new Box3().setFromCenterAndSize(table.localToWorld(new Vector3(-.36,0,-1.03)),new Vector3(.1,1,.1)));
+    fitDiningChairs(table,{minX:-6,minZ:-6,maxX:6,maxZ:6},box,[box,wall]);
+    assert.equal(rebindLeisure(original,table,box),undefined);
+    assert.equal(rebindLeisure(old.spots[1],table,box).index,1);
+  }
+});
+
 function guest(id){
   const role="commercial",group=new Group(),rig=createStaffRig(role,id,"campus");
   group.add(rig.root);

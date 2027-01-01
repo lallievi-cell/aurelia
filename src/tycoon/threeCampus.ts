@@ -15,12 +15,12 @@ import { welfareSeat,seatPhase,planSeatApproach } from "@/tycoon/art/staffSeat";
 import { socialActing } from "./art/staffGestures.ts";
 import { WardAccess } from "./art/wardAccess.ts";
 import { DINING_SECONDS, diningTravel, fitDiningChairs, finishDiningFrame } from "./art/diningChair.ts";
-import { leisureSpots,poseLeisure,type LeisureSpot } from "./art/staffLeisure.ts";
+import { leisureSpots,poseLeisure,rebindLeisure,positionLeisureChair,type LeisureSpot } from "./art/staffLeisure.ts";
 import { planSocialGroups,socialTurn,type SocialGroup } from "@/tycoon/art/staffSocial";
 import { isCommonIdle,mayVisitRefreshment } from "@/tycoon/art/staffBreak";
 import { planRoutine,roomInterests,sampleRoutine,pairedCue,workCue,waitCue,WAIT_INTRO,type Interest,type Visit } from "@/tycoon/art/staffRoutine";
 import { acceptsContact, stationFront, stationTravelSeconds, reachWeight, releaseWeight, REACH_SECONDS, RELEASE_SECONDS } from "@/tycoon/art/staffStationAccess";
-import { DESK_SECONDS, deskAccessClear, positionDeskChair } from "@/tycoon/art/deskSeating";
+import { DESK_SECONDS, deskAccessClear, deskPose, positionDeskChair } from "@/tycoon/art/deskSeating";
 import { poseWorkContact,workContactApproach } from "@/tycoon/art/staffWorkContact";
 import { updateArcadeView } from "./art/arcadeAssets.ts";
 import { equipmentEvents,type EquipmentEvent } from "@/tycoon/art/equipmentEvents";
@@ -255,7 +255,7 @@ export class ThreeCampus {
   private animFrameId: number | null = null;
   private options: ThreeCampusOptions;
   private lastTime = performance.now();
-  private startTime = performance.now();
+  private expressionTime=0;
   private workTime=0;
   private readonly couriers:GuestVisit[]=[];
   private readonly visitors:GuestVisit[]=[];
@@ -502,6 +502,12 @@ export class ThreeCampus {
 
     // Context loss handlers for mobile stability
     const dom = this.renderer.domElement;
+    // A mobile browser can suspend requestAnimationFrame while away.
+    // The first new frame must not replay the time spent in another app.
+    document.addEventListener("visibilitychange",()=>{
+      this.lastTime=performance.now();
+      this.renderBudget.resetSamples();
+    },{signal:this.cameraEvents.signal});
     dom.addEventListener("webglcontextlost", (e) => {
       if(this.destroyed)return;
       e.preventDefault();
@@ -514,6 +520,7 @@ export class ThreeCampus {
     dom.addEventListener("webglcontextrestored", () => {
       if(this.destroyed)return;
       this.isContextLost = false;
+      this.lastTime=performance.now();
       this.environmentBuilt = false;
       this.terrainKey=null;this.invalidate();this.renderBudget.resetSamples();
       this.lightRig?.configure(this.renderer,this.renderBudget.tier,true);
@@ -1350,7 +1357,7 @@ export class ThreeCampus {
       this.centerOnCampus(game);
     }
 
-    this.rebuildScene();
+    this.rebuildScene(sameCompany&&previous?.week===game.week);
     if(constructed)this.startConstruction(constructed);
     if(gearEvent)this.startEquipmentMotion(gearEvent);
     if(sameCompany&&previous&&game.week>previous.week&&game.productionReport?.week===game.week)this.playProductionEvents(game);
@@ -2015,13 +2022,23 @@ export class ThreeCampus {
     }
   }
 
-  private rebuildScene() {
+  private rebuildScene(sameWeek=true) {
     const game = this.currentGame;
     if (!game) return;
 
     this.finishEquipmentMotion();
     const rebuildStart=performance.now();this.restoreSlab();
     const previousGuests=[...this.visitors,...this.couriers];
+    const contacts=new Map<string,THREE.Matrix4>();
+    for(const a of this.staffAgents){
+      const slot=a.assignedSeat&&a.presentation?a.presentation.roomId+":"+a.presentation.stationIndex:undefined;
+      const key=a.withdraw?.key??a.contactKey??slot;
+      const model=key&&this.stationModels.get(key);
+      if(key&&model){
+        model.updateWorldMatrix(true,false);
+        contacts.set(key,model.matrixWorld.clone());
+      }
+    }
     this.disposeStarterArt();
     this.interactiveMeshes = [];
     this.animatedSpinners = [];
@@ -2086,7 +2103,8 @@ export class ThreeCampus {
       const door=envelope.root.userData.door;
       if(room&&door)envelope.root.userData.entranceClearance=entranceAudit(this.roomStaffBounds(room),door.side,door.offset,this.staffObstacles.get(room.id)??[]);
     }
-    this.syncStaffAgents(game,topologyChanged);
+    this.syncStaffAgents(game,topologyChanged,sameWeek,topologyChanged?[]:previousGuests,contacts);
+    this.restoreSeatPositions();
     this.syncGuests(game,previousGuests,!topologyChanged);
     this.contactShadows?.update([...this.contactFootprints,...this.furnitureFootprints]);
     if(game.rooms.length){
@@ -2711,7 +2729,7 @@ export class ThreeCampus {
   }
   /** Reserve a route once per new batch of walks, independent of render
    * order. A selection or stationary camera must never restart the journey. */
-  private planTraffic(game:Game){
+  private planTraffic(game:Game,guests:readonly GuestVisit[]=[...this.visitors,...this.couriers]){
     const trips:TrafficTrip[]=[];
     const routes=new Map<string,{agent:StaffAgent;departure:PointXZ[]}>();
     const floorPath=(id:string,roomId:string|undefined,start:PointXZ,end:PointXZ,arriving=false)=>{
@@ -2759,7 +2777,11 @@ export class ThreeCampus {
       trips.push({id:a.id,start,path,end,stops,approach,departure,offset,release,priority:moving?1:0});
       routes.set(a.id,{agent:a,departure});
     }
-    for(const [id,plan] of planTraffic(trips)){
+    // Guests are recreated after staff, so use their previous crossings
+    // while reconstructing the same map. Existing carts keep their slots.
+    const live=guests.filter(g=>g.inTransit).map(g=>g.crossing);
+    for(const m of this.activityMotions)if(m.crossing)live.push(m.crossing);
+    for(const [id,plan] of planTraffic(trips,live)){
       const {agent,departure}=routes.get(id)!;
       agent.traffic={plan,clock:0,travel:0,departure};
     }
@@ -2960,7 +2982,28 @@ export class ThreeCampus {
     }
   }
 
-  private syncStaffAgents(game:Game,topologyChanged:boolean){
+  private restoreSeatPositions(){
+    for(const a of this.staffAgents){
+      const key=a.withdraw?.key??a.contactKey;
+      const contact=a.rig.root.userData.workContact;
+      if(key&&contact?.id==="scrivania"){
+        const model=this.stationModels.get(key);
+        if(model?.userData.stationDefId==="scrivania")positionDeskChair(model,deskPose(contact.weight));
+      }
+      const rest=a.withdraw?.seat?a.withdraw:a.leisure;
+      if(rest?.seat)positionLeisureChair(rest.seat,rest.weight);
+      const stop=a.routePlayback&&activeRestStop(a.routePlayback);
+      const spot=a.seatApproach?.spot;
+      if(stop&&spot&&a.seatApproach?.route){
+        const phase=seatPhase(1-stop.remaining/stop.total,window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+        positionLeisureChair(spot,phase.sit);
+      }
+    }
+    for(const table of this.diningTables)finishDiningFrame(table);
+  }
+
+  private syncStaffAgents(game:Game,topologyChanged:boolean,sameWeek:boolean,
+    previousGuests:readonly GuestVisit[],contacts:ReadonlyMap<string,THREE.Matrix4>){
     const rows=staffPresentation(game);
     const orders=cafeOrders(game,rows);
     // Reserve an actual espresso stance for a casual order too. This is a
@@ -2969,7 +3012,9 @@ export class ThreeCampus {
       const host=rows.find(p=>p.staffId===o.hostId)!;
       host.stationIndex=o.espresso;host.pose="ready";
     }
+    const previousStances=new Map(this.staffStances);
     this.planStaffStances(game,rows,orders);
+    const rebind=(key:string,spot:LeisureSpot)=>rebindLeisure(spot,this.stationModels.get(key),this.staffStationBounds.get(key));
     const ids=new Set(rows.map(r=>r.staffId));
     let replan=topologyChanged||this.staffAgents.some(a=>!ids.has(a.id)&&a.traffic);
     for(const agent of this.staffAgents.filter(a=>!ids.has(a.id))){
@@ -2983,9 +3028,44 @@ export class ThreeCampus {
         const p=this.staffWorld(row.cell);
         agent=this.createAnimatedStaffAgent(row.staffId,row.role,row.roomId??"corridor",this.staffGroup,p.x,p.y,p.z,[],false);
       }
+      // No live pose may retain the model removed by clearGroup(). In
+      // particular localToWorld on a detached chair uses room-local space.
+      const rest=agent.leisure;
+      if(rest){
+        const seat=rebind(rest.key,rest.seat);
+        agent.leisure=seat?{...rest,seat}:undefined;
+      }
+      const withdrawal=agent.withdraw;
+      if(withdrawal?.seat){
+        const seat=rebind(withdrawal.key,withdrawal.seat);
+        agent.withdraw=seat?{...withdrawal,seat}:undefined;
+      }
       const previous=agent.routePlayback;
+      const visit=previous&&activeRestStop(previous)?.visit;
+      if(agent.seatApproach?.spot){
+        const seat=visit&&rebind(visit.roomId+":"+visit.stationIndex,agent.seatApproach.spot);
+        if(seat)agent.seatApproach.spot=seat;
+        else{
+          if(agent.seatApproach.route){
+            // The booked table was moved or sold in pause. Do not leave a
+            // seated actor in mid-air or discard the rest of the walk.
+            agent.group.position.copy(agent.currentPos);
+            poseStaffRig(agent.rig,"idle",this.workTime,agent.walkCycle);
+          }
+          agent.seatApproach=undefined;
+        }
+      }
+      const contactKey=agent.withdraw?.key??agent.contactKey;
+      const model=contactKey&&this.stationModels.get(contactKey);
+      if(model)model.updateWorldMatrix(true,false);
+      const sameContact=!contactKey||!!(model&&contacts.get(contactKey)?.equals(model.matrixWorld)
+        &&model.userData.stationDefId===(agent.withdraw?.id??agent.rig.root.userData.workContact?.id));
+      if(!sameContact){agent.withdraw=undefined;agent.contactKey=undefined;}
       const invalidated=topologyChanged&&!!previous?.pending.length;
-      const advancedWhilePaused=this.playbackRate===0&&!!previous&&(previous.authoritative.c!==row.cell.c||previous.authoritative.r!==row.cell.r);
+      // A manual week can be a round trip to a break room. Even if
+      // the final cell is identical, the trip has already elapsed.
+      const advancedWhilePaused=!this.playbackRate&&!!previous&&
+        (!sameWeek||previous.authoritative.c!==row.cell.c||previous.authoritative.r!==row.cell.r);
       agent.routePlayback=syncStaffPlayback(invalidated||advancedWhilePaused?undefined:previous,row);
       if(previous!==agent.routePlayback&&(previous?.pending.length||agent.routePlayback.pending.length))replan=true;
       const sameWork=agent.presentation?.pose===row.pose&&(row.pose==="working"||row.pose==="support")&&agent.presentation.jobId===row.jobId&&
@@ -3004,7 +3084,7 @@ export class ThreeCampus {
       // If an order interrupts a visit, start at the last clear floor point
       // actually reached. Walk back by the interior graph instead of snapping.
       if(topologyChanged||advancedWhilePaused)agent.withdraw=undefined;
-      if(!preserveIdle&&(agent.lastIdleStop||leavingWork)&&previous&&!topologyChanged&&!advancedWhilePaused&&this.playbackRate>0){
+      if(!preserveIdle&&!agent.withdraw&&(agent.lastIdleStop||leavingWork)&&previous&&!topologyChanged&&!advancedWhilePaused){
         if(agent.lastIdleStop)agent.currentPos.copy(agent.lastIdleStop);
         agent.leavingRoutine=true;
         // The seated pose is inside the desk footprint. Reverse the last
@@ -3022,6 +3102,19 @@ export class ThreeCampus {
         const pair=this.socialGroups.get(row.staffId);if(pair)this.socialAges.set(pair.key,0);
         if(key)this.idleRoutines.set(row.staffId,{key,age:0,energy:energyById.get(row.staffId)??100});else this.idleRoutines.delete(row.staffId);
       }
+      // In pause, preserve the gesture only when its station is still
+      // in the same place. Keep the new order and its routine above.
+      if(!this.playbackRate&&sameWeek&&!topologyChanged&&sameContact&&previous===agent.routePlayback){
+        if(agent.withdraw)continue;
+        const old=previousStances.get(row.staffId),now=this.staffStances.get(row.staffId);
+        if(old&&now&&old.clear===now.clear&&old.point.equals(now.point)){
+          if(agent.assignedSeat){
+            const slot=row.roomId+":"+row.stationIndex,desk=this.stationModels.get(slot);
+            desk?.updateWorldMatrix(true,false);
+            if(desk&&this.assignedKey(agent,row)===agent.assignedSeat.key&&contacts.get(slot)?.equals(desk.matrixWorld))continue;
+          }else if(sameWork&&!newPhase)continue;
+        }
+      }
       if(!agent.routePlayback.pending.length&&!preserveIdle){
         // Keep the last clear position while entering a station in an automatic
         // layout too. Otherwise the first work tick can snap straight to the
@@ -3038,7 +3131,7 @@ export class ThreeCampus {
       }
     }
     this.syncCafe(game,orders);
-    if(replan)this.planTraffic(game);
+    if(replan)this.planTraffic(game,previousGuests);
     this.staffBatch.setRigs(this.staffAgents.map(a=>a.rig));this.staffBatch.update();
     this.publishStaffPositions();
     this.invalidate();
@@ -3911,6 +4004,8 @@ export class ThreeCampus {
       em.mat.emissiveIntensity = 0.5 + Math.sin(time * em.speed) * 0.35;
     }
 
+    const sharedClock=this.activityMotions.some(m=>m.kind!=="reward")||
+      this.couriers.some(g=>g.inTransit)||this.visitors.some(g=>g.inTransit);
     for(let i=this.activityMotions.length-1;i>=0;i--){
       const motion=this.activityMotions[i]!;
       // Rewards may finish fading in pause. Physical props stay on the
@@ -3935,13 +4030,14 @@ export class ThreeCampus {
     }
     this.avenue?.advance(delta>0&&!reduced ? realDelta : 0);
     if(delta===0)return;
+    this.expressionTime+=realDelta;
     this.lightRig?.poseChanged();
     this.riviera?.advance(realDelta,reduced);
     this.shoreLife?.advance(realDelta,reduced);
     this.lake?.advance(realDelta,reduced);
     // Keep a single clock for corridor reservations. A costly frame must
     // not make the entire walk trail behind a running production shift.
-    const travelSeconds=elapsed>realDelta&&!this.staffAgents.some(a=>a.withdraw||a.assignedSeat&&a.traffic||a.routePlayback&&activeRestStop(a.routePlayback))
+    const travelSeconds=elapsed>realDelta&&!sharedClock&&!this.staffAgents.some(a=>a.withdraw||a.assignedSeat&&a.traffic||a.routePlayback&&activeRestStop(a.routePlayback))
       ?stationTravelSeconds(realDelta,elapsed,weekDurationMs(this.staffSpeed)/1000/STEPS_PER_WEEK):realDelta;
     const socialReady=new Set<string>(),checkedPairs=new Set<string>();
     const sharedWork=new Map<string,number>();
@@ -4286,9 +4382,9 @@ export class ThreeCampus {
       const member=members.get(agent.id),profile=staffPersonality(member?.trait);
       if(agent.rig.root.userData.pose!=="walking")agent.gait=gaitEnvelope(agent.gait??0,0,realDelta,reduced);
       const data=agent.rig.root.userData;
-      applyStaffReaction(agent.rig,staffReaction(data.pose,member?.energy,member?.morale,_time,agent.rig.seed,reduced,!!(data.cafeGesture||data.socialGesture||data.ambientActivity||data.seatBlend||data.ambientGesture==="break")));
+      applyStaffReaction(agent.rig,staffReaction(data.pose,member?.energy,member?.morale,this.expressionTime,agent.rig.seed,reduced,!!(data.cafeGesture||data.socialGesture||data.ambientActivity||data.seatBlend||data.ambientGesture==="break")));
       const previousPose=previousPoses.get(agent.id);if(previousPose&&!data.cafeGesture)blendStaffPose(agent.rig,previousPose,realDelta,reduced);
-      applyStaffExpression(agent.rig,staffExpression(agent.rig.root.userData.pose,member?.energy,member?.morale),_time,profile,reduced);
+      applyStaffExpression(agent.rig,staffExpression(agent.rig.root.userData.pose,member?.energy,member?.morale),this.expressionTime,profile,reduced);
       const flow=agent.traffic;
       if(flow&&!data.cafeGesture&&!reduced&&!agent.withdraw&&!activeRestStop(agent.routePlayback!)){
         posePassing(agent.rig,flow.cue??null);
@@ -4311,7 +4407,6 @@ export class ThreeCampus {
     const elapsedMs=now-this.lastTime;
     const delta = Math.min(elapsedMs / 1000, 0.1);
     this.lastTime = now;
-    const time = (now - this.startTime) / 1000;
 
     this.advanceCameraMotion(now);
     // Smooth fling inertia momentum when releasing finger
@@ -4341,7 +4436,7 @@ export class ThreeCampus {
       return;
     }
     this.animFrameId=requestAnimationFrame(this.renderLoop);
-    this.updateAnimations(delta, time, elapsedMs/1000);
+    this.updateAnimations(delta, this.expressionTime, elapsedMs/1000);
     // Seats and guests in transit can differ from their nominal station.
     // Re-evaluate only on frames that actually render, after the pose settles.
     const targets=this.sightTargets;

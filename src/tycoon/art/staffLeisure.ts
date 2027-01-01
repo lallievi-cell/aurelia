@@ -43,6 +43,25 @@ const ease=(t:number,a:number,b:number)=>{
   return x*x*(3-2*x);
 };
 
+/** Resolve the same physical seat after a rebuild. A slot may now hold a
+ * different object or a moved table, so its slot number alone isn't enough. */
+export function rebindLeisure(spot:LeisureSpot,model?:Object3D,box?:BoundsXZ){
+  if(!model||!box||model.userData.stationDefId!==spot.kind)return;
+  const next=leisureSpots(spot.kind,model,box)[spot.index];
+  if(!next||next.target.distanceToSquared(spot.target)>1e-8||next.approach.distanceToSquared(spot.approach)>1e-8)return;
+  if(next.kind==="tavolo-mensa"&&!diningTravel(model,next.index))return;
+  return next;
+}
+
+/** Reapply just the rail offset on a paused frame, without stepping
+ * the animation or rotating the guest a second time. */
+export function positionLeisureChair(spot:LeisureSpot,blend:number){
+  if(spot.kind!=="tavolo-mensa")return 0;
+  const shift=diningTravel(spot.model,spot.index)*ease(blend,.20,.415)*(1-ease(blend,.798,1));
+  pullDiningChair(spot.model,spot.index,shift);
+  return shift;
+}
+
 export function poseLeisure(rig:StaffRig,group:Object3D,spot:LeisureSpot,blend:number,time:number,progress:number,reduced=false,drink=false){
   const {kind,index,model,target,approach,yaw}=spot;
   const counter=kind==="banco-rapido"||kind==="cabinato";
@@ -55,8 +74,7 @@ export function poseLeisure(rig:StaffRig,group:Object3D,spot:LeisureSpot,blend:n
     const reach=ease(blend,0,.235),pull=ease(blend,.20,.415);
     const across=ease(blend,.42,.675),lower=ease(blend,.628,.806);
     const travel=diningTravel(model,index);
-    const shift=travel*pull*(1-ease(blend,.798,1));
-    pullDiningChair(model,index,shift);
+    const shift=positionLeisureChair(spot,blend);
     const x=side*(.36+.443*(1-across));
     const front=.64+travel-.322;
     const z=back*(.68+.081*pull+(front-.761)*ease(blend,.368,.479)+(.64+shift-front)*lower);

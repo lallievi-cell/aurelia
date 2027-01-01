@@ -5,8 +5,8 @@
 | Passaggio | Verifica visiva | Stato |
 | --- | --- | --- |
 | [ANIM.1](implementation/ANIM-1.md) | Accesso e uscita dalle sedute, presa di tazzina e pedina, sportelli e cassetti, cambio di incarico | Integrata con [#349](https://github.com/lallievi-cell/aurelia/pull/349) |
-| [ANIM.2](implementation/ANIM-2.md) | Pacco nelle mani del corriere, lettore, passaggio dei carrelli, varco e armadietti, uscita di candidati e clienti con precedenza sugli addetti | Implementata e provata localmente |
-| ANIM.3 · Proposta | Ripetere le scene con corporature diverse, corridoi stretti, sovrapposizioni di turni e oggetti personali. Verificare su telefono a 1× e 4×, in pausa e al ritorno al campus. | Da verificare |
+| [ANIM.2](implementation/ANIM-2.md) | Pacco nelle mani del corriere, lettore, passaggio dei carrelli, varco e armadietti, uscita di candidati e clienti con precedenza sugli addetti | Integrata con [#350](https://github.com/lallievi-cell/aurelia/pull/350) |
+| [ANIM.3](implementation/ANIM-3.md) | Accessori e corporature vicino agli stipiti, ordini durante gli incroci e la seduta, pausa e rientro a 1× e 4×. | Verifiche locali in Chromium con profilo touch. Restano telefono fisico, curve strette con carico e modello di emergenza. |
 
 ### Direzione
 
