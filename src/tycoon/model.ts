@@ -10,7 +10,7 @@ import { decorMoveBlock, manualDecorRoom, sanitizeDecorPoses } from "@/tycoon/en
 import { campusLayout, adjacentLand, matchesLayoutDimensions, type CampusLayoutVersion, type LandId } from "@/tycoon/engine/campusLayout";
 import { rectangleFootprint, rectanglePerimeter } from "@/tycoon/engine/construction";
 import { deliverMilestone, collectReceivables, type Receivable, type ContractPayment } from "@/tycoon/engine/workingCapital";
-import { campusNavigation, doorRoute, missingConnection, cellKey, type Cell, type DoorPreference, doorCandidates, doorPreferenceOf } from "@/tycoon/engine/navigation";
+import { campusNavigation, doorRoute, corridorBridge, missingConnection, cellKey, type Cell, type DoorPreference, doorCandidates, doorPreferenceOf } from "@/tycoon/engine/navigation";
 import { planCampusPower } from "@/tycoon/engine/campusPower";
 import { planMaintenanceTrip } from "@/tycoon/engine/coordinatedMaintenance";
 import { recordStaffRestTrip, STEPS_PER_WEEK, refreshStaffMotion as planStaffMotion, staffWorkFraction, type StaffMotion } from "@/tycoon/engine/staffMotion";
@@ -1282,7 +1282,7 @@ function buildableConnection(g:Game,{c,r}:Cell){
   return !!tile&&!tile.roomId&&!tile.corridor&&tile.ground!=="garden"&&!!parcel&&g.owned.includes(parcel.id);
 }
 export function connectionPlan(g:Game,room:Room){return missingConnection(g,room,p=>buildableConnection(g,p));}
-export function corridorRefund(g:Game,c:number,r:number){return g.freeConnectionTiles?.includes(cellKey({c,r}))?0:4000;}
+export function corridorRefund(g:Game,c:number,r:number){return !g.tiles[r]?.[c]?.corridor||g.freeConnectionTiles?.includes(cellKey({c,r}))?0:4000;}
 /** One-time migration: only restore rooms previously reachable, without cash, demolition or resource loss. */
 function migrateNavigation(g:Game){
   if(g.navigationVersion===1)return;
@@ -1591,16 +1591,22 @@ function corridorPlan(g:Game, cells:readonly Cell[]){
   if(!cells.length)return "Scegli una casella libera.";
   const cost=cells.length*corridorCost;
   if(cost>g.cash)return "Cassa insufficiente.";
-  const draft=structuredClone(g);
+  const draft=structuredClone(g),reused=new Set<string>();
   for(const [index,cell] of cells.entries()){
     const {c,r}=cell,prev=cells[index-1];
     if(!Number.isInteger(c)||!Number.isInteger(r))return "Casella non valida.";
-    if(prev&&Math.abs(prev.c-c)+Math.abs(prev.r-r)!==1)return "Le caselle devono essere consecutive.";
+    if(prev&&Math.abs(prev.c-c)+Math.abs(prev.r-r)!==1){
+      // A room proposes only missing tiles. Cross gaps on the original network,
+      // never on other proposed tiles, through buildings or across empty land.
+      const link=corridorBridge(g,prev,cell);
+      if(!link)return "Le caselle devono essere consecutive.";
+      for(const p of link)reused.add(cellKey(p));
+    }
     const block=canCorridor(draft,c,r);
     if(block)return block;
     draft.tiles[r]![c]!.corridor=true;
   }
-  return {draft,cost};
+  return {draft,cost,reused};
 }
 export function placeCorridors(g:Game,cells:readonly Cell[]){
   const plan=corridorPlan(g,cells);
@@ -1994,55 +2000,65 @@ export function moveRoom(g: Game, id: string, newC: number, newR: number): Game 
   return next;
 }
 
-export function canExpand(g: Game, id: string) {
-  const room = g.rooms.find((r) => r.id === id);
-  if (!room) return "Stanza assente.";
-  const def = roomDef(room.type);
-  if (!def.expand || room.expanded) return "Non si allarga.";
-  if (room.type === "warehouse" && !hasTech(g, "acquisti")) return "Prima la tecnica Ufficio acquisti.";
-  if (room.type === "qc" && !hasTech(g, "analitica")) return "Prima la tecnica Analitica.";
-  const cost = Math.round(def.shell * 0.7);
-  if (g.cash < cost) return "Cassa insufficiente.";
+/** One geometry and one price for the inspector and the actual purchase.
+ * Rebuild the draft at confirmation, since the map or the balance may have changed. */
+function planRoomExpansion(g:Game,id:string){
+  const room=g.rooms.find(r=>r.id===id);
+  if(!room)return "Stanza assente.";
+  const def=roomDef(room.type);
+  if(!def.expand||room.expanded)return "Non si allarga.";
+  const w=room.w+(def.expand==="e"?1:0), h=room.h+(def.expand==="s"?2:0);
+  const target=room.qcFlexibleStations?qcStationTarget({...room,w,h,expanded:true}):def.anchorsExpanded;
+  const cost=Math.round(def.shell*0.7);
+  const quote={w,h,stations:Math.max(room.slots.length,target),cost,cashAfter:g.cash-cost};
+  const blocked=(block:string)=>({quote:{...quote,block},draft:null});
+  if(room.type==="warehouse"&&!hasTech(g,"acquisti"))return blocked("Prima la tecnica Ufficio acquisti.");
+  if(room.type==="qc"&&!hasTech(g,"analitica"))return blocked("Prima la tecnica Analitica.");
+  if(g.cash<cost)return blocked("Cassa insufficiente.");
   const {cols,rows}=campusDimensions(g);
-  const expanded=rectangleFootprint(room.c,room.r,room.w+(def.expand==="e"?1:0),room.h+(def.expand==="s"?2:0),cols,rows);
-  if(!expanded)return "Oltre non c'è il tuo lotto.";
-  const boxes=expanded.filter(p=>p.c>=room.c+room.w||p.r>=room.r+room.h);
-  for (const box of boxes) {
-    const tile = g.tiles[box.r]?.[box.c];
-    const parcel = parcelAt(box.c, box.r,g);
-    if (!tile || !parcel || !g.owned.includes(parcel.id) || !roomAllowedOnLand(g,def,parcel.id)) return "Oltre non c'è il tuo lotto.";
-    if (tile.ground === "garden" || tile.corridor || tile.roomId) return "A fianco non c'è spazio.";
+  const expanded=rectangleFootprint(room.c,room.r,w,h,cols,rows);
+  if(!expanded)return blocked("Oltre non c'è il tuo lotto.");
+  for(const box of expanded){
+    if(box.c<room.c+room.w&&box.r<room.r+room.h)continue;
+    const tile=g.tiles[box.r]?.[box.c],parcel=parcelAt(box.c,box.r,g);
+    if(!tile||!parcel||!g.owned.includes(parcel.id)||!roomAllowedOnLand(g,def,parcel.id))return blocked("Oltre non c'è il tuo lotto.");
+    if(tile.ground==="garden"||tile.corridor||tile.roomId)return blocked("A fianco non c'è spazio.");
   }
+  const draft=structuredClone(g),next=draft.rooms.find(r=>r.id===id)!;
+  // Resolve implicit poses against the old door before changing the perimeter.
+  if(checkedEquipmentLayout(room)){
+    const door=campusNavigation(g).doors.get(id);
+    next.slots.forEach((s,i)=>{if(s.item){const pose=equipmentPose(room,i,door);if(pose)s.item.floorPose=pose;}});
+  }
+  next.w=w;
+  next.h=h;
+  next.expanded=true;
+  while(next.slots.length<quote.stations)next.slots.push({item:null});
+  for(const t of expanded)draft.tiles[t.r]![t.c]!.roomId=id;
   if(g.rooms.some(checkedEquipmentLayout)){
-    const next=roomExpansionCandidate(g,id);
-    const issue=manualLayoutBlock(next,id)??manualTopologyBlock(g,next);
-    if(issue)return "Ampliamento incompatibile con la disposizione: "+issue;
+    const issue=manualLayoutBlock(draft,id)??manualTopologyBlock(g,draft);
+    if(issue)return blocked("Ampliamento incompatibile con la disposizione: "+issue);
   }
-  return null;
+  return {quote:{...quote,block:null},draft};
 }
-/** Preserve every existing occupied local pose when the width changes.
- * Append slots, never re-index gear or silently reset a manual floor plan. */
-function roomExpansionCandidate(g:Game,id:string):Game{
- const next=structuredClone(g) as Game,room=next.rooms.find(r=>r.id===id)!,def=roomDef(room.type);
- if(checkedEquipmentLayout(room)){
-  const door=campusNavigation(g).doors.get(id);
-  room.slots.forEach((s,i)=>{if(s.item){const pose=equipmentPose(room,i,door);if(pose)s.item.floorPose=pose;}});
- }
- if(def.expand==="s")room.h+=2;else room.w+=1;
- room.expanded=true;
- const target=room.qcFlexibleStations?qcStationTarget(room):def.anchorsExpanded;
- while(room.slots.length<target)room.slots.push({item:null});
- for(const t of roomTiles(room))next.tiles[t.r]![t.c]!.roomId=id;
- return next;
+export function roomExpansionQuote(g:Game,id:string){
+  const plan=planRoomExpansion(g,id);
+  return typeof plan==="string"?null:plan.quote;
 }
-export function expandRoom(g: Game, id: string) {
-  const err = canExpand(g, id);
-  if (err) return err;
-  const next=roomExpansionCandidate(g,id),room=next.rooms.find(r=>r.id===id)!,def=roomDef(room.type);
-  postCash(next,"capex",-Math.round(def.shell*.7));
-  pushLog(next, `${def.name} si allarga.`, "good");
-  refreshStaffMotion(next);
-  return next;
+export function canExpand(g:Game,id:string){
+  const plan=planRoomExpansion(g,id);
+  return typeof plan==="string"?plan:plan.quote.block;
+}
+export function expandRoom(g:Game,id:string){
+  const plan=planRoomExpansion(g,id);
+  if(typeof plan==="string")return plan;
+  const {quote,draft}=plan;
+  if(!draft)return plan.quote.block;
+  const room=draft.rooms.find(r=>r.id===id)!;
+  postCash(draft,"capex",-quote.cost);
+  pushLog(draft,roomDef(room.type).name+" si allarga.","good");
+  refreshStaffMotion(draft);
+  return draft;
 }
 
 /** Four-edge rectangular resize for rooms with a validated physical equipment editor.

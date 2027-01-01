@@ -1,6 +1,6 @@
 # Aurelia · Piano di espansione del campus e della ricerca
 
-**Avanzamento del 1 gennaio 2027.** Seguire [ordine e consolidamenti v3.1](PIANO_INTEGRAZIONE_V31.md). [M5b.1](implementation/M5b.1.md) integra la gestione della riserva e le riparazioni abbinate. [M6.0](implementation/M6.0.md) include selettore, progressione e quattro salvataggi. Il [ciclo UX8](ROADMAP_INTERFACCIA.md) precede M5b.2. [UX8.3a–c pubblicate](implementation/UX8.3-verifica.md). Dopo [UX8.3d.1 · ordini e scorte](implementation/UX8.3d.1.md) verificare ampliamenti e corridoi (UX8.3d.2), poi posti e congedi (UX8.3d.3).
+**Avanzamento del 1 gennaio 2027.** Seguire [ordine e consolidamenti v3.1](PIANO_INTEGRAZIONE_V31.md). [M5b.1](implementation/M5b.1.md) integra la gestione della riserva e le riparazioni abbinate. [M6.0](implementation/M6.0.md) include selettore, progressione e quattro salvataggi. Il [ciclo UX8](ROADMAP_INTERFACCIA.md) precede M5b.2. [UX8.3a–c pubblicate](implementation/UX8.3-verifica.md). Dopo [ordini e scorte](implementation/UX8.3d.1.md) e [ampliamenti e corridoi](implementation/UX8.3d.2.md) passare a UX8.3d.3 per posti, assunzioni e congedi.
 
 **Revisione del 21 dicembre 2026.** La [matrice di campagna](CAMPAGNA_75.md) è il riferimento aggiornato per quantità, ordine dei rilasci, costi proposti e dipendenze. Le sezioni sotto conservano la motivazione e la cronologia delle scelte. In caso di differenze sul numero di stanze o sulle fasi, seguire la matrice. Il catalogo in gioco è riportato nell'[inventario](CONTENT_INVENTORY.md).
 

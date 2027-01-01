@@ -45,6 +45,8 @@
   & [data-kind=room] small{font-size:11px;line-height:1}
   & [data-kind=garden]{background:#b3dfab;color:#276946}
   & [data-kind=road]{background:#4f9bd1;border-color:#487e9e;box-shadow:inset 0 -3px #2979b7}
+  & [data-kind=road][data-reused=true]{background:#176993;color:white}
+  & [data-kind=road] svg{stroke-width:3}
   & [data-kind=road] i{width:13px;height:13px;background:#c5f6ff;border-radius:50%;border:2px solid #2d749e}
   & [data-kind=planned]{color:#573306;background:var(--button);font-size:17px;border-color:#c77a19;box-shadow:inset 0 -3px #f4a235}
   & [data-kind=add]{background:linear-gradient(#a0ffdb,#38d7ac);color:#074942;border-color:#207969;box-shadow:inset 0 -3px #22ad93}
