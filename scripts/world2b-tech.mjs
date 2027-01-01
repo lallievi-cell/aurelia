@@ -48,8 +48,9 @@ const reserve = 250000;
 // capacity. Launch starts with UX8.5 and adds the scientific and industrial
 // equipment needed for the remaining proofs. Wait and thin vary the timing
 // of the lab's spending on the reference name only.
-function simulate(seed, focus, difficulty, route) {
-  const start = m.newGame("Aurelia " + seed, focus, 2, difficulty);
+export function simulate(seed, focus, difficulty, route, probe) {
+  const start = m.newGame("Aurelia " + seed, focus, 2, difficulty, probe?.market);
+  probe?.start(start);
   const { game, errors } = setupPilot(start);
   assert.deepEqual(errors, []);
   let g = game;
@@ -229,6 +230,7 @@ function simulate(seed, focus, difficulty, route) {
     sales += operationalRevenue(ledger);
     core += operationalRevenue(ledger) - ledger.expenses.total;
     capex -= ledger.cashFlow.investing;
+    probe?.observe(before, after, { core, sales, capex });
     minCash = Math.min(minCash, before.cash, g.cash);
     const bought = before.tech.filter((id) => !observed.has(id));
     if (bought.length) {

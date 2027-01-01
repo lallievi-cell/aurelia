@@ -1,3 +1,6 @@
+import { ProjectLink, ProjectAgenda, ProjectQuote } from "./atelier/TechnologyProjects";
+import { projectWork } from "@/tycoon/engine/adoption";
+import { weekSegment } from "@/tycoon/engine/weekClock";
 import { createAvenueSession, gateActivity } from "@/tycoon/art/avenueMotion";
 import { MapChoices, MapChoiceVisibility } from "./atelier/MapChoices";
 import type { StockRequest } from "@/tycoon/engine/lineSupplies";
@@ -357,6 +360,7 @@ export function AureliaGame() {
   },[tab]);
   const [studyTrip,setStudyTrip]=useState<StudyTrip|null>(null);
   useEffect(()=>{if(tab!=="tech"&&studyTrip)setStudyTrip(null)},[tab,studyTrip]);
+  const [planning,setPlanning]=useState(false);
   const [techSession,setTechSession]=useState<TechSession>(DEFAULT_TECH_SESSION);
   const [company, setCompany] = useState(DEFAULT_COMPANY_NAME);
   const [focus, setFocus] = useState<Focus>("sintesi");
@@ -487,6 +491,11 @@ export function AureliaGame() {
       const tone=ticker.tone==="bad"?"warning":ticker.tone==="good"?"success":"info";
       feed.post({week,message:ticker.text,tone,kind:"radio"},quiet||!!newest||!!receipt||partnership);
     }
+    const finished=previous.adoption?.queue[0]?.id;
+    if(finished&&game.tech.includes(finished)){
+      const following=game.adoption?.queue[0]?.id;
+      feed.post({week,message:techDef(finished).name+" · progetto completato",detail:following?"La squadra passa a "+techDef(following).name+".":undefined,tone:"success",kind:"research"},quiet||!!first);
+    }
     if(partnership)feed.post({week,message:"Accordo completato",detail:game.partnership?.clientName,tone:"success",kind:"general"},quiet);
     if(newest&&tab!=="research")feed.post({week,message:newest.code+" · "+RESEARCH_OUTCOME_LABEL[newest.kind],tone:research,kind:"research"},quiet);
     if(first){
@@ -546,7 +555,7 @@ export function AureliaGame() {
 
   // Keyboard shortcuts (Space = play/pause, 1/2/4 = speed)
   const onKeyDown = useCampusCallback((e: KeyboardEvent) => {
-      if(clientVisit||campaignPanel||feed.open||toast?.milestone||glossaryOpen||mapChoicesOpen||e.repeat||document.querySelector("dialog.campus-confirm[open]"))return;
+      if(planning||clientVisit||campaignPanel||feed.open||toast?.milestone||glossaryOpen||mapChoicesOpen||e.repeat||document.querySelector("dialog.campus-confirm[open]"))return;
       if(e.key==="Escape"){
         if(gameRef.current?.pendingDecision)return;
         if(screen!=="play")return;
@@ -613,7 +622,7 @@ export function AureliaGame() {
   },[simulationBlocked,playing]);
   // Keep the current week’s timer when a panel rerenders, but read the latest
   // save token, modal and draft state at the instant the timer fires.
-  const paused=!!(clientVisit||choice||directory||showGuide||glossaryOpen||mapChoicesOpen||feed.open||
+  const paused=!!(planning||clientVisit||choice||directory||showGuide||glossaryOpen||mapChoicesOpen||feed.open||
     !booted||screen!=="play"||!playing||simulationBlocked||!game);
   const automaticWeek=useCampusCallback(()=>{
     if(paused)return;
@@ -626,11 +635,26 @@ export function AureliaGame() {
     persist(stepped);
     setGame(stepped);
   });
-  useEffect(() => {
+  const weekMeter=useRef<HTMLSpanElement>(null);
+  const clockProgress=useRef({key:"",fraction:0});
+  const weekKey=screen==="play"&&game?currentSlot+"/"+game.week:"";
+  useLayoutEffect(()=>{
+    if(clockProgress.current.key!==weekKey)clockProgress.current={key:weekKey,fraction:0};
+    const clock=clockProgress.current;
+    const meter=weekMeter.current;
+    const segment=weekSegment(clock.fraction,weekDurationMs(speed),performance.now());
+    // The visual indicator never drives the simulation or React renders.
+    const from="scaleX("+segment.from+")";
+    if(meter)meter.style.transform=from;
     if(paused||document.hidden)return;
-    const timer=window.setTimeout(automaticWeek,weekDurationMs(speed));
-    return ()=>window.clearTimeout(timer);
-  },[paused,speed,game?.week,automaticWeek]);
+    const progress=meter?.animate([{transform:from},{transform:"scaleX(1)"}],{duration:segment.delay,fill:"forwards"});
+    const timer=window.setTimeout(automaticWeek,segment.delay);
+    return ()=>{
+      window.clearTimeout(timer);
+      clock.fraction=segment.progress(performance.now());
+      progress?.cancel();
+    };
+  },[paused,speed,weekKey,automaticWeek]);
 
   function advanceWeek(previous:CampusGame) {
     return stepCampus(previous,previous.scenario ? getCareer() : {});
@@ -655,6 +679,8 @@ export function AureliaGame() {
   }
 
   function resetUiSelection() {
+    clockProgress.current={key:"",fraction:0};
+    setPlanning(false);
     setCampaignPanel(null);
     feed.reset();
     lastCampus.current=null;
@@ -921,7 +947,7 @@ export function AureliaGame() {
     setMovingRoomId(null);setRoomReturnTab(null);setEquipmentPreview(null);setRoomId(id);setServiceEntry(id);setTab("map");
   }
   const inspectStaff=(id:string)=>{if(!game.staff.some(s=>s.id===id))return;soundClick();setRoomId(null);setCell(null);setSlotSelection(null);setBuildPreviewType(null);setBuildTarget(null);setEquipmentPreview(null);setMovingRoomId(null);setStaffId(id);setTab("map");};
-  const advancing=playing&&!clientVisit&&!simulationBlocked&&!choice&&!directory&&!mapChoicesOpen;
+  const advancing=playing&&!planning&&!clientVisit&&!simulationBlocked&&!choice&&!directory&&!mapChoicesOpen;
   const running=advancing&&!feed.open&&!showGuide&&!glossaryOpen;
   const nextHint=campusHint(game,advancing);
   const introMask=introObjectiveMask(game);
@@ -1056,9 +1082,10 @@ export function AureliaGame() {
           document.querySelector<HTMLButtonElement>(".aurelia-personnel-drawer>header button")?.focus({preventScroll:true});
         });
       }} visit={visitRoom}/>}
+      {planning&&<ProjectAgenda game={game} apply={apply} close={()=>setPlanning(false)}/>}
       {choice&&<CampusConfirm choice={choice} close={()=>requestChoice(null)}/>}
       {feed.open&&<CampusNews resumeSpeed={advancing&&!showGuide?speed:null} items={feed.items} game={game} radio={feed.radio} toggleRadio={feed.toggleRadio} onRepair={draft?undefined:inspectBreakdown} close={feed.close} onGrowth={openGrowth}/>}
-      {recovery&&!game.pendingDecision&&!game.distress?.bankrupt ? recovery : <AtelierCommandDeck onNews={feed.show} unread={feed.unread} company={game.name} chapter={game.chapter} year={yearOf(game.week)} week={game.week}
+      {recovery&&!game.pendingDecision&&!game.distress?.bankrupt ? recovery : <AtelierCommandDeck weekMeter={weekMeter} onNews={feed.show} unread={feed.unread} company={game.name} chapter={game.chapter} year={yearOf(game.week)} week={game.week}
         cash={euro(game.cash)} net={(lastNet>=0?"+":"")+euro(lastNet)} negative={lastNet<0}
         running={running} building={!!placement||showGuide} blocked={simulationBlocked||showGuide} speed={speed} science={Math.floor(game.science)}
         api={`${game.api}/${capOf(game,"api")}`} energy={`${power?.demand??0}/${power?.supply??0}`} energyWarning={(power?.off.length??0)>0}
@@ -1215,7 +1242,7 @@ export function AureliaGame() {
               openFromWorkspace(id);
             }} game={game} apply={apply} onGlossary={openGlossary} onRoom={openFromWorkspace} /> : null}
             {tab === "research" ? <Research key={studyVisit} postpone={postponeStudy} returnStudy={returnStudy} market={id=>{setMarketTarget(id);setTab("world");}} onInspectOrder={id=>{setOrderEntry({kind:"job",id});setTab("deals");}} seenOutcome={seenOutcome} markSeen={setSeenOutcome} trip={studyTrip} visit={trip=>{setStudyTrip(trip);setTab("tech")}} game={game} apply={apply} outcomes={outcomes} indication={indication} setIndication={setIndication} onRoom={id=>{setStaffId(null);setMovingRoomId(null);setCell(null);setRoomId(id);setTab("map");}} /> : null}
-            {tab === "tech" ? <TechTree session={techSession} setSession={setTechSession} trip={studyTrip} resume={()=>setTab("research")} game={game} apply={apply} onGlossary={openGlossary} onRoom={id=>{setStaffId(null);setMovingRoomId(null);setCell(null);setRoomId(id);setTab("map");}} /> : null}
+            {tab === "tech" ? <TechTree openPlan={()=>setPlanning(true)} session={techSession} setSession={setTechSession} trip={studyTrip} resume={()=>setTab("research")} game={game} apply={apply} onGlossary={openGlossary} onRoom={id=>{setStaffId(null);setMovingRoomId(null);setCell(null);setRoomId(id);setTab("map");}} /> : null}
             {tab === "team" ? <Team entry={recruitEntry} squad={squad.current} key={staffRoomId??"team"} staffRoomId={staffRoomId} game={game} apply={apply} onStaff={inspectStaff} onBuildSite={site=>{setMovingRoomId(null);setRoomId(null);setCell(site);setTab("map");}} onRoom={openFromWorkspace} /> : null}
             {tab === "world" ? (
               <FinanceView
@@ -3676,7 +3703,7 @@ const DEFAULT_TECH_SESSION: TechSession = {
   selected: null,
   goal: null,
 };
-function TechTree({ game, apply,onRoom,onGlossary,trip,resume,session,setSession }: {session:TechSession;setSession:React.Dispatch<React.SetStateAction<TechSession>>;trip:StudyTrip|null;resume:()=>void; game: Game; apply: (g: Game | string) => void;onRoom:(id:string)=>void;onGlossary?:(term:GlossaryTermId)=>void }) {
+function TechTree({ game, apply,onRoom,onGlossary,trip,resume,session,setSession,openPlan }: {openPlan:()=>void;session:TechSession;setSession:React.Dispatch<React.SetStateAction<TechSession>>;trip:StudyTrip|null;resume:()=>void; game: Game; apply: (g: Game | string) => void;onRoom:(id:string)=>void;onGlossary?:(term:GlossaryTermId)=>void }) {
   const { area, view, query, filter: techFilter, selected: selectedTech, goal } = session;
   const setView = (next: "atlas" | "catalogue") => setSession(s => ({ ...s, view: next }));
   const setQuery = (next: string) => setSession(s => ({ ...s, query: next, catalogueOrigin:undefined }));
@@ -3786,6 +3813,13 @@ function TechTree({ game, apply,onRoom,onGlossary,trip,resume,session,setSession
     }
   };
   const applyTech=(id:TechId,next:Game|string)=>{
+    if(typeof next!=="string"&&next.adoption?.queue.some(p=>p.id===id)){
+      setCelebration(null);
+      apply(next);
+      if(techFilter==="ready")setTechFilter("all");
+      setTechTarget(id);
+      return;
+    }
     const raw=technologyCelebration(game,next,id);
     apply(next);
     if(!raw)return;
@@ -3812,7 +3846,7 @@ function TechTree({ game, apply,onRoom,onGlossary,trip,resume,session,setSession
   const shown=view==="atlas"?(inspect&&selectedRow?[selectedRow]:[]):list;
   return (
     <div data-view={view} data-testid="technology-console" className="aurelia-science-console atelier-console atelier-technologies aurelia-technology-workbench mx-auto grid gap-3">
-      <div className="aurelia-atlas-command" data-trip={!!trip}>{trip?<button type="button" className="study-return" data-testid="study-return" onClick={resume}>‹ {trip.label}</button>:<div className="aurelia-atlas-title"><CampusBadge name="tech"/><div><strong>{overview.owned} / {overview.rows.length}</strong><small>Sbloccate</small></div></div>}<div className="aurelia-atlas-balance"><strong>{Math.floor(game.science)} <AtelierIcon name="research"/></strong><small>+{rate.toFixed(1)}/sett.</small></div><div role="group" aria-label="Vista tecnologie" className="aurelia-atlas-switch"><button type="button" aria-pressed={view==="atlas"} onClick={()=>{setCelebration(null);setView("atlas");setInspect(false);}}>Albero</button><button type="button" aria-pressed={view==="catalogue"} onClick={()=>{setCelebration(null);setView("catalogue");setInspect(false);}}>Catalogo</button></div></div>
+      <div className="aurelia-atlas-command" data-trip={!!trip}>{trip?<button type="button" className="study-return" data-testid="study-return" onClick={resume}>‹ {trip.label}</button>:game.adoption?.queue.length?<ProjectLink game={game} open={openPlan}/>:<div className="aurelia-atlas-title"><CampusBadge name="tech"/><div><strong>{overview.owned} / {overview.rows.length}</strong><small>Sbloccate</small></div></div>}<div className="aurelia-atlas-balance"><strong>{Math.floor(game.science)} <AtelierIcon name="research"/></strong><small>+{rate.toFixed(1)}/sett.</small></div><div role="group" aria-label="Vista tecnologie" className="aurelia-atlas-switch"><button type="button" aria-pressed={view==="atlas"} onClick={()=>{setCelebration(null);setView("atlas");setInspect(false);}}>Albero</button><button type="button" aria-pressed={view==="catalogue"} onClick={()=>{setCelebration(null);setView("catalogue");setInspect(false);}}>Catalogo</button></div></div>
       {view==="atlas"&&<div className="aurelia-atlas-stage">
        <TechnologyMap jumpRef={jumpRef} trail={trail} route={atlasRoute} onClear={()=>{setCelebration(null);setSession(s=>({...s,selected:null,goal:null}));}} overview={overview} selected={selectedTech} onSelect={chooseNode} celebration={celebration} celebrationMotion={reducedMotion?"reduced":celebrationMotion}/>
        {confirmationNode}
@@ -3870,15 +3904,17 @@ function TechTree({ game, apply,onRoom,onGlossary,trip,resume,session,setSession
       {shown.map(row => {
         const tech=row.tech;
         const owned = row.state==="owned"||row.state==="mastered";
-        const deep = row.state==="mastered";
         const gate = row.gate;
+        const scheduled=row.state==="planned";
+        const project=!owned&&projectWork(game,tech.id)>0;
         const dossier=technologyDossier(game,tech.id);
         const warning=!owned&&!gate?researchSpendWarning(game,tech.id):null;
         return (
-          <article key={tech.id} tabIndex={-1} data-testid={"tech-"+tech.id} data-tech-state={deep?"mastered":owned?"owned":gate?"blocked":"ready"} className={`aurelia-science-card aurelia-tech-card blueprint px-3 py-3 ${deep ? "deep" : owned ? "in" : ""}`}>
+          <article key={tech.id} tabIndex={-1} data-testid={"tech-"+tech.id} data-tech-state={row.state} className={`aurelia-science-card aurelia-tech-card blueprint px-3 py-3 ${row.state==="mastered" ? "deep" : owned ? "in" : ""}`}>
             {view==="catalogue"&&session.catalogueOrigin&&tech.id===selectedTech&&<button type="button" className="atlas-locate min-h-11" data-testid="catalogue-return" onClick={restoreCatalogue}>‹ Torna a {resolveName(session.catalogueOrigin.id)}</button>}
             <TechnologyHeading dossier={dossier} state={row.state}/>
-            {!owned && gate ? <p className="atlas-gate">{gate}</p> : null}
+            {project&&(scheduled||!gate)&&<ProjectQuote game={game} id={tech.id} open={openPlan}/>}
+            {!owned && !scheduled && gate ? <p className="atlas-gate">{gate}</p> : null}
             {warning&&<div className="atlas-gate" data-testid="research-spend-warning">
               <p>{warning.text}</p>
               <button type="button" className="atlas-locate min-h-11" data-testid="research-spend-alternative"
@@ -3887,18 +3923,19 @@ function TechTree({ game, apply,onRoom,onGlossary,trip,resume,session,setSession
             {!owned && !gate ? (
               <button
                 type="button"
+                data-testid={project?"fund-"+tech.id:undefined}
                 className="atlas-buy mt-3 min-h-12 w-full rounded-full bg-teal font-semibold text-card hover:opacity-95 active:scale-95 transition-all shadow-xs"
                 onClick={() => {
                   applyTech(tech.id,buyTech(game, tech.id));
                 }}
               >
-                {warning?"Sblocca comunque":"Sblocca"} · {euro(tech.cash)}{tech.sci>0?` · ${tech.sci} punti di conoscenza`:""}
+                {project?(warning?"Finanzia comunque":"Finanzia"):warning?"Sblocca comunque":"Sblocca"} · {euro(tech.cash)}{tech.sci>0?` · ${tech.sci} punti di conoscenza`:""}
               </button>
             ) : null}
             {view==="catalogue"&&<button type="button" className="atlas-locate" onClick={()=>locate(tech.id)}><LocateFixed size={18}/>Mostra nell’albero</button>}
             {view==="atlas"&&goal&&goal!==tech.id&&<button type="button" className="atlas-locate" onClick={returnToGoal}><ArrowLeft size={18}/>Torna a {techDef(goal).name}</button>}
             <TechnologyUnlocks game={game} dossier={dossier} search={view==="catalogue"?term:""}/>
-            {!owned&&<TechnologyRoutePanel game={game} id={tech.id} onSelect={follow}/>}
+            {!owned&&!scheduled&&<TechnologyRoutePanel game={game} id={tech.id} onSelect={follow}/>}
             {dossier.prerequisites.length>0&&<div className="aurelia-tech-prerequisites"><p>Prerequisiti diretti</p>{dossier.prerequisites.map(p=><button type="button" className="aurelia-tech-link" key={p.id} data-owned={p.owned} onClick={()=>follow(p.id,tech.id)}>{p.owned?"✓":"○"} {p.name}</button>)}</div>}
             {dossier.successors.length>0&&<div className="aurelia-tech-prerequisites"><p>Tecnologie successive</p>{dossier.successors.map(p=><button type="button" className="aurelia-tech-link" key={p.id} onClick={()=>{if(view==="catalogue")return openCatalogueLink(p.id,tech.id);setSession(s=>({...s,goal:null,selected:p.id,area:technologyArea[p.id],filter:"all"}));setTechTarget(p.id);}}>{p.name} →</button>)}</div>}
             <MasteryPanel game={game} id={tech.id} apply={next=>applyTech(tech.id,next)} onGlossary={onGlossary}/>

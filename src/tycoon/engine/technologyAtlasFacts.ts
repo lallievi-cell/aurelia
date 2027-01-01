@@ -13,7 +13,7 @@ const benefits: Partial<Record<TechId, string>> = {
 export function technologyAtlasFacts(game: Game, id: TechId) {
   const { tech, unlocks, cash, science } = technologyDossier(game, id);
   const owned = hasTech(game, id);
-  const price = owned ? "" : euro(cash) + (science ? " · " + science + " conoscenza" : "");
+  const price = owned || game.adoption?.queue.some(p=>p.id===id) ? "" : euro(cash) + (science ? " · " + science + " conoscenza" : "");
   const requirement = owned
     ? hasMastery(game, id) ? "Approfondita" : "Sbloccata"
     : techGate(game, id) ?? "Disponibile";

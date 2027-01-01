@@ -41,7 +41,7 @@ export function TechnologyHeading({ dossier, state }: { dossier: Dossier; state:
     </div>
     <p className="tech-impact">{tech.blurb}</p>
     <div className="aurelia-tech-price dossier-investment" data-testid="tech-base-cost">
-      <div><Coins aria-hidden="true"/><small>{owned ? "Ricerca acquisita" : "Costo ricerca"}</small><strong>{euro(cash)}</strong></div>
+      <div><Coins aria-hidden="true"/><small>{owned ? "Ricerca acquisita" : state === "planned" ? "Già pagato" : "Costo ricerca"}</small><strong>{euro(cash)}</strong></div>
       <div><FlaskConical aria-hidden="true"/><small>Conoscenza</small><strong>{science}</strong></div>
     </div>
   </>;

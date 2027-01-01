@@ -1,0 +1,1605 @@
+{
+  "original": "4bae7a102cc9baa4abe2b60c471d9e6bdbda4b64",
+  "commands": [
+    "npx vite build --config vite.pages.config.ts",
+    "npx vite preview --config vite.pages.config.ts --host 127.0.0.1 --port 4782 --strictPort",
+    "AURELIA_TEST_URL=http://127.0.0.1:4782/aurelia/ node scripts/eco1a-clock.mjs > /tmp/clock.jsonl",
+    "AURELIA_TEST_URL=http://127.0.0.1:4782/aurelia/ AURELIA_CLOCK_VIEW=map node scripts/eco1a-clock.mjs 390 > /tmp/map.jsonl",
+    "node scripts/eco1a-clock.mjs --report /tmp/world2c.jsonl /tmp/clock.jsonl /tmp/map.jsonl > docs/implementation/eco1a/clock.json",
+    "node_modules/.bin/prettier --write docs/implementation/eco1a/clock.json"
+  ],
+  "method": [
+    "Usare lo script della candidata anche per le prove sulla build Pages di WORLD.2c dallo SHA indicato. Sulla prima build indirizzare il terzo comando in /tmp/world2c.jsonl ed eseguire il quarto. Sulla candidata ripetere il terzo come indicato. CHROMIUM_PATH può indicare un eseguibile locale.",
+    "before e after usano Contratti dopo il caricamento della mappa per limitare il costo del rendering 3D. La misura aggiuntiva mapStress osserva la mappa in primo piano a 390 sulla prima build, sulla stessa CPU condivisa.",
+    "Chromium con SwiftShader, una pagina alla volta. Importazione da file della stessa partita con guida nascosta, filtro e ordini firmati. Primo avvio con tocco o mouse. Le azioni a tempo usano i pulsanti nella scheda, per non aggiungere al tempo osservato la latenza del controllo remoto.",
+    "Un osservatore legge le variazioni visibili nella barra dei comandi e registra performance.now() senza sostituire orologi o timer. Ogni cambio settimana verifica numero del turno, cassa, lotti e decisione pendente nel salvataggio contro il motore.",
+    "Due intervalli per velocità senza interruzioni. Il primo a 1× è riportato a parte in startup perché il rendering iniziale può essere ancora in corso. Alla settimana 6 si passa da 1× a 2×, alla 9 si mette in pausa, alla 13 si apre la guida. Alla 14 si avanza una volta manualmente. Alla 16 il motore ferma il campus.",
+    "remainingIfPreservedMs usa il tempo effettivo in attività diviso per la durata della settimana alla velocità in uso in ciascun tratto. actualAfterResumeMs è il tempo osservato dalla ripresa al turno successivo. Nella traccia t è in millisecondi dall’avvio della misura, prima di premere Play.",
+    "Quando presente, progress registra la frazione di settimana da cui parte l’indicatore a ogni transizione. meterResumePct la esprime in percentuale alla ripresa. Il confronto verifica titolo e descrizione accessibile per ognuna delle tre velocità.",
+    "nominalWindows converte in secondi settimane senza interruzioni. framesMs misura la distanza tra callback requestAnimationFrame durante la prova, comprese le pause."
+  ],
+  "limits": [
+    "Telefono emulato, densità 1, rendering software e CPU condivisa. Il carico varia anche fra una build e l’altra. Gli scarti includono il tempo necessario al browser per eseguire il turno e mostrarlo. Il dato sui fotogrammi non misura la velocità di una GPU reale.",
+    "La prova breve riguarda un campus con una sola linea. Non copre una sessione di trenta minuti, temperature, memoria, batteria o il tempo di lettura di un giocatore. I secondi teorici escludono scelte, pause e interazioni."
+  ],
+  "nominalWindows": [
+    {
+      "speed": 1,
+      "weekMs": 10000,
+      "windowsSeconds": {
+        "2": 20,
+        "3": 30,
+        "4": 40,
+        "6": 60,
+        "10": 100,
+        "26": 260,
+        "52": 520
+      }
+    },
+    {
+      "speed": 2,
+      "weekMs": 5000,
+      "windowsSeconds": {
+        "2": 10,
+        "3": 15,
+        "4": 20,
+        "6": 30,
+        "10": 50,
+        "26": 130,
+        "52": 260
+      }
+    },
+    {
+      "speed": 4,
+      "weekMs": 2500,
+      "windowsSeconds": {
+        "2": 5,
+        "3": 7.5,
+        "4": 10,
+        "6": 15,
+        "10": 25,
+        "26": 65,
+        "52": 130
+      }
+    }
+  ],
+  "savedFields": ["week", "cash", "lots", "decision"],
+  "checkedSaves": [
+    [5, 2085543, 1, null],
+    [6, 2159082, 2, null],
+    [7, 2101372, 2, null],
+    [8, 2174911, 3, null],
+    [9, 2117201, 3, null],
+    [10, 2195542, 4, null],
+    [11, 2137832, 4, null],
+    [12, 2366173, 5, null],
+    [13, 2308463, 5, null],
+    [14, 2385737, 6, null],
+    [15, 2328027, 6, null],
+    [16, 2405301, 7, "aifa_audit"]
+  ],
+  "before": [
+    {
+      "width": 390,
+      "height": 844,
+      "version": "158.0.8127.0",
+      "scene": {
+        "tab": "deals",
+        "meter": null,
+        "dpr": 1,
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "canvas": [390, 662],
+        "overflow": 0,
+        "controls": [
+          {
+            "x": 269,
+            "y": 28,
+            "width": 44,
+            "height": 44,
+            "hit": true
+          },
+          {
+            "x": 315,
+            "y": 28,
+            "width": 44,
+            "height": 44,
+            "hit": true
+          },
+          {
+            "x": 361,
+            "y": 28,
+            "width": 44,
+            "height": 44,
+            "hit": true
+          }
+        ]
+      },
+      "descriptions": null,
+      "framesMs": {
+        "count": 4170,
+        "median": 17,
+        "p95": 17,
+        "max": 2117
+      },
+      "hidden": 0,
+      "webglLosses": 0,
+      "startup": {
+        "speed": 1,
+        "nominalMs": 10000,
+        "startWeeks": [4],
+        "measuredMs": [10309],
+        "medianMs": 10309
+      },
+      "steady": [
+        {
+          "speed": 1,
+          "nominalMs": 10000,
+          "startWeeks": [5],
+          "measuredMs": [10427],
+          "medianMs": 10427
+        },
+        {
+          "speed": 2,
+          "nominalMs": 5000,
+          "startWeeks": [7, 8],
+          "measuredMs": [5241, 5334],
+          "medianMs": 5287.5
+        },
+        {
+          "speed": 4,
+          "nominalMs": 2500,
+          "startWeeks": [11, 12],
+          "measuredMs": [2732, 2559],
+          "medianMs": 2645.5
+        }
+      ],
+      "interruptions": [
+        {
+          "type": "speed",
+          "week": 6,
+          "from": 1,
+          "to": 2,
+          "elapsedPlayingMs": 3909,
+          "stoppedMs": 0,
+          "fullMs": 5000,
+          "remainingIfPreservedMs": 3046,
+          "actualAfterResumeMs": 5094,
+          "overRemainingMs": 2048
+        },
+        {
+          "type": "pause",
+          "week": 9,
+          "from": 2,
+          "to": 2,
+          "elapsedPlayingMs": 1813,
+          "stoppedMs": 6093,
+          "fullMs": 5000,
+          "remainingIfPreservedMs": 3187,
+          "actualAfterResumeMs": 5075,
+          "overRemainingMs": 1888
+        },
+        {
+          "type": "guide",
+          "week": 13,
+          "from": 4,
+          "to": 2,
+          "elapsedPlayingMs": 1975,
+          "stoppedMs": 6139,
+          "fullMs": 5000,
+          "remainingIfPreservedMs": 2945,
+          "actualAfterResumeMs": 5399,
+          "overRemainingMs": 2454
+        }
+      ],
+      "singleStep": {
+        "week": 15,
+        "pausedMs": 6650
+      },
+      "stop": {
+        "week": 16,
+        "state": "blocked",
+        "decision": "aifa_audit"
+      },
+      "trace": [
+        {
+          "t": 0,
+          "week": 4,
+          "state": "paused",
+          "speed": 1
+        },
+        {
+          "t": 736,
+          "week": 4,
+          "state": "running",
+          "speed": 1
+        },
+        {
+          "t": 11045,
+          "week": 5,
+          "state": "running",
+          "speed": 1
+        },
+        {
+          "t": 21472,
+          "week": 6,
+          "state": "running",
+          "speed": 1
+        },
+        {
+          "t": 25381,
+          "week": 6,
+          "state": "running",
+          "speed": 2
+        },
+        {
+          "t": 30475,
+          "week": 7,
+          "state": "running",
+          "speed": 2
+        },
+        {
+          "t": 35716,
+          "week": 8,
+          "state": "running",
+          "speed": 2
+        },
+        {
+          "t": 41050,
+          "week": 9,
+          "state": "running",
+          "speed": 2
+        },
+        {
+          "t": 42863,
+          "week": 9,
+          "state": "paused",
+          "speed": 2
+        },
+        {
+          "t": 48956,
+          "week": 9,
+          "state": "running",
+          "speed": 2
+        },
+        {
+          "t": 54031,
+          "week": 10,
+          "state": "running",
+          "speed": 2
+        },
+        {
+          "t": 54078,
+          "week": 10,
+          "state": "running",
+          "speed": 4
+        },
+        {
+          "t": 56858,
+          "week": 11,
+          "state": "running",
+          "speed": 4
+        },
+        {
+          "t": 59590,
+          "week": 12,
+          "state": "running",
+          "speed": 4
+        },
+        {
+          "t": 62149,
+          "week": 13,
+          "state": "running",
+          "speed": 4
+        },
+        {
+          "t": 62229,
+          "week": 13,
+          "state": "paused",
+          "speed": 4
+        },
+        {
+          "t": 62363,
+          "week": 13,
+          "state": "paused",
+          "speed": 1
+        },
+        {
+          "t": 62486,
+          "week": 13,
+          "state": "paused",
+          "speed": 2
+        },
+        {
+          "t": 62632,
+          "week": 13,
+          "state": "running",
+          "speed": 2
+        },
+        {
+          "t": 64527,
+          "week": 13,
+          "state": "blocked",
+          "speed": 2
+        },
+        {
+          "t": 70263,
+          "week": 13,
+          "state": "running",
+          "speed": 2
+        },
+        {
+          "t": 75662,
+          "week": 14,
+          "state": "running",
+          "speed": 2
+        },
+        {
+          "t": 76064,
+          "week": 14,
+          "state": "paused",
+          "speed": 2
+        },
+        {
+          "t": 76913,
+          "week": 15,
+          "state": "paused",
+          "speed": 2
+        },
+        {
+          "t": 82781,
+          "week": 15,
+          "state": "paused",
+          "speed": 4
+        },
+        {
+          "t": 83563,
+          "week": 15,
+          "state": "running",
+          "speed": 4
+        },
+        {
+          "t": 86329,
+          "week": 16,
+          "state": "blocked",
+          "speed": 4
+        }
+      ]
+    },
+    {
+      "width": 1280,
+      "height": 800,
+      "version": "158.0.8127.0",
+      "scene": {
+        "tab": "deals",
+        "meter": null,
+        "dpr": 1,
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "canvas": [1280, 605],
+        "overflow": 0,
+        "controls": [
+          {
+            "x": 1150,
+            "y": 33.8125,
+            "width": 44,
+            "height": 44,
+            "hit": true
+          },
+          {
+            "x": 1198,
+            "y": 33.8125,
+            "width": 44,
+            "height": 44,
+            "hit": true
+          },
+          {
+            "x": 1246,
+            "y": 33.8125,
+            "width": 44,
+            "height": 44,
+            "hit": true
+          }
+        ]
+      },
+      "descriptions": null,
+      "framesMs": {
+        "count": 3263,
+        "median": 17,
+        "p95": 17,
+        "max": 5650
+      },
+      "hidden": 0,
+      "webglLosses": 0,
+      "startup": {
+        "speed": 1,
+        "nominalMs": 10000,
+        "startWeeks": [4],
+        "measuredMs": [10908],
+        "medianMs": 10908
+      },
+      "steady": [
+        {
+          "speed": 1,
+          "nominalMs": 10000,
+          "startWeeks": [5],
+          "measuredMs": [9950],
+          "medianMs": 9950
+        },
+        {
+          "speed": 2,
+          "nominalMs": 5000,
+          "startWeeks": [7, 8],
+          "measuredMs": [5070, 5129],
+          "medianMs": 5099.5
+        },
+        {
+          "speed": 4,
+          "nominalMs": 2500,
+          "startWeeks": [11, 12],
+          "measuredMs": [3348, 2424],
+          "medianMs": 2886
+        }
+      ],
+      "interruptions": [
+        {
+          "type": "speed",
+          "week": 6,
+          "from": 1,
+          "to": 2,
+          "elapsedPlayingMs": 4382,
+          "stoppedMs": 0,
+          "fullMs": 5000,
+          "remainingIfPreservedMs": 2809,
+          "actualAfterResumeMs": 5415,
+          "overRemainingMs": 2606
+        },
+        {
+          "type": "pause",
+          "week": 9,
+          "from": 2,
+          "to": 2,
+          "elapsedPlayingMs": 1823,
+          "stoppedMs": 5796,
+          "fullMs": 5000,
+          "remainingIfPreservedMs": 3177,
+          "actualAfterResumeMs": 5092,
+          "overRemainingMs": 1915
+        },
+        {
+          "type": "guide",
+          "week": 13,
+          "from": 4,
+          "to": 2,
+          "elapsedPlayingMs": 1858,
+          "stoppedMs": 6225,
+          "fullMs": 5000,
+          "remainingIfPreservedMs": 3113,
+          "actualAfterResumeMs": 5159,
+          "overRemainingMs": 2046
+        }
+      ],
+      "singleStep": {
+        "week": 15,
+        "pausedMs": 5809
+      },
+      "stop": {
+        "week": 16,
+        "state": "blocked",
+        "decision": "aifa_audit"
+      },
+      "trace": [
+        {
+          "t": 0,
+          "week": 4,
+          "state": "paused",
+          "speed": 1
+        },
+        {
+          "t": 7260,
+          "week": 4,
+          "state": "running",
+          "speed": 1
+        },
+        {
+          "t": 18168,
+          "week": 5,
+          "state": "running",
+          "speed": 1
+        },
+        {
+          "t": 28118,
+          "week": 6,
+          "state": "running",
+          "speed": 1
+        },
+        {
+          "t": 32500,
+          "week": 6,
+          "state": "running",
+          "speed": 2
+        },
+        {
+          "t": 37915,
+          "week": 7,
+          "state": "running",
+          "speed": 2
+        },
+        {
+          "t": 42985,
+          "week": 8,
+          "state": "running",
+          "speed": 2
+        },
+        {
+          "t": 48114,
+          "week": 9,
+          "state": "running",
+          "speed": 2
+        },
+        {
+          "t": 49937,
+          "week": 9,
+          "state": "paused",
+          "speed": 2
+        },
+        {
+          "t": 55733,
+          "week": 9,
+          "state": "running",
+          "speed": 2
+        },
+        {
+          "t": 60825,
+          "week": 10,
+          "state": "running",
+          "speed": 2
+        },
+        {
+          "t": 60866,
+          "week": 10,
+          "state": "running",
+          "speed": 4
+        },
+        {
+          "t": 63438,
+          "week": 11,
+          "state": "running",
+          "speed": 4
+        },
+        {
+          "t": 66786,
+          "week": 12,
+          "state": "running",
+          "speed": 4
+        },
+        {
+          "t": 69210,
+          "week": 13,
+          "state": "running",
+          "speed": 4
+        },
+        {
+          "t": 69239,
+          "week": 13,
+          "state": "paused",
+          "speed": 4
+        },
+        {
+          "t": 69354,
+          "week": 13,
+          "state": "paused",
+          "speed": 1
+        },
+        {
+          "t": 69466,
+          "week": 13,
+          "state": "paused",
+          "speed": 2
+        },
+        {
+          "t": 69575,
+          "week": 13,
+          "state": "running",
+          "speed": 2
+        },
+        {
+          "t": 71404,
+          "week": 13,
+          "state": "blocked",
+          "speed": 2
+        },
+        {
+          "t": 77293,
+          "week": 13,
+          "state": "running",
+          "speed": 2
+        },
+        {
+          "t": 82452,
+          "week": 14,
+          "state": "running",
+          "speed": 2
+        },
+        {
+          "t": 82486,
+          "week": 14,
+          "state": "paused",
+          "speed": 2
+        },
+        {
+          "t": 82909,
+          "week": 15,
+          "state": "paused",
+          "speed": 2
+        },
+        {
+          "t": 88431,
+          "week": 15,
+          "state": "paused",
+          "speed": 4
+        },
+        {
+          "t": 88718,
+          "week": 15,
+          "state": "running",
+          "speed": 4
+        },
+        {
+          "t": 91464,
+          "week": 16,
+          "state": "blocked",
+          "speed": 4
+        }
+      ]
+    }
+  ],
+  "after": [
+    {
+      "width": 390,
+      "height": 844,
+      "version": "158.0.8127.0",
+      "scene": {
+        "tab": "deals",
+        "meter": [26, 3],
+        "dpr": 1,
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "canvas": [390, 662],
+        "overflow": 0,
+        "controls": [
+          {
+            "x": 269,
+            "y": 28,
+            "width": 44,
+            "height": 44,
+            "hit": true
+          },
+          {
+            "x": 315,
+            "y": 28,
+            "width": 44,
+            "height": 44,
+            "hit": true
+          },
+          {
+            "x": 361,
+            "y": 28,
+            "width": 44,
+            "height": 44,
+            "hit": true
+          }
+        ]
+      },
+      "descriptions": {
+        "1": {
+          "title": "10 secondi per settimana · Cambia velocità (1, 2, 4)",
+          "ariaDescription": "10 secondi per settimana"
+        },
+        "2": {
+          "title": "5 secondi per settimana · Cambia velocità (1, 2, 4)",
+          "ariaDescription": "5 secondi per settimana"
+        },
+        "4": {
+          "title": "2,5 secondi per settimana · Cambia velocità (1, 2, 4)",
+          "ariaDescription": "2,5 secondi per settimana"
+        }
+      },
+      "framesMs": {
+        "count": 2041,
+        "median": 17,
+        "p95": 67,
+        "max": 2700
+      },
+      "hidden": 0,
+      "webglLosses": 0,
+      "startup": {
+        "speed": 1,
+        "nominalMs": 10000,
+        "startWeeks": [4],
+        "measuredMs": [10553],
+        "medianMs": 10553
+      },
+      "steady": [
+        {
+          "speed": 1,
+          "nominalMs": 10000,
+          "startWeeks": [5],
+          "measuredMs": [11907],
+          "medianMs": 11907
+        },
+        {
+          "speed": 2,
+          "nominalMs": 5000,
+          "startWeeks": [7, 8],
+          "measuredMs": [5901, 5812],
+          "medianMs": 5856.5
+        },
+        {
+          "speed": 4,
+          "nominalMs": 2500,
+          "startWeeks": [11, 12],
+          "measuredMs": [3818, 3111],
+          "medianMs": 3464.5
+        }
+      ],
+      "interruptions": [
+        {
+          "type": "speed",
+          "week": 6,
+          "from": 1,
+          "to": 2,
+          "elapsedPlayingMs": 4433,
+          "stoppedMs": 0,
+          "fullMs": 5000,
+          "remainingIfPreservedMs": 2784,
+          "actualAfterResumeMs": 4956,
+          "overRemainingMs": 2172,
+          "meterResumePct": 44.3,
+          "expectedResumePct": 44.33
+        },
+        {
+          "type": "pause",
+          "week": 9,
+          "from": 2,
+          "to": 2,
+          "elapsedPlayingMs": 2248,
+          "stoppedMs": 6137,
+          "fullMs": 5000,
+          "remainingIfPreservedMs": 2752,
+          "actualAfterResumeMs": 3168,
+          "overRemainingMs": 416,
+          "meterResumePct": 47.57,
+          "expectedResumePct": 44.96
+        },
+        {
+          "type": "guide",
+          "week": 13,
+          "from": 4,
+          "to": 2,
+          "elapsedPlayingMs": 2544,
+          "stoppedMs": 6730,
+          "fullMs": 5000,
+          "remainingIfPreservedMs": 2052,
+          "actualAfterResumeMs": 2281,
+          "overRemainingMs": 229,
+          "meterResumePct": 62.11,
+          "expectedResumePct": 58.96
+        }
+      ],
+      "singleStep": {
+        "week": 15,
+        "pausedMs": 6065
+      },
+      "stop": {
+        "week": 16,
+        "state": "blocked",
+        "decision": "aifa_audit"
+      },
+      "trace": [
+        {
+          "t": 0,
+          "week": 4,
+          "state": "paused",
+          "speed": 1,
+          "progress": 0
+        },
+        {
+          "t": 1681,
+          "week": 4,
+          "state": "running",
+          "speed": 1,
+          "progress": 0
+        },
+        {
+          "t": 12234,
+          "week": 5,
+          "state": "running",
+          "speed": 1,
+          "progress": 0
+        },
+        {
+          "t": 24141,
+          "week": 6,
+          "state": "running",
+          "speed": 1,
+          "progress": 0
+        },
+        {
+          "t": 28574,
+          "week": 6,
+          "state": "running",
+          "speed": 2,
+          "progress": 0.44299
+        },
+        {
+          "t": 33530,
+          "week": 7,
+          "state": "running",
+          "speed": 2,
+          "progress": 0
+        },
+        {
+          "t": 39431,
+          "week": 8,
+          "state": "running",
+          "speed": 2,
+          "progress": 0
+        },
+        {
+          "t": 45243,
+          "week": 9,
+          "state": "running",
+          "speed": 2,
+          "progress": 0
+        },
+        {
+          "t": 47491,
+          "week": 9,
+          "state": "paused",
+          "speed": 2,
+          "progress": 0.47568
+        },
+        {
+          "t": 53628,
+          "week": 9,
+          "state": "running",
+          "speed": 2,
+          "progress": 0.47568
+        },
+        {
+          "t": 56796,
+          "week": 10,
+          "state": "running",
+          "speed": 2,
+          "progress": 0
+        },
+        {
+          "t": 57501,
+          "week": 10,
+          "state": "running",
+          "speed": 4,
+          "progress": 0.13766
+        },
+        {
+          "t": 60528,
+          "week": 11,
+          "state": "running",
+          "speed": 4,
+          "progress": 0
+        },
+        {
+          "t": 64346,
+          "week": 12,
+          "state": "running",
+          "speed": 4,
+          "progress": 0
+        },
+        {
+          "t": 67457,
+          "week": 13,
+          "state": "running",
+          "speed": 4,
+          "progress": 0
+        },
+        {
+          "t": 67861,
+          "week": 13,
+          "state": "paused",
+          "speed": 4,
+          "progress": 0.19516
+        },
+        {
+          "t": 68085,
+          "week": 13,
+          "state": "paused",
+          "speed": 1,
+          "progress": 0.19516
+        },
+        {
+          "t": 68384,
+          "week": 13,
+          "state": "paused",
+          "speed": 2,
+          "progress": 0.19516
+        },
+        {
+          "t": 68708,
+          "week": 13,
+          "state": "running",
+          "speed": 2,
+          "progress": 0.19516
+        },
+        {
+          "t": 70848,
+          "week": 13,
+          "state": "blocked",
+          "speed": 2,
+          "progress": 0.62112
+        },
+        {
+          "t": 76731,
+          "week": 13,
+          "state": "running",
+          "speed": 2,
+          "progress": 0.62112
+        },
+        {
+          "t": 79012,
+          "week": 14,
+          "state": "running",
+          "speed": 2,
+          "progress": 0
+        },
+        {
+          "t": 79298,
+          "week": 14,
+          "state": "paused",
+          "speed": 2,
+          "progress": 0.05642
+        },
+        {
+          "t": 80388,
+          "week": 15,
+          "state": "paused",
+          "speed": 2,
+          "progress": 0
+        },
+        {
+          "t": 86041,
+          "week": 15,
+          "state": "paused",
+          "speed": 4,
+          "progress": 0
+        },
+        {
+          "t": 86453,
+          "week": 15,
+          "state": "running",
+          "speed": 4,
+          "progress": 0
+        },
+        {
+          "t": 89456,
+          "week": 16,
+          "state": "blocked",
+          "speed": 4,
+          "progress": 0
+        }
+      ]
+    },
+    {
+      "width": 1280,
+      "height": 800,
+      "version": "158.0.8127.0",
+      "scene": {
+        "tab": "deals",
+        "meter": [26, 3],
+        "dpr": 1,
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "canvas": [1280, 605],
+        "overflow": 0,
+        "controls": [
+          {
+            "x": 1150,
+            "y": 33.8125,
+            "width": 44,
+            "height": 44,
+            "hit": true
+          },
+          {
+            "x": 1198,
+            "y": 33.8125,
+            "width": 44,
+            "height": 44,
+            "hit": true
+          },
+          {
+            "x": 1246,
+            "y": 33.8125,
+            "width": 44,
+            "height": 44,
+            "hit": true
+          }
+        ]
+      },
+      "descriptions": {
+        "1": {
+          "title": "10 secondi per settimana · Cambia velocità (1, 2, 4)",
+          "ariaDescription": "10 secondi per settimana"
+        },
+        "2": {
+          "title": "5 secondi per settimana · Cambia velocità (1, 2, 4)",
+          "ariaDescription": "5 secondi per settimana"
+        },
+        "4": {
+          "title": "2,5 secondi per settimana · Cambia velocità (1, 2, 4)",
+          "ariaDescription": "2,5 secondi per settimana"
+        }
+      },
+      "framesMs": {
+        "count": 897,
+        "median": 17,
+        "p95": 200,
+        "max": 30232
+      },
+      "hidden": 0,
+      "webglLosses": 0,
+      "startup": {
+        "speed": 1,
+        "nominalMs": 10000,
+        "startWeeks": [4],
+        "measuredMs": [38535],
+        "medianMs": 38535
+      },
+      "steady": [
+        {
+          "speed": 1,
+          "nominalMs": 10000,
+          "startWeeks": [5],
+          "measuredMs": [10096],
+          "medianMs": 10096
+        },
+        {
+          "speed": 2,
+          "nominalMs": 5000,
+          "startWeeks": [7, 8],
+          "measuredMs": [5578, 5671],
+          "medianMs": 5624.5
+        },
+        {
+          "speed": 4,
+          "nominalMs": 2500,
+          "startWeeks": [11, 12],
+          "measuredMs": [2700, 2459],
+          "medianMs": 2579.5
+        }
+      ],
+      "interruptions": [
+        {
+          "type": "speed",
+          "week": 6,
+          "from": 1,
+          "to": 2,
+          "elapsedPlayingMs": 3943,
+          "stoppedMs": 0,
+          "fullMs": 5000,
+          "remainingIfPreservedMs": 3029,
+          "actualAfterResumeMs": 3251,
+          "overRemainingMs": 222,
+          "meterResumePct": 39.42,
+          "expectedResumePct": 39.43
+        },
+        {
+          "type": "pause",
+          "week": 9,
+          "from": 2,
+          "to": 2,
+          "elapsedPlayingMs": 1930,
+          "stoppedMs": 5769,
+          "fullMs": 5000,
+          "remainingIfPreservedMs": 3070,
+          "actualAfterResumeMs": 3078,
+          "overRemainingMs": 8,
+          "meterResumePct": 40.63,
+          "expectedResumePct": 38.6
+        },
+        {
+          "type": "guide",
+          "week": 13,
+          "from": 4,
+          "to": 2,
+          "elapsedPlayingMs": 2030,
+          "stoppedMs": 6108,
+          "fullMs": 5000,
+          "remainingIfPreservedMs": 2942,
+          "actualAfterResumeMs": 3128,
+          "overRemainingMs": 186,
+          "meterResumePct": 41.31,
+          "expectedResumePct": 41.16
+        }
+      ],
+      "singleStep": {
+        "week": 15,
+        "pausedMs": 6029
+      },
+      "stop": {
+        "week": 16,
+        "state": "blocked",
+        "decision": "aifa_audit"
+      },
+      "trace": [
+        {
+          "t": 0,
+          "week": 4,
+          "state": "paused",
+          "speed": 1,
+          "progress": 0
+        },
+        {
+          "t": 2779,
+          "week": 4,
+          "state": "running",
+          "speed": 1,
+          "progress": 0
+        },
+        {
+          "t": 41314,
+          "week": 5,
+          "state": "running",
+          "speed": 1,
+          "progress": 0
+        },
+        {
+          "t": 51410,
+          "week": 6,
+          "state": "running",
+          "speed": 1,
+          "progress": 0
+        },
+        {
+          "t": 55353,
+          "week": 6,
+          "state": "running",
+          "speed": 2,
+          "progress": 0.39425
+        },
+        {
+          "t": 58604,
+          "week": 7,
+          "state": "running",
+          "speed": 2,
+          "progress": 0
+        },
+        {
+          "t": 64182,
+          "week": 8,
+          "state": "running",
+          "speed": 2,
+          "progress": 0
+        },
+        {
+          "t": 69853,
+          "week": 9,
+          "state": "running",
+          "speed": 2,
+          "progress": 0
+        },
+        {
+          "t": 71783,
+          "week": 9,
+          "state": "paused",
+          "speed": 2,
+          "progress": 0.40626
+        },
+        {
+          "t": 77552,
+          "week": 9,
+          "state": "running",
+          "speed": 2,
+          "progress": 0.40626
+        },
+        {
+          "t": 80630,
+          "week": 10,
+          "state": "running",
+          "speed": 2,
+          "progress": 0
+        },
+        {
+          "t": 80690,
+          "week": 10,
+          "state": "running",
+          "speed": 4,
+          "progress": 0.01212
+        },
+        {
+          "t": 83271,
+          "week": 11,
+          "state": "running",
+          "speed": 4,
+          "progress": 0
+        },
+        {
+          "t": 85971,
+          "week": 12,
+          "state": "running",
+          "speed": 4,
+          "progress": 0
+        },
+        {
+          "t": 88430,
+          "week": 13,
+          "state": "running",
+          "speed": 4,
+          "progress": 0
+        },
+        {
+          "t": 88458,
+          "week": 13,
+          "state": "paused",
+          "speed": 4,
+          "progress": 0.01256
+        },
+        {
+          "t": 88573,
+          "week": 13,
+          "state": "paused",
+          "speed": 1,
+          "progress": 0.01256
+        },
+        {
+          "t": 88684,
+          "week": 13,
+          "state": "paused",
+          "speed": 2,
+          "progress": 0.01256
+        },
+        {
+          "t": 88831,
+          "week": 13,
+          "state": "running",
+          "speed": 2,
+          "progress": 0.01256
+        },
+        {
+          "t": 90833,
+          "week": 13,
+          "state": "blocked",
+          "speed": 2,
+          "progress": 0.41308
+        },
+        {
+          "t": 96568,
+          "week": 13,
+          "state": "running",
+          "speed": 2,
+          "progress": 0.41308
+        },
+        {
+          "t": 99696,
+          "week": 14,
+          "state": "running",
+          "speed": 2,
+          "progress": 0
+        },
+        {
+          "t": 100227,
+          "week": 14,
+          "state": "paused",
+          "speed": 2,
+          "progress": 0.10936
+        },
+        {
+          "t": 101073,
+          "week": 15,
+          "state": "paused",
+          "speed": 2,
+          "progress": 0
+        },
+        {
+          "t": 106771,
+          "week": 15,
+          "state": "paused",
+          "speed": 4,
+          "progress": 0
+        },
+        {
+          "t": 107102,
+          "week": 15,
+          "state": "running",
+          "speed": 4,
+          "progress": 0
+        },
+        {
+          "t": 109664,
+          "week": 16,
+          "state": "blocked",
+          "speed": 4,
+          "progress": 0
+        }
+      ]
+    }
+  ],
+  "mapStress": {
+    "width": 390,
+    "height": 844,
+    "version": "158.0.8127.0",
+    "scene": {
+      "dpr": 1,
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "canvas": [390, 662],
+      "overflow": 0,
+      "controls": [
+        {
+          "x": 269,
+          "y": 28,
+          "width": 44,
+          "height": 44,
+          "hit": true
+        },
+        {
+          "x": 315,
+          "y": 28,
+          "width": 44,
+          "height": 44,
+          "hit": true
+        },
+        {
+          "x": 361,
+          "y": 28,
+          "width": 44,
+          "height": 44,
+          "hit": true
+        }
+      ]
+    },
+    "descriptions": null,
+    "framesMs": {
+      "count": 78,
+      "median": 150,
+      "p95": 9450,
+      "max": 14916
+    },
+    "hidden": 0,
+    "webglLosses": 0,
+    "startup": {
+      "speed": 1,
+      "nominalMs": 10000,
+      "startWeeks": [4],
+      "measuredMs": [10053],
+      "medianMs": 10053
+    },
+    "steady": [
+      {
+        "speed": 1,
+        "nominalMs": 10000,
+        "startWeeks": [5],
+        "measuredMs": [15459],
+        "medianMs": 15459
+      },
+      {
+        "speed": 2,
+        "nominalMs": 5000,
+        "startWeeks": [7, 8],
+        "measuredMs": [5244, 12230],
+        "medianMs": 8737
+      },
+      {
+        "speed": 4,
+        "nominalMs": 2500,
+        "startWeeks": [11, 12],
+        "measuredMs": [2637, 15952],
+        "medianMs": 9294.5
+      }
+    ],
+    "interruptions": [
+      {
+        "type": "speed",
+        "week": 6,
+        "from": 1,
+        "to": 2,
+        "elapsedPlayingMs": 9666,
+        "stoppedMs": 0,
+        "fullMs": 5000,
+        "remainingIfPreservedMs": 167,
+        "actualAfterResumeMs": 5028,
+        "overRemainingMs": 4861
+      },
+      {
+        "type": "pause",
+        "week": 9,
+        "from": 2,
+        "to": 2,
+        "elapsedPlayingMs": 4649,
+        "stoppedMs": 5709,
+        "fullMs": 5000,
+        "remainingIfPreservedMs": 351,
+        "actualAfterResumeMs": 5025,
+        "overRemainingMs": 4674
+      },
+      {
+        "type": "guide",
+        "week": 13,
+        "from": 4,
+        "to": 2,
+        "elapsedPlayingMs": 2026,
+        "stoppedMs": 15404,
+        "fullMs": 5000,
+        "remainingIfPreservedMs": 2792,
+        "actualAfterResumeMs": 5303,
+        "overRemainingMs": 2511
+      }
+    ],
+    "singleStep": {
+      "week": 15,
+      "pausedMs": 5844
+    },
+    "stop": {
+      "week": 16,
+      "state": "blocked",
+      "decision": "aifa_audit"
+    },
+    "trace": [
+      {
+        "t": 0,
+        "week": 4,
+        "state": "paused",
+        "speed": 1
+      },
+      {
+        "t": 202,
+        "week": 4,
+        "state": "running",
+        "speed": 1
+      },
+      {
+        "t": 10255,
+        "week": 5,
+        "state": "running",
+        "speed": 1
+      },
+      {
+        "t": 25714,
+        "week": 6,
+        "state": "running",
+        "speed": 1
+      },
+      {
+        "t": 35380,
+        "week": 6,
+        "state": "running",
+        "speed": 2
+      },
+      {
+        "t": 40408,
+        "week": 7,
+        "state": "running",
+        "speed": 2
+      },
+      {
+        "t": 45652,
+        "week": 8,
+        "state": "running",
+        "speed": 2
+      },
+      {
+        "t": 57882,
+        "week": 9,
+        "state": "running",
+        "speed": 2
+      },
+      {
+        "t": 62531,
+        "week": 9,
+        "state": "paused",
+        "speed": 2
+      },
+      {
+        "t": 68240,
+        "week": 9,
+        "state": "running",
+        "speed": 2
+      },
+      {
+        "t": 73265,
+        "week": 10,
+        "state": "running",
+        "speed": 2
+      },
+      {
+        "t": 73339,
+        "week": 10,
+        "state": "running",
+        "speed": 4
+      },
+      {
+        "t": 88365,
+        "week": 11,
+        "state": "running",
+        "speed": 4
+      },
+      {
+        "t": 91002,
+        "week": 12,
+        "state": "running",
+        "speed": 4
+      },
+      {
+        "t": 106954,
+        "week": 13,
+        "state": "running",
+        "speed": 4
+      },
+      {
+        "t": 107136,
+        "week": 13,
+        "state": "paused",
+        "speed": 4
+      },
+      {
+        "t": 107246,
+        "week": 13,
+        "state": "paused",
+        "speed": 1
+      },
+      {
+        "t": 116724,
+        "week": 13,
+        "state": "paused",
+        "speed": 2
+      },
+      {
+        "t": 116821,
+        "week": 13,
+        "state": "running",
+        "speed": 2
+      },
+      {
+        "t": 118665,
+        "week": 13,
+        "state": "blocked",
+        "speed": 2
+      },
+      {
+        "t": 124384,
+        "week": 13,
+        "state": "running",
+        "speed": 2
+      },
+      {
+        "t": 129687,
+        "week": 14,
+        "state": "running",
+        "speed": 2
+      },
+      {
+        "t": 130248,
+        "week": 14,
+        "state": "paused",
+        "speed": 2
+      },
+      {
+        "t": 131867,
+        "week": 15,
+        "state": "paused",
+        "speed": 2
+      },
+      {
+        "t": 137418,
+        "week": 15,
+        "state": "paused",
+        "speed": 4
+      },
+      {
+        "t": 137711,
+        "week": 15,
+        "state": "running",
+        "speed": 4
+      },
+      {
+        "t": 140470,
+        "week": 16,
+        "state": "blocked",
+        "speed": 4
+      }
+    ]
+  }
+}

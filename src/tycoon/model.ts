@@ -1,3 +1,4 @@
+import { forecastProjects, projectBlock, projectWork, restoreAdoption, workOnProject, type Adoption } from "@/tycoon/engine/adoption";
 import { decorFitsInRoom, floorDecorSize, isFloorDecorPose, isWallDecorPose, placedDecorIndices, type DecorPose, type RoomDecorOptions, type WallDecorPose } from "@/tycoon/engine/decorPlan";
 import { interiorReservations, isStarterInterior, planInterior } from "@/tycoon/engine/interiorPlan";
 import { equipmentFootprint } from "@/tycoon/engine/equipmentFootprints";
@@ -438,6 +439,7 @@ export type Game = {
   /** Optional, fixed at foundation. Existing saves retain the original commercial sequence. */
   marketSeed?: number;
   nara?: NaraPlan;
+  adoption?: Adoption;
   pendingCash?: CashEntry[];
   pendingBatchRevenue?: number;
   productionReport?: ProductionReport;
@@ -982,6 +984,7 @@ export function newGame(name: string, focus: Focus, layoutVersion:CampusLayoutVe
   const g: Game = {
     v: 3,
     ...(validMarketSeed(marketSeed)?{marketSeed}:{}),
+    ...(layoutVersion===2&&validMarketSeed(marketSeed)&&safeDifficulty!=="sandbox"?{adoption:{version:1 as const,queue:[]}}:{}),
     ...(safeDifficulty !== "standard" ? { difficulty: safeDifficulty } : {}),
     ...(layoutVersion===2?{layoutVersion}:{}),
     name: name.trim().slice(0, 22) || DEFAULT_COMPANY_NAME,
@@ -1077,6 +1080,7 @@ export function normalize(input: unknown): Game | null {
   heal(g);
   for (const client of g.clients) restoreClientMemory(client, g);
   restoreNara(g);
+  restoreAdoption(g,id=>techDef(id).need);
   for(const room of g.rooms){
     if(room.controlledAccess!==true||!canControlAccess(g,room))delete room.controlledAccess;
     sanitizeEquipmentPoses(room);
@@ -2415,6 +2419,21 @@ export function previewCorridors(g:Game,cells:readonly Cell[]){
   return {...plan,balance:plan.draft.cash,reward:plan.draft.cash-g.cash+plan.cost};
 }
 
+export function adoptionPlan(g:Game,first?:TechId,add?:TechId) {
+  if(!g.adoption||(!g.adoption.queue.length&&!add))return [];
+  return forecastProjects(g,researchPlan(g).labs.length>0,first,add);
+}
+
+export function prioritizeTech(g:Game,id:TechId):Game|string {
+  const queue=g.adoption?.queue;
+  const index=queue?.findIndex(p=>p.id===id)??-1;
+  if(!queue||index<0)return "Il progetto non è in programma.";
+  if(!index)return g;
+  const reordered=[...queue];
+  reordered.unshift(reordered.splice(index,1)[0]);
+  return {...g,adoption:{version:1,queue:reordered}};
+}
+
 export function buyTech(g: Game, id: TechId) {
   const tech = techDef(id);
   if (hasTech(g, id)) return g;
@@ -2424,6 +2443,13 @@ export function buyTech(g: Game, id: TechId) {
   heal(next);
   next.science -= tech.sci;
   postCash(next, "research", -(tech.cash));
+  const remaining=projectWork(next,id);
+  if(remaining&&next.adoption){
+    next.adoption.queue.push({id,remaining});
+    const due=adoptionPlan(next).at(-1)!.due;
+    pushLog(next, `${tech.name} finanziato · fine stimata a S${due}.`, "info");
+    return next;
+  }
   next.tech.push(id);
   if(id==="rinnovi"){
     const hq=next.rooms.find(r=>r.type==="hq");
@@ -2527,6 +2553,8 @@ export function knowledgeGap(missing:number) {
 export function techGate(g: Game, id: TechId) {
   if (hasTech(g, id)) return null;
   const tech = techDef(id);
+  const busy = projectBlock(g,id);
+  if (busy) return busy;
   const missing = tech.need.find((n) => !hasTech(g, n));
   if (missing) return `Prima ${techDef(missing).name}.`;
   const proof = proofOf(g, id);
@@ -6703,6 +6731,13 @@ export function tick(g: Game) {
   candidates(next);
   interview(next);
   refreshOffers(next, false);
+  if(g.adoption?.queue.length){
+    const finished=workOnProject(next,researchPlan(g).labs.length>0);
+    if(finished&&!hasTech(next,finished)){
+      next.tech.push(finished);
+      pushLog(next,`Progetto completato · ${techDef(finished).name} è disponibile.`,"good");
+    }
+  }
   markGoals(next);
   refreshChapter(next);
 
