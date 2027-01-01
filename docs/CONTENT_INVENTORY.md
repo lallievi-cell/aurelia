@@ -1,5 +1,10 @@
 # Content inventory — source audit, 2026-12-15
 
+## ECO.1b · Priorità del campus
+
+[`campusPriority`](implementation/ECO.1b.md) riusa relazioni, ordini e prodotti. Valori interni `normal`, `regular`, `rush`, `product`. Illustrazioni dal catalogo tecnologico esistente. Nessun nuovo cliente, nodo, strumento, ruolo, tipo di contratto o modello.
+
+
 ## ECO.1a · 1 gennaio 2027
 
 [Dieci tecnologie già esistenti](../src/tycoon/engine/adoption.ts) passano attraverso la squadra nei nuovi mercati fuori da Sandbox. Restano 51 tecnologie. [Agenda e stime](../src/components/atelier/TechnologyProjects.tsx) usano le stesse miniature. Un indicatore sul comando velocità mostra la frazione di settimana. Nessuna nuova stanza, valuta o figura da assumere.

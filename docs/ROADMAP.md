@@ -26,7 +26,9 @@
 
 **[ECO.1a · Quale progetto viene prima?](implementation/ECO.1a.md)** · Nelle nuove partite dieci tecnologie avanzate richiedono lavoro. Puoi anticiparne una vedendo quanto slitta quella in corso. Prezzi invariati. Pausa e cambio di velocità conservano la frazione di settimana trascorsa.
 
-**Prossimo passaggio · [ECO.1b](ROADMAP_GAMEPLAY_V32.md#eco1--il-costo-di-cambiare-strada).** Portare la scelta fra clienti abituali, urgenze e sviluppo del prodotto nelle prime fasi della campagna, prima di M5b.2. A Fabbrica si guadagnano già nove stelle con pochi investimenti. Verificare alternative reversibili prima di estendere l’albero.
+**[ECO.1b · A chi diamo tempo?](implementation/ECO.1b.md)** · Dalla prima stella di Crescita e Fabbrica puoi confrontare i tempi di due clienti, tenere la squadra in equilibrio o dare precedenza agli ordini regolari, alle urgenze o al tuo prodotto. Impegno minimo di quattro settimane. Ritorno gratuito a Equilibrio.
+
+**Prossimo passaggio · ECO.1c.** Verificare se la terza stella premia un campus che sa sostenersi. Ripetere le prove con incassi irregolari e recupero da cassa bassa. Controllare quanto conviene ancora accumulare conoscenza. Poi M5b.2. [Criteri](ROADMAP_GAMEPLAY_V32.md#eco1--il-costo-di-cambiare-strada).
 
 **Catalogo attivo** · [51 tecnologie, 31 stanze, 102 attrezzature](CONTENT_INVENTORY.md), tre scenari da tre stelle e Sandbox. Il test tecnico a 75 nodi misura la capacità dell’albero. I 24 sblocchi e le 7 stanze restanti sono ancora da sviluppare.
 

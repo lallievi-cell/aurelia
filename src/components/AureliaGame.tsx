@@ -1,3 +1,5 @@
+import { CampusPriorities, OfferPriority, PriorityEntry, ResearchPrep } from "./atelier/CampusPriorities";
+import { preparedPercent } from "@/tycoon/engine/campusPriority";
 import { ProjectLink, ProjectAgenda, ProjectQuote } from "./atelier/TechnologyProjects";
 import { projectWork } from "@/tycoon/engine/adoption";
 import { weekSegment } from "@/tycoon/engine/weekClock";
@@ -360,7 +362,7 @@ export function AureliaGame() {
   },[tab]);
   const [studyTrip,setStudyTrip]=useState<StudyTrip|null>(null);
   useEffect(()=>{if(tab!=="tech"&&studyTrip)setStudyTrip(null)},[tab,studyTrip]);
-  const [planning,setPlanning]=useState(false);
+  const [planning,setPlanning]=useState<false|"tech"|"campus">(false);
   const [techSession,setTechSession]=useState<TechSession>(DEFAULT_TECH_SESSION);
   const [company, setCompany] = useState(DEFAULT_COMPANY_NAME);
   const [focus, setFocus] = useState<Focus>("sintesi");
@@ -1082,7 +1084,8 @@ export function AureliaGame() {
           document.querySelector<HTMLButtonElement>(".aurelia-personnel-drawer>header button")?.focus({preventScroll:true});
         });
       }} visit={visitRoom}/>}
-      {planning&&<ProjectAgenda game={game} apply={apply} close={()=>setPlanning(false)}/>}
+      {planning==="campus"&&<CampusPriorities game={game} apply={apply} close={()=>setPlanning(false)}/>}
+      {planning==="tech"&&<ProjectAgenda game={game} apply={apply} close={()=>setPlanning(false)}/>}
       {choice&&<CampusConfirm choice={choice} close={()=>requestChoice(null)}/>}
       {feed.open&&<CampusNews resumeSpeed={advancing&&!showGuide?speed:null} items={feed.items} game={game} radio={feed.radio} toggleRadio={feed.toggleRadio} onRepair={draft?undefined:inspectBreakdown} close={feed.close} onGrowth={openGrowth}/>}
       {recovery&&!game.pendingDecision&&!game.distress?.bankrupt ? recovery : <AtelierCommandDeck weekMeter={weekMeter} onNews={feed.show} unread={feed.unread} company={game.name} chapter={game.chapter} year={yearOf(game.week)} week={game.week}
@@ -1237,12 +1240,12 @@ export function AureliaGame() {
         {tab !== "map" && (
           <MapChoiceVisibility.Provider value={setMapChoicesOpen}>
           <AtelierWorkspace key={tab} id={tab} objective={separateWarning?null:objective} onBack={()=>setTab("map")}>
-            {tab === "deals" ? <Deals key={boardVisit} entry={orderEntry} onFinance={()=>setTab("world")} onResolve={(job,id)=>{
+            {tab === "deals" ? <Deals openPriority={()=>setPlanning("campus")} key={boardVisit} entry={orderEntry} onFinance={()=>setTab("world")} onResolve={(job,id)=>{
               setReturnOrder({roomId:id,id:job.id,client:job.client});
               openFromWorkspace(id);
             }} game={game} apply={apply} onGlossary={openGlossary} onRoom={openFromWorkspace} /> : null}
             {tab === "research" ? <Research key={studyVisit} postpone={postponeStudy} returnStudy={returnStudy} market={id=>{setMarketTarget(id);setTab("world");}} onInspectOrder={id=>{setOrderEntry({kind:"job",id});setTab("deals");}} seenOutcome={seenOutcome} markSeen={setSeenOutcome} trip={studyTrip} visit={trip=>{setStudyTrip(trip);setTab("tech")}} game={game} apply={apply} outcomes={outcomes} indication={indication} setIndication={setIndication} onRoom={id=>{setStaffId(null);setMovingRoomId(null);setCell(null);setRoomId(id);setTab("map");}} /> : null}
-            {tab === "tech" ? <TechTree openPlan={()=>setPlanning(true)} session={techSession} setSession={setTechSession} trip={studyTrip} resume={()=>setTab("research")} game={game} apply={apply} onGlossary={openGlossary} onRoom={id=>{setStaffId(null);setMovingRoomId(null);setCell(null);setRoomId(id);setTab("map");}} /> : null}
+            {tab === "tech" ? <TechTree openPlan={()=>setPlanning("tech")} session={techSession} setSession={setTechSession} trip={studyTrip} resume={()=>setTab("research")} game={game} apply={apply} onGlossary={openGlossary} onRoom={id=>{setStaffId(null);setMovingRoomId(null);setCell(null);setRoomId(id);setTab("map");}} /> : null}
             {tab === "team" ? <Team entry={recruitEntry} squad={squad.current} key={staffRoomId??"team"} staffRoomId={staffRoomId} game={game} apply={apply} onStaff={inspectStaff} onBuildSite={site=>{setMovingRoomId(null);setRoomId(null);setCell(site);setTab("map");}} onRoom={openFromWorkspace} /> : null}
             {tab === "world" ? (
               <FinanceView
@@ -2651,6 +2654,7 @@ function ContractDeliveries({game,onRoom,onFinance,jobId}:{game:Game;onRoom:(id:
 }
 
 type JourneyLinks={
+ openPriority:()=>void;
  entry:{kind:"job"|"offer";id:string}|{kind:"deliveries"|"offers"}|null;
  onResolve:(job:Job,roomId:string)=>void;
  onFinance:()=>void;
@@ -2661,7 +2665,7 @@ const invitationName = {
   return: "Nara riparte",
 };
 
-function ContractsBoard({game,turn,apply,onRoom,onManage,offers,jobs,quotes,onGlossary,entry,onResolve,onFinance}:JourneyLinks&{turn:LineTurn;game:Game;apply:(g:Game|string)=>void;onRoom:(id:string)=>void;onManage:()=>void;offers:Offer[];jobs:Job[];quotes:Map<string,ReturnType<typeof contractForecast>>;onGlossary?:(term:GlossaryTermId)=>void}){
+function ContractsBoard({game,turn,apply,openPriority,onRoom,onManage,offers,jobs,quotes,onGlossary,entry,onResolve,onFinance}:JourneyLinks&{turn:LineTurn;game:Game;apply:(g:Game|string)=>void;onRoom:(id:string)=>void;onManage:()=>void;offers:Offer[];jobs:Job[];quotes:Map<string,ReturnType<typeof contractForecast>>;onGlossary?:(term:GlossaryTermId)=>void}){
   const [selection,setSelection]=useState<{kind:"offer"|"job";id:string}|null>(entry?.kind==="job"||entry?.kind==="offer"?entry:null);
   const [following,follow]=useState(()=>entry?.kind==="offer"||entry?.kind==="offers"?null:entry?.kind==="job"?entry.id:jobs.find(j=>productionStatus(game,j,turn).blocked)?.id??null);
   const [lane,setLane]=useState("offers");
@@ -2795,7 +2799,7 @@ function ContractsBoard({game,turn,apply,onRoom,onManage,offers,jobs,quotes,onGl
         <header><ContractStationArt station={station.id} icon={station.icon}/><div><strong>{station.name}</strong><small>{station.sub}</small></div><b>{station.id==="offers"?offers.length:station.jobs.length}</b></header>
         {station.id!=="offers"&&flow.blocked.some(({job})=>jobStation(job)===station.id)&&<div className="aurelia-contract-bottleneck" role="status"><AtelierIcon name="warning"/><span>Commesse bloccate · {flow.blocked.filter(({job})=>jobStation(job)===station.id).length}</span></div>}
         <div className="aurelia-contract-tokens">
-          {station.id==="offers"&&<NaraNote game={game}/>}
+          {station.id==="offers"&&<><NaraNote game={game}/><PriorityEntry game={game} open={openPriority}/></>}
           {station.id==="offers"?offers.map(o=>{const q=quotes.get(o.id)!,tone=!q.feasible?"blocked":q.deadlineRisk||q.tightDeadline||q.serviceRisk?"risk":"ready",kind=contractKind(o),lotWord=o.batches===1?"lotto":"lotti";return <button key={o.id} type="button" className="aurelia-contract-token" data-testid="board-offer" data-invitation={o.story} data-offer-id={o.id} data-tone={tone} onClick={e=>select("offer",o.id,e.currentTarget)}><span className="aurelia-token-top"><strong className="aurelia-token-client">{o.client}</strong><b className="aurelia-token-value">{euro(o.pay)}</b></span><span className="aurelia-token-meta">{o.story&&<span className="aurelia-token-tag" data-kind="story">{invitationName[o.story]}</span>}{o.intro&&<span className="aurelia-token-tag">Primo ordine</span>}{!o.intro&&kind==="rush"&&<span className="aurelia-token-tag" data-kind="rush">Urgente</span>}{!o.intro&&kind==="specialist"&&<span className="aurelia-token-tag" data-kind="specialist">Specialistico</span>}<span>{TIER_LABEL[o.tier]} · {o.batches} {lotWord}</span></span><span className="quote-gain" data-loss={(q.profit??0)<0}>{q.profit===null?"Costi da stimare":(q.profit<0?"Perdita stimata ":"Guadagno stimato ")+euro(Math.abs(q.profit))}</span><span className="aurelia-token-foot"><em className="aurelia-token-status" data-tone={tone}><AtelierIcon name={tone==="blocked"?"blocked":tone==="risk"?"warning":"check"}/>{!q.feasible?"Non pronto":q.deadlineRisk?"A rischio":q.tightDeadline?"Tempi stretti":q.serviceRisk?"Rischio fermo":"Pronto"}</em><span className="aurelia-token-due">{q.expectedWeeks!==null?("Stima "+q.expectedWeeks+" · "):""}Limite {o.dueWeeks} sett.</span></span></button>}):station.jobs.map(j=>{const status=productionStatus(game,j,turn),late=j.due!==undefined&&game.week>j.due,tone=status.blocked?"blocked":late?"risk":"ready",progress=Math.max(0,Math.min(1,lotProgress(j)));return <button key={j.id} type="button" data-testid="board-job" data-job-id={j.id} data-following={following===j.id} data-tone={tone} className="aurelia-contract-token" onClick={e=>select("job",j.id,e.currentTarget)}><span className="aurelia-token-top"><strong className="aurelia-token-client">{j.client}</strong><b className="aurelia-token-value">{j.done??0}/{j.batches}</b></span><span className="aurelia-token-meta"><span>{j.ownProductId?"Prodotto proprio":j.partnershipId?"Partnership":reservedRenewal(j)?"Riservata":j.renewalOf?"Rinnovo":TIER_LABEL[j.tier]} · {dueLabel(game,j)}</span></span><span className="aurelia-token-foot"><em className="aurelia-token-status" data-tone={tone}><AtelierIcon name={tone==="blocked"?"blocked":tone==="risk"?"warning":j.status==="active"?"clock":"check"}/>{status.label}</em>{j.status==="active"&&<span className="aurelia-token-pct">{Math.round(progress*100)}%</span>}</span>{j.status==="active"&&<i className="aurelia-contract-progress" role="progressbar" aria-label="Avanzamento lotto" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress*100)}><b style={{width:progress*100+"%"}}/></i>}</button>})}
           {(station.id==="offers"?offers.length:station.jobs.length)===0&&<div className="aurelia-contract-empty"><AtelierIcon name={station.icon}/><span>{station.id==="offers"?"Nessuna nuova offerta":"Nessuna commessa in questa fase"}</span></div>}
         </div>
@@ -3088,6 +3092,7 @@ function Letter({game,offer:original,estimate:standard,open,apply,toggle,signed,
 
     </div>
     <WaitingTime game={game} weeks={estimate.expectedWeeks}/>
+    <OfferPriority game={game} offer={offer}/>
     {queue&&<button type="button" className="queue-preview" data-testid="offer-queue-warning" onClick={()=>onRoom(queue.roomId)}>
       <span>Con la firma rischi <strong>{queue.waiting} lotti in attesa dei controlli</strong> alla settimana {queue.week}.</span>
       <strong>Apri laboratorio ›</strong>
@@ -3331,24 +3336,25 @@ function Research({ game, apply, postpone, market,onInspectOrder,returnStudy,see
         <div className="aurelia-science-metrics is-pair"><div><span>Rischio di base</span><strong>{picked.risk >= 0.16 ? "Alto" : picked.risk >= 0.11 ? "Medio" : "Basso"}</strong></div><div><span>Potenziale mercato</span><strong>{picked.pull >= 1.25 ? "Elevato" : picked.pull >= 1.05 ? "Ampio" : "Limitato"}</strong></div></div>
         <p className="mt-2 text-sm text-mist">Progetti {active}/{slots} · conoscenza {Math.floor(game.science)} · {rate.toFixed(1).replace(".", ",")} punti/sett.</p>
         {!labReady||active>=slots||game.cash<70000?<div className="aurelia-science-gate" data-testid="research-start-block">{!labReady&&<p>Serve il laboratorio di scoperta operativo, con banco chimico e scienziato.</p>}{active>=slots&&<p>Tutti i posti progetto sono occupati.</p>}{game.cash<70000&&<p>Liquidità insufficiente: servono 70 mila €.</p>}</div>:null}
+        <ResearchPrep game={game}/>
         {sameIdea?<p className="mt-2 text-sm font-semibold text-teal">Questa proposta è già pronta. Avviala dalla lavagna o scegli un’altra combinazione per confrontarle.</p>:<button type="button" disabled={!labReady||active>=slots||game.cash<70000} className="mt-3 min-h-12 w-full rounded-full bg-teal font-semibold text-card disabled:opacity-50" onClick={()=>launch(startProgram(game,picked.name,modality))}>Avvia progetto · 70 mila €</button>}
         {hasTech(game,"ideazione")&&!boards.length&&<p className="mt-3 text-sm">Installa una Lavagna idee nel Laboratorio di ricerca per preparare una proposta in anticipo.</p>}
         {boards.map((room,i)=>{
           const idea=ideaBoard(room)!.idea;
           const online=overview.plan.labs.some(l=>l.roomId===room.id);
           const alt=INDICATION_BOOK.find(t=>t.name===idea?.indication);
-          const credit=idea?.credit===1.5?"37,5%":"25%";
+          const credit=((idea?.credit===1.5?37.5:25)+preparedPercent(game)).toLocaleString("it-IT")+"%";
           return <section key={room.id} data-testid="idea-board" className="mt-3 grid min-w-0 gap-2 rounded-2xl border border-line bg-paper p-3 text-sm">
             <div className="flex items-center justify-between gap-2"><strong>Lavagna idee{boards.length>1?" · "+(i+1):""}</strong>
               <span className="text-xs font-semibold text-teal">{idea?.credit?"Pronta":idea?online?"In preparazione":"In pausa":"Libera"}</span></div>
             {!online&&<p>Verifica banco, corrente e scienziato nel laboratorio.</p>}
             {idea&&alt?<><strong className="font-display text-xl">{alt.name} · {idea.modality==="chimica"?"Chimica":"Biologico"}</strong>
-              {idea.credit>0?<><p>Scoperta già al {credit}. La selezione libera parte da zero.</p>
-              <div className="h-2 overflow-hidden rounded-full bg-ink/10"><div className="h-full rounded-full bg-teal" style={{width:idea.credit*25+"%"}}/></div>
+              {idea.credit>0?<><p>Scoperta già al {credit}. La selezione libera parte {preparedPercent(game)?"dal "+preparedPercent(game)+"%":"da zero"}.</p>
+              <div className="h-2 overflow-hidden rounded-full bg-ink/10"><div className="h-full rounded-full bg-teal" style={{width:credit.replace(",",".")}}/></div>
               <p>Rischio di base {alt.risk>=.16?"alto":alt.risk>=.11?"medio":"basso"} · Mercato {alt.pull>=1.25?"elevato":alt.pull>=1.05?"ampio":"limitato"}</p>
               <button type="button" data-testid="idea-start" disabled={!online||active>=slots||game.cash<idea.price} className="min-h-12 rounded-xl bg-ink px-2 font-semibold text-card disabled:opacity-50" onClick={()=>launch(resolveIdea(game,room.id,idea.id,"start"))}>Avvia dalla lavagna · {euro(idea.price)}</button></>:<p>Serve un turno di laboratorio. Il lavoro ordinario riprende appena la proposta è pronta.</p>}
               {discardIdea===idea.id?<div className="grid grid-cols-2 gap-1"><button type="button" className="min-h-11 rounded-xl border border-line" onClick={()=>setDiscardIdea(null)}>Annulla</button><button type="button" className="min-h-11 rounded-xl bg-ink text-card" onClick={()=>{apply(resolveIdea(game,room.id,idea.id,"discard"));setDiscardIdea(null);}}>Elimina proposta</button></div>:<button type="button" className="min-h-11 rounded-xl border border-line" onClick={()=>setDiscardIdea(idea.id)}>Scarta proposta</button>}
-            </>:<><p>Dedica un turno a questa idea al posto di conoscenza o progetti. La scoperta partirà dal {hasMastery(game,"ideazione")?"37,5%":"25%"}. Paghi solo all’avvio.</p>
+            </>:<><p>Dedica un turno a questa idea al posto di conoscenza o progetti. La scoperta partirà dal {((hasMastery(game,"ideazione")?37.5:25)+preparedPercent(game)).toLocaleString("it-IT")}%. Paghi solo all’avvio.</p>
               <button type="button" disabled={!online} data-testid="idea-prepare" className="min-h-12 rounded-xl bg-ink px-2 font-semibold text-card disabled:opacity-50" onClick={()=>apply(prepareIdea(game,room.id,picked.name,modality))}>Prepara {picked.name} · 1 turno</button></>}
           </section>;
         })}

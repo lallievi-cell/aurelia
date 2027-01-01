@@ -65,6 +65,17 @@ Nei campus con mercato variabile, una volta per campus, chiudi un ordine o un ri
 - Se i fondi slittano, Nara si assenta per sei settimane e torna con un lotto senza rinnovo. Un cliente compatibile e libero può chiedere di anticipare due lotti con il 15% in più se ricorda una promessa mantenuta nelle ultime sedici settimane. Nessun incasso prima di firmare. Restano le condizioni specifiche del cliente.
 - Ogni invito lascia spazio alle offerte normali. Lasciarlo scadere o rifiutarlo è lecito. La pausa finanziaria non abbassa la fiducia e non richiede di riconquistare il cliente. Le stelle rimangono raggiungibili senza questi ordini. [Prove e limiti](implementation/WORLD.2c.md).
 
+## ECO.1b · A chi diamo tempo?
+
+Dalla prima stella di Crescita o Fabbrica, apri Contratti e poi Offerte. **Priorità del campus** mostra una consegna favorita e una che potrebbe tardare, quando disponibili. Le date sono stime. Le offerte sono valutate una alla volta. Il rischio di fermo macchina può cambiare il risultato.
+
+- Equilibrio è la scelta iniziale anche nei vecchi salvataggi. Ogni specializzazione costa 18.000 € una volta, fra le spese per il personale. Dura finché la cambi. Puoi farlo dopo quattro settimane e tornare gratis a Equilibrio. Il confronto mette in pausa l’orologio.
+- Ordini regolari accelera in Crescita la produzione per abituali e partner dell’8%. In Fabbrica il vantaggio sale al 18% e gli altri ordini ordinari guadagnano l’8%. Le urgenze di tutti i clienti rallentano del 20%.
+- Urgenze accelera del 32% gli ordini urgenti e rallenta del 14% gli altri ordini dei clienti. La squadra mantiene gli impegni firmati. Le priorità cambiano la velocità di lavorazione, senza anticipare i controlli o scavalcare la coda.
+- Prodotto proprio accelera Scoperta e Selezione del 30% e la produzione interna del 18%. La produzione per i clienti rallenta del 12%. Se nessuna delle due fasi iniziali è in corso, ogni lotto per un cliente prepara il 5% della prossima Scoperta, fino al 25%. Conservi il lavoro cambiando priorità. Si usa una sola volta all’avvio, in aggiunta all’eventuale idea della lavagna. Restano necessari fondi, laboratorio e personale.
+- Nessun effetto sulla guida, su Officina o in Sandbox. Date, compensi e penali firmati restano validi. [Prove e casi limite](implementation/ECO.1b.md).
+
+
 ## ECO.1a · Che cosa mi serve prima della prossima consegna?
 
 Nelle nuove partite a mercato variabile, dieci tecnologie avanzate richiedono una squadra. Nella scheda prima di spendere trovi la settimana stimata di arrivo. La squadra lavora su un progetto e ne può prenotare altri due. Paghi denaro e conoscenza una volta sola alla conferma. Puoi cambiare precedenza, conservando il lavoro già fatto. La prenotazione impegna definitivamente le risorse.

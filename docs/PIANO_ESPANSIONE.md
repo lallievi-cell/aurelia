@@ -155,6 +155,7 @@ Prima di creare un nuovo ID, indicare in una scheda di implementazione la scelta
 
 ## 8. Registro delle decisioni
 
+**[ECO.1b](implementation/ECO.1b.md).** In Crescita e Fabbrica cambia la convenienza della specializzazione in base agli ordini disponibili e alla salute delle linee. La produzione per clienti può preparare un futuro progetto. Con ECO.1c verificare la sostenibilità della terza stella, poi M5b.2. Il confronto delle pose a 10 e 12 secondi prosegue con grafica.
 **1 gennaio 2027 · [ECO.1a](implementation/ECO.1a.md).** Dieci progetti avanzati, una squadra e prezzi invariati. Per ECO.1b dare un valore diverso alle capacità già disponibili in Crescita e Fabbrica. Confrontare clienti abituali, urgenze e prodotto proprio prima di aggiungere tecnologie. Conservare come controlli Fabbrica 227, i due campus del mercato 79 e il risparmio prolungato a S110.
 
 **1 gennaio 2027 · [WORLD.2c](implementation/WORLD.2c.md).** Un solo progetto per campus. Le condizioni economiche di Nara dipendono dal mercato. La possibilità di sostituire il lavoro dipende dagli impegni rispettati per gli altri clienti. In prova il premio del 5% rendeva il ponte meno interessante delle alternative in 15 casi su 26. Con il 15% la scelta si divide a metà. Ripetere il confronto in presenza di più linee. Lasciare l’uscita permanente delle aziende a WORLD.5c e confrontare l’economia delle tecnologie in ECO.1a prima di estendere l’albero.
