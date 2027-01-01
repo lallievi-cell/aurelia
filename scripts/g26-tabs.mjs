@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import { chromium } from "playwright";
+import { verifyContinuity } from "./g26-continuity.mjs";
 import { shift } from "./b13-shift.mjs";
 
 const out=process.argv[2]??"test-results/g26-tabs";
@@ -46,7 +47,8 @@ try{
         const d=a.rig.root.userData;
         const inst=c.staffGlb.instances.get(a.id);
         const joints=inst.skeleton.bones.flatMap(b=>[...b.position,...b.quaternion,...b.scale].map(v=>Math.round(v*1e6)));
-        return {id:a.id,body:a.group.uuid,skin:inst.clone.uuid,clip:inst.currentClip,contact:d.workContact?.id,action:d.intention,
+        const chair=d.workContact?.id==="scrivania"&&c.officeDesks[0]?.getObjectByName("executive-chair");
+        return {id:a.id,chair:chair?[chair.position.z,chair.rotation.y]:null,body:a.group.uuid,skin:inst.clone.uuid,clip:inst.currentClip,contact:d.workContact?.id,action:d.intention,
           seat:d.seatedActivity,feet:a.group.position.toArray(),carry:inst.carry,hand:inst.occupiedHand,phase:inst.walkPhase,joints};
       });
     };
@@ -141,6 +143,7 @@ try{
     assert.ok(await map.evaluate(el=>window.originalCanvas===el));
     console.log("running",week,newWeek,live.map(a=>a.clip));
     await snap("04-running");
+    await verifyContinuity(page,game);
   }
   assert.deepEqual(errors,[]);
 }finally{await browser.close();}

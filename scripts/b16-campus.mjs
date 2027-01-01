@@ -133,7 +133,13 @@ try{
             if(before!==snap())throw Error("Cart changed while paused");
             c.setPlayback(true,speed||1);
           }
-          c.updateAnimations(1/60,c.workTime+1/60);
+          // A slow frame must not advance walkers ahead of a cart whose
+          // reservation was made in the same corridor clock.
+          const clock=m.crossing.clock;
+          const flows=c.staffAgents.filter(a=>a.traffic&&a.routePlayback.pending.length).map(a=>[a.traffic,a.traffic.clock]);
+          c.updateAnimations(1/60,c.workTime+1/60,i%3===0?.23:1/60);
+          for(const [flow,from] of flows)if(Math.abs((flow.clock-from)-(m.crossing.clock-clock))>1e-7)
+            throw Error("Cart and pedestrian clocks diverged");
           if(!m.object.visible)continue;
           frames++;
           const {x,z}=m.object.position;

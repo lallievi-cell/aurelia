@@ -103,6 +103,33 @@ test("B19 · late arrival, selection and rebuilding do not restart a free outing
   assert.equal(scene.phase,"done");
   assert.equal(scene.cup.visible,false);
 });
+test("ANIM.3 · rebuilding a paused café keeps the actors, handoff and cup on exactly the same frame",()=>{
+  for(const quick of [false,true]){
+    const {visit,guest,host,frame,make}=run(quick);
+    let scene=visit;
+    const pose=g=>[...g.position,...g.quaternion];
+    const snapshot=()=>({
+      phase:scene.phase,progress:scene.progress,guest:pose(guest.group),host:pose(host.group),
+      cup:scene.cup.visible?[scene.cup.userData.holder,...pose(scene.cup)]:null,
+    });
+    const phases=new Set();
+    for(let i=1;i<300;i++){
+      const stop=quick?i/300:null;
+      frame(1/30,stop,false,scene);
+      if(scene.phase==="done")break;
+      const before=snapshot();
+      phases.add(before.phase);
+      scene.stop();
+      scene=make(scene);
+      frame(0,stop,false,scene);
+      assert.deepEqual(snapshot(),before,`${before.phase} at frame ${i} (quick=${quick})`);
+    }
+    for(const phase of ["approach","order","deliver","handoff","carry","sit","sip","rise","exit"]){
+      assert.ok(phases.has(phase),phase);
+    }
+  }
+});
+
 test("B19 · low motion holds a safe seat or a standing place with no cup in flight",()=>{
   for(const path of [route,{...route,chair:null,table:null,onward:[order],exit:[order,start]}]){
     const {visit,guest,frame}=run(true,path);
