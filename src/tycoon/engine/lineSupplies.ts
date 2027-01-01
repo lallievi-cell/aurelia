@@ -1,4 +1,4 @@
-import { campusRoomName,MAT_LABEL,materialReadiness,roomOnline,type Game,type Job,type Room } from "@/tycoon/model";
+import { capOf,matPrice,orderMat,previewLineTurn,type LineTurn,campusRoomName,MAT_LABEL,materialReadiness,roomOnline,type Game,type Job,type Room } from "@/tycoon/model";
 import { supplyPlan } from "@/tycoon/engine/supplyRoutes";
 
 export type StockRequest={key:keyof typeof MAT_LABEL;units:number;lineId?:string;jobId?:string};
@@ -32,4 +32,23 @@ export function changedSuppliers(game:Game,preview:Game,line:Room){
    const label=(id:string)=>campusRoomName(game,game.rooms.find(r=>r.id===id)!);
    return [{key,from:label(from.sourceId),to:label(to.sourceId),stepsBefore:from.steps,stepsAfter:to.steps}];
  }));
+}
+
+// A purchase adds to campus stock. With two initially blocked jobs, buying
+// only the displayed shortage may unblock the earlier order instead.
+export function lotPurchaseUnits(game:Game,turn:LineTurn,job:Job,key:keyof typeof MAT_LABEL){
+ const missing=(forecast:LineTurn)=>forecast.materials.get(job.id)?.shortages.find(s=>s.key===key)?.need;
+ let units=missing(turn)??0;
+ if(!units||game.jobs.length<2)return units;
+ const space=capOf(game,key)-game[key],price=matPrice(game,key);
+ // Only probe while an earlier job can absorb the units. Re-evaluate the real
+ // receipts and balance rather than assuming a pending delivery always arrives.
+ while(units<=space&&units*price<=game.cash){
+   const bought=orderMat(game,key,units);
+   if(bought===game)return units;
+   const left=missing(previewLineTurn(bought));
+   if(!left)break;
+   units+=left;
+ }
+ return units;
 }
