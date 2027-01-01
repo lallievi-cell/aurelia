@@ -173,7 +173,12 @@ try {
     assert.match(await choices.last().innerText(), /Rischio di andare in rosso/);
     const before = await read();
     await choices.last().tap();
-    assert.match(await id("decision-risk").innerText(), /60%[\s\S]*-5\.000/);
+    // Italian grouping of four digits differs between Chromium/ICU versions.
+    const risk = await id("decision-risk").innerText();
+    assert.match(risk, /Rischio 60%/);
+    const balance = risk.match(/Cassa se paghi · (-\d{1,3}\.?\d{3}) €/);
+    assert.ok(balance, risk);
+    assert.equal(Number(balance[1].replace(".", "")), before.cash - 40_000);
     assert.deepEqual(await read(), before);
     await shot("rischio");
     await id("confirm-event").tap();
