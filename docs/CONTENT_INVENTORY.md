@@ -1,5 +1,9 @@
 # Content inventory — source audit, 2026-12-15
 
+## WORLD.2a · 1 gennaio 2027
+
+I dieci clienti conservano gli stessi ID. [Cinque livelli](implementation/WORLD.2a.md) in `clientRelationship.ts` applicano termini agli ordini ordinari, ai rinnovi e agli accordi esistenti. Nessun nuovo tipo di contratto, prodotto, ruolo, stanza, attrezzatura o tecnologia. Restano disponibili i preventivi precedenti.
+
 ## WORLD.1c · 1 gennaio 2027
 
 [Dieci clienti](implementation/WORLD.1c.md) sullo stesso catalogo. Due specialisti con ordini di prova, tredici varianti di condizioni nel [motore commerciale](../src/tycoon/engine/clientOffers.ts) oltre alle promesse di data e qualità. Nessuna nuova stanza, tecnologia o immagine. L’espansione dei clienti resta in M8.

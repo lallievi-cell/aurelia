@@ -4,6 +4,8 @@ import type { Job, Offer, ProductionReport } from "@/tycoon/model";
 
 export type ClientPromise = "date-v1" | "quality-v1" | "service-v1";
 export type PromiseResult = {
+  relationshipChange?: import("@/tycoon/engine/clientRelationship").RelationshipChange;
+  clauseMissed?: boolean;
   reaction?: ClientReaction;
   priority: ClientPromise;
   weeksLate: number;
@@ -84,7 +86,9 @@ export function promiseReceipt(result?: PromiseResult) {
     result.agreementDelta !== undefined
       ? late
         ? " · Accordo scaduto"
-        : " · Accordo rispettato"
+        : result.clauseMissed
+          ? " · Premio ridotto per lo scarto"
+          : " · Accordo rispettato"
       : result.agreementId && late
         ? " · Accordo già chiuso"
         : "";
@@ -95,7 +99,7 @@ export function promiseReceipt(result?: PromiseResult) {
         ? result.delta < 0
           ? "Consegna il prossimo ordine in tempo per recuperare."
           : "Rispetta la data del prossimo ordine."
-        : quality && result.repeated
+        : result.clauseMissed || (quality && result.repeated)
           ? "Per il prossimo ordine punta a una consegna senza scarti."
           : "";
   return { text: reason + agreement + " · " + trustText(result.delta), recovery };

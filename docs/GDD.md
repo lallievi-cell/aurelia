@@ -36,13 +36,25 @@ L’incassato è la parte di quel valore già pagata. Per i contratti con antici
 
 Se il tempo stimato coincide con tutte le settimane concesse, la bacheca, il bilancio e la scheda segnalano «Tempi stretti». L’offerta permette di ispezionare il punto critico. Il preventivo non detrae ancora una penale. L’ordine introduttivo resta protetto.
 
+## WORLD.2a · Quanto vale una settimana?
+
+Ogni cliente conserva un rapporto. Passa da Primo contatto a Occasionale alla prima chiusura documentata. La guida avvia lo storico. Promozioni e recuperi richiedono promesse esplicite mantenute. La consegna finale rispetta la data, l’impegno di Marrow sugli scarti e l’eventuale clausola zero scarti. La fiducia viene letta al saldo, prima dell’intervento dei rivali. Una fattura incassata dopo la consegna, un rifiuto e il semplice trascorrere del tempo lasciano il livello invariato.
+
+Fra le ultime cinque commesse chiuse per quel cliente servono almeno due settimane distinte con promesse mantenute e quattro lotti complessivi associati, incluso un ordine da almeno due lotti. Con fiducia almeno 50 si diventa Abituale. Con la stessa base, fiducia 55 e un accordo C2 onorato si diventa Partner. Per Partner strategico servono anche una quarta settimana recente di successi, un secondo accordo in una settimana diversa e fiducia 75. La memoria degli accordi riusciti sopravvive all’uscita dalla finestra, fino a due. Gli accordi precedenti la migrazione contano solo se documentati.
+
+Da Abituale in su la prima promessa mancata a fiducia almeno 40 permette di conservare il livello mantenendo la successiva. Sotto 40 oppure al secondo errore consecutivo si scende di un livello. In discesa si conservano le prove di accordo richieste dal livello rimasto. Un accordo scaduto si valuta una sola volta anche se la consegna arriva dopo. Prezzi, scadenze e premi già pattuiti restano validi.
+
+Nelle nuove offerte ordinarie da due o più lotti il cliente abituale consente di chiedere una settimana in più cedendo il 2% del prezzo, arrotondato all’euro. Il partner, anche strategico, chiede l’1%. Si parte dal prezzo pieno. Una settimana gratuita sul nuovo rinnovo C1 si somma al beneficio di Siena. I nuovi accordi C2 concedono una settimana al partner e due allo strategico. I requisiti preesistenti per negoziare restano validi.
+
+Prima di accettare un ordine, se ci sono più linee, confrontare quattro settimane produttive a parità di condizioni. Avvisare quando la firma peggiora l’attesa e porta ad almeno due lotti in coda ai controlli. Il giocatore può aprire il laboratorio o firmare. Una coda può compromettere un obiettivo anche con una data di consegna comoda. [Casi e limiti](implementation/WORLD.2a.md).
+
 ## WORLD.1c · Per chi tenere la linea libera?
 
 Il cliente cambia termini e opportunità nella [proposta](implementation/WORLD.1c.md). Un solo testo spiega la differenza, il profilo resta facoltativo e la ricevuta racconta la conseguenza. Non ricalcolare una vecchia proposta o un ordine firmato quando cambiano reputazione, fiducia e macchine. L’ordine introduttivo conserva le sue protezioni.
 
 Prima si verifica la compatibilità. Nordlicht e Petra Bio lavorano solo con la Suite sterile. Sotto 32 di fiducia chiedono un lotto di prova al 96% della tariffa, senza premio né rinnovo. Si può riprovare. Raggiunta la soglia possono trattare un accordo se ci sono capacità e controlli. L’isolatore riduce il rischio. Lumen concede più tempo, Siena premia la continuità, Nara aumenta il volume dopo una consegna puntuale. Oster e Marrow giudicano rispettivamente data e scarti. Ilex cerca urgenze. Quill e Monteluce pagano meno e offrono rispettivamente conoscenza e reputazione. [Condizioni numeriche e limiti](implementation/WORLD.1c.md#le-dieci-scelte).
 
-Nel margine stimato ciascuna linea operativa sostiene una quota dei costi fissi del campus, anche se le altre lavorano in fasce diverse. La stima presuppone che le linee lavorino. I costi settimanali effettivi restano interi. Dopo il primo lotto, un potenziamento che lascia meno di tre settimane di spese fisse, inclusa la nuova manutenzione, mostra la cassa residua e si può acquistare comunque. I livelli della relazione arrivano con WORLD.2.
+Nel margine stimato ciascuna linea operativa sostiene una quota dei costi fissi del campus, anche se le altre lavorano in fasce diverse. La stima presuppone che le linee lavorino. I costi settimanali effettivi restano interi. Dopo il primo lotto, un potenziamento che lascia meno di tre settimane di spese fisse, inclusa la nuova manutenzione, mostra la cassa residua e si può acquistare comunque.
 
 ## Eventi, conseguenze e Radio Campus · 1 gennaio 2027
 

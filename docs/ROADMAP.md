@@ -18,7 +18,9 @@
 
 **[WORLD.1c · Dieci comportamenti](implementation/WORLD.1c.md)** · Petra e Nordlicht chiedono la Suite, Siena può tornare subito, Quill scambia parte del prezzo per conoscenza. La firma fissa la proposta. [60 carriere a nove stelle](implementation/world1c/carriere.json). Verificare su giocatori quanto contano davvero le differenze nella scelta.
 
-**Prossimo passaggio · WORLD.2a.** Mostrare nella scheda il livello del rapporto e il passo utile per migliorarlo. Misurare la capacità di rispettare un altro impegno quando i controlli si accumulano in Fabbrica. WORLD.1d resta con M8.
+**[WORLD.2a · La fiducia si guadagna](implementation/WORLD.2a.md)** · Cinque livelli. Una consegna completa può cambiare la prossima offerta. Prima della firma si possono scambiare euro per tempo e vedere una possibile coda in laboratorio. In Fabbrica, Sintesi 6, sfalsare le firme porta la terza stella da S179 a S130.
+
+**Prossimo passaggio · WORLD.2b.** Confrontare la scelta di pochi partner e quella di tanti clienti. Rendere visibili capacità occupata, occasioni perse e uscita. Prevedere un modo per riconquistare chi ha smesso di chiamare. WORLD.1d resta con M8.
 
 **Catalogo attivo** · [51 tecnologie, 31 stanze, 102 attrezzature](CONTENT_INVENTORY.md), tre scenari da tre stelle e Sandbox. Il test tecnico a 75 nodi misura la capacità dell’albero. I 24 sblocchi e le 7 stanze restanti sono ancora da sviluppare.
 

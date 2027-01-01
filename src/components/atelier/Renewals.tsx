@@ -17,12 +17,15 @@ export function RenewalPanel({game,job,apply}:{game:Game;job:Job;apply:(value:Ga
   return <section data-testid="renewal-quote" className="campus-course mt-3 bg-card text-ink">
     <strong>Rinnovo · {quote.offer.batches} lotti · {exactPay(quote.offer.pay)}</strong>
     <p>{quote.lineName} · inizio previsto S{quote.start} · consegna entro S{quote.due}</p>
+    {quote.relationshipWeeks>0&&<p data-testid="renewal-loyalty">{quote.offer.clientDeal==="recurring"
+      ?"La data include due settimane in più, una per il rinnovo con Siena e una per la continuità del rapporto."
+      :"La data include una settimana in più per la continuità del rapporto."}</p>}
     <p>Il compenso include un premio del {quote.premium}%. Incassi alla consegna di ogni lotto.</p>
     {quote.expectedCost!==null&&quote.profit!==null?
       <p data-testid="renewal-estimate">Costi stimati {exactPay(quote.expectedCost)} · {quote.profit<0?"perdita prevista":"guadagno previsto"} {exactPay(Math.abs(quote.profit))}</p>:
       <p>Costi da stimare. {quote.blockedReason}</p>}
     <p>{quote.latePenalty?`In ritardo paghi ${exactPay(quote.latePenalty)}.`:"Nessuna penale per il ritardo."} Firmando dai la precedenza al rinnovo, anche sulle urgenze.</p>
-    <p>{quote.offer.clientDeal==="recurring"?"Siena ti lascia una settimana in più sul rinnovo.":dealText(quote.offer.clientDeal)??promiseTerms(promiseFor(quote.offer)!)}</p>
+    {!(quote.relationshipWeeks&&quote.offer.clientDeal==="recurring")&&<p>{quote.offer.clientDeal==="recurring"?"Siena ti lascia una settimana in più sul rinnovo.":dealText(quote.offer.clientDeal)??promiseTerms(promiseFor(quote.offer)!)}</p>}
     <p data-testid="renewal-impact">{quote.affected.length?"Ordini che potrebbero slittare · "+quote.affected.join(", "):"Nessun altro ordine in coda su questa linea."}</p>
     <button className="course-enrol" type="button" data-testid="sign-renewal" onClick={()=>apply(signRenewal(game,job.id))}>Firma e riserva la linea</button>
   </section>;

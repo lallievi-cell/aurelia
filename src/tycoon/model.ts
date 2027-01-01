@@ -15,6 +15,7 @@ import { planCampusPower } from "@/tycoon/engine/campusPower";
 import { planMaintenanceTrip } from "@/tycoon/engine/coordinatedMaintenance";
 import { recordStaffRestTrip, STEPS_PER_WEEK, refreshStaffMotion as planStaffMotion, staffWorkFraction, type StaffMotion } from "@/tycoon/engine/staffMotion";
 import { clientDealFor, closingReaction, compatibleClient, customerBusy, dealTerms, needsTrial, selectClient, suiteOnly, trialBlock, trialDeal, validDeal, type ClientDeal, type ClientChannel } from "@/tycoon/engine/clientOffers";
+import { agreementWeeks, flexTerms, quoteFlex, renewalWeeks } from "@/tycoon/engine/clientRelationship";
 import { newClientMemory, recordClientWeek, restoreClientMemory, type ClientMemory } from "@/tycoon/engine/clientMemory";
 import { attachAgreement, closingTrust, promiseFor, trustText, type ClientPromise, type PromiseResult } from "@/tycoon/engine/clientPromise";
 import { BALANCE, DIFFICULTY_PROFILES, baseLineSpeed, productionRisk, type Difficulty } from "@/tycoon/balance";
@@ -299,6 +300,9 @@ export type ContractKind="routine"|"rush"|"specialist";
 export type Offer = {
   /** Absent on orders quoted before WORLD.1c. */
   clientDeal?:ClientDeal;
+  /** Quoted optional price for an extra week. Consumed on signature. */
+  flexPay?:number;
+  extraWeek?:boolean;
   contractKind?:ContractKind;
   /** Fixed late penalty quoted at creation; absent on legacy offers/jobs. */
   latePenaltyAmount?:number;
@@ -3706,6 +3710,7 @@ function pushOffer(g: Game, fixed?: { client: Client; tier: Tier; shape: Shape; 
     offer.dueWeeks=Math.max(kind==="rush"?2:offer.dueWeeks,estimate.expectedWeeks+buffer);
   }
   offer.dueWeeks+=terms.extraWeeks+deal.extraWeeks;
+  if(channel==="offer")quoteFlex(offer,client);
   g.offers.push(offer);
   return true;
 }
@@ -3773,6 +3778,7 @@ export type RenewalQuote={
   lineId:string;
   affected:string[];
   premium:number;
+  relationshipWeeks:number;
 };
 
 function prepareRenewal(next:Game,id:string):RenewalQuote|string{
@@ -3798,8 +3804,9 @@ function prepareRenewal(next:Game,id:string):RenewalQuote|string{
   const wait=Math.max(1,Math.ceil(remainingLineWeeks(next,job,line)));
   const work=Math.ceil(orderWeeks(next,offer,line,wait));
   if(!Number.isFinite(wait+work))return "Ripristina il percorso verso il controllo qualità.";
-  offer.dueWeeks=wait+work+BALANCE.contracts.routineBuffer+offerTerms(next,offer.tier).extraWeeks+dealTerms(offer.clientDeal,"routine",offer.batches,"renewal").extraWeeks;
-  return {offer,start:next.week+wait+1,due:next.week+offer.dueWeeks,lineId:room.id,affected,premium};
+  const relationshipWeeks=renewalWeeks(client);
+  offer.dueWeeks=wait+work+relationshipWeeks+BALANCE.contracts.routineBuffer+offerTerms(next,offer.tier).extraWeeks+dealTerms(offer.clientDeal,"routine",offer.batches,"renewal").extraWeeks;
+  return {offer,start:next.week+wait+1,due:next.week+offer.dueWeeks,lineId:room.id,affected,premium,relationshipWeeks};
 }
 export function renewalQuote(g:Game,id:string){
   return prepareRenewal(structuredClone(g),id);
@@ -3866,6 +3873,7 @@ export function partnershipProposals(g:Game,roomId:string){
   }));
 }
 export type PartnershipQuote={
+  relationshipWeeks:number;
   client:Client;
   tier:Tier;
   targetBatches:number;
@@ -3890,7 +3898,8 @@ export function quotePartnership(g:Game,roomId:string,clientId:string,rawClauses
   const clauses=[...new Set(rawClauses.filter((c):c is PartnershipClause=>c==="zeroScrap"||c==="fastTrack"||c==="volume"))];
   const tier=partnershipTierFor(g,client);
   const targetBatches=b.baseBatches+(clauses.includes("volume")?b.volumeExtraBatches:0);
-  const dueWeeks=Math.max(5,b.baseDueWeeks+(client.id==="lumen"?BALANCE.clientBusiness.lumenBuffer:0)-(clauses.includes("fastTrack")?b.fastTrackCutWeeks:0)+(tier==="sterile"?2:tier==="premium"?1:0));
+  const relationshipWeeks=agreementWeeks(client);
+  const dueWeeks=relationshipWeeks+Math.max(5,b.baseDueWeeks+(client.id==="lumen"?BALANCE.clientBusiness.lumenBuffer:0)-(clauses.includes("fastTrack")?b.fastTrackCutWeeks:0)+(tier==="sterile"?2:tier==="premium"?1:0));
   const clientDeal=clientDealFor(client,"routine","agreement");
   const baseOrderPay=Math.round(BALANCE.contracts.pay[tier]*targetBatches*dealTerms(clientDeal,"routine",targetBatches,"agreement").multiplier);
   const bonusPct=(hasMastery(g,"partnership")?b.masteryBonusPct:b.baseBonusPct)
@@ -3908,7 +3917,7 @@ export function quotePartnership(g:Game,roomId:string,clientId:string,rawClauses
     !deskLines(g,tier).some(line=>line.fit)?"Installa un reattore nel Locale pilota o nell’Impianto GMP per accettare questo lavoro.":
     g.cash<b.meetingCost?"Liquidità insufficiente per avviare l’incontro.":null;
   return {
-    client, tier, targetBatches, dueWeeks, dueWeek:g.week+dueWeeks,
+    client, tier, targetBatches, dueWeeks, relationshipWeeks, dueWeek:g.week+dueWeeks,
     baseOrderPay, milestoneBonus, latePenalty, meetingCost:b.meetingCost,
     clauses, bonusPct, block,
   };
@@ -3975,6 +3984,8 @@ function settlePartnershipDeadline(g:Game){
     const before = client?.trust ?? 0;
     if(client)client.trust=clamp(before+(hasMastery(g,"partnership")?BALANCE.partnership.masteryTrustGain:BALANCE.partnership.trustGain),0,100);
     if(client)attachAgreement(g.productionReport,p.id,client.trust-before);
+    const result=g.productionReport?.deliveries.find(d=>d.promise?.agreementId===p.id)?.promise;
+    if(zeroMiss&&result)result.clauseMissed=true;
     p.status="completed";
     p.completedWeek=g.week;
     g.partnershipsCompleted=(g.partnershipsCompleted??0)+1;
@@ -3995,12 +4006,15 @@ function settlePartnershipDeadline(g:Game){
   }
 }
 
-export function acceptOffer(g: Game, id: string) {
+export function acceptOffer(g: Game, id: string, extraWeek=false) {
   const next = structuredClone(g) as Game;
   heal(next);
   const idx = next.offers.findIndex((o) => o.id === id);
   if (idx < 0 || next.offers[idx]!.expires<next.week || next.jobs.some(j=>j.id===id)) return g;
-  const offer = next.offers.splice(idx, 1)[0]!;
+  const original = next.offers.splice(idx, 1)[0]!;
+  const offer=extraWeek?flexTerms(original):original;
+  if(!offer)return g;
+  delete offer.flexPay;
   if(offer.intro){if(next.introState!=="available")return g;next.introState="accepted";}
   else if(next.introState==="available"){next.introState="declined";next.offers=next.offers.filter(o=>!o.intro);}
   // Standard gameplay: immediate payment on release. Previously signed contracts retain their terms.
@@ -4079,6 +4093,7 @@ export type ContractForecast = {
   materialCost: number; overhead: number | null; expectedCost: number | null;
   profit: number | null; margin: number | null; contribution: number; risk: number;
   riskRoomId?: string;
+  serviceRisk?: {roomId:string; workTurns:number; downtime:number};
   deadlineRisk: boolean; tightDeadline: boolean; expectedPenalty: number; recommendedPrice: number | null;
 };
 
@@ -4340,7 +4355,11 @@ export function contractForecast(g: Game, offer: Offer, reservedLineId?:string):
       ? availableQcRoutes(g,best.line.room.id,offer)[0]?.lab.id ?? g.rooms.find(r=>qcRoomCapacity(g,r,offer)>0)?.id
       : best.line.room.id)
     : undefined;
-  return {sharedLines,feasible,blockedReason,expectedWeeks,...(riskRoomId ? {riskRoomId} : {}),backlogWeeks:best?Math.ceil(best.queue):0,materialCost,overhead,expectedCost,profit,
+  // Keep the original price and duration estimate. Wear advances only in
+  // working turns and a planned visit can prevent a stoppage altogether.
+  const serviceRisk=best && !offer.intro && expectedWeeks!==null
+    ? lineServiceRisk(g,best.line.room,expectedWeeks) : undefined;
+  return {sharedLines,feasible,blockedReason,expectedWeeks,...(serviceRisk?{serviceRisk}:{}),...(riskRoomId ? {riskRoomId} : {}),backlogWeeks:best?Math.ceil(best.queue):0,materialCost,overhead,expectedCost,profit,
     margin:profit===null?null:100*profit/Math.max(1,offer.pay),contribution:offer.pay-materialCost-expectedPenalty,risk,deadlineRisk,tightDeadline,expectedPenalty,
     recommendedPrice:expectedCost===null?null:Math.ceil(expectedCost/(1-BALANCE.finance.contractTargetMargin))};
 }
@@ -6433,6 +6452,15 @@ export function workshopPlan(g:Game,shop:Room,dispatch=false){
   const route=trip.secondTarget?"Due riparazioni":(trip.target.fault?"Riparazione":"Prevenzione")+" · "+campusRoomName(g,trip.target);
   return {...base,status:route+" · "+trip.path.length+" passi A/R",trip,cost:trip.cost,steps:trip.steps};
 }
+function lineServiceRisk(g:Game,room:Room,expectedWeeks:number){
+  const wear=room.wear??0;
+  const workTurns=SERVICE.limit-wear;
+  if(g.stats.batches<SERVICE.start || wear<SERVICE.prevent || room.fault || workTurns<1 || workTurns>=expectedWeeks)return;
+  const shop=g.rooms.find(r=>r.type==="workshop");
+  const visit=shop&&workshopPlan(g,shop).trip;
+  if(visit?.target.id===room.id || visit?.secondTarget?.id===room.id)return;
+  return {roomId:room.id,workTurns,downtime:SERVICE.delay};
+}
 function maintainLines(g:Game){
   const report=g.productionReport!;
   const shop=g.rooms.find(r=>r.type==="workshop");
@@ -6528,12 +6556,43 @@ export function previewLineTurn(game:Game):LineTurn{
   });
 }
 
+/** A short production-only comparison for the selected offer. The two copies
+ * start with the same work and supplies. No new signatures or world events.
+ * Never run this for every candidate when the simulation refills the desk. */
+export function orderQueueRisk(g:Game,offer:Offer) {
+  if(offer.intro || !g.jobs.length || g.distress?.bankrupt || g.rooms.filter(r=>lineOf(g,r)||g.jobs.some(j=>j.status==="active"&&j.step==="rilascio"&&j.roomId===r.id)).length<2)return;
+  return withoutFloating(()=>{
+    const base={...g,ledger:g.ledger?.slice(-1)};
+    const signed=acceptOffer(base,offer.id,offer.extraWeek===true);
+    if(signed===base)return;
+    const current=structuredClone(base);
+    const step=(draft:Game)=>{
+      try{
+        startProductionWeek(draft);
+        maintainLines(draft);
+        return draft.productionReport?.waitingQC??0;
+      }finally{turnSupply.delete(draft);}
+    };
+    for(let i=0;i<4;i++){
+      const first=step(current),waiting=step(signed);
+      if(waiting>=2&&waiting>first){
+        const waitingJobs=signed.jobs.filter(j=>j.status==="active"&&j.step==="rilascio"&&j.roomId);
+        const waitingJob=waitingJobs.find(j=>j.id===offer.id)??waitingJobs[0];
+        const roomId=waitingJob?.roomId&&availableQcRoutes(signed,waitingJob.roomId,waitingJob)[0]?.lab.id;
+        if(roomId)return {week:signed.week,waiting,roomId};
+      }
+      if(!signed.jobs.some(j=>j.id===offer.id))break;
+    }
+  });
+}
+
 export function tick(g: Game) {
   if(g.distress?.bankrupt) return g;
   const next = structuredClone(g) as Game;
   const openingCash=startProductionWeek(next);
   settlePartnershipDeadline(next);
-  recordClientWeek(g,next);
+  const relationshipWarning=recordClientWeek(g,next);
+  if(relationshipWarning)pushLog(next,relationshipWarning,"bad");
   updatePowerReserve(next);
   maintainLines(next);
   teachCourses(next);

@@ -325,3 +325,90 @@
   font-weight: 600;
   line-height: 1.35;
 }
+
+.client-rank {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  color: #174f66;
+  background: #e1f1f7;
+  border: 1px solid #bcdae7;
+  border-radius: 15px;
+}
+.client-rank svg {
+  flex: none;
+}
+.client-rank:is([data-rank="regular"],[data-rank="partner"],[data-rank="strategic"]) {
+  color: #115d4e;
+  background: #e0f6ec;
+  border-color: #95d2be;
+}
+.client-rank:is([data-rank="partner"],[data-rank="strategic"]) svg {
+  color: #935617;
+  fill: #ffdf89;
+}
+.client-rank[data-review="true"] {
+  color: #7a3b13;
+  background: #fff0cd;
+  border-color: #eab860;
+}
+.client-rank strong {
+  font-size: 1rem;
+  font-weight: 1000;
+}
+.client-rank p {
+  font-size: .84rem;
+  line-height: 1.25;
+  font-weight: 750;
+}
+.aurelia-shell .aurelia-offer button:is(.client-flex,.queue-preview) {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 9px;
+  min-height: 44px;
+  margin-top: 8px;
+  border-radius: 12px;
+  font: 800 .84rem/1.18 var(--game-type, Nunito, sans-serif);
+  text-align: left;
+  color: #125a53;
+  background: #ebf9f4;
+  border: 1px solid #83c8bb;
+  box-shadow: 0 2px #82b8ae;
+}
+.client-flex span {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  font-size: 1.1rem;
+  border: 2px solid currentColor;
+  border-radius: 8px;
+}
+.client-flex b {
+  margin-left: auto;
+  font-weight: 1000;
+  white-space: nowrap;
+}
+.aurelia-shell .aurelia-offer button.client-flex[aria-pressed="true"] {
+  background: #116354;
+  color: white;
+  border-color: #0b5548;
+}
+.aurelia-shell .aurelia-offer button.queue-preview {
+  background: #fff3d9;
+  border-color: #e5b571;
+  color: #704114;
+  box-shadow: 0 2px #c99750;
+}
+.queue-preview > strong {
+  flex: 0 0 31%;
+  text-align: right;
+}
+.relationship-change {
+  color: #086858;
+  font-weight: 1000;
+}

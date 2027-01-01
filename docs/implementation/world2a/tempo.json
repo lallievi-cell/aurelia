@@ -1,0 +1,361 @@
+[
+  {
+    "cap": 3,
+    "seedCount": 8,
+    "turns": 160,
+    "signed": 150,
+    "completed": 123,
+    "late": 39,
+    "oneWeekLate": 14,
+    "saved": 14,
+    "pairs": [
+      {
+        "seed": 42,
+        "rushFirst": false,
+        "week": 112,
+        "order": "o96",
+        "client": "quill",
+        "busy": 2,
+        "estimated": 12,
+        "term": 18,
+        "price": 301875,
+        "extraPrice": 295838,
+        "standard": {
+          "week": 131,
+          "kept": false,
+          "change": 0,
+          "review": true
+        },
+        "extra": {
+          "week": 131,
+          "kept": true,
+          "change": 8,
+          "review": false
+        }
+      },
+      {
+        "seed": 42,
+        "rushFirst": false,
+        "week": 145,
+        "order": "o119",
+        "client": "oster",
+        "busy": 2,
+        "estimated": 11,
+        "term": 14,
+        "price": 300456,
+        "extraPrice": 294447,
+        "standard": {
+          "week": 160,
+          "kept": false,
+          "change": -3,
+          "review": true
+        },
+        "extra": {
+          "week": 160,
+          "kept": true,
+          "change": 8,
+          "review": false
+        }
+      },
+      {
+        "seed": 42,
+        "rushFirst": true,
+        "week": 144,
+        "order": "o125",
+        "client": "monte",
+        "busy": 2,
+        "estimated": 10,
+        "term": 13,
+        "price": 287781,
+        "extraPrice": 282025,
+        "standard": {
+          "week": 158,
+          "kept": false,
+          "change": 0,
+          "review": true
+        },
+        "extra": {
+          "week": 158,
+          "kept": true,
+          "change": 8,
+          "review": false
+        }
+      },
+      {
+        "seed": 79,
+        "rushFirst": false,
+        "week": 119,
+        "order": "o102",
+        "client": "siena",
+        "busy": 2,
+        "estimated": 12,
+        "term": 14,
+        "price": 308559,
+        "extraPrice": 302388,
+        "standard": {
+          "week": 134,
+          "kept": false,
+          "change": 0,
+          "review": true
+        },
+        "extra": {
+          "week": 134,
+          "kept": true,
+          "change": 8,
+          "review": false
+        }
+      },
+      {
+        "seed": 116,
+        "rushFirst": true,
+        "week": 98,
+        "order": "o86",
+        "client": "quill",
+        "busy": 2,
+        "estimated": 13,
+        "term": 17,
+        "price": 294081,
+        "extraPrice": 288199,
+        "standard": {
+          "week": 116,
+          "kept": false,
+          "change": 0,
+          "review": true
+        },
+        "extra": {
+          "week": 116,
+          "kept": true,
+          "change": 8,
+          "review": false
+        }
+      },
+      {
+        "seed": 153,
+        "rushFirst": false,
+        "week": 141,
+        "order": "o117",
+        "client": "monte",
+        "busy": 2,
+        "estimated": 13,
+        "term": 15,
+        "price": 285603,
+        "extraPrice": 279891,
+        "standard": {
+          "week": 157,
+          "kept": false,
+          "change": 0,
+          "review": true
+        },
+        "extra": {
+          "week": 157,
+          "kept": true,
+          "change": 8,
+          "review": false
+        }
+      },
+      {
+        "seed": 227,
+        "rushFirst": true,
+        "week": 51,
+        "order": "o54",
+        "client": "quill",
+        "busy": 2,
+        "estimated": 10,
+        "term": 14,
+        "price": 270832,
+        "extraPrice": 265415,
+        "standard": {
+          "week": 66,
+          "kept": false,
+          "change": 0,
+          "review": true
+        },
+        "extra": {
+          "week": 66,
+          "kept": true,
+          "change": 8,
+          "review": false
+        }
+      },
+      {
+        "seed": 227,
+        "rushFirst": true,
+        "week": 88,
+        "order": "o83",
+        "client": "quill",
+        "busy": 2,
+        "estimated": 8,
+        "term": 10,
+        "price": 273305,
+        "extraPrice": 267839,
+        "standard": {
+          "week": 99,
+          "kept": false,
+          "change": 0,
+          "review": true
+        },
+        "extra": {
+          "week": 99,
+          "kept": true,
+          "change": 8,
+          "review": false
+        }
+      },
+      {
+        "seed": 227,
+        "rushFirst": true,
+        "week": 123,
+        "order": "o110",
+        "client": "nara",
+        "busy": 2,
+        "estimated": 12,
+        "term": 15,
+        "price": 427527,
+        "extraPrice": 418976,
+        "standard": {
+          "week": 139,
+          "kept": false,
+          "change": 0,
+          "review": true
+        },
+        "extra": {
+          "week": 139,
+          "kept": true,
+          "change": 8,
+          "review": false
+        }
+      },
+      {
+        "seed": 264,
+        "rushFirst": false,
+        "week": 79,
+        "order": "o71",
+        "client": "siena",
+        "busy": 2,
+        "estimated": 13,
+        "term": 16,
+        "price": 283886,
+        "extraPrice": 278208,
+        "standard": {
+          "week": 96,
+          "kept": false,
+          "change": 0,
+          "review": false
+        },
+        "extra": {
+          "week": 96,
+          "kept": true,
+          "change": 8,
+          "review": false
+        }
+      },
+      {
+        "seed": 264,
+        "rushFirst": true,
+        "week": 108,
+        "order": "o92",
+        "client": "nara",
+        "busy": 2,
+        "estimated": 11,
+        "term": 13,
+        "price": 446745,
+        "extraPrice": 437810,
+        "standard": {
+          "week": 122,
+          "kept": false,
+          "change": 0,
+          "review": true
+        },
+        "extra": {
+          "week": 122,
+          "kept": true,
+          "change": 8,
+          "review": false
+        }
+      },
+      {
+        "seed": 264,
+        "rushFirst": true,
+        "week": 134,
+        "order": "o113",
+        "client": "quill",
+        "busy": 2,
+        "estimated": 11,
+        "term": 14,
+        "price": 303974,
+        "extraPrice": 297895,
+        "standard": {
+          "week": 149,
+          "kept": false,
+          "change": 0,
+          "review": true
+        },
+        "extra": {
+          "week": 149,
+          "kept": true,
+          "change": 8,
+          "review": false
+        }
+      },
+      {
+        "seed": 301,
+        "rushFirst": false,
+        "week": 116,
+        "order": "o105",
+        "client": "quill",
+        "busy": 2,
+        "estimated": 13,
+        "term": 15,
+        "price": 281438,
+        "extraPrice": 275809,
+        "standard": {
+          "week": 132,
+          "kept": false,
+          "change": 0,
+          "review": true
+        },
+        "extra": {
+          "week": 132,
+          "kept": true,
+          "change": 8,
+          "review": false
+        }
+      },
+      {
+        "seed": 301,
+        "rushFirst": true,
+        "week": 139,
+        "order": "o121",
+        "client": "quill",
+        "busy": 2,
+        "estimated": 7,
+        "term": 10,
+        "price": 296098,
+        "extraPrice": 290176,
+        "standard": {
+          "week": 150,
+          "kept": false,
+          "change": 0,
+          "review": true
+        },
+        "extra": {
+          "week": 150,
+          "kept": true,
+          "change": 8,
+          "review": false
+        }
+      }
+    ]
+  },
+  {
+    "cap": 1,
+    "seedCount": 20,
+    "turns": 260,
+    "signed": 1208,
+    "completed": 1178,
+    "late": 0,
+    "oneWeekLate": 0,
+    "saved": 0,
+    "pairs": []
+  }
+]
