@@ -412,3 +412,39 @@
   color: #086858;
   font-weight: 1000;
 }
+
+.client-impact, .client-share {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+  overflow-wrap: anywhere;
+  font-size: .875rem;
+}
+.client-share {
+  border-radius: 12px;
+  padding: 10px 12px;
+  color: #134244;
+  background: #e5f5ed;
+}
+.client-share > span:last-child {
+  height: 6px;
+  background: #badad2;
+  border-radius: 6px;
+}
+.client-share i {
+  display: block;
+  height: 100%;
+  background: #11796e;
+  border-radius: inherit;
+}
+.client-impact p.client-caution {
+  color: #7c3816;
+  background: #fff0d4;
+  padding: 8px 10px;
+  border-radius: 10px;
+}
+.client-trial {
+  margin-top: 12px;
+  display: grid;
+  gap: 8px;
+}

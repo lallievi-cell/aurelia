@@ -1,0 +1,262 @@
+{
+  "names": [
+    "Nuova Pharma",
+    "BioRiviera",
+    "Helios Pharma",
+    "Alba Biotech",
+    "FarmaNova",
+    "Medisfera",
+    "Sintesia Labs",
+    "Veralab Pharma",
+    "Campus Galeno",
+    "Solis Biotech",
+    "Novacura CDMO",
+    "Vela Pharma",
+    "AuraLife Labs",
+    "Corallo Bio",
+    "Teseo Pharma",
+    "Lumina Labs",
+    "Prisma Biotech"
+  ],
+  "throughWeek": 32,
+  "protocol": "Officina, linea pilota, ordine guidato e poi primo ordinario pilota a linea libera. Miglioria dopo il primo lotto. Risposta accessibile meno costosa agli eventi. Nessuna espansione o ricerca.",
+  "metrics": "Intervalli min/mediana/max. Stars conta chi ottiene 0/1/2/3 stelle. SpeedVsQuality conta i casi con valore inferiore/uguale/superiore a parità di nome, indirizzo e difficoltà. Ordini ed eventi usano le sequenze di identificativi cliente e decisione, senza le date.",
+  "control": "Senza marketSeed. I 17 nomi sono quello predefinito e tutte le proposte del gioco. Variare focus o difficoltà cambia anche il generatore casuale. Il confronto tra campus ripete la partita rapida con filtro e carriera già sbloccata. Confronto dello stato settimanale dopo la preparazione e dopo ciascun turno.",
+  "replay": {
+    "name": "Nuova Pharma",
+    "first": {
+      "orders": ["quill", "lumen", "siena", "oster", "siena", "marrow", "nara", "marrow"],
+      "events": ["reactor_breakdown", "energy_crisis", "punctual_delivery"],
+      "stars": [8, 22],
+      "lots": 14,
+      "scrap": 0,
+      "cash": 2279673,
+      "bankrupt": false
+    },
+    "comparisons": [
+      {
+        "campus": "officina",
+        "identicalWeeks": 32,
+        "sameExceptJournalAndObjectives": 32,
+        "stars": [8, 22]
+      },
+      {
+        "campus": "crescita",
+        "identicalWeeks": 0,
+        "sameExceptJournalAndObjectives": 32,
+        "stars": []
+      },
+      {
+        "campus": "fabbrica",
+        "identicalWeeks": 0,
+        "sameExceptJournalAndObjectives": 32,
+        "stars": []
+      }
+    ]
+  },
+  "baseline": [
+    {
+      "foundation": {
+        "focus": "sintesi",
+        "difficulty": "standard",
+        "cash": 2400000,
+        "reputation": 46,
+        "tech": [],
+        "distinct": {
+          "rng": 17,
+          "terrain": 1,
+          "clientBook": 1,
+          "rivalsAndMarket": 1,
+          "rosterSkillsAndSalaries": 1,
+          "rosterTraits": 1,
+          "intro": 1,
+          "offerCustomers": 1,
+          "terms": 1
+        }
+      },
+      "speed": {
+        "distinct": { "orders": 7, "events": 12, "starWeeks": 5 },
+        "stars": [0, 0, 17, 0],
+        "lots": [13, 14, 15],
+        "cash": [2098256, 2352089, 2522231],
+        "scrap": [0, 1, 3],
+        "bankrupt": 0
+      },
+      "quality": {
+        "distinct": { "orders": 4, "events": 14, "starWeeks": 4 },
+        "stars": [0, 0, 17, 0],
+        "lots": [11, 13, 14],
+        "cash": [1927902, 2234693, 2443369],
+        "scrap": [0, 0, 2],
+        "bankrupt": 0
+      },
+      "speedVsQuality": {
+        "lots": [1, 5, 11],
+        "cash": [6, 0, 11],
+        "scrap": [0, 12, 5],
+        "sameOrders": 0,
+        "sameEvents": 1
+      }
+    },
+    {
+      "foundation": {
+        "focus": "biologici",
+        "difficulty": "standard",
+        "cash": 2400000,
+        "reputation": 46,
+        "tech": ["gmp"],
+        "distinct": {
+          "rng": 17,
+          "terrain": 1,
+          "clientBook": 1,
+          "rivalsAndMarket": 1,
+          "rosterSkillsAndSalaries": 1,
+          "rosterTraits": 1,
+          "intro": 1,
+          "offerCustomers": 1,
+          "terms": 1
+        }
+      },
+      "speed": {
+        "distinct": { "orders": 4, "events": 15, "starWeeks": 3 },
+        "stars": [0, 0, 17, 0],
+        "lots": [13, 14, 15],
+        "cash": [2131879, 2319673, 2537231],
+        "scrap": [0, 0, 2],
+        "bankrupt": 0
+      },
+      "quality": {
+        "distinct": { "orders": 4, "events": 13, "starWeeks": 3 },
+        "stars": [0, 0, 17, 0],
+        "lots": [12, 13, 14],
+        "cash": [2116223, 2290429, 2458369],
+        "scrap": [0, 0, 1],
+        "bankrupt": 0
+      },
+      "speedVsQuality": {
+        "lots": [1, 7, 9],
+        "cash": [7, 0, 10],
+        "scrap": [0, 14, 3],
+        "sameOrders": 0,
+        "sameEvents": 0
+      }
+    },
+    {
+      "foundation": {
+        "focus": "sintesi",
+        "difficulty": "sfida",
+        "cash": 1750000,
+        "reputation": 40,
+        "tech": [],
+        "distinct": {
+          "rng": 17,
+          "terrain": 1,
+          "clientBook": 1,
+          "rivalsAndMarket": 1,
+          "rosterSkillsAndSalaries": 1,
+          "rosterTraits": 1,
+          "intro": 1,
+          "offerCustomers": 1,
+          "terms": 1
+        }
+      },
+      "speed": {
+        "distinct": { "orders": 9, "events": 14, "starWeeks": 6 },
+        "stars": [0, 0, 17, 0],
+        "lots": [12, 14, 15],
+        "cash": [1146844, 1484014, 1850099],
+        "scrap": [0, 1, 3],
+        "bankrupt": 0
+      },
+      "quality": {
+        "distinct": { "orders": 6, "events": 16, "starWeeks": 4 },
+        "stars": [0, 0, 17, 0],
+        "lots": [12, 13, 14],
+        "cash": [1216397, 1415668, 1622304],
+        "scrap": [0, 1, 1],
+        "bankrupt": 0
+      },
+      "speedVsQuality": {
+        "lots": [2, 5, 10],
+        "cash": [7, 0, 10],
+        "scrap": [0, 8, 9],
+        "sameOrders": 0,
+        "sameEvents": 0
+      }
+    },
+    {
+      "foundation": {
+        "focus": "biologici",
+        "difficulty": "sfida",
+        "cash": 1750000,
+        "reputation": 40,
+        "tech": ["gmp"],
+        "distinct": {
+          "rng": 17,
+          "terrain": 1,
+          "clientBook": 1,
+          "rivalsAndMarket": 1,
+          "rosterSkillsAndSalaries": 1,
+          "rosterTraits": 1,
+          "intro": 1,
+          "offerCustomers": 1,
+          "terms": 1
+        }
+      },
+      "speed": {
+        "distinct": { "orders": 7, "events": 15, "starWeeks": 5 },
+        "stars": [0, 0, 17, 0],
+        "lots": [13, 14, 15],
+        "cash": [1333960, 1455401, 1840099],
+        "scrap": [0, 1, 3],
+        "bankrupt": 0
+      },
+      "quality": {
+        "distinct": { "orders": 5, "events": 13, "starWeeks": 5 },
+        "stars": [0, 0, 17, 0],
+        "lots": [10, 13, 14],
+        "cash": [996738, 1430668, 1612304],
+        "scrap": [0, 0, 3],
+        "bankrupt": 0
+      },
+      "speedVsQuality": {
+        "lots": [1, 4, 12],
+        "cash": [5, 0, 12],
+        "scrap": [0, 12, 5],
+        "sameOrders": 0,
+        "sameEvents": 0
+      }
+    }
+  ],
+  "paired": {
+    "count": 68,
+    "speedVsQuality": {
+      "lots": [5, 21, 42],
+      "cash": [25, 0, 43],
+      "scrap": [0, 46, 22],
+      "sameOrders": 0,
+      "sameEvents": 1
+    }
+  },
+  "marketTest": "Nuova Pharma, Sintesi Standard, filtro. Stesse scelte su 20 semi di mercato. Segmenti distinti per successione di bacheche settimanali, senza considerare l'ordine delle schede. Riapertura dello slot prima e dopo la prima consegna. Confronto di offerte, cassa, RNG, lotti, stelle, eventi e sequenza degli ordini fino alla settimana finale.",
+  "markets": {
+    "seeds": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
+    "firstDelivery": 4,
+    "starSchedules": [[8, 22]],
+    "reloadedAt": [3, 16],
+    "sameAfterReload": 20,
+    "segments": [
+      { "from": 1, "to": 3, "offerTerms": 1, "customers": 1, "kinds": 1, "productionRng": 1 },
+      { "from": 4, "to": 16, "offerTerms": 20, "customers": 20, "kinds": 11, "productionRng": 1 },
+      { "from": 17, "to": 32, "offerTerms": 20, "customers": 20, "kinds": 20, "productionRng": 8 }
+    ],
+    "results": {
+      "distinct": { "orders": 20, "events": 14, "starWeeks": 1 },
+      "stars": [0, 0, 20, 0],
+      "lots": [14, 14.5, 15],
+      "cash": [2260009, 2383487.5, 2526874],
+      "scrap": [0, 0, 0],
+      "bankrupt": 0
+    }
+  }
+}

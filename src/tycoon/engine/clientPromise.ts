@@ -5,6 +5,7 @@ import type { Job, Offer, ProductionReport } from "@/tycoon/model";
 export type ClientPromise = "date-v1" | "quality-v1" | "service-v1";
 export type PromiseResult = {
   relationshipChange?: import("@/tycoon/engine/clientRelationship").RelationshipChange;
+  contactChange?: "paused" | "open" | "retry";
   clauseMissed?: boolean;
   reaction?: ClientReaction;
   priority: ClientPromise;
@@ -93,14 +94,20 @@ export function promiseReceipt(result?: PromiseResult) {
         ? " · Accordo già chiuso"
         : "";
   const recovery =
-    late && quality
-      ? "Consegna il prossimo ordine in tempo e senza scarti."
-      : late
-        ? result.delta < 0
-          ? "Consegna il prossimo ordine in tempo per recuperare."
-          : "Rispetta la data del prossimo ordine."
-        : result.clauseMissed || (quality && result.repeated)
-          ? "Per il prossimo ordine punta a una consegna senza scarti."
-          : "";
+    result.contactChange === "paused"
+      ? "Nuovi ordini sospesi. Apri la scheda del cliente per proporre una prova."
+      : result.contactChange === "retry"
+        ? "Il cliente aspetta un’altra prova. Riprova dalla sua scheda."
+        : result.contactChange === "open"
+          ? "Il cliente è pronto a ordinare di nuovo."
+          : late && quality
+            ? "Consegna il prossimo ordine in tempo e senza scarti."
+            : late
+              ? result.delta < 0
+                ? "Consegna il prossimo ordine in tempo per recuperare."
+                : "Rispetta la data del prossimo ordine."
+              : result.clauseMissed || (quality && result.repeated)
+                ? "Per il prossimo ordine punta a una consegna senza scarti."
+                : "";
   return { text: reason + agreement + " · " + trustText(result.delta), recovery };
 }

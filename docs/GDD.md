@@ -48,6 +48,15 @@ Nelle nuove offerte ordinarie da due o più lotti il cliente abituale consente d
 
 Prima di accettare un ordine, se ci sono più linee, confrontare quattro settimane produttive a parità di condizioni. Avvisare quando la firma peggiora l’attesa e porta ad almeno due lotti in coda ai controlli. Il giocatore può aprire il laboratorio o firmare. Una coda può compromettere un obiettivo anche con una data di consegna comoda. [Casi e limiti](implementation/WORLD.2a.md).
 
+## WORLD.2b · Portafoglio e riconquista
+
+- La fondazione dalla schermata di gioco genera un seme di mercato per la singola partita. Incide sulle nuove offerte dopo la prima consegna e si conserva anche al trasferimento dello slot. Nessuna estrazione alla riapertura. Le partite precedenti senza seme mantengono la selezione classica. Le offerte esistenti conservano i termini firmabili.
+- La quota di lavoro è il numero di lotti esterni ancora da consegnare al cliente sul totale degli esterni, inclusa la proposta selezionata. I prodotti propri occupano la linea ma non pesano nella quota. I preventivi di C1 e C2 confrontano la coda con e senza firma. Segnalare slittamenti stimati e offerte che diventano a rischio se messe in fondo. Nessun rifiuto automatico.
+- Un nuovo rinnovo riserva la prossima finestra. Solo prima dell’avvio si può rinunciare alla precedenza pagando una volta la parte del compenso attribuita al premio, arrotondata all’euro. La firma, la scadenza e gli incassi alla consegna restano validi. Servono fondi sufficienti. La demolizione richiede prima la liberazione. I rinnovi storici senza preventivo di uscita conservano le condizioni precedenti. Un accordo resta vincolante e la sua penale per ritardo si applica una volta.
+- Una promessa mancata durante il recupero abbassa il livello e sospende nuove proposte, rinnovi e accordi. La perdita immediata di un livello per fiducia sotto 40 non sospende da sola le richieste. Offerte pubblicate e lavori firmati restano validi. Una promessa rispettata riapre il rapporto. Una volta esauriti gli impegni, la scheda propone una prova pagata di un lotto al 96% della tariffa ordinaria, su linea compatibile, anche con la bacheca piena. La prova non si rinnova e non dà una promozione. Se fallisce si può riprovare. Nessun secondo declassamento per la stessa scadenza di un accordo.
+
+[Prove di equilibrio e casi limite](implementation/WORLD.2b.md). Le ipotesi di ECO.1 sui tempi della ricerca restano da confrontare.
+
 ## WORLD.1c · Per chi tenere la linea libera?
 
 Il cliente cambia termini e opportunità nella [proposta](implementation/WORLD.1c.md). Un solo testo spiega la differenza, il profilo resta facoltativo e la ricevuta racconta la conseguenza. Non ricalcolare una vecchia proposta o un ordine firmato quando cambiano reputazione, fiducia e macchine. L’ordine introduttivo conserva le sue protezioni.

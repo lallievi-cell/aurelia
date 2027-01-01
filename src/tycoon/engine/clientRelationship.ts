@@ -14,6 +14,7 @@ export type Rank = keyof typeof rankLabels;
 export type Relationship = {
   level: Rank;
   review: boolean;
+  suspended?: true;
   agreements: number;
   lastAgreement: number;
   through: number;
@@ -50,7 +51,7 @@ function agreementWon(row: ClientClosure) {
   );
 }
 function proof(c: Client) {
-  const rows = (c.memory?.history ?? []).filter(kept);
+  const rows = (c.memory?.history ?? []).filter((row) => row.kind !== "recovery" && kept(row));
   const weeks = new Set(rows.map((row) => row.week)).size;
   const lots = rows.reduce((sum, row) => sum + row.lots, 0);
   const volume = rows.some((row) => row.lots >= 2);
@@ -99,6 +100,8 @@ export function restoreRelationship(c: Client, week: number) {
     typeof s.level !== "string" ||
     !Object.hasOwn(rankLabels, s.level) ||
     typeof s.review !== "boolean" ||
+    (s.suspended !== undefined &&
+      (s.suspended !== true || s.review || !m.closed || s.level === "first")) ||
     !Number.isSafeInteger(s.agreements) ||
     s.agreements < 0 ||
     s.agreements > Math.min(m.closed, 2) ||
@@ -141,15 +144,21 @@ export function settleRelationship(
   const old = state.level;
   if (m.closed && old === "first") state.level = "occasional";
   const scored = !alreadyFailed && (!row || (row.kind !== "guided" && !!row.promise));
-  if (scored && row && kept(row)) {
+  if (scored && before.suspended && row?.kind === "recovery") {
+    // The one-lot return reopens contact without granting a promotion or
+    // repeatedly demoting an already suspended customer.
+    if (kept(row)) delete state.suspended;
+  } else if (scored && row && kept(row)) {
+    delete state.suspended;
     if (agreementWon(row) && row.week > state.lastAgreement) {
       state.agreements = Math.min(2, state.agreements + 1);
       state.lastAgreement = row.week;
     }
     state.review = false;
     state.level = promote(c, state);
-  } else if (scored && hasTerms(state.level)) {
+  } else if (scored && !before.suspended && hasTerms(state.level)) {
     if (state.review || c.trust < rules.exit) {
+      if (state.review) state.suspended = true;
       state.level = lower[state.level];
       state.review = false;
       state.agreements = state.level === "partner" ? 1 : 0;
@@ -167,7 +176,12 @@ export function settleRelationship(
       change = `lost-${state.level}`;
     else change = state.level;
   } else if (before.review !== state.review) change = state.review ? "review" : "recovered";
-  if (row?.promise && change) row.promise.relationshipChange = change;
+  if (row?.promise) {
+    if (change) row.promise.relationshipChange = change;
+    if (before.suspended !== state.suspended)
+      row.promise.contactChange = state.suspended ? "paused" : "open";
+    else if (state.suspended && row.kind === "recovery") row.promise.contactChange = "retry";
+  }
   return change;
 }
 
@@ -177,8 +191,9 @@ export function relationshipSummary(c: Client) {
   const target = c.id === "marrow" ? "in tempo e senza scarti" : "in tempo";
   const evidence = proof(c);
   const next = () => {
-    if (s.review)
-      return "Rapporto a rischio. Consegna " + target + " al prossimo ordine per conservarlo.";
+    if (s.suspended)
+      return "Consegna " + target + " per riaprire il rapporto.";
+    if (s.review) return "Consegna " + target + " o il cliente sospenderà le nuove richieste.";
     if (rank === "first")
       return c.memory?.partial
         ? "Storico incompleto. Concludi un ordine per ricominciare da qui."
@@ -229,7 +244,14 @@ export function relationshipSummary(c: Client) {
     }
     return "Rapporto consolidato. I nuovi accordi ti lasciano due settimane in più.";
   };
-  return { rank, label: rankLabels[rank], review: s.review, next: next(), ...evidence };
+  return {
+    rank,
+    label: rankLabels[rank],
+    review: s.review,
+    suspended: !!s.suspended,
+    next: next(),
+    ...evidence,
+  };
 }
 
 export function renewalWeeks(c: Client) {
@@ -253,7 +275,7 @@ function flexible(o: Offer) {
 export function quoteFlex(o: Offer, c: Client) {
   // Follow-ons may have been quoted just before a drop in standing.
   delete o.flexPay;
-  if (!flexible(o) || o.clientId !== c.id) return;
+  if (!flexible(o) || o.clientId !== c.id || standing(c).suspended) return;
   const level = standing(c).level;
   if (hasTerms(level))
     o.flexPay = Math.round(o.pay * (level === "regular" ? rules.regularRate : rules.partnerRate));

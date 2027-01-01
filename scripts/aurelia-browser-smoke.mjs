@@ -294,6 +294,8 @@ async function run(profile){
       await page.getByRole("button",{name:"Apri il campus",exact:true}).click();
       assert.equal((await read(page)).scenario,undefined);
     }
+    const marketSeed=(await read(page)).marketSeed;
+    assert.ok(Number.isSafeInteger(marketSeed)&&marketSeed>=0&&marketSeed<=0xffffffff,"new game needs its own market");
     await checkScene(page);
     if(!expanded){const legacy=await read(page);assert.equal(legacy.layoutVersion??1,1);assert.equal(legacy.tiles.length,16);assert.ok(legacy.tiles.every(r=>r.length===20));}
     if(expanded){
@@ -524,6 +526,7 @@ async function run(profile){
     await checkScene(page);
     await checkStaffAgents(page);
     const restored=await read(page);
+    assert.equal(restored.marketSeed,marketSeed,"reload keeps the original market");
     assert.equal(restored.layoutVersion??1,expanded?2:1);
     assert.equal(restored.tiles.length,expanded?24:16);
     assert.deepEqual(restored.owned,g.owned);

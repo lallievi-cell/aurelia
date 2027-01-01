@@ -303,6 +303,7 @@ export type Offer = {
   /** Quoted optional price for an extra week. Consumed on signature. */
   flexPay?:number;
   extraWeek?:boolean;
+  recoveryOrder?:true;
   contractKind?:ContractKind;
   /** Fixed late penalty quoted at creation; absent on legacy offers/jobs. */
   latePenaltyAmount?:number;
@@ -335,6 +336,8 @@ export type Job = Offer & {
   promise?:ClientPromise;
   renewalOf?:string;
   reservedLine?:string;
+  /** Fee quoted on new renewals only. Releasing the line leaves payment and due date intact. */
+  releaseFee?:number;
   renewed?:boolean;
   partnershipId?:string;
   ownProductId?:string;
@@ -430,6 +433,8 @@ export type Game = {
   quality: number;
   seq: number;
   rngState?: number;
+  /** Optional, fixed at foundation. Existing saves retain the original commercial sequence. */
+  marketSeed?: number;
   pendingCash?: CashEntry[];
   pendingBatchRevenue?: number;
   productionReport?: ProductionReport;
@@ -964,12 +969,16 @@ function blankTiles(version:CampusLayoutVersion): Tile[][] {
   return Array.from({length:layout.rows},(_,r)=>Array.from({length:layout.cols},(_,c)=>({corridor:false,roomId:null,ground:garden.has(cellKey({c,r}))?"garden" as const:"lot" as const})));
 }
 
-/** Version 2 is headless opt-in until UI and renderers are migrated. */
-export function newGame(name: string, focus: Focus, layoutVersion:CampusLayoutVersion=1, difficulty:Difficulty="standard"): Game {
+function validMarketSeed(value?:number):value is number{
+  return typeof value==="number" && Number.isSafeInteger(value) && value>=0 && value<=0xffffffff;
+}
+
+export function newGame(name: string, focus: Focus, layoutVersion:CampusLayoutVersion=1, difficulty:Difficulty="standard", marketSeed?:number): Game {
   const safeDifficulty: Difficulty = difficulty === "sfida" || difficulty === "sandbox" ? difficulty : "standard";
   const profile = DIFFICULTY_PROFILES[safeDifficulty];
   const g: Game = {
     v: 3,
+    ...(validMarketSeed(marketSeed)?{marketSeed}:{}),
     ...(safeDifficulty !== "standard" ? { difficulty: safeDifficulty } : {}),
     ...(layoutVersion===2?{layoutVersion}:{}),
     name: name.trim().slice(0, 22) || DEFAULT_COMPANY_NAME,
@@ -1050,6 +1059,7 @@ export function normalize(input: unknown): Game | null {
   if (raw.v !== 3) return null;
   const g = input as Game;
   if (!g.tiles || !g.rooms || !g.name) return null;
+  if(!validMarketSeed(g.marketSeed))delete g.marketSeed;
   if(g.layoutVersion!==undefined&&g.layoutVersion!==1&&g.layoutVersion!==2)return null;
   if(g.difficulty!==undefined&&g.difficulty!=="standard"&&g.difficulty!=="sfida"&&g.difficulty!=="sandbox")delete g.difficulty;
   if(!Array.isArray(g.tiles)||!matchesLayoutDimensions(campusLayout(g.layoutVersion),g.tiles))return null;
@@ -1782,6 +1792,7 @@ export function roomRemovalBlock(g:Game,room:Room):string|null {
   if (room.type==="proto"&&room.prototypeStudy&&!room.prototypeStudy.done)return "Attendi la fine del confronto prototipi.";
   if (room.type==="devstudio"&&room.devStudy&&!room.devStudy.done)return "Attendi la fine dell’analisi prodotto.";
   if(g.jobs.some(j=>j.roomId===room.id))return "C'è un lotto in corso. Attendi che la linea sia libera.";
+  if(g.jobs.some(j=>j.reservedLine===room.id&&renewalReleaseCost(j)))return "Libera prima la linea nella scheda del rinnovo in Contratti.";
   if(room.slots.some(s=>s.item))return "Rimuovi prima le attrezzature dalle postazioni.";
   return null;
 }
@@ -3656,11 +3667,16 @@ export function offerTerms(g: Game, tier: Tier) {
     : 0;
   return {extraWeeks,packagingPercent};
 }
-function pushOffer(g: Game, fixed?: { client: Client; tier: Tier; shape: Shape; payMul?: number; channel:"renewal"|"return" }, forced?:{kind:ContractKind;tier?:Tier;intro?:boolean}) {
+function pushOffer(g: Game, fixed?: { client: Client; tier: Tier; shape: Shape; payMul?: number; channel:"renewal"|"return"|"recovery" }, forced?:{kind:ContractKind;tier?:Tier;intro?:boolean}) {
   const canStd = gearList(g, "reattore").some((h) => h.item.level >= 2) || hasGear(g, "reattore-gmp");
   const canPrem = hasGear(g, "climatica") || (itemLevel(g, "reattore-gmp") >= 2 && hasGear(g, "hplc"));
   const canBio = hasGear(g, "bioreattore");
-  const dice = roll(g.week * 13 + g.seq);
+  // Never consume the production RNG while comparing offers. Leave the
+  // entire starting desk alone until the first lot has been delivered.
+  const marketSalt=g.stats.batches>0 && g.marketSeed!==undefined
+    ? seedFromString("offers:"+g.marketSeed)%1000003 : 0;
+  const draw=(n:number)=>roll(n+marketSalt);
+  const dice = draw(g.week * 13 + g.seq);
   let tier: Tier = forced?.tier??fixed?.tier??"pilota";
   if(!fixed&&!forced?.tier){
     if(canBio&&dice>0.74&&g.reputation>=50)tier="sterile";
@@ -3670,7 +3686,7 @@ function pushOffer(g: Game, fixed?: { client: Client; tier: Tier; shape: Shape; 
   const b=BALANCE.contracts;
   let kind:ContractKind=forced?.kind??(fixed?"routine":g.stats.batches>0&&dice>0.7&&specialistReady(g,tier)?"specialist":g.stats.batches>0&&dice>0.42?"rush":"routine");
   const intro=forced?.intro===true;
-  const pick=(level:Tier,work:ContractKind)=>selectClient(g,level,work,roll,()=>releaseReady(g)&&deskLines(g,level).some(l=>l.operational));
+  const pick=(level:Tier,work:ContractKind)=>selectClient(g,level,work,draw,()=>releaseReady(g)&&deskLines(g,level).some(l=>l.operational));
   let client=fixed?.client??pick(tier,kind);
   if(!client&&!fixed&&!forced?.tier&&tier!=="pilota"){
     // Never use a generalist for a sterile order, even when both specialists are busy.
@@ -3680,13 +3696,14 @@ function pushOffer(g: Game, fixed?: { client: Client; tier: Tier; shape: Shape; 
   }
   if(!client||!compatibleClient(client.id,tier))return false;
   const channel:ClientChannel=fixed?.channel??"offer";
-  const clientDeal=intro?undefined:clientDealFor(client,kind,channel);
+  const recovery=channel==="recovery";
+  const clientDeal=intro||recovery?undefined:clientDealFor(client,kind,channel);
   if(trialDeal(clientDeal)){
     if(fixed)return false;
     kind="routine";
   }
   const shape:Shape=kind==="rush"?"urgenza":fixed?.shape??(intro||tier==="pilota"?"campione":"fornitura");
-  const count=intro?1:kind==="rush"?1+Number(dice>0.75):tier==="premium"||shape==="fornitura"?3:2;
+  const count=intro||recovery?1:kind==="rush"?1+Number(dice>0.75):tier==="premium"||shape==="fornitura"?3:2;
   const deal=dealTerms(clientDeal,kind,count,channel);
   const batches=deal.batches;
   const reward=kind==="rush"?b.rushReward:kind==="specialist"?b.specialistReward:1;
@@ -3695,7 +3712,7 @@ function pushOffer(g: Game, fixed?: { client: Client; tier: Tier; shape: Shape; 
   const baseQuality=b.quality[tier];
   const clauses:Clauses={rush:kind==="rush",tight:kind==="specialist",penalty:kind==="rush"};
   const offer:Offer={
-    id:nid(g,"o"),...(clientDeal?{clientDeal}:{}),client:client.name,clientId:client.id,title:client.name,tier,shape,batches,basePay,
+    id:nid(g,"o"),...(clientDeal?{clientDeal}:{}),...(recovery?{recoveryOrder:true}:{}),client:client.name,clientId:client.id,title:client.name,tier,shape,batches,basePay,
     contractKind:kind,intro,pay:Math.round(basePay*reward),...(kind==="rush"?{latePenaltyAmount:Math.round(basePay*reward)-basePay}:{}),api:tier==="pilota"?1:2,
     solvent:tier==="sterile"?0:1,eccipient:tier==="sterile"?0:1,vials:tier==="sterile"?2:0,
     baseQuality,quality:baseQuality+(kind==="specialist"?b.specialistQuality:0),
@@ -3720,7 +3737,7 @@ function followOn(g: Game, job: Job) {
       (!siena && job.shape!=="fornitura") || trialDeal(job.clientDeal) || job.clientDeal==="return") return false;
   const client=g.clients.find(c=>c.id===job.clientId);
   if(siena)g.offers=g.offers.filter(o=>o.expires>=g.week);
-  if (!client || client.trust<36 || g.offers.length>=deskCap(g) || customerBusy(g,client.id))return false;
+  if (!client || client.memory?.relationship?.suspended || job.recoveryOrder || client.trust<36 || g.offers.length>=deskCap(g) || customerBusy(g,client.id))return false;
   if(!pushOffer(g,{client,tier:job.tier,shape:"fornitura",payMul:1.05,channel:"return"}))return false;
   pushLog(g, client.name+" propone una nuova fornitura.", "info");
   return true;
@@ -3778,6 +3795,7 @@ export type RenewalQuote={
   lineId:string;
   affected:string[];
   premium:number;
+  releaseFee:number;
   relationshipWeeks:number;
 };
 
@@ -3790,6 +3808,8 @@ function prepareRenewal(next:Game,id:string):RenewalQuote|string{
   if(!next.staff.some(s=>s.role==="commercial"&&s.roomId==="hq"&&next.staffMotion?.[s.id]?.state==="arrived"))return "Attendi il commerciale in Direzione.";
   const client=next.clients.find(c=>c.id===job.clientId);
   if(!client)return "Cliente non disponibile.";
+  if(job.recoveryOrder)return "Il lotto di prova non si rinnova.";
+  if(client.memory?.relationship?.suspended)return "Nuovi ordini sospesi. Concludi il lavoro come promesso.";
   if(!compatibleClient(client.id,job.tier))return "Per il prossimo ordine serve una linea compatibile con il cliente.";
   if(needsTrial(client)||trialDeal(job.clientDeal))return trialBlock;
   const room=next.rooms.find(r=>r.id===job.roomId);
@@ -3806,7 +3826,8 @@ function prepareRenewal(next:Game,id:string):RenewalQuote|string{
   if(!Number.isFinite(wait+work))return "Ripristina il percorso verso il controllo qualità.";
   const relationshipWeeks=renewalWeeks(client);
   offer.dueWeeks=wait+work+relationshipWeeks+BALANCE.contracts.routineBuffer+offerTerms(next,offer.tier).extraWeeks+dealTerms(offer.clientDeal,"routine",offer.batches,"renewal").extraWeeks;
-  return {offer,start:next.week+wait+1,due:next.week+offer.dueWeeks,lineId:room.id,affected,premium,relationshipWeeks};
+  const releaseFee=Math.round(offer.pay*premium/(100+premium));
+  return {offer,start:next.week+wait+1,due:next.week+offer.dueWeeks,lineId:room.id,affected,premium,releaseFee,relationshipWeeks};
 }
 export function renewalQuote(g:Game,id:string){
   return prepareRenewal(structuredClone(g),id);
@@ -3817,12 +3838,58 @@ export function signRenewal(g:Game,id:string):Game|string{
   if(typeof quote==="string")return quote;
   const {offer,lineId,due}=quote;
   next.jobs.find(j=>j.id===id)!.renewed=true;
-  next.jobs.push({...newOrder(next,offer),renewalOf:id,reservedLine:lineId,prefer:lineId});
+  next.jobs.push({...newOrder(next,offer),renewalOf:id,reservedLine:lineId,prefer:lineId,releaseFee:quote.releaseFee});
   pushLog(next,offer.client+" · rinnovo firmato fino alla sett. "+due+" · "+euro(offer.pay),"good");
   markGoals(next);
   return next;
 }
 export function reservedRenewal(j:Job){return !!j.renewalOf&&j.status==="queued"&&!!j.prefer&&j.prefer===j.reservedLine;}
+
+export function renewalReleaseCost(job:Job){
+  const fee=job.releaseFee;
+  if(!reservedRenewal(job)||job.done||job.roomId||!fee||fee<0||!Number.isSafeInteger(fee)||job.pay<=0||!Number.isSafeInteger(job.pay))return;
+  return [5,10].some(p=>Math.round(job.pay*p/(100+p))===fee)?fee:undefined;
+}
+export function releaseRenewal(g:Game,id:string):Game|string{
+  const job=g.jobs.find(j=>j.id===id);
+  const cost=job&&renewalReleaseCost(job);
+  if(!job||!cost||g.distress?.bankrupt)return "Non puoi togliere la precedenza a questo ordine.";
+  if(g.cash<cost)return "Cassa insufficiente per liberare la linea.";
+  const next=structuredClone(g);
+  const renewed=next.jobs.find(j=>j.id===id)!;
+  renewed.prefer=null;
+  delete renewed.reservedLine;
+  delete renewed.releaseFee;
+  postCash(next,"penalties",-cost);
+  pushLog(next,job.client+" · Linea liberata per "+euro(cost)+". Consegna confermata entro S"+job.due+".","info");
+  return next;
+}
+
+// A paused client is contacted directly. The public desk and pending offers
+// stay intact. Quote and signature use the same private generator.
+function prepareRecovery(next:Game,id:string){
+  const client=next.clients.find(c=>c.id===id);
+  if(!client?.memory?.relationship?.suspended || next.distress?.bankrupt)return "Prova non disponibile.";
+  if(customerBusy(next,id))return "Rispetta prima l’impegno in corso o rispondi all’offerta aperta.";
+  const tier=suiteOnly(id)?"sterile":"pilota";
+  if(!pushOffer(next,{client,tier,shape:"campione",channel:"recovery",payMul:BALANCE.clientBusiness.trialRate}))return "Prova non disponibile.";
+  const offer=next.offers.pop()!;
+  const estimate=contractForecast(next,offer);
+  if(!estimate.feasible)return estimate.blockedReason??"Prepara la linea prima di proporre la prova.";
+  return {offer,estimate,due:next.week+offer.dueWeeks};
+}
+export function clientRecoveryQuote(g:Game,id:string){
+  return prepareRecovery(structuredClone(g),id);
+}
+export function signRecovery(g:Game,id:string):Game|string{
+  const next=structuredClone(g);
+  const quote=prepareRecovery(next,id);
+  if(typeof quote==="string")return quote;
+  const {offer,due}=quote;
+  next.jobs.push(newOrder(next,offer));
+  pushLog(next,offer.client+" · Prova di un lotto concordata per S"+due+".","info");
+  return next;
+}
 
 export const PARTNERSHIP_CLAUSE_LABEL:Record<PartnershipClause,string>={
   zeroScrap:"Zero scarti (+8%)",
@@ -3911,6 +3978,7 @@ export function quotePartnership(g:Game,roomId:string,clientId:string,rawClauses
   const block=!svc.ready?svc.reason:svc.active?"C’è già un accordo di partnership attivo.":
     suiteOnly(client.id)&&!deskLines(g,tier).some(l=>l.operational)?"Attiva la Suite sterile con un bioreattore e un operatore.":
     suiteOnly(client.id)&&!releaseReady(g)?"Attiva i controlli prima di firmare.":
+    client.memory?.relationship?.suspended?"Nuovi ordini sospesi. Apri la scheda cliente in Contratti per riprendere i contatti.":
     needsTrial(client)?trialBlock:
     client.id==="nara"&&clauses.includes("volume")&&!client.memory?.onTime?"Consegna prima un ordine puntuale per Nara." :
     suiteOnly(client.id)&&customerBusy(g,client.id)?"Concludi l’ordine in corso o rispondi all’offerta del cliente.":
@@ -4304,7 +4372,8 @@ export function productionQueuePlan(g:Game){
   const lines=g.rooms.map(r=>lineOf(g,r)).filter((l):l is ProductionLine=>l!==null);
   const loads=new Map(lines.map(l=>[l.room.id,0]));
   const assignments:Record<string,string>={};
-  if(!releaseReady(g))return {lines,loads,assignments};
+  const finish:Record<string,number>={};
+  if(!releaseReady(g))return {lines,loads,assignments,finish};
   for(const job of g.jobs.filter(j=>j.status==="active")){
     const line=lines.find(l=>l.room.id===job.roomId);
     if(line)loads.set(line.room.id,(loads.get(line.room.id)??0)+Math.ceil(remainingLineWeeks(g,job,line)));
@@ -4314,9 +4383,11 @@ export function productionQueuePlan(g:Game){
     if(!line)continue;
     assignments[job.id]=line.room.id;
     const queue=loads.get(line.room.id)??0;
-    loads.set(line.room.id,queue+Math.ceil(remainingLineWeeks(g,job,line,queue>0)));
+    const end=queue+Math.ceil(remainingLineWeeks(g,job,line,queue>0));
+    finish[job.id]=end;
+    loads.set(line.room.id,end);
   }
-  return {lines,loads,assignments};
+  return {lines,loads,assignments,finish};
 }
 
 /** Conservative planning estimate, not a guarantee: current capacity, shared QC, risk and queue. */
