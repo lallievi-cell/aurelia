@@ -1,4 +1,5 @@
 import { Group, Vector3, type Object3D } from "three";
+import { movablePart, syncBatchPart } from "./equipmentBatch.ts";
 import type { BoundsXZ } from "./staffStance.ts";
 
 // The chair is furniture, not a motor. One reversible timeline for the visitor,
@@ -37,7 +38,7 @@ export function deskPose(t: number) {
   };
 }
 
-type Chair = { pivot: Group; marks: { face: Object3D; offset: Vector3 }[] };
+type Chair = { pivot: Group; marks: { face: Object3D; offset: Vector3; rotation: Object3D["quaternion"] }[] };
 const chairs = new WeakMap<Object3D, Chair>();
 
 /** The rear light stays against the wall. The front lamp and the three
@@ -46,12 +47,11 @@ export function mountDeskChair(root: Group, mesh: Object3D, lamp: Object3D, face
   const pivot = new Group();
   pivot.name = "executive-chair";
   pivot.position.z = centre;
-  for (const part of [mesh, lamp]) {
-    part.position.z -= centre;
-    pivot.add(part);
-  }
+  mesh.position.z -= centre;
+  pivot.add(mesh);
+  movablePart(lamp);
   root.add(pivot);
-  const marks = faces.map(face => ({ face, offset: face.position.clone().sub(pivot.position) }));
+  const marks = [lamp,...faces].map(face => ({ face, offset: face.position.clone().sub(pivot.position), rotation: face.quaternion.clone() }));
   chairs.set(root, { pivot, marks });
 }
 
@@ -63,9 +63,10 @@ export function positionDeskChair(root: Object3D, pose?: ReturnType<typeof deskP
   if (pivot.position.z === z && pivot.rotation.y === yaw) return;
   pivot.position.z = z;
   pivot.rotation.y = yaw;
-  for (const { face, offset } of marks) {
-    face.quaternion.copy(pivot.quaternion);
+  for (const { face, offset, rotation } of marks) {
+    face.quaternion.copy(pivot.quaternion).multiply(rotation);
     face.position.copy(offset).applyQuaternion(pivot.quaternion).add(pivot.position);
+    syncBatchPart(face);
   }
 }
 

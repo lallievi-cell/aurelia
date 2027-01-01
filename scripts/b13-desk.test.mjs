@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {Group,Vector3} from "three";
+import {Group,Matrix4,Vector3} from "three";
 import {loadAsset} from "./b10-staff-fixture.mjs";
 import {StaffGlbLayer} from "../src/tycoon/art/staffGlb.ts";
 import {createStaffRig} from "../src/tycoon/art/staffRig.ts";
@@ -23,6 +23,8 @@ const close=(a,b)=>assert.ok(a.distanceTo(b)<1e-5,JSON.stringify({a,b}));
 
 test("Direzione · approach from the side, sit, slide and retrace even a partial visit in all four orientations",()=>{
   const {asset,desk,chair,actor:{group,rig}}=office();
+  const lamps=desk.getObjectByName("aurelia-equipment-batch");
+  assert.equal(lamps.count,2);
   const [front,rear]=desk.getObjectByName("scrivania-working").children;
   try{
     for(let i=0;i<4;i++){
@@ -32,6 +34,11 @@ test("Direzione · approach from the side, sit, slide and retrace even a partial
       group.position.copy(home);
       const frame=(u,reduced=false)=>{
         assert.ok(poseWorkContact(rig,group,home,desk,"scrivania",u*DESK_SECONDS,reduced,u));
+        const matrix=new Matrix4();
+        lamps.getMatrixAt(0,matrix);
+        close(chair.worldToLocal(desk.localToWorld(new Vector3().setFromMatrixPosition(matrix))),new Vector3(0,.581,.225));
+        lamps.getMatrixAt(1,matrix);
+        close(new Vector3().setFromMatrixPosition(matrix),new Vector3(0,.581,-.47));
         close(local(chair,front),new Vector3(0,.581,.242));
         close(local(desk,rear),new Vector3(0,.581,-.487));
         return group.position.clone();
