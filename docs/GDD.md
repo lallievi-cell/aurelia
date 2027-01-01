@@ -1,4 +1,14 @@
-# AURELIA — Master Game Design Document v3.1
+# AURELIA — Master Game Design Document v3.2
+
+## Mondo dinamico · contratto di progetto dal 1 gennaio 2027
+
+La [roadmap v3.2](ROADMAP_GAMEPLAY_V32.md) governa l’ordine. Le seguenti sono regole da attuare nei relativi pacchetti. [WORLD.0](implementation/WORLD.0.md) documenta la base misurata, senza variazioni di gioco.
+
+1. Ogni promessa è leggibile prima della firma. Il cliente ricorda gli esiti pertinenti. La reputazione aziendale, la fiducia individuale e il rapporto maturato hanno significati distinti. Una perdita si può recuperare. Un avviso spiega causa, conseguenza e una possibilità d’azione.
+2. Una consegna, un ordine concluso, il rispetto di un accordo e un incasso sono fatti distinti. Contare ciascuno nel momento giusto. Una sola applicazione per fatto e beneficiario. Rispettare termini firmati, soglie, tetti e storia conosciuta. Non inventare dati per le vecchie partite.
+3. Il mondo evolve in settimane simulate, anche a Radio spenta. La domanda varia per area e si distingue dalle vendite. Previsioni datate, incertezza visibile, costo opportunità del tempo di ricerca. Crisi limitate e anticipate. Le aree estranee non ereditano automaticamente un aumento locale.
+4. I concorrenti attivi seguono intenti riconoscibili e capacità limitate. Il ritiro di un rivale interrompe le pressioni future. Il Diario conserva i fatti passati. La Gazzetta e la Radio derivano dai risultati e non fanno avanzare il gioco.
+5. Le persone e gli spazi mostrano l’effetto delle scelte. Un giocatore può arrivare alla prima stella senza aprire un profilo, leggere il giornale, microgestire le relazioni o conoscere il settore. Gli approfondimenti offrono scelte ulteriori. La storia nasce da una decisione, da un vincolo e dalla possibilità di reagire.
 
 ## Eventi, conseguenze e Radio Campus · 1 gennaio 2027
 

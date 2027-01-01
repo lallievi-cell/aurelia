@@ -1,5 +1,7 @@
 # Pharma Campus Tycoon · Audit gameplay e campagna
 
+**1 gennaio 2027.** Per rapporti con clienti, domanda, rivalità e prove browser leggere [WORLD.0](implementation/WORLD.0.md). La [v3.2](ROADMAP_GAMEPLAY_V32.md) intervalla WORLD e M5b e aggiorna i passaggi successivi. La fotografia precedente resta sotto per confronto.
+
 **Aggiornamento dopo la pubblicazione di M6.0.** Questa è la fotografia precedente a M5b.1. Per i risultati aggiornati su interfaccia e comprensione vedere [UX8.0](implementation/UX8.0.md). Per la sequenza operativa seguire la [roadmap corrente](ROADMAP.md).
 
 30 dicembre 2026 · [Roadmap](ROADMAP.md) · [Regole v3.1](PIANO_INTEGRAZIONE_V31.md) · [Obiettivi](GDD.md#10-campaign-objectives-content) · [Catalogo](CONTENT_INVENTORY.md)

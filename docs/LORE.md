@@ -1,5 +1,26 @@
 # Lore e tono di Pharma Campus Tycoon
 
+## WORLD · Le promesse dei dieci clienti
+
+[Roadmap v3.2](ROADMAP_GAMEPLAY_V32.md) · [Confronti prima delle modifiche](implementation/WORLD.0.md). I nomi e le note di partenza esistono. Quelli che seguono sono comportamenti da implementare. Il profilo vive nei contratti e nel campus. Tenere la battuta breve per lasciare visibili cifra, data e rischio.
+
+| Cliente | Frase proposta | Scelta per chi dirige | Reazione da provare |
+|---|---|---|---|
+| Lumen | «Cominciamo con poco. Se funziona, ci risentiamo.» | Imparare il ciclo con il primo ordine protetto | Un primo errore lascia accessibile una prova. Nessuna ritorsione durante la guida |
+| Oster & Vale | «La data è già sul nostro calendario.» | Difendere la scadenza invece di inseguire un’urgenza | Il ritardo pesa, la data rinegoziata è rispettata se mantenuta |
+| Marrow | «Preferiamo aspettare un giorno che rifare tutto.» | Dare più spazio ai controlli | Uno scarto pesa più che per Lumen. Un recupero pulito ricostruisce il rapporto |
+| Siena Labs | «Possiamo tenere quel posto anche il mese prossimo?» | Riservare una linea oppure restare liberi | Rinnovo prevedibile se c’è capacità. Un rifiuto onesto non equivale a un mancato impegno |
+| Quill | «Abbiamo pochi soldi e un quaderno pieno di idee.» | Scegliere tra commessa e apprendimento | Se la proposta include conoscenza, il risultato mostra quanto è arrivato una sola volta |
+| Nordlicht | «Prima di fissare la data, ci fate vedere la Suite?» | Investire nella linea idonea | Nessun accordo pilota sostitutivo. Primo contatto possibile anche a fiducia bassa |
+| Petra Bio | «Come ci proteggete da una partenza da rifare?» | Investire in affidabilità o rinviare la proposta | Il requisito sterile è distinto dal vantaggio dell’isolatore. La frase riflette la regola effettiva |
+| Ilex | «Il trimestre chiude venerdì. Anche questa volta.» | Tenere una linea libera per urgenze ben pagate | Premio e rischio sono espliciti. Niente richieste immediate a linea impossibile |
+| Monteluce | «Abbiamo bisogno di contarci anche la prossima settimana.» | Accettare margine minore per continuità | Distinguere fornitura, reputazione pubblica e consegna solidale su scorte vere |
+| Nara | «Il nuovo ufficio è ancora la cucina. Ma abbiamo un investitore.» | Scommettere su una startup prima che cresca | Mostrare questo testo solo dopo il finanziamento. Il rinvio lascia un’offerta piccola |
+
+Ogni profilo prevede marchio, referente, ritratto e reazione brevi. **Sofia Bellini** è la proposta per Nara. L’accordo grafico precede la produzione degli asset. Unico nome per marchio in elenco, ricevuta, mappa e Gazzetta. La battuta riguarda le abitudini d’ufficio. Niente ironia sui malati. Ripetere una notizia con altre parole non la rende un evento diverso.
+
+Le descrizioni storiche sotto restano materiale narrativo. In particolare, per Petra distinguere requisito e riduzione del rischio. Il testo in gioco deve derivare dall’effetto verificato.
+
 Micro-bibbia narrativa e redazionale di **Pharma Campus Tycoon**, ispirata ai pilastri del [GDD](GDD.md): un mondo italiano/mediterraneo sobrio ma vivo, leggero e umano nei toni (umorismo gentile alla *Two Point*, mai infantile né burocratese).
 
 ## Identità del campus

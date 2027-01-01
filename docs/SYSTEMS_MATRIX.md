@@ -3,6 +3,11 @@ This is a source-level audit (not human or visual playtest). R0–R1.2 automated
 
 | System | Current evidence / issue | Decision | Package | Acceptance evidence |
 |---|---|---|---|---|
+| [WORLD.0](implementation/WORLD.0.md) | [624 turni, quattro confronti](implementation/world0/simulazioni.json) | Conservare il riferimento prima di cambiare il motore | Audit | [Simulazione](../scripts/world0-audit.mjs) e [browser](../scripts/world0-browser.mjs) |
+| Promessa e memoria | Il ritardo può far salire la fiducia. Il profilo non spiega il saldo | Impegno, esito e recupero, anche da vecchio slot | WORLD.1–2 | Oster puntuale e tardivo, nuovi clienti prima e dopo soglia, rinnovo con due lotti |
+| Domanda per area | Un evento respiratorio muove anche Cardiologia | Separare prezzo, interesse, consumo e disponibilità. Rendere visibile il preavviso | WORLD.3–4 con R7 | Doppia previsione, fine crisi, esaurimento e ripresa |
+| Rivalità | Una controllata interferisce sui clienti | Filtro unico, progetti esistenti, storico e mosse con risorse limitate | WORLD.1a e WORLD.5 | Tre acquisizioni, salvataggio, nessuna nuova pressione, verifica di quote effettive |
+| Storie e persone | Diario di 40 righe e Radio facoltativa | Identità evento stabile, referente e operatore corretti, Gazzetta facoltativa | WORLD.6 e M7 | Stessa settimana a 1× e 4×, ospite assente, Radio spenta e offerta scaduta |
 | Riserva condivisa | [I4](implementation/M5b.1.md) | Confrontare bersaglio locale e priorità. Rispettare personale, potenza, carica residua e addebito unico. | M5b.1 | scripts/aurelia-network.test.mjs, scripts/aurelia-production-art.test.mjs, scripts/aurelia-policies-smoke.mjs |
 | Doppia riparazione | [I5](implementation/M5b.1.md) | Una sola uscita pagata per due guasti raggiungibili. Rispettare tempo, cassa, prevenzione e rientro. | M5b.1 | scripts/aurelia-campus-layout.test.mjs, scripts/aurelia-policies-smoke.mjs |
 | Coffee break | [B19](GDD.md#b19--pausa-in-caffetteria-30-dicembre-2026) | One scheduled break per café takes priority. Show the order, a single cup, handoff and a reachable seat or standing alternative. No extra recovery for free visitors. | B19 | scripts/b19-*.test.mjs, scripts/b19-campus.mjs, [visual evidence](ROADMAP_GRAFICA.md#b19--pausa-in-caffetteria) |

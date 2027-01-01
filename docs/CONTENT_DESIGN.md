@@ -1,5 +1,11 @@
 # AURELIA — Content Design Bible v1 (GDD companion)
 
+## WORLD · Varietà prima del volume
+
+Per ogni cliente documentare identificativo stabile, referente, frase breve, requisito inderogabile, preferenza, offerta iniziale, alternativa, costo, limite, conseguenza visibile, possibile ritorno e motivo di esclusione. Una percentuale diversa non basta a distinguere due profili. [Dieci prove narrative](LORE.md) prima di moltiplicare il catalogo. Non ampliare il gruppo iniziale finché non è verificato il primo campus.
+
+Per ogni episodio indicare ambito, origine, durata, preavviso, segnale osservabile, scelta, effetto economico, via di recupero e condizione di ritiro. Prevedere un caso negativo senza requisiti, un concorrente uscito, un cambio di settimana a 4× e un ripristino. Provare due strategie sostenibili. Un fatto può alimentare ricevuta, Gazzetta e battuta senza triplicare l’effetto. [Sequenza e criteri v3.2](ROADMAP_GAMEPLAY_V32.md).
+
 **Campaign scope · 21 December 2026.** [Campaign catalogue](CAMPAGNA_75.md) supersedes previous volume estimates. Track equipment, support objects and purely decorative items separately. One object has one inventory entry regardless of the number of eligible rooms or cosmetic variants.
 
 2026-12-15. All proposals below are design targets, not shipped content. CONTENT_INVENTORY.md maps every existing room, gear and tech ID. Master GDD governs common mechanics; this document specifies content dependencies, pool, costs/calibration method and phased delivery. No bulk addition before first slice is validated. Preserve old saves.

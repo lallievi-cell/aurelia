@@ -1,5 +1,14 @@
 # Pharma Campus Tycoon · Roadmap v3.1 e Piano di Integrazione Multi-AI
 
+## Integrazione della [v3.2](ROADMAP_GAMEPLAY_V32.md) · 1 gennaio 2027
+
+**Ultima base grafica verificata.** [ANIM.4 #352](https://github.com/lallievi-cell/aurelia/pull/352) integrata in `a654d8a` e [pubblicata](https://github.com/lallievi-cell/aurelia/actions/runs/53178253380). Comprende [UX8.8](https://github.com/lallievi-cell/aurelia/actions/runs/53143572987). La v3.2 cambia la sequenza di lavoro e conserva politiche persistenti, consolidamento, file esclusivi e prove dei paragrafi 2, 4 e 5. Le consegne precedenti sotto sono storiche.
+
+- **WORLD.0**, ramo `docs/gameplay-v32-world0`. Gameplay aggiorna questa consegna, i documenti di progetto e `DEVELOPMENT_STATUS.md`, aggiunge due diagnostiche e [evidenze](implementation/WORLD.0.md). Nessuna scrittura in `src`, negli asset o nei flussi CI.
+- **WORLD.1a**, dopo verifica di integrazione. Riservare a gameplay `model.ts`, la soluzione condivisa per i rivali attivi, il riepilogo di consegna e l’eventuale collegamento in `AureliaGame.tsx`. Controllare anche eventi, ricerca, anteprime e finanza. Grafica può lavorare su locomozione e pose in file disgiunti. Concordare in anticipo gli identificativi di marchi, referenti e segnali. Mantenere il gioco leggibile anche senza i futuri ritratti.
+- Per M5b.2 e ogni nuova stanza pianificare una finestra comune per modelli, ingombri e collegamento alla scena. Stesso contratto per stanza, alimentazione, operatore e stato. Le animazioni leggono l’esito del motore. Un gesto non accredita produzione, fiducia o denaro. Chi integra aggiorna lo stato una volta sola e verifica il diff rispetto al nuovo main.
+- WORLD.1–2 precedono P3/P4. WORLD.3 precede Q3/R7. WORLD.4 precede L3/L4. WORLD.5–6 precedono M5c. La matrice dei nodi resta in [CAMPAGNA_75](CAMPAGNA_75.md).
+
 ## Consegna tra gameplay e grafica · 1 gennaio 2027
 
 **[ANIM.4 · appoggi, svolte e prese](implementation/ANIM-4.md)** · Grafica lavora su `fix/anim4-appoggi-svolte-prese` dalla [PR #351](https://github.com/lallievi-cell/aurelia/pull/351) integrata in `978641e`. Riservati alla grafica i moduli visivi di locomozione e presa, le routine e la loro integrazione in `threeCampus.ts`, le prove e i documenti associati. Regole, traiettorie del simulatore, salvataggi e UI restano invariati. Prima di intervenire sul campus, controllare le PR aperte e riallinearsi.
@@ -90,7 +99,7 @@ Restano **8 nuove stanze** con attività o posizionamento su mappa davvero disti
 
 ---
 
-## 3. Ordine di esecuzione v3.1 e contratti tecnici
+## 3. Contratti tecnici v3.1 · ordine aggiornato nella v3.2
 
 ### Track A — `M5.3 · Ponte Fabbrica ↔ Prodotti propri` *(✅ COMPLETATO — [scheda](implementation/M5.3.md))*
 - **Obiettivo**: collegare i farmaci lanciati dalla ricerca (`Product`) a scorte reali, produzione GMP e QC.
