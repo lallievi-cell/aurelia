@@ -1,3 +1,4 @@
+import { DESK_SECONDS } from "../src/tycoon/art/deskSeating.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Box3, Group, Vector3 } from "three";
@@ -137,12 +138,26 @@ test("G2.5 · face, grip, acknowledge a colleague, interrupt and leave on all fo
         assert.ok(poseWorkContact(rig, group, start, machine, id, 20*dt, false, 1, partner.strength));
         assert.ok(c.left.distanceTo(target)<1e-8 && c.yaw>.5 && group.position.distanceTo(before)<1e-8);
         let distance = group.position.distanceTo(start);
-        for (let i=1; i<12; i++) {
-          const weight = releaseWeight(1,i*RELEASE_SECONDS/12);
+        // A swivel chair requires a lateral detour. In that case check
+        // continuity, clearance and return to the exact access point.
+        const desk=id==="scrivania";
+        const steps=desk?Math.ceil(DESK_SECONDS/dt):12;
+        let sideways=false;
+        for (let i=1; i<steps; i++) {
+          const prior=group.position.clone();
+          const weight = desk?1-i/steps:releaseWeight(1,i*RELEASE_SECONDS/steps);
           assert.ok(poseWorkContact(rig, group, start, machine, id, 20*dt, false, weight));
-          assert.ok(group.position.distanceTo(start)<distance);
+          if(desk){
+            assert.ok(prior.distanceTo(group.position)<.09);
+            const seat=machine.getObjectByName("executive-chair");
+            if(Math.abs(seat.rotation.y)>1.5 && rig.root.userData.seatBlend===0){
+              assert.ok(seat.worldToLocal(group.position.clone()).z<-.4,"standing clear of the front lip");
+              sideways=true;
+            }
+          }else assert.ok(group.position.distanceTo(start)<distance);
           distance = group.position.distanceTo(start);
         }
+        if(desk)assert.ok(sideways);
         assert.ok(distance<.012);
         group.position.copy(start);
         poseStaffRig(rig, "walking", 1, .2);

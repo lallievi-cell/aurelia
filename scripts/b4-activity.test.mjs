@@ -61,6 +61,11 @@ test("B4 · serialization follows units sold and ignores stale sales",()=>{
   const g=campus();
   g.products=[{id:"prod1",code:"B4-1",indication:model.INDICATIONS[0],price:100,patented:true,patentLeft:40,
     stock:230,targetStock:64,productionMode:"inhouse",weeklyDemand:6,lastSold:0,stockoutWeeks:0,modality:"chimica"}];
+  // UX8.7 ties demand to market share, even when shelves are full.
+  const noCustomers=model.tick(g);
+  assert.equal(noCustomers.products[0].lastSold,0);
+  assert.deepEqual(active(noCustomers,"pack"),[]);
+  g.playerShare=1;
   const sold=model.tick(g);
   assert.ok(sold.products[0].lastSold>0);
   assert.deepEqual(active(sold,"pack"),["serial"]);

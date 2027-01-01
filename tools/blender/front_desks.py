@@ -24,10 +24,14 @@ def finish(name):
         bpy.data.objects.remove(obj,do_unlink=True)
 
 
+def signal_frame(x,y,depth,s,c="gold",bevel=True):
+    box(c,.354,.273,.036,x,y,depth-.029*s,.014 if bevel else 0)
+    box("ink",.308,.235,.022,x,y,depth-.018*s,.008 if bevel else 0)
+
+
 def plaque(x,y,z,rear=None,c="gold",bevel=True):
-    for s,depth in [(1,z),(-1,rear if rear is not None else -z)]:
-        box(c,.354,.273,.036,x,y,depth-.029*s,.014 if bevel else 0)
-        box("ink",.308,.235,.022,x,y,depth-.018*s,.008 if bevel else 0)
+    signal_frame(x,y,z,1,c,bevel)
+    signal_frame(x,y,rear if rear is not None else -z,-1,c,bevel)
 
 
 def rug(w=1.65,d=1.14):
@@ -94,18 +98,21 @@ def executive():
                      (.023,.839,"gold"),(.021,1.066,"yellow"),(.04,1.099,"orange")],8)
     contour(-.586,0,-.285,[(1.019,.342,.152,.069,"cream"),(1.039,.365,.198,.087,"gold"),
                        (1.135,.338,.167,.081,"teal"),(1.164,.266,.091,.04,"mint")],2)
+    signal_frame(0,.581,-.47,-1,bevel=False)
+    finish("executiveBody")
     # Channel-back chair. The outward face carries the front status plate.
     turn(0,0,.316,[(.199,.035,"ink"),(.213,.065,"petrol"),(.126,.099,"gold"),
                    (.049,.114,"rust"),(.051,.29,"gold")])
-    contour(0,.27,.325,[(0,.46,.324,.067,"teal"),(.057,.567,.394,.071,"teal"),
-                        (.067,.567,.394,.071,"gold"),(.125,.46,.324,.067,"teal")],2)
+    # Keep the front lip behind the shins when the cushion is loaded.
+    contour(0,.27,.35,[(0,.46,.294,.067,"teal"),(.042,.567,.344,.071,"teal"),
+                       (.052,.567,.344,.071,"gold"),(.097,.46,.294,.067,"teal")],2)
     contour(0,0,.465,[(.308,.492,.113,.044,"rust"),(.727,.56,.154,.075,"petrol"),
                        (.775,.544,.137,.063,"gold"),(.806,.497,.101,.049,"teal")],2)
     for s in (-1,1):
         box("orange",.049,.178,.099,s*.262,.426,.372)
         box("gold",.067,.049,.297,s*.262,.518,.343,.02)
-    plaque(0,.581,.55,-.47,bevel=False)
-    finish("executiveBody")
+    signal_frame(0,.581,.55,1,bevel=False)
+    finish("executiveChair")
     box("rust",.294,.099,.302,0,-.021,-.153,.016)
     # The exposed section of the open drawer carries the stationery.
     box("petrol",.244,.009,.246,0,.032,-.15)

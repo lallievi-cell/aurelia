@@ -1,3 +1,10 @@
+## 2027-01-01 — Direzione · Seduta alla scrivania
+
+- **Base pubblicata** · [UX8.8 #347](https://github.com/lallievi-cell/aurelia/pull/347) integrata in `a4553bf`. Confermati build e deploy [Pages 53143572987](https://github.com/lallievi-cell/aurelia/actions/runs/53143572987).
+- **Grafica** · [Sequenza, immagini, file e prove](implementation/ANIM-HQ.md). Separata la poltrona in Blender. Ingresso laterale, rotazione, tastiera e uscita seguono il personaggio. Cassetto chiuso anche durante il lavoro. Nessuna modifica alle regole o ai salvataggi.
+- **Verifiche locali** · 583 test grafici e 667 del motore, 139 ingombri, TypeScript, build di sviluppo, produzione e Pages. Prova del campus mobile in Chromium, anche con riassegnazione. Allineato il test delle vendite B4 alle regole correnti sulla quota di mercato.
+- **Ripresa** · Controllare i risultati della PR di `fix/hq-desk-seating`, integrare a controlli superati, verificare Pages. Provare su telefono la fluidità a velocità normale e accelerata prima di intervenire sulle altre sedute.
+
 ## 2027-01-01 — UX8.8 · Eventi, Radio Campus e impatto su Fabbrica
 
 - **Base pubblicata** · [UX8.7 #346](https://github.com/lallievi-cell/aurelia/pull/346), sei controlli superati, integrata in `727f200`. [Pages 53130205055](https://github.com/lallievi-cell/aurelia/actions/runs/53130205055) riuscita. Ramo gameplay `feat/ux88-eventi` separato dal lavoro grafico.
