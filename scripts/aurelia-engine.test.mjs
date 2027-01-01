@@ -7,6 +7,8 @@ import "./world1b-memory.test.mjs";
 import "./world1c-clients.test.mjs";
 import "./world2a-relationships.test.mjs";
 import "./world2b-portfolio.test.mjs";
+import "./world2c-nara.test.mjs";
+import "./world2c-flow.test.mjs";
 import "./ux8-research.test.mjs";
 import "./ux8-reserve.test.mjs";
 import "./ux81-save.test.mjs";

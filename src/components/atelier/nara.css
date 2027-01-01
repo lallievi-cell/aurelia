@@ -1,0 +1,106 @@
+.aurelia-shell .sofia-note,
+.client-profile .sofia-note {
+  display: grid;
+  flex: none;
+  grid-template-columns: 38px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 10px;
+  width: 100%;
+  padding: 12px;
+  border-radius: 16px;
+  color: #452b0c;
+  background: linear-gradient(115deg, #fffaf1 40%, #ffedbd);
+  border: 1px solid #d99839;
+  box-shadow:
+    inset 0 2px #fff9,
+    0 3px #8d551927;
+  font: 750 14px/1.26 var(--game-type);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.sofia-note .sofia-mark {
+  display: grid;
+  width: 37px;
+  height: 37px;
+  place-items: center;
+  border: 2px solid #fff6cc;
+  border-radius: 50%;
+  background: #774d18;
+  box-shadow:
+    0 0 0 1px #bd831f,
+    0 3px 0 #85633844;
+  font:
+    700 22px Georgia,
+    serif;
+  color: #fff4cb;
+}
+.sofia-note .sofia-byline {
+  display: grid;
+  gap: 2px;
+}
+.sofia-note .sofia-byline strong {
+  color: #613709;
+  font-size: 16px;
+  line-height: 1.1;
+}
+.sofia-note .sofia-byline small {
+  color: #78501a;
+  font-weight: 800;
+  font-size: 12px;
+}
+.sofia-note .sofia-message {
+  grid-column: 1/-1;
+  font-weight: 650;
+}
+.sofia-note .sofia-date {
+  grid-column: 1/-1;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #704004;
+  font-size: 13px;
+  font-weight: 900;
+}
+.sofia-note .sofia-count {
+  margin-left: auto;
+  display: flex;
+  gap: 3px;
+  max-width: 40%;
+  flex: 1;
+}
+.sofia-count i {
+  height: 6px;
+  border-radius: 6px;
+  background: #dcb979;
+  flex: 1;
+}
+.sofia-count i[data-done="true"] {
+  background: #93571a;
+}
+.campus-hud.aurelia-shell .aurelia-contract-token[data-invitation][data-tone="ready"] {
+  border-color: #268574;
+  background: linear-gradient(105deg, #f5fffd, #d7f6e7);
+}
+.campus-hud.aurelia-shell
+  .aurelia-contract-token[data-invitation]
+  .aurelia-token-tag[data-kind="story"] {
+  background: #136659;
+}
+.sofia-terms,
+.sofia-compare {
+  border-radius: 12px;
+  padding: 9px 11px;
+  margin-top: 8px;
+  background: #fff0cc;
+  color: #613709;
+  font-size: 14px;
+  line-height: 1.32;
+  overflow-wrap: anywhere;
+}
+.sofia-terms[data-kind="bridge"] {
+  color: #105c54;
+  background: #e4f6f1;
+}
+.aurelia-delivery-ticket .sofia-note {
+  grid-column: 1/-1;
+}

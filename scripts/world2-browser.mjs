@@ -30,7 +30,7 @@ async function visit(browser, width, height, seed, check, backup, out) {
     const bad = await page.evaluate(() =>
       [
         ...document.querySelectorAll(
-          'body,.aurelia-contract-drawer,.aurelia-delivery-ticket,.aurelia-offer,[data-testid^="client-"],[data-testid^="offer-"],[data-testid^="renewal-"],[data-testid="relationship-change"],[data-testid="release-reservation"],[data-testid="campus-confirm"]',
+          'body,.aurelia-contract-drawer,.aurelia-delivery-ticket,.aurelia-offer,[data-testid^="nara-"],[data-testid^="client-"],[data-testid^="offer-"],[data-testid^="renewal-"],[data-testid="relationship-change"],[data-testid="release-reservation"],[data-testid="campus-confirm"]',
         ),
       ]
         .filter((el) => el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1)

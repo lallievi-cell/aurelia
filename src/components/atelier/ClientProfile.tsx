@@ -8,7 +8,7 @@ import {
   type Client,
   type Game,
 } from "@/tycoon/model";
-import { clientPolicy, reactionText } from "@/tycoon/engine/clientOffers";
+import { clientPolicy, reactionText, returnWeek } from "@/tycoon/engine/clientOffers";
 import { clientIdentity } from "@/tycoon/engine/clientDirectory";
 import {
   relationshipSummary,
@@ -19,6 +19,7 @@ import {
 import { earlierDebt, type ClientClosure } from "@/tycoon/engine/clientMemory";
 import { promiseReceipt, trustText } from "@/tycoon/engine/clientPromise";
 import { ClientDirectory, type ClientVisit, type ClientEntry as Entry } from "./clientVisit";
+import { NaraNote } from "./Nara";
 import "./clientProfile.css";
 
 const money = (n: number) => n.toLocaleString("it-IT") + " €";
@@ -235,7 +236,9 @@ function ClientDetails({ game, client }: { game: Game; client: Client }) {
           </div>
           <div>
             <dt>Budget</dt>
-            <dd>{info.budget}</dd>
+            <dd>
+              {client.id === "nara" && game.nara?.outcome === "funded" ? "Finanziato" : info.budget}
+            </dd>
           </div>
           <div>
             <dt>Attenzione al prezzo</dt>
@@ -320,6 +323,32 @@ function NextContact({
       </section>
     );
   }
+  if (!job && !offer && id === "nara" && game.nara && !game.nara.outcome) return null;
+  if (
+    !job &&
+    !offer &&
+    id === "nara" &&
+    game.nara?.outcome === "deferred" &&
+    game.week < returnWeek(game.nara)
+  ) {
+    const other = game.offers.find((o) => o.story === "bridge" && o.expires >= game.week);
+    if (!other) return null;
+    return (
+      <button
+        type="button"
+        data-testid="client-next"
+        className="client-next"
+        onClick={() => follow({ kind: "offer", id: other.id })}
+      >
+        <PackageCheck aria-hidden="true" />
+        <span>
+          <strong>{other.client} anticipa due lotti</strong>
+          <small>Vedi offerta · {money(other.pay)}</small>
+        </span>
+        <ChevronRight aria-hidden="true" />
+      </button>
+    );
+  }
   if (!job && !offer)
     return (
       <p className="client-no-order" data-testid="client-next">
@@ -383,6 +412,13 @@ export function ClientProfile({
   }, []);
   if (!client) return null;
   const relation = relationshipSummary(client);
+  const sofiaUpdate =
+    client.id === "nara" &&
+    game.nara &&
+    (!game.nara.outcome ||
+      (game.nara.outcome === "deferred" && game.week < returnWeek(game.nara)) ||
+      game.offers.some((o) => o.clientId === client.id && o.story && o.expires >= game.week) ||
+      game.jobs.some((j) => j.clientId === client.id && j.story));
   const Badge = hasTerms(relation.rank) ? Award : Handshake;
   return (
     <dialog
@@ -439,8 +475,8 @@ export function ClientProfile({
               </p>
             </div>
           </section>
-          <blockquote>«{info.quote}»</blockquote>
-          {!relation.suspended && clientPolicy(client) && (
+          {sofiaUpdate ? <NaraNote game={game} profile /> : <blockquote>«{info.quote}»</blockquote>}
+          {!relation.suspended && !sofiaUpdate && clientPolicy(client) && (
             <p data-testid="client-policy" className="client-policy">
               {clientPolicy(client)}
             </p>

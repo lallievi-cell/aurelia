@@ -15,11 +15,11 @@
 | Petra Bio | «Come ci proteggete da una partenza da rifare?» | Investire in affidabilità o rinviare la proposta | Il requisito sterile è distinto dal vantaggio dell’isolatore. La frase riflette la regola effettiva |
 | Ilex | «Il trimestre chiude venerdì. Anche questa volta.» | Tenere una linea libera per urgenze ben pagate | Premio e rischio sono espliciti. Niente richieste immediate a linea impossibile |
 | Monteluce | «Abbiamo bisogno di contarci anche la prossima settimana.» | Accettare margine minore per continuità | Distinguere fornitura, reputazione pubblica e consegna solidale su scorte vere |
-| Nara | «Prima vediamo come va con due. Poi ne parliamo.» | Dimostrare di rispettare la data prima di aumentare i volumi | Dopo la prima consegna puntuale può chiedere tre lotti. Il finanziamento appartiene a WORLD.2c |
+| Nara | «Prima vediamo come va con due. Poi ne parliamo.» | Tenere spazio per Sofia o lavorare con altri | Dopo la prima consegna puntuale può chiedere tre lotti. [Per il progetto di Sofia](implementation/WORLD.2c.md) l’invito da quattro dipende dall’effettivo finanziamento |
 
 ### Referenti e marchi in WORLD.1b
 
-Le [schede visibili](../src/tycoon/engine/clientDirectory.ts) usano questi nomi di fantasia e monogrammi. La tabella sopra descrive situazioni da provare. Per esempio, Sofia parla della cucina e non annuncia un finanziamento mai ricevuto. Le nuove reazioni e le condizioni speciali degli altri otto clienti restano in progetto.
+Le [schede visibili](../src/tycoon/engine/clientDirectory.ts) usano questi nomi di fantasia e monogrammi. La tabella sopra descrive situazioni da provare. Sofia lavora al tavolo della cucina. Quando attende la risposta chiede se ci sarà posto per quattro lotti. Soltanto se ha ottenuto i fondi scherza che la cucina può tornare a essere una cucina. In caso di rinvio indica quando tornerà e riparte con un lotto. Un altro cliente può anticipare il proprio lavoro per una promessa già mantenuta.
 
 | ID | Azienda | Referente | Marchio provvisorio |
 |---|---|---|---|

@@ -13,7 +13,7 @@
 | Tappa prevista | Decisione o prova | Tecnologie / stanze cumulative |
 |---|---|---:|
 | WORLD.0 | [Audit](implementation/WORLD.0.md) di fiducia, offerte, mercato e rivali | 51 / 31 |
-| WORLD.1 e WORLD.2 | Promesse, memoria, [portafoglio e riconquista](implementation/WORLD.2b.md), crescita dei clienti e futuri costi di esclusiva. Riutilizzare C1 e C2 | 51 / 31 |
+| WORLD.1 e WORLD.2 | Promesse, memoria, [portafoglio e riconquista](implementation/WORLD.2b.md), [crescita e pausa di Nara](implementation/WORLD.2c.md) facoltative. Futuri costi di esclusiva. Riutilizzare C1 e C2 | 51 / 31 |
 | [ECO.1](ROADMAP_GAMEPLAY_V32.md#eco1--il-costo-di-cambiare-strada) | Prima di P3/P4 confrontare la possibilità di comprare interi rami in una settimana con scelte di ricerca alternative. Misurare a ciascuna stella e in partita libera. Salvare la possibilità di completare tutto in Sandbox | 51 / 31 |
 | M5b.2 · P3, P4 | Quale linea supervisionare e quando cambiare commessa | 53 / 32 |
 | WORLD.3 | Distinguere tendenza e vendite prima di prevedere | 53 / 32 |

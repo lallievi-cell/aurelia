@@ -18,6 +18,7 @@ export const BALANCE = {
     baseDrawCap: 6, masteryDrawCap: 9,
   },
   clientTrust: { clean: 8, recovered: 2, staff: 1, scrapLoss: 2, dateLoss: 3 },
+  nara: { notice:4, pause:6, recent:16, volume:4, signWeeks:3, duration:10, fundingPremium:12, bridgePremium:15 },
   clientBusiness: { established:32, trialRate:0.96, urgentPoints:2, lumenBuffer:2, quillRate:0.98, quillScience:0.3, wardRate:0.97 },
   relationship: { orders:2, lots:4, enter:50, exit:40, partner:55, strategic:75, strategicOrders:4, regularRate:0.98, partnerRate:0.99 },
   partnership: {
