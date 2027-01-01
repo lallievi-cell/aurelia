@@ -1,5 +1,7 @@
 # Aurelia · Espansione della campagna
 
+**[UX8.8 · Impatto degli eventi](implementation/UX8.8.md)** · Le 60 carriere di controllo ottengono tutte le nove stelle. La consegna ospedaliera esige un lotto già in magazzino e resta separata dagli obiettivi. In Fabbrica confrontare anche il percorso che considera gli ordini urgenti fattibili prima dell’espansione. Su [10 semi Sintesi Standard](implementation/ux8/ux88-urgenze.csv) la mediana dell’ultima stella passa da S100,5 a S52,5. Il consiglio è facoltativo. M5b.2 deve confrontare le stesse politiche di accettazione ordini.
+
 ## Ordine attivo · 1 gennaio 2027
 
 **Disponibile in [`87e54e8`](https://github.com/lallievi-cell/aurelia/actions/runs/53112797355)** · 51 tecnologie, 31 stanze, 102 attrezzature. [M5b.1](implementation/M5b.1.md#prezzi-e-vincoli-della-versione-integrata) e [M6.0](implementation/M6.0.md) sono pubblicate. L’officina, Campus in crescita e Fabbrica in fermento hanno nove stelle complessive. Sandbox resta separata. Il completamento delle tre mappe e i successivi tre campus restano da realizzare.

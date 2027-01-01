@@ -1,5 +1,13 @@
 # AURELIA — Master Game Design Document v3.1
 
+## Eventi, conseguenze e Radio Campus · 1 gennaio 2027
+
+[UX8.8](implementation/UX8.8.md) porta il catalogo a 37 eventi, due risposte per ciascuno. Restano almeno sette settimane tra le decisioni e cinque tra gli annunci radio. La Radio dispone di 30 battute indipendenti e 21 argomenti legati al turno con tre varianti ciascuno. Non richiede una risposta.
+
+Un problema di lavorazione deve identificare la macchina che ha lavorato in settimana sul tentativo ancora aperto. Il gioco ricontrolla il riferimento quando riprendi e quando scegli. Il diario conserva l’esito effettivo. Il fermo per ispezione copre intere settimane successive. Gli acquisti di materiali rispettano le consegne prenotate. L’ospedale chiede 32 unità di un singolo farmaco proprio, pagate 220.000 € solo se le consegni. La vendita extra non vale per le stelle degli ordini ordinari.
+
+In Fabbrica, se un’urgenza è la migliore offerta pilota per margine previsto e si può soddisfare in tempo, il consiglio della campagna può indicare il cliente e il guadagno stimato. Nessuna firma automatica.
+
 ## Presenza, incassi e scorte · 1 gennaio 2027
 
 [UX8.7](implementation/UX8.7.md) distingue un posto assegnato da una persona già al lavoro. Il piano della prossima settimana considera chi può arrivare entro 24 passi. Per fare ricerca contano gli arrivi effettivi. Gli effetti immediati sul rischio e sulla durata della domanda richiedono personale presente. La durata resta fissata all’invio.
@@ -134,7 +142,7 @@ Le visite riusano il salvataggio dei movimenti. La rotazione della mappa, il car
 
 ## M5.4 · Gioco Vivo
 
-[Gioco Vivo](implementation/M5.4.md) calibra tre percorsi strategici distinti (`cdmo_volume`, `quality_partnership`, `rd_products`) su 52/104/260 settimane senza bancarotte né errori di riconciliazione, introduce un cooldown esplicito di **7 settimane** (`minDecisionWeek: 10`) tra dilemmi strategici, aggiunge **10 nuovi eventi contestuali** legati ai sistemi M4–M5.3 (**29 totali**, ciascuno con almeno una scelta gratuita), **22 annunci PA non modali** stile *Two Point* ogni 5 settimane (`campusTicker`), **5 nuovi cue WebAudio** sintetizzati e un tappeto musicale lounge procedurale con toggle separato (`Musica attiva/disattivata`).
+[Gioco Vivo](implementation/M5.4.md) calibra tre percorsi strategici distinti (`cdmo_volume`, `quality_partnership`, `rd_products`) su 52/104/260 settimane senza bancarotte né errori di riconciliazione, introduce un cooldown esplicito di **7 settimane** (`minDecisionWeek: 10`) tra dilemmi strategici, aggiunge **10 nuovi eventi contestuali** legati ai sistemi M4–M5.3 (**29 totali nella versione M5.4**, con una scelta gratuita per ciascuna delle dieci aggiunte), **22 annunci PA non modali** stile *Two Point* ogni 5 settimane (`campusTicker`), **5 nuovi cue WebAudio** sintetizzati e un tappeto musicale lounge procedurale con toggle separato (`Musica attiva/disattivata`).
 
 ## M5.3 · Ponte Fabbrica ↔ Prodotti propri
 

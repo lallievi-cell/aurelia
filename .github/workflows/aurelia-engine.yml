@@ -19,7 +19,7 @@ jobs:
         run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
       - run: npm ci --no-audit --no-fund
       - name: Engine regression tests
-        run: node --test scripts/aurelia-engine.test.mjs scripts/aurelia-campus-layout.test.mjs scripts/tech-atlas-facts.test.mjs scripts/tech-links.test.mjs scripts/tech-trail.test.mjs scripts/tech-offer.test.mjs scripts/tech-celebration.test.mjs scripts/tech-scale-save.test.mjs scripts/ux8-*.test.mjs scripts/ux81-save.test.mjs scripts/ux82-*.test.mjs scripts/ux83a-staff-lines.test.mjs scripts/ux83b-ops-research.test.mjs scripts/ux83c-campus-layout.test.mjs scripts/ux83d1-orders.test.mjs scripts/ux83d2-build.test.mjs scripts/ux83d3-staff.test.mjs scripts/ux84-*.test.mjs scripts/ux85-*.test.mjs scripts/ux86-*.test.mjs scripts/ux87-*.test.mjs
+        run: node --test scripts/aurelia-engine.test.mjs scripts/aurelia-campus-layout.test.mjs scripts/tech-atlas-facts.test.mjs scripts/tech-links.test.mjs scripts/tech-trail.test.mjs scripts/tech-offer.test.mjs scripts/tech-celebration.test.mjs scripts/tech-scale-save.test.mjs scripts/ux8-*.test.mjs scripts/ux81-save.test.mjs scripts/ux82-*.test.mjs scripts/ux83a-staff-lines.test.mjs scripts/ux83b-ops-research.test.mjs scripts/ux83c-campus-layout.test.mjs scripts/ux83d1-orders.test.mjs scripts/ux83d2-build.test.mjs scripts/ux83d3-staff.test.mjs scripts/ux84-*.test.mjs scripts/ux85-*.test.mjs scripts/ux86-*.test.mjs scripts/ux87-*.test.mjs scripts/ux88-*.test.mjs
       - name: TypeScript validation
         run: npm run typecheck
       - name: Frontend build without database migration
@@ -144,6 +144,7 @@ jobs:
           node scripts/ux87-market-browser.mjs "$out/scorte" "$out/saves" 390
           node scripts/ux87-lab.mjs "$out/arrivo"
           node scripts/ux87-staff.mjs "$out/personale"
+          node scripts/ux88-browser.mjs "$out/eventi"
         shell: bash
       - uses: actions/upload-artifact@v4
         if: always()

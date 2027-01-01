@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { load } from "./aurelia-test-loader.mjs";
+import { supplyEvidence } from "./ux88-fixture.mjs";
 
 const m = load("src/tycoon/model.ts");
 const { DECISION_EVENTS, decisionStory } = load("src/tycoon/events.ts");
@@ -8,11 +9,13 @@ const { decisionPreview } = load("src/tycoon/engine/decisionPreview.ts");
 
 function savedEvent(id) {
   const g = m.newGame("UX84", "sintesi", 2);
-  g.cash = 500_000;
+  g.week = 40;
   g.pendingDecision = {
     id, title: "Testo storico", description: "Testo storico", category: "market",
     choices: [{ id: "buy_auction", label: "Vecchia scelta", cost: 1 }],
   };
+  if (id !== "legacy_unknown") supplyEvidence(g, id);
+  g.cash = 500_000;
   return g;
 }
 
@@ -54,12 +57,12 @@ test("PE10 · la ricarica rispetta la capacità reale prima e dopo la specializz
     const g = savedEvent("reserve_grid_surge");
     g.mastered = mastered;
     const max = m.reserveLimits(g).maxCharge;
-    g.rooms.push({type:"power",id:"acc",slots:[{item:{defId:"accumulatore"}}],reserveCharge:max - 1});
+    g.rooms.find(r=>r.type==="power").reserveCharge = max - 1;
     const [option] = m.currentDecisionChoices(g);
     const preview = decisionPreview(g, option);
     assert.match(preview.changes.find(c=>c.label==="Carica di riserva").value,/^\+1 /);
     const after = m.resolveDecision(g, option.id);
-    assert.equal(after.rooms.at(-1).reserveCharge, max);
+    assert.equal(after.rooms.find(r=>r.type==="power").reserveCharge, max);
     assert.equal(after.cash, preview.balance);
   }
 });
@@ -92,10 +95,10 @@ test("PE10 · né il morale sotto 20 né il rivale sotto 5 aumentano per una pen
   assert.equal(m.resolveDecision(mkt,"campaign_trust").rivals[0].share,4);
 });
 
-test("PE10 · i testi visibili dei 29 eventi e delle 58 scelte evitano sigle di settore isolate", () => {
+test("PE10 · i testi visibili dei 37 eventi e delle 74 scelte evitano sigle di settore isolate", () => {
   const choices = DECISION_EVENTS.flatMap(event=>event.choices);
-  assert.equal(DECISION_EVENTS.length,29);
-  assert.equal(choices.length,58);
+  assert.equal(DECISION_EVENTS.length,37);
+  assert.equal(choices.length,74);
   const labels = [...DECISION_EVENTS.flatMap(e=>[e.title,e.description]), ...choices.flatMap(c=>[c.label,c.blurb])];
   for (const label of labels) assert.doesNotMatch(label,/\b(?:GMP|QA|QC|CDMO|WFI|GPU|HEPA|API|R&S)\b/);
 });

@@ -1,5 +1,8 @@
 import {
+  contractForecast,
+  contractKind,
   deskLines,
+  euro,
   gownOk,
   hasTech,
   researchPlan,
@@ -18,6 +21,7 @@ import { energyOf, NEEDS } from "@/tycoon/engine/staffNeeds";
 import { staffRestRoundTrip, STEPS_PER_WEEK } from "@/tycoon/engine/staffMotion";
 import { introUpgrades } from "@/tycoon/engine/session";
 import type { Objective } from "@/tycoon/engine/scenarios";
+import type { CampusGame } from "@/tycoon/engine/scenarioProgress";
 
 export type CampaignLink =
   | { to: "team" | "deals" | "growth" | "world" | "map" | "research" }
@@ -112,6 +116,28 @@ export function factoryLines(g: Game) {
   return usual.map((l, i) => (sterile[i]?.fit ? sterile[i] : l));
 }
 
+// Do not steer a player to a rush order simply because it pays a premium.
+// Compare the offers that can actually be completed on the idle pilot line.
+export function factoryOpportunity(g: CampusGame) {
+  if (
+    g.scenario?.id !== "fabbrica" ||
+    !g.stats.batches ||
+    g.pendingDecision ||
+    g.jobs.length ||
+    g.rooms.some((r) => r.type === "plant" || r.type === "sterile") ||
+    !g.offers.some((o) => o.tier === "pilota" && contractKind(o) === "rush")
+  )
+    return;
+  const best = g.offers
+    .filter((o) => o.tier === "pilota" && o.expires >= g.week)
+    .map((offer) => ({ offer, plan: contractForecast(g, offer) }))
+    .filter(({ plan }) => plan.feasible && !plan.deadlineRisk && (plan.profit ?? 0) > 0)
+    .sort(
+      (a, b) => (b.plan.margin ?? 0) - (a.plan.margin ?? 0) || a.offer.id.localeCompare(b.offer.id),
+    )[0];
+  if (best && contractKind(best.offer) === "rush") return best;
+}
+
 function lineTip(g: Game, goal: Objective): CampaignTip {
   const lines = factoryLines(g);
   const active = lines.filter((l) => l.operational);
@@ -134,6 +160,12 @@ function lineTip(g: Game, goal: Objective): CampaignTip {
       target.name + " · " + (issue.tone === "warning" ? issue.detail : target.why + "."),
     );
   }
+  const opportunity = factoryOpportunity(g);
+  if (opportunity)
+    return {
+      text: `Per finanziare la seconda linea valuta l’urgenza di ${opportunity.offer.client}. Guadagno stimato ${euro(opportunity.plan.profit!)} se consegni in tempo.`,
+      link: { to: "deals" },
+    };
   if (!hasTech(g, "classeC")) {
     const needed = (["gmp", "reattore50", "classeC"] as const).find((id) => !hasTech(g, id))!;
     const def = techDef(needed),

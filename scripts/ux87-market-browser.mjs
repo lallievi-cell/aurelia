@@ -106,6 +106,20 @@ try {
     const next = await step();
     assert.equal(next.playerShare, 0.15);
     assert.equal(next.products[0].lastSold, 0);
+    // The earned save reaches the end of the patent during the price recovery.
+    // Close the real decision through the UI and prove it did not award any sales.
+    if (next.pendingDecision) {
+      assert.equal(next.pendingDecision.id, "patent_countdown");
+      const modal = id("campus-event");
+      await modal.locator('[data-choice-id="archive_patent"]').tap();
+      await id("confirm-event").tap();
+      await modal.waitFor({ state: "detached" });
+      const settled = await data();
+      assert.equal(settled.pendingDecision, null);
+      for (const key of ["week", "cash", "products", "playerShare"])
+        assert.deepEqual(settled[key], next[key]);
+      assert.equal(settled.science, next.science + 3);
+    }
     const sold = await step();
     assert.equal(sold.products[0].lastSold, 2);
     assert.equal(sold.products[0].stock, zero.products[0].stock - 2);

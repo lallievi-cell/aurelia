@@ -1,5 +1,7 @@
 # Aurelia · Piano di espansione del campus e della ricerca
 
+**[UX8.8 · Decisioni nel contesto della partita](implementation/UX8.8.md)** · Ogni nuovo evento di linea richiede una traccia verificabile. Usare l’identità del lotto anche se la linea è passata a un altro ordine. Tenere separati pressione sul deposito, lavoro effettivo e previsioni. Per M5b.2 confrontare l’automazione con il [percorso manuale che considera anche le urgenze](implementation/ux8/ux88-urgenze.csv).
+
 **[UX8.7](implementation/UX8.7.md) · confronto prima di espandere.** Usare gli stessi ordini e gli stessi semi in Fabbrica, confrontando gestione manuale e politica persistente. Separare le partite finanziate con prestito dalle altre. Registrare anche le settimane fino al rimborso, i lotti in corso quando la domanda si azzera e il tempo durante il quale il personale è ancora in cammino. Restano 51 tecnologie, 31 stanze e 102 attrezzature.
 
 **[UX8.6](implementation/UX8.6.md) · vincoli per P3 e P4.** La Sala incontri verifica se almeno una linea può eseguire il livello proposto. Una linea occupata può ricevere ordini in coda. Nel confronto con l’automazione tenere separati macchina incompatibile, guasto temporaneo e coda. Includere il costo per liberare in anticipo la linea e confrontare anche il caso in cui attendere conviene.

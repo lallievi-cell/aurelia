@@ -27,7 +27,7 @@ const {
 const { BALANCE } = load("src/tycoon/balance.ts");
 const horizon = 52;
 
-export function player(initial, { onWeek, onLaunch } = {}) {
+export function player(initial, { onWeek, onLaunch, onHospital } = {}) {
   let g = initial;
   let minCash = g.cash;
   function save(key) {
@@ -127,6 +127,8 @@ export function player(initial, { onWeek, onLaunch } = {}) {
     assert.equal(g.lastWeekSummary.cashFlow.reconciliation, 0);
     assert.equal(g.lastWeekSummary.cashEnd, g.cash);
     assert.ok(g.cash > 0 && !g.distress?.bankrupt);
+    const weekEnd = g;
+    let hospitalProduct;
     if (g.pendingDecision) {
       // Losing the only scientist to a rival can leave a project without staff.
       // Choose the counteroffer when available. Otherwise pick the cheapest choice.
@@ -134,7 +136,21 @@ export function player(initial, { onWeek, onLaunch } = {}) {
         g.pendingDecision.choices.find((c) => c.id === "counter_offer") ??
         g.pendingDecision.choices.slice().sort((a, b) => (a.cost ?? 0) - (b.cost ?? 0))[0];
       apply(m.resolveDecision(g, choice.id));
+      assert.equal(g.pendingDecision, null);
+      // The hospital picks up a batch after weekly sales, before the next tick.
+      if (choice.id === "accept_humanitarian") {
+        const id = weekEnd.pendingDecision.target.key;
+        hospitalProduct = weekEnd.products.find((p) => p.id === id);
+        assert.ok(hospitalProduct?.stock >= BALANCE.ownProduct.unitsPerBatch);
+      }
+      for (const product of weekEnd.products) {
+        const after = g.products.find((p) => p.id === product.id);
+        const units = product === hospitalProduct ? BALANCE.ownProduct.unitsPerBatch : 0;
+        assert.equal(after.stock, product.stock - units);
+        if (units) onHospital?.(after, units);
+      }
     }
+    return { weekEnd, hospitalProduct };
   }
   function until(ready, max = 80) {
     const end = g.week + max;
@@ -251,6 +267,7 @@ export function player(initial, { onWeek, onLaunch } = {}) {
       launch: null,
       initialStock: 0,
       restocked: 0,
+      hospitalUnits: 0,
       sold: 0,
       firstSaleAfterBuffer: null,
       licensing: 0,
@@ -331,7 +348,7 @@ export function player(initial, { onWeek, onLaunch } = {}) {
       }
 
       const stock = g.products[previous]?.stock ?? 0;
-      operate();
+      const { weekEnd, hospitalProduct } = operate();
       if (g.week === initial.week + 26) result.week26 = g.cash;
       const ledger = g.lastWeekSummary;
       result.licensing += ledger.revenue.licenses;
@@ -365,7 +382,9 @@ export function player(initial, { onWeek, onLaunch } = {}) {
       const added = deliveries.length * BALANCE.ownProduct.unitsPerBatch;
       result.restocked += added;
       result.sold += product.lastSold;
-      assert.equal(product.stock, stock + added - product.lastSold);
+      assert.equal(weekEnd.products[previous].stock, stock + added - product.lastSold);
+      if (product.id === hospitalProduct?.id)
+        result.hospitalUnits += BALANCE.ownProduct.unitsPerBatch;
       assert.equal(sales > 0, product.lastSold > 0);
       if (!result.firstSaleAfterBuffer && result.sold > result.initialStock) {
         assert.ok(result.restocked > 0 && sales > 0);
@@ -405,7 +424,7 @@ export function player(initial, { onWeek, onLaunch } = {}) {
         assert.ok(result.firstSaleAfterBuffer > result.launch);
         assert.equal(
           g.products[previous].stock,
-          result.initialStock + result.restocked - result.sold,
+          result.initialStock + result.restocked - result.sold - result.hospitalUnits,
         );
       } else {
         assert.equal(result.sales, 0);

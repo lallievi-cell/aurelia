@@ -1,3 +1,4 @@
+import { supplyEvidence } from "./ux88-fixture.mjs";
 import "./aurelia-scenarios.test.mjs";
 import "./aurelia-career.test.mjs";
 import "./ux8-research.test.mjs";
@@ -6062,7 +6063,7 @@ test("M5.4 · Eventi contestuali (29), cooldown, annunci radio campus e calibraz
   const balanceMod=load("src/tycoon/balance.ts");
   const stratMod=load("src/tycoon/engine/strategyCalibration.ts");
 
-  assert.equal(eventsMod.DECISION_EVENTS.length,29,"Expected 29 decision events (19 legacy + 10 M5.4b)");
+  assert.equal(eventsMod.DECISION_EVENTS.length,37,"Expected 37 decision events (19 original + 10 M5.4b + 8 UX8.8)");
   const seenIds=new Set();
   const validCategories=new Set(["regulatory","science","market","staff","production","opportunity"]);
   for(const ev of eventsMod.DECISION_EVENTS){
@@ -6080,18 +6081,6 @@ test("M5.4 · Eventi contestuali (29), cooldown, annunci radio campus e calibraz
   const ctx=model.newGame("Campus M5.4","sintesi",2);
   ctx.week=30;
   ctx.cash=2_000_000;
-  ctx.partnership={id:"pt1",roomId:"mt1",clientId:"c1",clientName:"NovaMed",targetBatches:3,delivered:0,scrapped:0,dueWeek:40,clauses:[],bonusPct:18,latePenalty:12000,status:"active"};
-  ctx.rooms.push(
-    {id:"pw1",type:"power",level:1,c:1,r:10,w:2,h:2,expanded:false,halt:0,slots:[{item:{defId:"accumulatore",level:1}},{item:null},{item:null}],reserveCharge:2},
-    {id:"ws1",type:"workshop",level:1,c:5,r:10,w:3,h:2,expanded:false,halt:0,slots:[{item:null}]},
-    {id:"pr1",type:"proto",level:1,c:9,r:10,w:3,h:2,expanded:false,halt:0,slots:[{item:null}]},
-    {id:"ds1",type:"devstudio",level:1,c:13,r:10,w:3,h:2,expanded:false,halt:0,slots:[{item:null}]},
-    {id:"qc1",type:"qc",level:1,c:17,r:10,w:2,h:2,expanded:false,halt:0,slots:[{item:{defId:"analizzatore-rapido",level:1}}]},
-    {id:"wl1",type:"wellness",level:1,c:20,r:10,w:3,h:2,expanded:false,halt:0,slots:[{item:null}]},
-    {id:"wh1",type:"warehouse",level:1,c:24,r:10,w:3,h:2,expanded:false,halt:0,slots:[{item:{defId:"pianificatore",level:1}}]},
-  );
-  ctx.products=[{id:"prod1",code:"PCT-900",indication:"Cardio",price:100,patented:true,patentLeft:40,stock:230,targetStock:64,productionMode:"inhouse",weeklyDemand:6,lastSold:0,stockoutWeeks:2,modality:"chimica"}];
-
   const newIds=[
     "partnership_milestone_dinner","reserve_grid_surge","workshop_spare_parts_offer",
     "prototype_benchmark_leak","devstudio_focus_group","qc_rapid_calibration_check",
@@ -6102,14 +6091,17 @@ test("M5.4 · Eventi contestuali (29), cooldown, annunci radio campus e calibraz
     const def=eventsMod.DECISION_EVENTS.find(e=>e.id===id);
     assert.ok(def,`Missing new event ${id}`);
     assert.ok(def.choices.some(c=>!c.cost||c.cost<=0),`New event ${id} must offer at least one free choice`);
-    assert.equal(def.canTrigger(ctx),true,`Expected ${id} to trigger on matching state`);
+    const active=supplyEvidence(structuredClone(ctx),id);
+    assert.equal(def.canTrigger(active),true,`Expected ${id} to trigger on matching state`);
     for(const choice of def.choices){
-      const clone=structuredClone(ctx);
+      const clone=structuredClone(active);
       const out=choice.apply(clone);
       assert.ok(out.log&&["good","bad","info"].includes(out.tone));
       assert.ok(Number.isFinite(clone.cash));
-      assert.ok((clone.products[0].stock??0)<=balanceMod.BALANCE.ownProduct.maxStock,"Stock bonus must respect maxStock cap");
-      assert.ok((clone.products[0].stock??0)>=0);
+      for(const product of clone.products){
+      assert.ok((product.stock??0)<=balanceMod.BALANCE.ownProduct.maxStock,"Stock bonus must respect maxStock cap");
+      assert.ok((product.stock??0)>=0);
+      }
     }
   }
 
@@ -6215,6 +6207,7 @@ test("UI3.7 · only an impossible saved event can be deferred, without rewards o
  const lab=load("src/tycoon/events.ts").DECISION_EVENTS.find(e=>e.id==="cleanroom_contamination");
  g.pendingDecision={id:lab.id,choices:lab.choices.map(({id,cost,label,blurb})=>({id,cost,label,blurb})),category:lab.category,title:lab.title,description:lab.description};
  g.eventHistory=["aifa_audit",lab.id];g.week=38;g.cash=14999;
+   supplyEvidence(g,lab.id);
  const original=structuredClone(g);
  assert.equal(model.resolveDecision(g,"filter_swap"),g);
  const next=model.deferUnavailableDecision(g);
@@ -6340,6 +6333,7 @@ test("decision previews preserve the draw and each exposed risk matches both see
    const g=model.newGame("Portico","sintesi",2);
    Object.assign(g,{pendingDecision:{id:event},rngState,cash:25000,quality:75,reputation:80});
    g.staff.push({role:"scientist",name:"Anna",skill:4});
+   supplyEvidence(g,event);
    const copy=structuredClone(g);
    const choice=model.currentDecisionChoices(g).find(c=>c.id===id);
    assert.equal(Math.round((1-choice.risk.threshold)*100),percent);
@@ -6364,6 +6358,7 @@ test("decision receipt uses net grant, clamped stats and the real outcome",()=>{
  assert.equal(receipt.detail,"Cassa +55.000 €");
  assert.equal(receipt.message,paid.log[0].text);
  Object.assign(g,{pendingDecision:{id:"cleanroom_contamination"},quality:2,rngState:1});
+   supplyEvidence(g,g.pendingDecision.id);
  const failed=decisionReceipt(g,model.resolveDecision(g,"filter_swap"));
  assert.equal(failed.tone,"warning");
  assert.equal(failed.detail,"Cassa -15.000 € · Qualità -2");
@@ -6375,6 +6370,7 @@ test("every event's displayed cash covers actual settlement without applying a p
   for(const rngState of [1,7]){
    const g=model.newGame("Portico","sintesi",2);
    Object.assign(g,{pendingDecision:{id:event.id},rngState,cash:500000,quality:rngState===1?30:70});
+   supplyEvidence(g,event.id);
    const copy=structuredClone(g);
    const preview=decisionCash(g,choice);
    assert.deepEqual(g,copy);
@@ -6933,7 +6929,7 @@ test("UI6.2 · all 58 decision previews are side-effect free and show the actual
      Object.assign(g,{pendingDecision:{id:event.id},quality:rngState===1?2:99,reputation:98,
        products:[{id:"p",code:"Beta",stock:5}],partnership:{dueWeek:15,status:"active"},cash:500000,rngState});
      g.staff.push({id:"sc",role:"scientist",name:"Rina",skill:5,salary:7000,morale:96,energy:61});
-     g.rooms.push({type:"power",id:"pw",slots:[{item:{defId:"accumulatore"}}],reserveCharge:rngState===1?1:4});
+     supplyEvidence(g,event.id);
      const before=structuredClone(g);
      floating.clearFloating();
      const plan=decisionPreview(g,choice);
@@ -6952,7 +6948,7 @@ test("UI6.2 · all 58 decision previews are side-effect free and show the actual
      assert.equal(paid.log[0].decision.title,event.title);
    }
  }
- assert.equal(seen.size,58);
+ assert.equal(seen.size,74);
 });
 
 test("UI6.2 · cash in hand gates grants and effective gains respect the campus limits",()=>{
@@ -6960,6 +6956,7 @@ test("UI6.2 · cash in hand gates grants and effective gains respect the campus 
  const {decisionPreview}=load("src/tycoon/engine/decisionPreview.ts");
  const plan=(id,option)=>{
    g.pendingDecision={id};
+   supplyEvidence(g,id);
    return decisionPreview(g,model.currentDecisionChoices(g).find(c=>c.id===option));
  };
  g.cash=29999;g.quality=98;
@@ -7083,4 +7080,52 @@ test("UI6.4 · la ricerca privilegia sigle e titoli, anche senza accenti e con p
   assert.deepEqual(filterGlossary("zzzxxy","all"),[]);
   assert.ok(filterGlossary("energia","personale").every(e=>e.category==="personale"));
   for (const e of GLOSSARY) assert.equal(filterGlossary(e.term,"all")[0]?.id,e.id);
+});
+
+// Exercise the five situations that are rare in the single-line career benchmark.
+// All evidence here comes from the actual weekly systems, never a manufactured report.
+test("UX8.8 · il bar pieno e l’officina distinguono la coda da una visita e una riparazione dalla prevenzione",()=>{
+  const hit=(g,id)=>load("src/tycoon/events.ts").DECISION_EVENTS.find(e=>e.id===id).canTrigger(g);
+  const {g,cafe}=serviceCampus();
+  for(const s of g.staff)s.energy=25;
+  const served=model.tick(g);
+  assert.ok(served.productionReport.loungeMisses[cafe]>0);
+  assert.ok(hit(served,"coffee_queue"));
+  assert.ok(!hit(model.tick(model.removeGear(g,cafe,0)),"coffee_queue"));
+  const fix=infrastructure();
+  const ready=model.tick(model.assign(fix.g,fix.op,fix.shop));
+  serviceRoom(ready,fix.pilot).wear=22;
+  const check=model.tick(ready);
+  assert.ok(!hit(check,"repair_notes"));
+  serviceRoom(ready,fix.pilot).fault=3;
+  const repaired=model.tick(ready);
+  assert.ok(hit(repaired,"repair_notes"));
+  assert.ok(!hit(model.tick(repaired),"repair_notes"));
+});
+
+test("UX8.8 · due linee producono insieme, poi il controllo si satura a ridosso della consegna",()=>{
+  const hit=(g,id)=>load("src/tycoon/events.ts").DECISION_EVENTS.find(e=>e.id===id).canTrigger(g);
+  const {g}=peakCampus();
+  for(const job of g.jobs)job.due=g.week+2;
+  const queue=model.tick(g);
+  assert.ok(!hit(queue,"parallel_shifts"));
+  assert.ok(hit(queue,"release_queue"),JSON.stringify(queue.productionReport));
+  g.jobs.forEach(j=>j.step="reazione");
+  const together=model.tick(g);
+  assert.ok(hit(together,"parallel_shifts"),JSON.stringify(together.productionReport));
+  assert.ok(!hit(together,"release_queue"));
+});
+
+test("UX8.8 · il brevetto entra nelle ultime otto settimane e smette di generare la proposta dopo la proroga",()=>{
+  const hit=load("src/tycoon/events.ts").DECISION_EVENTS.find(e=>e.id==="patent_countdown").canTrigger;
+  const ready=studyFixture("approved");
+  const g=model.launchProduct(ready,ready.pipeline[0].id);
+  g.products[0].patented=true;
+  g.products[0].patentLeft=9;
+  assert.ok(!hit(g));
+  const last=model.tick(g);
+  assert.ok(hit(last));
+  assert.ok(!hit(model.extendPatent(last,last.products[0].id)));
+  last.products[0].patentLeft=1;
+  assert.ok(!hit(model.tick(last)));
 });

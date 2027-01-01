@@ -75,6 +75,7 @@ const inspection = (g) => {
   while (Math.floor(m.roll(save.nextEvent * 29) * 8) !== 1) save.nextEvent++;
   save.week = save.nextEvent - 1;
   save.lastEventWeek = save.week;
+  save.stats.batches = 2;
   save.quality = 35;
   const after = m.tick(save);
   assert.ok(room(after,"pilot").halt > 0);

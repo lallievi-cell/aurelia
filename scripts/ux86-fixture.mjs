@@ -8,11 +8,14 @@ const { withoutFloating } = load("src/tycoon/floating.ts");
 const { stepCampus } = load("src/tycoon/engine/scenarioProgress.ts");
 const save = load("src/tycoon/save.ts");
 const slot = "slot-1";
-const previousWeek = { 79: 43, 112: 47, 197: 49 };
+// UX8.8 changes which decisions are offered on this route. Keep the same
+// collisions, including the second lot still pending when the line breaks.
+export const FAULT = 126,
+  FAULT_AND_RADIO = 342,
+  DECISION = 7;
+const previousWeek = { [DECISION]: 56, [FAULT]: 51, [FAULT_AND_RADIO]: 54 };
 
-// 112 = delivery + star + breakdown. 197 adds Radio. 79 replaces the
-// breakdown with a mandatory decision. All three are actual playthroughs.
-export function collision(seed = 112) {
+export function collision(seed = FAULT) {
   const restore = installStorage();
   try {
     return withoutFloating(() => {

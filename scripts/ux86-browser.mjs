@@ -1,7 +1,7 @@
 import { chromium } from "playwright";
 import { mkdir } from "node:fs/promises";
 import assert from "node:assert/strict";
-import { collision } from "./ux86-fixture.mjs";
+import { collision, FAULT, FAULT_AND_RADIO, DECISION } from "./ux86-fixture.mjs";
 
 const out = process.argv[2] || "test-results/ux86";
 await mkdir(out, { recursive: true });
@@ -70,13 +70,13 @@ async function scenario(seed, width, height) {
   try {
     await page.goto(url, { waitUntil: "domcontentloaded" });
     await id("simulation-speed").waitFor();
-    if (seed === 197) {
+    if (seed === FAULT_AND_RADIO) {
       await tap("simulation-speed");
       await tap("simulation-speed");
       assert.equal(await id("simulation-speed").getAttribute("aria-label"), "Velocità 4×");
       await tap(b("Fai scorrere le settimane"));
     } else await step();
-    if (seed === 79) {
+    if (seed === DECISION) {
       await id("campus-event").waitFor();
       assert.equal(await id("campaign-reward").count(), 0);
       assert.equal(await id("campus-feedback").count(), 0);
@@ -99,7 +99,7 @@ async function scenario(seed, width, height) {
     );
     assert.match(await id("campaign-reward").innerText(), /Conti in ordine/);
     await inView(id("campaign-continue"));
-    if (seed === 79) {
+    if (seed === DECISION) {
       assert.equal(g.pendingDecision ?? null, null);
       assert.equal(g.log.filter((e) => e.week === g.week && e.decision).length, 1);
       await snap("resolved");
@@ -113,11 +113,17 @@ async function scenario(seed, width, height) {
     assert.equal(g.cash, after.cash);
     assert.equal(pilot(g).fault, 3);
     const priority = await id("turn-priority").innerText();
-    for (const part of ["Guasto", client, "18.000", "3 settimane", String(g.week + 7)])
+    for (const part of [
+      "Guasto",
+      client,
+      "18.000",
+      "3 settimane",
+      String(seed === FAULT ? 58 : 61),
+    ])
       assert.ok(priority.includes(part), priority);
     await inView(id("turn-action"));
     await snap("won");
-    if (seed === 197) {
+    if (seed === FAULT_AND_RADIO) {
       await tap("campaign-continue");
       await snap("return");
       await news();
@@ -138,7 +144,7 @@ async function scenario(seed, width, height) {
       const diary = await id("campus-news").innerText();
       assert.ok(
         diary.includes("Conti in ordine") &&
-          diary.includes("144.041") &&
+          diary.includes("150.245") &&
           diary.includes("24 turni"),
       );
       await snap("diary");
@@ -157,7 +163,7 @@ async function scenario(seed, width, height) {
     await snap("repair");
     await inView(id("external-repair"));
     assert.equal((await read()).cash, g.cash);
-    if (seed === 197) {
+    if (seed === FAULT_AND_RADIO) {
       await tap("external-repair");
       await id("confirm-campus-action").waitFor();
       assert.equal((await read()).cash, g.cash);
@@ -176,7 +182,7 @@ async function scenario(seed, width, height) {
       await news();
       assert.equal((await read()).cash, paid.cash);
       assert.equal(await id("news-line").count(), 0);
-      assert.ok((await id("campus-news").innerText()).includes("144.041"));
+      assert.ok((await id("campus-news").innerText()).includes("150.245"));
     } else {
       await page.keyboard.press("Escape");
       for (let i = 1; i <= 3; i++) {
@@ -200,9 +206,9 @@ async function scenario(seed, width, height) {
 }
 try {
   for (const args of [
-    [197, 390, 844],
-    [112, 320, 640],
-    [79, 1280, 800],
+    [FAULT_AND_RADIO, 390, 844],
+    [FAULT, 320, 640],
+    [DECISION, 1280, 800],
   ]) {
     if (!process.argv[3] || Number(process.argv[3]) === args[0]) await scenario(...args);
   }

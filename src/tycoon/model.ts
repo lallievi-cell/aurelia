@@ -37,6 +37,7 @@ import { DECOR_CATALOG, MAX_ROOM_DECOR, decorDef, decorQualityBonus, decorZoneBl
 import { addFloating, withoutFloating } from "@/tycoon/floating";
 import { type FinanceState, type InvestmentRound, initialFinanceState, investmentCopy, calculateCreditRating, roundEquityPercent, dilutedFounderOwnership } from "@/tycoon/finance";
 import { decisionReceipt } from "@/tycoon/engine/decisionReceipt";
+import { decisionContext, decisionRelevant, equippedLine } from "@/tycoon/engine/decisionContext";
 import { type DecisionEvent, DECISION_EVENTS, decisionStory } from "@/tycoon/events";
 import { pickCampusAnnouncement } from "@/tycoon/engine/campusAnnouncements";
 import { energyOf, moraleOf, NEEDS, ESPRESSO_RECOVERY, welfareCapacity, normalizeNeeds, updateStaffNeeds, arrivedWorkTime, planStaffRest, planIdleLoungeVisits, serviceTime, serviceEfficiency, type RestPlan, type LoungeSeat, type LoungeVisit } from "@/tycoon/engine/staffNeeds";
@@ -156,6 +157,7 @@ export type PrototypeStudy = {
   indication: string;
   startWeek: number;
   done: boolean;
+  completedWeek?: number;
   options: [PrototypeQuoteOption, PrototypeQuoteOption];
   appliedChoice?: PrototypeChoice;
 };
@@ -170,6 +172,7 @@ export type ProductDevAssignment = {
   indication: string;
   startWeek: number;
   done: boolean;
+  completedWeek?: number;
   selectedProfile?: ProductProfile;
 };
 export type PartnershipClause = "zeroScrap" | "fastTrack" | "volume";
@@ -340,6 +343,8 @@ export type Job = Offer & {
   materialsReserved?: boolean;
 };
 export type Program = {
+  workWeek?:number;
+  approvalWeek?:number;
   id: string;
   code: string;
   indication: string;
@@ -376,13 +381,14 @@ export type Product = {
   productionMode?: ProductProductionMode;
   weeklyDemand?: number;
   lastSold?: number;
+  salesWeek?: number;
   stockoutWeeks?: number;
 };
 export type Rival = { id: string; name: string; share: number; note: string };
 export type LogItem = {
   week: number; text: string; tone: Tone;
   decision?: { title:string; choice:string; detail:string };
-  news?: { kind:"fault"|"delivery"|"star"|"radio"; detail?:string; roomId?:string };
+  news?: { kind:"fault"|"delivery"|"star"|"radio"; detail?:string; roomId?:string; announcementId?:string };
 };
 export type MarketMod = { label: string; apiMul: number; demandAdd: number; until: number } | null;
 
@@ -486,6 +492,7 @@ export type PendingDecisionChoice = {
 };
 
 export type PendingDecisionState = {
+  target?:{key:string;week:number};
   id: string;
   title: string;
   category: "regulatory" | "science" | "market" | "staff" | "production" | "opportunity";
@@ -3949,7 +3956,7 @@ export function acceptOffer(g: Game, id: string) {
   else if(next.introState==="available"){next.introState="declined";next.offers=next.offers.filter(o=>!o.intro);}
   // Standard gameplay: immediate payment on release. Previously signed contracts retain their terms.
   next.jobs.push(newOrder(next,offer));
-  pushLog(next, `Firmato ${offer.client}: ${offer.batches} lotti entro la settimana ${next.week + offer.dueWeeks}.`, "info");
+  pushLog(next, `Ordine di ${offer.client} · ${offer.batches===1?"1 lotto":offer.batches+" lotti"} entro la settimana ${next.week + offer.dueWeeks}.`, "info");
   markGoals(next);
   return next;
 }
@@ -4362,7 +4369,7 @@ export type ProductionWork = {
 };
 export type ProductionReport = {
   week:number; qcCapacity:number; qcUsed:number; waitingQC:number;
-  deliveries:{jobId:string; lotId:string; client:string; roomId:string; amount:number; paidNow:boolean; amountDue?:number}[];
+  deliveries:{jobId:string; lotId:string; client:string; roomId:string; amount:number; paidNow:boolean; amountDue?:number; clientId?:string; onTime?:boolean; intro?:boolean}[];
   scrapped:number;
   qcByRoom?:Record<string,number>;
   rapidByRoom?:Record<string,number>;
@@ -4840,7 +4847,7 @@ function produce(g: Game, preview?:LineTurn) {
             postCash(g, "penalties", -(hit));
             job.penalScrap = true;
             pushLog(g, `${job.client}: scarto con penale ${euro(hit)}.`, "bad");
-          } else pushLog(g, `Lotto ${job.client} fuori specifica.`, "bad");
+          } else pushLog(g, `${job.client} · Lotto scartato ai controlli. Va rifatto.`, "bad");
         }
       } else if (job.ownProductId) {
         job.done += 1;
@@ -4884,7 +4891,7 @@ function produce(g: Game, preview?:LineTurn) {
         const invoice=job.payment ? deliverMilestone(g,job.payment,job.id+":"+job.done,job.client,slice,job.batches-job.done+1) : null;
         if(!invoice)postCash(g,"batches",slice);
         report.deliveries.push({jobId:job.id,lotId:completedLotId,client:job.client,roomId:room.id,
-          amount:slice,paidNow:!invoice,...(invoice?{amountDue:invoice.amount}:{})});
+          clientId:job.clientId,onTime:g.week<=job.due,intro:job.intro,amount:slice,paidNow:!invoice,...(invoice?{amountDue:invoice.amount}:{})});
         g.stats.revenue += slice;
         addFloating(invoice?(invoice.amount?"Da incassare "+euro(invoice.amount):"Già pagato"):"+"+euro(slice), "good", room.c, room.r);
 
@@ -5229,6 +5236,7 @@ function research(g: Game) {
         const bonus = (staffSkill(g, "regulatory", "regulatory","now") ? 0.1 : 0) + g.quality / 320 + (hasGear(g, "dossier") ? 0.06 : 0) + (preciso ? 0.03 : 0);
         if (nextRandom(g, g.seq) > authority.strict - bonus) {
           program.stage = "approved";
+          program.approvalWeek = g.week;
           g.stats.approvals += 1;
           g.reputation = clamp(g.reputation + 8, 0, 100);
           if (program.authority === "FDA") g.playerShare = clamp(g.playerShare + 2, 0, shareCap(g));
@@ -5257,6 +5265,7 @@ function research(g: Game) {
     const pace = labPace(g, program,plan,allocation,"now");
     if (pace.speed <= 0) continue;
     if (pace.usesSupply) g.api -= 1;
+    program.workWeek = g.week;
     program.progress += pace.speed;
     if (program.progress >= pace.need) {
       program.progress = pace.need;
@@ -5485,6 +5494,7 @@ function updatePrototypeStudies(g: Game) {
     }
     if (!study.done && prototypeService(g, room).ready) {
       study.done = true;
+      study.completedWeek = g.week;
       pushLog(g, `Confronto prototipi pronto per ${study.programCode}. Scegli Economico o Rapido.`, "good");
     }
   }
@@ -5583,6 +5593,7 @@ function updateProductDev(g: Game) {
     }
     if (!study.done && devStudioService(g, room).ready) {
       study.done = true;
+      study.completedWeek = g.week;
       pushLog(g, `Valutazione prodotto pronta per ${study.programCode}. Scegli Mercato ampio o Nicchia.`, "good");
     }
   }
@@ -5951,6 +5962,7 @@ function commerce(g: Game) {
     });
     product.stock = sale.nextStock;
     product.lastSold = sale.soldTotal;
+    product.salesWeek = g.week;
     if (sale.stockout) {
       product.stockoutWeeks = (product.stockoutWeeks ?? 0) + 1;
       drift += BALANCE.ownProduct.stockoutShareDrift;
@@ -6039,7 +6051,6 @@ function upkeep(g: Game) {
     }
   }
 
-  for (const room of g.rooms) if (room.halt > 0) room.halt -= 1;
   const target=qualityTarget(g);
   g.quality=clamp(g.quality+(target-g.quality)*BALANCE.quality.convergence,0,100);
   if (hasGear(g, "freezer") && !hasGear(g, "allarme") && g.vials > 0 && roll(g.week * 9) < 0.02) {
@@ -6055,13 +6066,19 @@ function worldEvent(g: Game) {
     !g.pendingDecision &&
     g.week > BALANCE.events.minDecisionWeek &&
     sinceLastDecision >= BALANCE.events.decisionCooldownWeeks &&
-    roll(g.week * 23 + g.seq) > 0.45
+    roll(g.week * 23 + g.seq + (g.rngState??0)%65521) > 0.45
   ) {
     const eligible = DECISION_EVENTS.filter((e) => !g.eventHistory?.includes(e.id) && e.canTrigger(g) && decisionAffordable(e.choices,g.cash));
     if (eligible.length > 0) {
-      const picked = eligible[Math.floor(roll(g.week * 13 + g.seq) * eligible.length)]!;
+      // Favour a passing opportunity over standing offers without drawing from
+      // production RNG. Same save, same invitation. Different careers can vary.
+      const current=eligible.filter(e=>e.transient);
+      const pool=current.length ? current : eligible;
+      const picked=pool[Math.floor(roll(g.week * 13 + g.seq + (g.rngState??0)%100003) * pool.length)]!;
+      const anchor=decisionContext(g,picked.id);
       g.pendingDecision = {
         id: picked.id,
+        ...(anchor?{target:{key:anchor.key,week:g.week}}:{}),
         title: picked.title,
         category: picked.category,
         description: picked.description,
@@ -6075,7 +6092,6 @@ function worldEvent(g: Game) {
       g.eventHistory ??= [];
       g.eventHistory.push(picked.id);
       g.lastEventWeek = g.week;
-      pushLog(g, `Dilemma strategico: ${picked.title}. Richiesta una decisione.`, "info");
       return;
     }
   }
@@ -6090,7 +6106,7 @@ function worldEvent(g: Game) {
     g.campusTicker = { week: g.week, text: announcement.text, tone: announcement.tone };
     g.lastAnnouncementWeek = g.week;
     pushLog(g, announcement.text, announcement.tone);
-    g.log[0]!.news={kind:"radio"};
+    g.log[0]!.news={kind:"radio",announcementId:announcement.id};
   }
 
   if (g.week < g.nextEvent) return;
@@ -6100,30 +6116,35 @@ function worldEvent(g: Game) {
     g.mod = { label: "Pandemia respiratoria", apiMul: 1.55, demandAdd: 24, until: g.week + 8 };
     pushLog(g, "Pandemia. Domanda su, materie care.", "bad");
   } else if (n === 1 && g.week > 16) {
+    const lines=g.rooms.filter(room=>equippedLine(g,room));
+    if(!lines.length || !(g.stats.batches || g.productionReport?.work?.some(w=>w.amount>0)))return;
     if (g.quality < 60) {
       const weeks = hasGear(g, "generatore") ? 1 : 2;
-      for (const room of g.rooms) if (room.type === "pilot" || room.type === "plant" || room.type === "sterile") room.halt = Math.max(room.halt, weeks);
+      for (const room of lines) room.halt = Math.max(room.halt, weeks);
       const fine=hasVeteran(g,"qa_bulletproof")?40_000:80_000;
       postCash(g, "penalties", -fine);
       pushLog(g, `Ispezione per qualità sotto 60. Linee ferme per ${weeks===1?"una settimana":"2 settimane"}. Multa di ${euro(fine)}.`, "bad");
     } else pushLog(g, "Ispezione superata.", "good");
   } else if (n === 2) {
-    g.mod = { label: "Crisi dei solventi", apiMul: 1.35, demandAdd: 0, until: g.week + 5 };
-    pushLog(g, "Crisi dei solventi.", "bad");
-  } else if (n === 3 && hasGear(g, "banco")) {
+    g.mod = { label: "Caro materiali", apiMul: 1.35, demandAdd: 0, until: g.week + 5 };
+    pushLog(g, "Principio attivo, solvente ed eccipiente costano il 35% in più.", "bad");
+  } else if (n === 3) {
+    if (!researchPlan(g,"now").labs.length) return;
     postCash(g, "grants", 160_000);
     g.science += 3;
-    pushLog(g, "Bando di ricerca. Cassa e punti di conoscenza.", "good");
+    pushLog(g, "Bando di ricerca vinto. Ricevi 160.000 € e 3 punti di conoscenza.", "good");
   } else if (n === 4) {
     g.candidates.push(person(g, "operator", 4, g.week + 4));
     pushLog(g, "Un operatore bussa.", "good");
   } else if (n === 5) {
+    if(!g.rivals.length)return;
     const rival = g.rivals[Math.floor(roll(g.week) * g.rivals.length)]!;
-    rival.share = clamp(rival.share - 4, 4, 48);
+    rival.share = Math.min(rival.share,clamp(rival.share - 4, 4, 48));
     pushLog(g, `Scandalo in ${rival.name}.`, "good");
   } else {
+    const before=g.reputation;
     g.reputation = clamp(g.reputation + 3, 0, 100);
-    pushLog(g, "Il nome circola a un congresso.", "info");
+    if(g.reputation>before)pushLog(g, "Al congresso si parla del campus. Reputazione +"+(g.reputation-before).toLocaleString("it-IT")+".", "info");
   }
 }
 
@@ -6164,7 +6185,7 @@ function interview(g:Game){
 function candidates(g: Game) {
   const gone = g.candidates.filter((member) => member.leave > 0 && member.leave < g.week);
   if (gone.length) {
-    pushLog(g, gone.length === 1 ? `${gone[0]!.name} non aspetta più.` : `${gone.length} candidati non aspettano più.`, "info");
+    pushLog(g, gone.length === 1 ? `${gone[0]!.name} ha ritirato la candidatura.` : `${gone.length} persone hanno ritirato la candidatura.`, "info");
     g.candidates = g.candidates.filter((member) => !(member.leave > 0 && member.leave < g.week));
   }
   if (g.week % 5 !== 0) return;
@@ -6434,6 +6455,8 @@ export function tick(g: Game) {
   research(next);
   commerce(next);
   turnSupply.delete(next);
+  // An inspection closes the following full turns, including production.
+  for (const room of next.rooms) if (room.halt > 0) room.halt -= 1;
   worldEvent(next);
   rivalPress(next);
   candidates(next);
@@ -6475,6 +6498,12 @@ export function tick(g: Game) {
 
   markAchievements(next);
   updateDistress(next);
+  // Record the choice once, at settlement. A closing campus has no next choice.
+  if (!g.pendingDecision && next.pendingDecision && next.distress?.bankrupt) {
+    next.pendingDecision=null;
+    next.eventHistory=[...(g.eventHistory??[])];
+    next.lastEventWeek=g.lastEventWeek;
+  }
   const currentLedger = summarizeCash(next, openingCash);
   next.pendingCash = [];
   next.pendingBatchRevenue = 0;
@@ -6495,7 +6524,9 @@ export function decisionAffordable(choices:ReadonlyArray<{cost?:number}>,cash:nu
 // Saved choices can predate cost or catalogue changes. The same current
 // definition drives both presentation and resolution.
 export function currentDecisionChoices(g:Game){
-  return DECISION_EVENTS.find(event=>event.id===g.pendingDecision?.id)?.choices??[];
+  const d=g.pendingDecision;
+  if (!d || !decisionRelevant(g,d.id,d.target))return [];
+  return DECISION_EVENTS.find(event=>event.id===d.id)?.choices??[];
 }
 
 export function deferUnavailableDecision(g:Game):Game{
@@ -6512,7 +6543,7 @@ export function resolveDecision(g: Game, choiceId: string): Game {
   const decisionId = g.pendingDecision?.id;
   if (!decisionId) return g;
   const eventDef = DECISION_EVENTS.find((e) => e.id === decisionId);
-  const choice = eventDef?.choices.find((c) => c.id === choiceId);
+  const choice = currentDecisionChoices(g).find((c) => c.id === choiceId);
   if (!choice) return g;
 
   const gClean = { ...g, pendingDecision: null };
@@ -6521,7 +6552,9 @@ export function resolveDecision(g: Game, choiceId: string): Game {
 
   const res = choice.apply(next);
   pushLog(next, res.log, res.tone);
-  next.log[0]!.decision={title:eventDef!.title,choice:choice.label,detail:decisionReceipt(g,next).detail};
+  const anchor=decisionContext(g,decisionId);
+  next.log[0]!.decision={title:eventDef!.title,choice:choice.label,detail:
+    (anchor?anchor.label+" · ":"")+decisionReceipt(g,next).detail};
   next.pendingDecision = null;
   next.lastEventWeek = next.week;
   return next;

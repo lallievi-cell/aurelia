@@ -1,3 +1,4 @@
+import {supplyEvidence} from "./ux88-fixture.mjs";
 import {chromium} from "playwright";
 import {mkdir} from "node:fs/promises";
 import assert from "node:assert/strict";
@@ -9,6 +10,7 @@ seed.week=38;seed.guideHidden=true;seed.stats.batches=9;
 const lab=DECISION_EVENTS.find(e=>e.id==="cleanroom_contamination");
 const pendingDecision={id:lab.id,title:lab.title,description:lab.description,category:lab.category,
  choices:lab.choices.map(({id,cost,label,blurb})=>({id,cost,label,blurb}))};
+supplyEvidence(seed,lab.id);
 const out=process.argv[2]||"test-results/alerts",width=Number(process.argv[3]||320);
 const scenarios=process.argv[4]?.split(",")??["legacy","paid","rescue","closure"];
 const height=({320:680,390:844,667:375,1366:768})[width],mobile=width<1100;
