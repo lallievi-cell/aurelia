@@ -11,6 +11,7 @@ import "./world2c-nara.test.mjs";
 import "./world2c-flow.test.mjs";
 import "./eco1a.test.mjs";
 import "./eco1b-priority.test.mjs";
+import "./eco1c.test.mjs";
 import "./ux8-research.test.mjs";
 import "./ux8-reserve.test.mjs";
 import "./ux81-save.test.mjs";
@@ -459,7 +460,7 @@ test("visual transfer paths follow existing corridor cells and never cross walls
 
 const session=load("src/tycoon/engine/session.ts");
 test("M1.1 clock is independent of economic ticks and guards blocked states",()=>{
-  assert.deepEqual([1,2,4].map(session.weekDurationMs),[10000,5000,2500]);
+  assert.deepEqual([1,2,4].map(session.weekDurationMs),[12000,6000,3000]);
   const g=model.newGame("Aurelia","sintesi");
   assert.equal(session.canAdvance(g),true);
   assert.equal(session.canAdvance({...g,distress:{bankrupt:true,negativeWeeks:6}}),false);
@@ -1333,13 +1334,13 @@ test("M2.2c2 playback walks cardinal segments continuously, with pause and speed
   assert.ok(moving.pending.length>0);
   assert.deepEqual(moving.cell,before.cell);
   assert.equal(playback.displayedStaffPose(moving,row),"walking");
-  const dt=10000/motion.STEPS_PER_WEEK/2;
+  const dt=session.weekDurationMs(1)/motion.STEPS_PER_WEEK/2;
   const half=playback.advanceStaffPlayback(moving,dt,true,1);
   assert.equal(Math.abs(half.cell.c-before.cell.c)+Math.abs(half.cell.r-before.cell.r),0.5);
   assert.equal(playback.advanceStaffPlayback(half,1000,false,4),half);
   const twice=playback.advanceStaffPlayback(moving,dt,true,2);
   assert.deepEqual(twice.cell,row.path[1]);
-  const final=playback.advanceStaffPlayback(moving,10000,true,1);
+  const final=playback.advanceStaffPlayback(moving,session.weekDurationMs(1),true,1);
   assert.deepEqual(final.cell,row.cell);
   assert.equal(final.pending.length,0);
   assert.equal(playback.displayedStaffPose(final,row),row.pose);
@@ -1355,7 +1356,7 @@ test("M2.2c2 playback cache never repeats a tick on selection or load",()=>{
   assert.equal(playback.syncStaffPlayback(moving,row),moving);
   const afterCommand={...row,replayToken:null,path:[row.cell]};
   assert.equal(playback.syncStaffPlayback(moving,afterCommand),moving);
-  const final=playback.advanceStaffPlayback(moving,10000,true,4);
+  const final=playback.advanceStaffPlayback(moving,session.weekDurationMs(4),true,4);
   assert.equal(playback.syncStaffPlayback(final,row),final);
   const attached=playback.syncStaffPlayback(undefined,row);
   assert.deepEqual(attached.cell,row.cell);
@@ -1553,14 +1554,14 @@ test("M2.3c reserved sofa dwell plays exactly once and pauses with the simulatio
   const row={staffId:"rest-test",cell:{c:0,r:0},path:[{c:0,r:0},{c:1,r:0},{c:0,r:0}],replayToken:"rest:1",pose:"ready",loungeVisit:{roomId:"lounge",stationIndex:0,seat:0,arrivalStep:1,travel:2/24,rest:6/24,recovery:60}};
   const initial=playback.syncStaffPlayback(undefined,{...row,replayToken:null,path:[row.cell]});
   const route=playback.syncStaffPlayback(initial,row);
-  const step=10000/motion.STEPS_PER_WEEK;
+  const step=session.weekDurationMs(1)/motion.STEPS_PER_WEEK;
   const arrived=playback.advanceStaffPlayback(route,step,true,1);
   assert.deepEqual(arrived.cell,{c:1,r:0});
   assert.equal(playback.displayedStaffPose(arrived,row),"resting");
   const halfway=playback.advanceStaffPlayback(arrived,3*step,true,1);
   assert.equal(playback.activeRestStop(halfway).remaining,3);
   assert.deepEqual(halfway.cell,arrived.cell);
-  assert.equal(playback.advanceStaffPlayback(halfway,10000,false,4),halfway);
+  assert.equal(playback.advanceStaffPlayback(halfway,session.weekDurationMs(4),false,4),halfway);
   assert.equal(playback.syncStaffPlayback(halfway,row),halfway);
   const end=playback.advanceStaffPlayback(halfway,4*step,true,1);
   assert.deepEqual(end.cell,row.cell);

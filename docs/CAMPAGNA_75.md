@@ -14,7 +14,7 @@
 |---|---|---:|
 | WORLD.0 | [Audit](implementation/WORLD.0.md) di fiducia, offerte, mercato e rivali | 51 / 31 |
 | WORLD.1 e WORLD.2 | Promesse, memoria, [portafoglio e riconquista](implementation/WORLD.2b.md), [crescita e pausa di Nara](implementation/WORLD.2c.md) facoltative. Futuri costi di esclusiva. Riutilizzare C1 e C2 | 51 / 31 |
-| [ECO.1](ROADMAP_GAMEPLAY_V32.md#eco1--il-costo-di-cambiare-strada) | [Dieci progetti](implementation/ECO.1a.md) e [tre specializzazioni reversibili](implementation/ECO.1b.md) sui contenuti esistenti. Verificare sostenibilità della terza stella e accumulo prima di aggiungere nodi | 51 / 31 |
+| [ECO.1](ROADMAP_GAMEPLAY_V32.md#eco1--il-costo-di-cambiare-strada) | [Dieci progetti](implementation/ECO.1a.md), [tre priorità](implementation/ECO.1b.md), [ordini e migliorie](implementation/ECO.1c.md). 40 carriere a nove stelle. Verificare la convenienza di P3 e P4 prima di estendere l’albero | 51 / 31 |
 | M5b.2 · P3, P4 | Quale linea supervisionare e quando cambiare commessa | 53 / 32 |
 | WORLD.3 | Distinguere tendenza e vendite prima di prevedere | 53 / 32 |
 | M5b.3 · Q3, R7 | Affidare le verifiche specialistiche e stimare la domanda nello Studio | 55 / 33 |

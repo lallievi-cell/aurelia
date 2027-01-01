@@ -2,7 +2,7 @@ import { BALANCE } from "@/tycoon/balance";
 import type { Game, TechId } from "@/tycoon/model";
 
 export type Project = { id: TechId; remaining: number };
-export type Adoption = { version: 1; queue: Project[] };
+export type Adoption = { version: 1; queue: Project[]; quick?: TechId[] };
 const rules = BALANCE.adoption;
 
 // Explicit opt-in list. Never delay the tools required to resolve a paused
@@ -20,8 +20,51 @@ const projects = new Map<TechId, number>([
   ["piattaforma", rules.platform],
 ]);
 
+// Two ordinary installations fit into the team's normal week. Additional
+// installations can be booked like a project. A paid booking keeps its place
+// and total work even once the next week's instant capacity becomes available.
+const intermediate = new Set<TechId>([
+  "benessere",
+  "tutoraggio",
+  "didattica",
+  "rinnovi",
+  "partnership",
+  "campioni",
+  "rapida",
+  "ricevimento",
+  "selezione",
+  "pause",
+  "recupero",
+  "socialita",
+  "turni",
+  "modulare",
+  "classeC",
+  "analitica",
+  "scaleup",
+  "freddo",
+  "packaging",
+  "monitoraggio",
+  "riserva",
+  "manutenzione",
+  "ideazione",
+  "prototipi",
+  "memoria",
+  "acque",
+]);
+
+export function quickSlots(g: Game, id: TechId) {
+  if (!g.adoption || g.difficulty === "sandbox" || !intermediate.has(id)) return null;
+  return Math.max(0, rules.quick - (g.adoption.quick?.length ?? 0));
+}
+
 export function projectWork(g: Game, id: TechId) {
-  return g.adoption && g.difficulty !== "sandbox" ? (projects.get(id) ?? 0) : 0;
+  if (!g.adoption || g.difficulty === "sandbox") return 0;
+  if (intermediate.has(id)) {
+    return quickSlots(g, id) === 0 || g.adoption.queue.some((p) => p.id === id)
+      ? rules.intermediate
+      : 0;
+  }
+  return projects.get(id) ?? 0;
 }
 
 export function restoreAdoption(g: Game, prerequisites: (id: TechId) => readonly TechId[]) {
@@ -40,7 +83,7 @@ export function restoreAdoption(g: Game, prerequisites: (id: TechId) => readonly
   const queue: Project[] = [];
   for (const p of state.queue) {
     if (queue.length >= rules.slots) break;
-    const total = projects.get(p?.id);
+    const total = intermediate.has(p?.id) ? rules.intermediate : projects.get(p?.id);
     if (
       !total ||
       !Number.isInteger(p.remaining) ||
@@ -53,13 +96,21 @@ export function restoreAdoption(g: Game, prerequisites: (id: TechId) => readonly
       continue;
     queue.push({ id: p.id, remaining: p.remaining });
   }
-  g.adoption = { version: 1, queue };
+  const quick = Array.isArray(state.quick)
+    ? [...new Set(state.quick.filter((id) => intermediate.has(id) && g.tech.includes(id)))].slice(
+        0,
+        rules.quick,
+      )
+    : [];
+  g.adoption = { version: 1, queue, ...(quick.length ? { quick } : {}) };
 }
 
 export function projectBlock(g: Game, id: TechId) {
   if (!projectWork(g, id)) return;
   const q = g.adoption!.queue;
   if (q.some((p) => p.id === id)) return "Progetto già finanziato.";
+  if (q.length >= rules.slots && intermediate.has(id))
+    return "Squadra al completo. Puoi installare subito altre due migliorie la prossima settimana.";
   if (q.length >= rules.slots) return "Squadra al completo. Attendi la fine del primo progetto.";
 }
 

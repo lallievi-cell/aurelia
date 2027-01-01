@@ -12,6 +12,8 @@ export function startCampus(game: Game, id: ScenarioId, career: Career): CampusG
   if (game.week !== 1 || game.stats.batches !== 0 || "scenario" in game ||
       (id === "sandbox") !== (gameDifficulty(game) === "sandbox")) return null;
   const scenario = startScenario(id, career);
+  if (scenario?.id === "crescita" && game.layoutVersion === 2 && game.marketSeed !== undefined)
+    scenario.commitments = { clients: [], week: 0 };
   return scenario ? { ...game, scenario } : null;
 }
 
@@ -43,6 +45,7 @@ export function readCampus(game: CampusGame, career: Career, pending = false): S
   if (!run || (run.id === "sandbox") !== (gameDifficulty(game) === "sandbox")) return null;
   if (run.id === "sandbox") return run; // no campaign clock or rewards
   if (run.week !== game.week && !(game.distress?.bankrupt && run.week + 1 === game.week)) return null;
+  if (run.commitments?.clients.some((id) => !game.clients.some(c => c.id === id))) return null;
   if (run.deliveries > game.stats.batches ||
       run.recent.reduce((n, w) => n + w.lines.length, 0) > run.deliveries) return null;
   return run;

@@ -12,6 +12,7 @@ const model=load("src/tycoon/model.ts");
 const placement=load("src/tycoon/engine/equipmentPlacement.ts");
 const {campusNavigation}=load("src/tycoon/engine/navigation.ts");
 const {staffPresentation}=load("src/tycoon/engine/staffPresentation.ts");
+const {weekDurationMs}=load("src/tycoon/engine/session.ts");
 const playback=load("src/tycoon/engine/staffPlayback.ts");
 
 test("B10 · six stations move, rotate, stay accessible and reset at all three levels",()=>{
@@ -104,10 +105,10 @@ test("B10 · two pairs play while a barista serves a fifth visitor during real r
       const stop=row.path[visit.arrivalStep];
       assert.equal(week.tiles[stop.r][stop.c].roomId,visit.roomId);
       const route=playback.syncStaffPlayback(playback.syncStaffPlayback(undefined,old),row);
-      const halfway=playback.advanceStaffPlayback(route,10000*(visit.travel+visit.rest)/2,true,1);
+      const halfway=playback.advanceStaffPlayback(route,weekDurationMs(1)*(visit.travel+visit.rest)/2,true,1);
       assert.deepEqual(playback.activeRestStop(halfway)?.visit,visit);
       assert.equal(playback.advanceStaffPlayback(halfway,1000,false,1),halfway);
-      const back=playback.advanceStaffPlayback(halfway,10000,true,1);
+      const back=playback.advanceStaffPlayback(halfway,weekDurationMs(1),true,1);
       assert.deepEqual(back.cell,row.cell);
       assert.equal(back.pending.length,0);
       assert.equal(playback.activeRestStop(back),undefined);

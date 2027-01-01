@@ -28,7 +28,9 @@
 
 **[ECO.1b · A chi diamo tempo?](implementation/ECO.1b.md)** · Dalla prima stella di Crescita e Fabbrica puoi confrontare i tempi di due clienti, tenere la squadra in equilibrio o dare precedenza agli ordini regolari, alle urgenze o al tuo prodotto. Impegno minimo di quattro settimane. Ritorno gratuito a Equilibrio.
 
-**Prossimo passaggio · ECO.1c.** Verificare se la terza stella premia un campus che sa sostenersi. Ripetere le prove con incassi irregolari e recupero da cassa bassa. Controllare quanto conviene ancora accumulare conoscenza. Poi M5b.2. [Criteri](ROADMAP_GAMEPLAY_V32.md#eco1--il-costo-di-cambiare-strada).
+**[ECO.1c · La terza stella](implementation/ECO.1c.md)** · Una settimana dura 12, 6 o 3 secondi. Dopo la seconda stella di Crescita scegli fra più clienti e ordini ripetuti. La squadra può attivare subito due migliorie intermedie a settimana. [Prove su campagna e investimenti](implementation/eco1c/investimenti.json).
+
+**Prossimo passaggio · M5b.2, prima la scelta della linea.** Riprovare sugli stessi 20 mercati la linea pilota contro il laboratorio, confrontando anche il tempo alla stessa consegna. Prima di aggiungere P3 e P4 misurare quanto valgono supervisione, interventi risparmiati e cambio commessa a fine lotto. [Criteri e casi aperti](ROADMAP_GAMEPLAY_V32.md#eco1--il-costo-di-cambiare-strada).
 
 **Catalogo attivo** · [51 tecnologie, 31 stanze, 102 attrezzature](CONTENT_INVENTORY.md), tre scenari da tre stelle e Sandbox. Il test tecnico a 75 nodi misura la capacità dell’albero. I 24 sblocchi e le 7 stanze restanti sono ancora da sviluppare.
 

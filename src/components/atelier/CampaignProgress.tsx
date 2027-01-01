@@ -2,10 +2,10 @@ import { useLayoutEffect, useRef } from "react";
 import { Check, ChevronRight, Clock3, Trophy, X, Wrench, AlertTriangle, PackageCheck, Coffee } from "lucide-react";
 import { customerReceipt, urgentAction, type UrgentAction } from "@/tycoon/engine/turnNews";
 import { campaignTip, factoryLines, type CampaignLink } from "@/tycoon/engine/campaignAdvice";
-import { euro } from "@/tycoon/model";
+import { euro, weeklyFixedCost } from "@/tycoon/model";
 import type { CampusGame } from "@/tycoon/engine/scenarioProgress";
 import {
-  SCENARIOS, observedUpgrade, scenarioObjectives,
+  SCENARIOS, observedUpgrade, scenarioObjectives, growthCommitments,
   type CampusId, type Career, type Objective, type ScenarioReward,
 } from "@/tycoon/engine/scenarios";
 
@@ -60,6 +60,29 @@ export function CampaignButton({ game, onOpen, disabled }: {
   );
 }
 
+export function NextDelivery({game}:{game:CampusGame}) {
+  if (game.scenario?.stars !== 2) return null;
+  const proof = growthCommitments(game.scenario, game);
+  if (!proof || proof.met) return null;
+  const message = proof.enough ? "Chiudi un ordine in tempo con tutti gli obiettivi raggiunti."
+    : !proof.first ? "Completa in tempo gli ordini di due clienti diversi o tre dello stesso cliente."
+    : proof.clients.length === 1 ? "Servi un altro cliente o chiudi altri due ordini per " + proof.first + "."
+    : "Basta un altro ordine puntuale, anche per " + proof.first + ".";
+  return <div className="campaign-order-tip" data-testid="campaign-order-tip">
+    <Trophy size={21} aria-hidden="true"/><span><b>Terza stella</b> · {message}</span>
+  </div>;
+}
+
+function FactoryReserve({game}:{game:CampusGame}){
+  if (game.scenario?.id !== "fabbrica") return null;
+  const deficit=2*weeklyFixedCost(game).total-game.cash;
+  if(deficit<=0)return null;
+  return <div className="campaign-order-tip" data-testid="factory-reserve">
+    <AlertTriangle size={20} aria-hidden="true"/>
+    <span><b>Occhio alla cassa</b> · Mancano {euro(deficit)} per coprire due settimane di spese fisse. Le stelle sono al sicuro.</span>
+  </div>;
+}
+
 function GoalEvidence({game,goal}:{game: CampusGame;goal:Objective}) {
   if (goal.id.includes(".deliveries-") && game.scenario && game.stats.batches>game.scenario.deliveries)
     return <p className="campaign-hint">Le consegne speciali contano solo nel totale del campus.</p>;
@@ -92,6 +115,25 @@ function GoalEvidence({game,goal}:{game: CampusGame;goal:Objective}) {
 
 function Goal({ game, goal, pending }: { game: CampusGame; goal: Objective; pending: boolean }) {
   const { current, target, met } = goal;
+  if(goal.id === "crescita.commitments" && game.scenario?.commitments) {
+    const ids=game.scenario.commitments.clients;
+    const distinct=new Set(ids).size;
+    const repeats=distinct===1 ? ids.length : 0;
+    const client=game.clients.find(c=>c.id===ids[0])?.name;
+    const complete=distinct>=2||repeats===3;
+    return <li className="campaign-proof" data-testid={"campaign-goal-"+goal.id} data-met={met} data-current={current} data-target={target}>
+      <span className="campaign-mark" role="img" aria-label={met?"Raggiunto":"Da completare"}>{met?<Check/>:<PackageCheck/>}</span>
+      <div>
+        <b>Ordini puntuali dalla seconda stella</b>
+        {complete ? <p className="campaign-hint">{goal.detail}</p> :
+          <div className="proof-options">
+            <span><b>{distinct}/2</b> Clienti diversi</span>
+            <i>oppure</i>
+            <span><b>{repeats}/3</b> Ordini per {client??"lo stesso cliente"}</span>
+          </div>}
+      </div>
+    </li>;
+  }
   const cash = goal.id === "officina.cash";
   const above = !cash && current > target;
   const value = cash ? euro(current) : pending ? "In verifica" : above ? current : `${current} / ${target}`;
@@ -224,6 +266,7 @@ export function CampaignProgress({ game, career, rewards = [], unsaved, onClose,
           </div>}
           {!next && <p>Puoi continuare a giocare. Le stelle ottenute restano tue.</p>}
         </>}
+        {!priority && <FactoryReserve game={game}/>}
       </div>
       <footer>
         {priority&&onUrgent&&<button type="button" data-testid="turn-action" onClick={()=>onUrgent(priority)}>
