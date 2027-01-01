@@ -17,6 +17,7 @@ import { planSocialGroups,socialTurn,type SocialGroup } from "@/tycoon/art/staff
 import { isCommonIdle,mayVisitRefreshment } from "@/tycoon/art/staffBreak";
 import { planRoutine,roomInterests,sampleRoutine,pairedCue,workCue,waitCue,WAIT_INTRO,type Interest,type Visit } from "@/tycoon/art/staffRoutine";
 import { acceptsContact, stationFront, stationTravelSeconds, reachWeight, releaseWeight, REACH_SECONDS, RELEASE_SECONDS } from "@/tycoon/art/staffStationAccess";
+import { DESK_SECONDS, deskAccessClear, positionDeskChair } from "@/tycoon/art/deskSeating";
 import { poseWorkContact,workContactApproach } from "@/tycoon/art/staffWorkContact";
 import { updateArcadeView } from "./art/arcadeAssets.ts";
 import { equipmentEvents,type EquipmentEvent } from "@/tycoon/art/equipmentEvents";
@@ -258,6 +259,7 @@ export class ThreeCampus {
   private visits=new Map<string,Visit[]>();
   private workPairs=new Map<string,{lead:boolean;peer:string;seed:number}>();
   private stationModels=new Map<string,THREE.Object3D>();
+  private officeDesks:THREE.Object3D[]=[];
   private idleRoutines=new Map<string,{key:string;age:number;energy:number}>();
   private breakVisitors=new Set<string>();
   private socialGroups=new Map<string,SocialGroup>();
@@ -2045,6 +2047,17 @@ export class ThreeCampus {
     this.contactFootprints=[];this.furnitureFootprints=[];this.reliefFloors.clear();
     this.staffObstacles.clear();this.staffStationBounds.clear();this.stationModels.clear();
     this.buildRooms(game);
+    this.officeDesks.length=0;
+    for(const room of game.rooms)if(room.type==="hq"){
+      room.slots.forEach(({item},index)=>{
+        if(item?.defId!=="scrivania")return;
+        const key=room.id+":"+index;
+        const machine=this.stationModels.get(key),own=this.staffStationBounds.get(key);
+        if(!machine||!own)return;
+        machine.userData.deskBlocked=!deskAccessClear(machine,this.roomStaffBounds(room),own,this.staffObstacles.get(room.id)??[]);
+        this.officeDesks.push(machine);
+      });
+    }
     this.walls.prune();
     if(this.decorMoveDraft)this.setDecorMovePreview(this.decorMoveDraft);
     this.lightRig?.setEquipment(this.starterArt.map(a=>a.asset.root));
@@ -2719,7 +2732,7 @@ export class ThreeCampus {
       // Leave blocked and manually rearranged layouts to the existing
       // interior walker. Never introduce a straight-line shortcut.
       if(!approach){a.traffic=undefined;continue;}
-      const release=a.withdraw?Math.max(0,a.withdraw.weight*(a.withdraw.seat?.72:RELEASE_SECONDS)-(a.withdraw.elapsed??0))*STEPS_PER_WEEK*1000/weekDurationMs(this.staffSpeed):0;
+      const release=a.withdraw?Math.max(0,a.withdraw.weight*(a.withdraw.seat?.72:a.withdraw.id==="scrivania"?DESK_SECONDS:RELEASE_SECONDS)-(a.withdraw.elapsed??0))*STEPS_PER_WEEK*1000/weekDurationMs(this.staffSpeed):0;
       const stops=p.stops?.map(s=>({after:s.after,duration:s.remaining}));
       const departure=floorPath(a.id,last.room,last,end,true)??[];
       trips.push({id:a.id,start,path,end,stops,approach,departure,offset,release,priority:moving?1:0});
@@ -2744,7 +2757,7 @@ export class ThreeCampus {
     const member=this.currentGame?.staff.find(s=>s.id===agent.id),profile=staffPersonality(member?.trait);
     agent.rig.motionStyle=staffMotionStyle(member?.trait,member?.energy,member?.morale,window.matchMedia("(prefers-reduced-motion: reduce)").matches);
     if(!this.seatAtLesson(agent,row,this.workTime,true)&&!this.seatAtRecovery(agent,row,this.workTime,true)&&!this.serveEspresso(agent,row,this.workTime,true)&&!this.contactAtStation(agent,row,this.workTime,true,1))poseStaffRig(agent.rig,pose,this.workTime*profile.tempo,agent.walkCycle,{gesture:"rest",strength:0,work:this.stationWorkMotion(row,pose)});
-    agent.reachAge=agent.contactKey?REACH_SECONDS:0;
+    agent.reachAge=agent.contactKey?(agent.rig.root.userData.workContact?.id==="scrivania"?DESK_SECONDS:REACH_SECONDS):0;
     applyStaffExpression(agent.rig,staffExpression(pose,member?.energy,member?.morale),this.workTime,profile,true);
     // A manually advanced week settles the model without playing its walk.
     if(reframe)this.frameFocusedStaff(this.cameraMotion?.toAngle??this.cameraAngle);
@@ -3860,6 +3873,9 @@ export class ThreeCampus {
     for(const {host,guest} of this.cafeVisits){
       poseCafe(guest.rig,guest.group,null);poseCafe(host.rig,host.group,null);
     }
+    // A chair is driven only by the person currently touching it. Invalidate
+    // last frame's pose if the visitor, route or station has disappeared.
+    for(const desk of this.officeDesks)positionDeskChair(desk);
     const previousPoses=new Map<string,StaffPoseSnapshot>();
     const members=new Map(this.currentGame?.staff.map(s=>[s.id,s])??[]);
     for(const agent of this.staffAgents){
@@ -3879,7 +3895,7 @@ export class ThreeCampus {
         const w=agent.withdraw,model=this.stationModels.get(w.key);
         if(w.seat)w.weight-=realDelta/.72;
         else w.elapsed=(w.elapsed??0)+realDelta;
-        const grip=releaseWeight(w.weight,w.elapsed??0);
+        const grip=w.id==="scrivania"?Math.max(0,w.weight-(w.elapsed??0)/DESK_SECONDS):releaseWeight(w.weight,w.elapsed??0);
         if(!reduced&&model&&w.weight>0&&w.seat){
           poseLeisure(agent.rig,agent.group,w.seat,w.weight,time,1);
           agent.rig.root.userData.intention="withdraw";
@@ -4127,8 +4143,11 @@ export class ThreeCampus {
           if(settled==="working"&&row.stationIndex!==null){
             const machine=this.stationModels.get(row.roomId+":"+row.stationIndex);
             if(machine&&acceptsContact(machine)){
-              agent.reachAge=Math.min(REACH_SECONDS,(agent.reachAge??0)+realDelta);
-              const strength=reachWeight(agent.reachAge,agent.group.rotation.y,machine);
+              const desk=machine.userData.stationDefId==="scrivania";
+              agent.reachAge=Math.min(desk?DESK_SECONDS:REACH_SECONDS,(agent.reachAge??0)+realDelta);
+              // The chair controls yaw during the swivel. Feeding that yaw into
+              // the ordinary reach gate would repeatedly restart the approach.
+              const strength=desk?agent.reachAge/DESK_SECONDS:reachWeight(agent.reachAge,agent.group.rotation.y,machine);
               if(this.contactAtStation(agent,row,time,reduced,strength,
                   together?peer?.currentPos:undefined,task?.exchange?task.strength:0))continue;
             }else agent.reachAge=0;

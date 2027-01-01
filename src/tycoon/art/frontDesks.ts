@@ -1,8 +1,9 @@
 import { Group } from "three";
+import { mountDeskChair } from "./deskSeating.ts";
 import type { ProductionKit } from "./productionAssets.ts";
 import type { PaintedMesh } from "./atelierGeometry.ts";
 import {
-  executiveBody, executiveDrawer, agendaBody, agendaMarker, contractsBody, contractsChair, contractsPad,
+  executiveBody, executiveChair, executiveDrawer, agendaBody, agendaMarker, contractsBody, contractsChair, contractsPad,
   shiftBody, shiftMarker, modularBody, modularReader, sorterBody, sorterProbe, qcWheel, rapidBody,
   selfCheckBody, microBody, microFocus, incubator1, incubator2, incubator3, microDisplay,
 } from "./frontDesks.generated.ts";
@@ -55,8 +56,11 @@ function drive(k:ProductionKit,name:string,origin:Point,speed:number){
 export function executive(k:ProductionKit){
   body(k,"executive-body",executiveBody);
   k.inset(.679,.273,.018,.104,1.033,-.225,"screen");
-  k.dockSignals("scrivania",0,.581,.55,-.47);
-  glide(k,"executive-drawer",executiveDrawer,[-.572,.559,.164],[0,0,.209],2.08);
+  const {front,indicators}=k.dockSignals("scrivania",0,.581,.55,-.47);
+  const seat=body(k,"executive-seat",executiveChair);
+  mountDeskChair(k.root,seat,front,Object.values(indicators).map(mark=>mark.children[0]!));
+  // Typing and room activity never reach for stationery.
+  carriage(k,"executive-drawer",executiveDrawer,[-.572,.559,.164]);
 }
 
 export function renewalDesk(k:ProductionKit){

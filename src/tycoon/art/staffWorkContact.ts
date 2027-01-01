@@ -1,11 +1,12 @@
 import * as T from "three";
+import {deskPose,positionDeskChair} from "./deskSeating.ts";
 import {bend} from "./seatPerformance.ts";
 import {poseStaffRig,type StaffRig} from "./staffRig.ts";
 import {staffWorkMotion} from "./staffWorkMotion.ts";
 
 const V=T.Vector3,Q=T.Quaternion;
 const stations={
-  scrivania:{x:.026,z:.94,workZ:.331},
+  scrivania:{x:.026,z:.94,workZ:.407},
   bilancia:{x:-.118,z:.89,workZ:.755},
   cappa:{x:0,z:.99,workZ:.816},
   reattore:{x:.18,z:.91,workZ:.729},
@@ -20,13 +21,13 @@ const stations={
 type Kind=keyof typeof stations;
 export const WORK_CONTACT_IDS:readonly Kind[]=Object.freeze(Object.keys(stations) as Kind[]);
 type Contact={
-  id:Kind;weight:number;left:T.Vector3;right:T.Vector3;lean:number;pitch:number;yaw:number;lift:number;
+  id:Kind;weight:number;blend:number;sit:number;stride:number;left:T.Vector3;right:T.Vector3;lean:number;pitch:number;yaw:number;lift:number;
 };
 const supported=(id:string):id is Kind=>Object.hasOwn(stations,id);
 
 /** Reserve an accessible standing point before sliding up to the controls. */
 export function workContactApproach(id:string,machine:T.Object3D){
-  if(!supported(id))return null;
+  if(!supported(id)||machine.userData.deskBlocked)return null;
   const {x,z}=stations[id];
   return machine.localToWorld(new V(x,0,z));
 }
@@ -44,10 +45,10 @@ const nod=new T.Euler();
 function sample(rig:StaffRig,id:Kind,machine:T.Object3D,t:number,weight:number){
   let c=samples.get(rig);
   if(!c){
-    c={id,weight,left:new V(),right:new V(),lean:0,pitch:0,yaw:0,lift:0};
+    c={id,weight,blend:weight,sit:0,stride:0,left:new V(),right:new V(),lean:0,pitch:0,yaw:0,lift:0};
     samples.set(rig,c);
   }
-  c.id=id;c.weight=weight;
+  c.id=id;c.weight=weight;c.blend=weight;c.sit=0;c.stride=0;
   const {x,workZ}=stations[id];
   const phase=t+rig.seed*4;
   const breath=Math.sin(phase*2.35);
@@ -56,8 +57,8 @@ function sample(rig:StaffRig,id:Kind,machine:T.Object3D,t:number,weight:number){
     // Alternating taps, then a short look up to read the monitor.
     const look=T.MathUtils.smoothstep(Math.sin(phase*1.76),.2,.92);
     const tap=Math.sin(phase*12)*(1-look);
-    target(c.left,-.027+.026*Math.sin(phase*3.1),.864+.02*tap,.064+.015*breath);
-    target(c.right,.218+.024*Math.sin(phase*3.7),.864-.02*tap,.058-.013*breath);
+    target(c.left,-.027+.026*Math.sin(phase*3.1),.864+.02*tap,.084+.011*breath);
+    target(c.right,.218+.024*Math.sin(phase*3.7),.864-.02*tap,.093-.010*breath);
     c.lean=.14-.074*look;c.pitch=.39-.216*look;c.yaw=-.14+.047*breath;c.lift=0;
   }else if(id==="bilancia"){
     // Rest the left hand on the bezel. The other taps the second display,
@@ -152,6 +153,37 @@ function sample(rig:StaffRig,id:Kind,machine:T.Object3D,t:number,weight:number){
   return c;
 }
 
+// Hands lead the roll-out. Once the chair is turned, tuck the wrists
+// over the armrests, then reach up to the keys only on the last slide.
+function deskContact(c:Contact,machine:T.Object3D,p:ReturnType<typeof deskPose>){
+  c.blend=T.MathUtils.smoothstep(c.weight,0,.17);
+  c.sit=p.sit;
+  c.stride=Math.sin(2*Math.PI*p.step)*.063+Math.sin(2*Math.PI*T.MathUtils.smoothstep(c.weight,.40,.575))*.046;
+  const lean=.08+.2*p.grasp+.17*Math.sin(Math.PI*p.sit);
+  c.lean=lean+(c.lean-lean)*p.typing;
+  c.pitch=.31+(c.pitch-.31)*p.typing;
+  c.yaw=-.19*p.grasp+c.yaw*p.typing;
+  const h=.55+.08*p.sit+.255*T.MathUtils.smoothstep(c.weight,.704,.855);
+  for(const sign of [-1,1]){
+    const hand=sign>0?c.left:c.right;
+    point.set(sign*.191,h,.12+.098*p.sit);
+    if(sign>0){
+      // Release above the rim before lowering the hand clear of the swivel.
+      const lift=T.MathUtils.smoothstep(c.weight,.30,.34)*(1-T.MathUtils.smoothstep(c.weight,.39,.455));
+      point.y+=.31*lift;
+    }
+    if(sign>0&&p.grasp>0){
+      // Left hand, upper right corner of the backrest. Work in the actor's
+      // current frame so all four desk orientations share the same target.
+      aim.set(.210,.839,.212).applyAxisAngle(axis.set(0,1,0),p.swivelYaw);
+      aim.x-=p.x; aim.z+=p.chairZ-p.z;
+      aim.applyAxisAngle(axis,-Math.PI-p.yaw);
+      point.lerp(aim,p.grasp);
+    }
+    hand.lerp(point.multiply(machine.scale),1-p.typing);
+  }
+}
+
 function grip(frame:T.Object3D,a:T.Object3D,b:T.Object3D,h:T.Object3D,finger:T.Vector3|null,side:number,c:Contact){
   const pitch=c.id==="cappa"?.14+.94*c.lift:c.id==="bilancia"?-.18:
     c.id==="reattore"?(side>0?.585:.12):c.id==="hplc"?(side>0?.19:.45):
@@ -168,18 +200,18 @@ function grip(frame:T.Object3D,a:T.Object3D,b:T.Object3D,h:T.Object3D,finger:T.V
   else if(c.id==="scrivania")pole.set(side,-.061,.012);
   else pole.set(side*.68,-1,-.38);
   pole.transformDirection(frame.matrixWorld);
-  bend(a,b,h,aim,pole,c.weight);
+  bend(a,b,h,aim,pole,c.blend);
   // Keep the palm aligned with the keys or the transverse handle, regardless
   // of elbow flexion and jacket width. Do not scale or extend either arm bone.
   axis.transformDirection(frame.matrixWorld).transformDirection(matrix.copy(b.matrixWorld).invert());
   temp.copy(finger??down).normalize().applyQuaternion(h.quaternion);
   delta.setFromUnitVectors(temp,axis);
-  h.quaternion.premultiply(weighted.identity().slerp(delta,c.weight));
+  h.quaternion.premultiply(weighted.identity().slerp(delta,c.blend));
 }
 
 function procedural(rig:StaffRig,c:Contact){
-  const seat=c.id==="scrivania",w=c.weight,lean=c.lean*w;
-  const hip=seat?.408:.454;
+  const seat=c.id==="scrivania",w=c.blend,lean=c.lean*w;
+  const hip=seat?.46-.052*c.sit:.454;
   const fall=(.46-hip)*w;
   // Lean around the hips; rotating the entire rig around its origin would
   // move both soles. The seated feet stay under the desk, ahead of the chair.
@@ -187,8 +219,9 @@ function procedural(rig:StaffRig,c:Contact){
   rig.body.position.set(0,.46*(1-Math.cos(lean))-fall,-.46*Math.sin(lean));
   const angle=Math.acos(1-fall/.19);
   for(const leg of rig.legs){
-    leg.pivot.rotation.x=-lean-angle;
-    leg.joint.rotation.x=angle;
+    const step=c.stride*Math.sign(leg.pivot.position.x);
+    leg.pivot.rotation.x=-lean-angle-step*2.7;
+    leg.joint.rotation.x=angle+Math.abs(step)*1.45;
     leg.end.rotation.x=0;
   }
   rig.head.rotation.set((c.pitch-c.lean)*w,c.yaw*w,0);
@@ -211,18 +244,24 @@ function procedural(rig:StaffRig,c:Contact){
  * A signed cue (+ toward the worker’s left) turns the head to acknowledge
  * a teammate, keeping the hands locked to their existing contact targets. */
 export function poseWorkContact(rig:StaffRig,group:T.Group,currentPos:T.Vector3,machine:T.Object3D,id:string,time:number,reduced:boolean,strength=1,cue=0){
-  if(!supported(id)||!(strength>0))return false;
+  if(!supported(id)||machine.userData.deskBlocked)return false;
+  if(!(strength>0)){if(id==="scrivania")positionDeskChair(machine);return false;}
   const {x,z,workZ}=stations[id];
   machine.localToWorld(point.set(x,0,z));
   if(point.distanceTo(currentPos)>.095)return false;
   const weight=T.MathUtils.clamp(strength,0,1);
   const t=reduced||!Number.isFinite(time)?0:time;
-  group.position.copy(currentPos).lerp(machine.localToWorld(point.set(x,0,workZ)),weight);
-  const yaw=Math.atan2(machine.matrixWorld.elements[8]!,machine.matrixWorld.elements[10]!)+Math.PI;
+  const desk=id==="scrivania"?deskPose(weight):null;
+  const align=desk?T.MathUtils.smoothstep(weight,0,.145):weight;
+  if(desk)positionDeskChair(machine,desk);
+  const target=machine.localToWorld(point.set(desk?.x??x,0,desk?.z??workZ));
+  group.position.copy(currentPos).lerp(target,align);
+  const yaw=Math.atan2(machine.matrixWorld.elements[8]!,machine.matrixWorld.elements[10]!)+Math.PI+(desk?.yaw??0);
   const turn=yaw-group.rotation.y;
-  group.rotation.y+=Math.atan2(Math.sin(turn),Math.cos(turn))*weight;
+  group.rotation.y+=Math.atan2(Math.sin(turn),Math.cos(turn))*align;
   poseStaffRig(rig,"working",t,0);
   const c=sample(rig,id,machine,t,weight);
+  if(desk)deskContact(c,machine,desk);
   if(cue&&!reduced){
     const side=T.MathUtils.clamp(cue,-1,1);
     const glance=Math.abs(side);
@@ -233,8 +272,8 @@ export function poseWorkContact(rig:StaffRig,group:T.Group,currentPos:T.Vector3,
   data.workMotion=staffWorkMotion("working",id);
   data.workContact=c;
   if(id==="scrivania"){
-    data.seatBlend=weight;data.seatedActivity="study";
-    rig.marker.position.y-=.08*weight;
+    data.seatBlend=c.sit;data.seatedActivity="study";
+    rig.marker.position.y-=.08*c.sit;
   }
   procedural(rig,c);
   return true;
@@ -263,8 +302,8 @@ export function workContactPerformance(clone:T.Group,skeleton:T.Skeleton){
     if(!c)return;
     for(const {b,q} of restore)q.copy(b.quaternion);
     origin.copy(hips.position);look.copy(gaze.position);active=true;
-    const w=c.weight,seat=c.id==="scrivania";
-    hips.position.lerp(point.set(0,seat?.404:.448,seat?0:.017).divide(clone.scale),w);
+    const w=c.blend,seat=c.id==="scrivania";
+    hips.position.lerp(point.set(0,seat?.46-.056*c.sit:.448,seat?0:.017).divide(clone.scale),w);
     hips.quaternion.slerp(weighted.identity(),w);
     spine.quaternion.slerp(weighted.setFromAxisAngle(axis.set(1,0,0),c.lean),w);
     head.quaternion.slerp(weighted.setFromEuler(nod.set(c.pitch-c.lean,c.yaw,0,"YXZ")),w);
@@ -272,7 +311,8 @@ export function workContactPerformance(clone:T.Group,skeleton:T.Skeleton){
     clone.updateWorldMatrix(true,true);
     for(const j of limbs){
       pole.set(.052*j.sign,0,1).transformDirection(clone.matrixWorld);
-      aim.set(j.sign*.085,.086,seat?.174:.014+j.sign*.018).divide(clone.scale).applyMatrix4(clone.matrixWorld);
+      const step=c.stride*j.sign;
+      aim.set(j.sign*.085,.086+Math.max(0,step)*.36,seat?.174*c.sit+step:.014+j.sign*.018).divide(clone.scale).applyMatrix4(clone.matrixWorld);
       bend(j.hip,j.knee,j.foot,aim,pole,w);
       if(c.id==="ripartitore"||c.id==="portacampioni"||c.id==="console-rete"){
         // Swing the clavicles forward and up instead of driving the face

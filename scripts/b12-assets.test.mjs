@@ -134,12 +134,23 @@ test("B12 · six starter benches retain their moving parts, upgrades and rear la
   });
 });
 
-test("B12 · nine office, pilot and QC models run on their own guides with both signals in view",()=>{
+test("B12 · nine office, pilot and QC models respect manual and motorised parts with both signals in view",()=>{
   variants(Object.keys(desksAndCarts),(asset,id,level)=>{
     const [body,drive]=desksAndCarts[id];
     painted(asset.root.getObjectByName(body+"-body"),desks[body==="selfcheck"?"selfCheckBody":body+"Body"]);
     if(id==="micro")painted(asset.root.getObjectByName("micro-incubator"),desks["incubator"+level]);
-    checkDrive(asset,body+"-"+drive);
+    if(id==="scrivania"){
+      const drawer=asset.root.getObjectByName("executive-drawer");
+      const chair=asset.root.getObjectByName("executive-chair");
+      painted(drawer.children[0],desks.executiveDrawer);
+      painted(chair.getObjectByName("executive-seat"),desks.executiveChair);
+      for(const state of ["working","idle","offline","working"])for(let i=0;i<180;i++){
+        asset.pose(state,i/24);
+        assert.deepEqual(drawer.position.toArray(),[-.572,.559,.164]);
+        assert.equal(chair.position.z,.325);
+        assert.equal(chair.rotation.y,0);
+      }
+    }else checkDrive(asset,body+"-"+drive);
     checkSigns(asset,id);
   });
 });

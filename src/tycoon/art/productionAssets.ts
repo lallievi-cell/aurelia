@@ -379,6 +379,7 @@ class ProductionKit{
   this.box(.275,.024,.208,x,y,rearZ,"lamp").rotation.x=Math.PI/2;
   this.lamp=this.mat("lamp");
   this.activityMarks(id,front,.017,0,y,rearZ-.017,true,room==="qc");
+  return {front,indicators:this.indicators!};
  }
  studyTrim(id:string){
   const board=id==="lavagna-idee",library=id==="archivio-ricerca";
