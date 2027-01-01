@@ -6,7 +6,10 @@
 | --- | --- | --- |
 | [ANIM.1](implementation/ANIM-1.md) | Accesso e uscita dalle sedute, presa di tazzina e pedina, sportelli e cassetti, cambio di incarico | Integrata con [#349](https://github.com/lallievi-cell/aurelia/pull/349) |
 | [ANIM.2](implementation/ANIM-2.md) | Pacco nelle mani del corriere, lettore, passaggio dei carrelli, varco e armadietti, uscita di candidati e clienti con precedenza sugli addetti | Integrata con [#350](https://github.com/lallievi-cell/aurelia/pull/350) |
-| [ANIM.3](implementation/ANIM-3.md) | Accessori e corporature vicino agli stipiti, ordini durante gli incroci e la seduta, pausa e rientro a 1× e 4×. | Verifiche locali in Chromium con profilo touch. Restano telefono fisico, curve strette con carico e modello di emergenza. |
+| [ANIM.3](implementation/ANIM-3.md) | Accessori e corporature vicino agli stipiti, ordini durante gli incroci e la seduta, pausa e rientro a 1× e 4×. | Integrata con [#351](https://github.com/lallievi-cell/aurelia/pull/351). Restano telefono fisico e modello di emergenza. |
+| [ANIM.4](implementation/ANIM-4.md) | Scarpe in appoggio, rotazione di sguardo e bacino, busto in frenata, presa della poltrona e contatto con i tasti | Prove locali su 12 corporature e in Chromium. A 4× le scarpe scivolano ancora. |
+
+**Proposta ANIM.5** · Partire dal difetto residuo a 4×. Confrontare 30 e 60 Hz nelle curve affollate con valigetta, kit e tuta, senza accorciare i percorsi o cambiare i tempi della simulazione. Mantenere come riferimento gli appoggi a 1× e 2× di ANIM.4.
 
 ### Direzione
 

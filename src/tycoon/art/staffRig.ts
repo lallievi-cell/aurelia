@@ -22,7 +22,7 @@ type Limb={pivot:THREE.Group;joint:THREE.Group;end:THREE.Group};
 type Notes={book:THREE.Group;pencil:THREE.Group};
 type Face={eyes:THREE.Mesh[];brows:THREE.Mesh[];mouth:THREE.Mesh[]};
 type Travel={phase:number;gait:number;reach:number;duty:number};
-export type StaffRig={notes?:Notes;root:THREE.Group;body:THREE.Group;head:THREE.Group;arms:[Limb,Limb];legs:[Limb,Limb];marker:THREE.Mesh;role:Role;seed:number;face:Face;motionStyle:StaffMotionStyle;travel?:Travel};
+export type StaffRig={notes?:Notes;root:THREE.Group;body:THREE.Group;head:THREE.Group;arms:[Limb,Limb];legs:[Limb,Limb];marker:THREE.Mesh;role:Role;seed:number;face:Face;motionStyle:StaffMotionStyle;travel?:Travel;walkFocus?:number};
 const palette:Record<Role,{coat:string;trousers:string;gloves:string;cover:string;accent:string}>={
  operator:{coat:"#CBE0E6",trousers:"#88AAB8",gloves:"#246B96",cover:"#ECEFED",accent:"#2892BD"},
  scientist:{coat:"#F5F2E8",trousers:"#3E5B66",gloves:"#3CA388",cover:"#3A2D29",accent:"#32A88A"},
@@ -474,7 +474,7 @@ function poseTravel(rig:StaffRig,from:StaffPoseSnapshot,dt:number,reduced:boolea
  const start=(.5-duty)/2;
  const support=(phase+1-start)%.5;
  const flight=duty<.49?Math.max(0,(support-duty)/(.5-duty)):0;
- const turn=Math.atan2(dx,dz)-group.rotation.y;
+ const turn=(rig.walkFocus??Math.atan2(dx,dz))-group.rotation.y;
  const lead=THREE.MathUtils.clamp(Math.atan2(Math.sin(turn),Math.cos(turn)),-.42,.42)*gait;
  const swing=Math.cos(phase*2*Math.PI)*gait;
  rig.head.rotation.set(.04*gait,lead+swing*style.head,-.12*lead);

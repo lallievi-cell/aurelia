@@ -51,10 +51,10 @@ export function sampleIdleRoute(route:IdleRoute,offset:number){
  let remaining=Math.max(0,Math.min(idleRouteLength(route),offset));
  for(let i=1;i<route.length;i++){
   const a=route[i-1]!,b=route[i]!,len=distance(a,b);
-  if(remaining<=len||i===route.length-1)return {point:point(a,b,len?Math.min(1,remaining/len):0),angle:Math.atan2(b.x-a.x,b.z-a.z)};
+  if(remaining<=len||i===route.length-1)return {segment:i-1,point:point(a,b,len?Math.min(1,remaining/len):0),angle:Math.atan2(b.x-a.x,b.z-a.z)};
   remaining-=len;
  }
- return {point:route[0]!,angle:0};
+ return {segment:0,point:route[0]!,angle:0};
 }
 /** Start every newly eligible routine at home. Timing is independent of sim speed. */
 export function sampleIdleRoutine(age:number,seed:number,route:IdleRoute|null,oneCycle=false){

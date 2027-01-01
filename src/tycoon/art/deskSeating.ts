@@ -34,7 +34,7 @@ export function deskPose(t: number) {
     x: sideX + (xOffset - sideX) * settle,
     z: sideZ + (z + zOffset - sideZ) * settle,
     yaw, sit, typing, step, swivelYaw, chairZ: z,
-    grasp: smooth(t, .115, .225) * (1 - smooth(t, .326, .422)),
+    grasp: smooth(t, .115, .225) * (1 - smooth(t, .32, .468)),
   };
 }
 

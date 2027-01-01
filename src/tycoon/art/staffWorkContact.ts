@@ -1,4 +1,5 @@
 import * as T from "three";
+import {staffTorso} from "./staffIdentity.ts";
 import {deskPose,positionDeskChair} from "./deskSeating.ts";
 import {bend} from "./seatPerformance.ts";
 import {poseStaffRig,type StaffRig} from "./staffRig.ts";
@@ -21,7 +22,7 @@ const stations={
 type Kind=keyof typeof stations;
 export const WORK_CONTACT_IDS:readonly Kind[]=Object.freeze(Object.keys(stations) as Kind[]);
 type Contact={
-  carrying?:boolean;grasp?:number;
+  carrying?:boolean;grasp?:number;typing:number;keyHeight:number;
   id:Kind;weight:number;blend:number;sit:number;stride:number;left:T.Vector3;right:T.Vector3;lean:number;pitch:number;yaw:number;lift:number;
 };
 const supported=(id:string):id is Kind=>Object.hasOwn(stations,id);
@@ -46,10 +47,15 @@ const nod=new T.Euler();
 function sample(rig:StaffRig,id:Kind,machine:T.Object3D,t:number,weight:number){
   let c=samples.get(rig);
   if(!c){
-    c={id,weight,blend:weight,sit:0,stride:0,left:new V(),right:new V(),lean:0,pitch:0,yaw:0,lift:0};
+    // The exported knuckle sits above the pad. Taller torsos also scale
+    // the arm chain vertically, so allow for its extra depth at contact.
+    const extraLength=Math.max(0,staffTorso(rig.root.userData.staffId).length-.92);
+    const keyHeight=.821+.036+.045*extraLength+.0155;
+    c={id,weight,keyHeight,typing:0,blend:weight,sit:0,stride:0,
+      left:new V(),right:new V(),lean:0,pitch:0,yaw:0,lift:0};
     samples.set(rig,c);
   }
-  c.carrying=false;c.grasp=0;
+  c.carrying=false;c.grasp=0;c.typing=0;
   c.id=id;c.weight=weight;c.blend=weight;c.sit=0;c.stride=0;
   const {x,workZ}=stations[id];
   const phase=t+rig.seed*4;
@@ -59,8 +65,8 @@ function sample(rig:StaffRig,id:Kind,machine:T.Object3D,t:number,weight:number){
     // Alternating taps, then a short look up to read the monitor.
     const look=T.MathUtils.smoothstep(Math.sin(phase*1.76),.2,.92);
     const tap=Math.sin(phase*12)*(1-look);
-    target(c.left,-.027+.026*Math.sin(phase*3.1),.864+.02*tap,.084+.011*breath);
-    target(c.right,.218+.024*Math.sin(phase*3.7),.864-.02*tap,.093-.010*breath);
+    target(c.left,-.027+.026*Math.sin(phase*3.1),c.keyHeight+.0155*tap,.114+.006*breath);
+    target(c.right,.218+.024*Math.sin(phase*3.7),c.keyHeight-.0155*tap,.114-.006*breath);
     c.lean=.14-.074*look;c.pitch=.39-.216*look;c.yaw=-.14+.047*breath;c.lift=0;
   }else if(id==="bilancia"){
     // Rest the left hand on the bezel. The other taps the second display,
@@ -155,11 +161,19 @@ function sample(rig:StaffRig,id:Kind,machine:T.Object3D,t:number,weight:number){
   return c;
 }
 
+// Once the corner moves beyond reach, taper to a stationary wrist in
+// body space. The quadratic joins the moving target with matching speed.
+function freeHand(value:number,limit:number){
+  const band=.062;
+  if(value>=limit+band)return value;
+  return limit+Math.max(0,value-limit+band)**2/(4*band);
+}
+
 // Hands lead the roll-out. Once the chair is turned, tuck the wrists
 // over the armrests, then reach up to the keys only on the last slide.
 function deskContact(c:Contact,machine:T.Object3D,p:ReturnType<typeof deskPose>){
   c.blend=T.MathUtils.smoothstep(c.weight,0,.17);
-  c.sit=p.sit;
+  c.sit=p.sit;c.typing=p.typing;
   c.stride=Math.sin(2*Math.PI*p.step)*.063+Math.sin(2*Math.PI*T.MathUtils.smoothstep(c.weight,.40,.575))*.046;
   const lean=.08+.2*p.grasp+.17*Math.sin(Math.PI*p.sit);
   c.lean=lean+(c.lean-lean)*p.typing;
@@ -171,7 +185,7 @@ function deskContact(c:Contact,machine:T.Object3D,p:ReturnType<typeof deskPose>)
     point.set(sign*.191,h,.12+.098*p.sit);
     if(sign>0){
       // Release above the rim before lowering the hand clear of the swivel.
-      const lift=T.MathUtils.smoothstep(c.weight,.30,.34)*(1-T.MathUtils.smoothstep(c.weight,.39,.455));
+      const lift=T.MathUtils.smoothstep(c.weight,.30,.34)*(1-T.MathUtils.smoothstep(c.weight,.353,.506));
       point.y+=.31*lift;
     }
     if(sign>0&&p.grasp>0){
@@ -180,9 +194,13 @@ function deskContact(c:Contact,machine:T.Object3D,p:ReturnType<typeof deskPose>)
       aim.set(.210,.839,.212).applyAxisAngle(axis.set(0,1,0),p.swivelYaw);
       aim.x-=p.x; aim.z+=p.chairZ-p.z;
       aim.applyAxisAngle(axis,-Math.PI-p.yaw);
+      aim.z=freeHand(aim.z,.074);
+      aim.x=-freeHand(-aim.x,-.32);
       point.lerp(aim,p.grasp);
     }
     hand.lerp(point.multiply(machine.scale),1-p.typing);
+    // Clear the near lip with the thumb while turning the palm down.
+    hand.y+=machine.scale.y*.076*p.typing*(1-p.typing);
   }
 }
 
@@ -192,7 +210,7 @@ function grip(frame:T.Object3D,a:T.Object3D,b:T.Object3D,h:T.Object3D,finger:T.V
     c.id==="filtro-pilota"?-.28:c.id==="portacampioni"?-.48:
     c.id==="console-rete"?.32:c.id==="ripartitore"?.845*c.lift-.36:
     c.id==="terminale-manutenzioni"?-.29:
-    c.id==="accettazione"?(side>0?.19:-.46):-.37;
+    c.id==="accettazione"?(side>0?.19:-.46):-.37+.22*c.typing;
   const outward=c.id==="reattore"||c.id==="hplc"||c.id==="accettazione"||
     c.id==="terminale-manutenzioni"||c.id==="portacampioni"||c.id==="ripartitore"||c.id==="console-rete";
   axis.set(side*(outward?.23:c.id==="scrivania"?-.42:-.1),pitch,1).normalize();
@@ -211,6 +229,9 @@ function grip(frame:T.Object3D,a:T.Object3D,b:T.Object3D,h:T.Object3D,finger:T.V
   temp.copy(finger??down).normalize().applyQuaternion(h.quaternion);
   delta.setFromUnitVectors(temp,axis);
   h.quaternion.premultiply(weighted.identity().slerp(delta,w));
+  // Roll around the solved wrist-to-knuckle line, preserving the IK
+  // target and the neutral wrist on the reverse path to the armrest.
+  if(finger&&c.typing)h.quaternion.premultiply(delta.setFromAxisAngle(axis,side*1.65*c.typing));
 }
 
 function procedural(rig:StaffRig,c:Contact){
