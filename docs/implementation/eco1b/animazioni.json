@@ -1,0 +1,799 @@
+{
+  "originalWeekMs": 10000,
+  "hz": 30,
+  "method": [
+    "Il confronto parte dalla build Pages locale con i percorsi ANIM.4 e dal vero registro del motore. Una sola pagina Chromium a 390 × 844, movimento normale, velocità 1×. I quattro valori di weekMs cambiano solo nella pagina di prova.",
+    "Tre partite Aurelia 42, mercato 1, Sintesi Standard. Lotti e personale ottenuti con azioni di gioco. Primo ordine da S1, collega appena assegnato al Locale pilota da S40, Impianto da S79. Prima settimana di ogni serie per inizializzare la scena, poi si applicano gli stessi stati a tutte le durate.",
+    "ThreeCampus.updateAnimations avanza di un passo fisso per campione. Le durate sono in millisecondi arrotondati, con risoluzione di un campione. Le chiavi di runs sono le durate della settimana in secondi. Il primo gesto completo di coppia richiede le quattro parti della sequenza e una conferma conclusa prima del turno successivo."
+  ],
+  "limits": [
+    "Loop della scena e pose del personaggio prima del disegno. Non misura fotogrammi effettivi, visibilità sullo schermo, deformazione della pelle, prestazioni su telefono o tempi di lettura. Calendario senza pause, mentre nel gioco la prima consegna guidata, eventi e guasti possono fermarlo.",
+    "Ogni riga di lavoro rappresenta una quantità svolta in una fase del lotto durante il turno. Una fase può proseguire nel turno successivo. La coincidenza col lavoro corrente consente di identificarla nella posa dell’addetto. Altre fasi possono lasciare effetti sulle macchine e sul trasporto.",
+    "Lo zero per la presa indica che non si è raggiunto un aggancio pieno delle mani. Rimangono possibili i gesti di mestiere, per esempio al reattore industriale. I gesti della coppia indicano i segnali inviati alla posa, senza verifica visiva del loro effetto."
+  ],
+  "fields": {
+    "work": ["staff", "lot", "phase", "matchesCurrentWork"],
+    "assignments": [
+      "staff",
+      "stationOrSupport",
+      "walkingMs",
+      "firstWorkingMs",
+      "workingMs",
+      "firstHandContactMs",
+      "handContactMs",
+      "workMotion",
+      "signals"
+    ],
+    "signals": ["action", "startMs", "endMsExclusive"]
+  },
+  "cases": {
+    "primo": {
+      "recorded": 5,
+      "matched": 2,
+      "rows": [
+        {
+          "week": 2,
+          "work": [
+            ["p3", "o7:L001", "reazione", false],
+            ["p3", "o7:L001", "filtro", true]
+          ],
+          "deliveries": 0
+        },
+        {
+          "week": 3,
+          "work": [
+            ["p3", "o7:L001", "filtro", false],
+            ["p4", "o7:L001", "rilascio", true]
+          ],
+          "deliveries": 0
+        },
+        { "week": 4, "work": [["p4", "o7:L001", "rilascio", false]], "deliveries": 1 }
+      ],
+      "runs": {
+        "10": [
+          {
+            "week": 2,
+            "assignments": [["p3", "reattore", 2100, 2100, 7900, 2533, 7467, ["reactor"], []]]
+          },
+          {
+            "week": 3,
+            "assignments": [["p4", "bilancia", 533, 533, 9467, 967, 9033, ["weighing"], []]]
+          },
+          { "week": 4, "assignments": [] }
+        ],
+        "12": [
+          {
+            "week": 2,
+            "assignments": [["p3", "reattore", 2467, 2467, 9533, 2900, 9100, ["reactor"], []]]
+          },
+          {
+            "week": 3,
+            "assignments": [["p4", "bilancia", 267, 267, 11733, 700, 11300, ["weighing"], []]]
+          },
+          { "week": 4, "assignments": [] }
+        ],
+        "15": [
+          {
+            "week": 2,
+            "assignments": [["p3", "reattore", 3000, 3000, 12000, 3433, 11567, ["reactor"], []]]
+          },
+          {
+            "week": 3,
+            "assignments": [["p4", "bilancia", 0, 33, 14967, 467, 14533, ["weighing"], []]]
+          },
+          { "week": 4, "assignments": [] }
+        ],
+        "20": [
+          {
+            "week": 2,
+            "assignments": [["p3", "reattore", 3900, 3900, 16100, 4333, 15667, ["reactor"], []]]
+          },
+          {
+            "week": 3,
+            "assignments": [["p4", "bilancia", 0, 200, 19800, 633, 19367, ["weighing"], []]]
+          },
+          { "week": 4, "assignments": [] }
+        ]
+      }
+    },
+    "coppia": {
+      "recorded": 16,
+      "matched": 5,
+      "weeksWithPair": [41, 44, 45],
+      "exchanges": [
+        { "seconds": 10, "complete": 2, "confirmationMs": [267, 1200, 1200] },
+        { "seconds": 12, "complete": 3, "confirmationMs": [1200, 1200, 1200] },
+        { "seconds": 15, "complete": 3, "confirmationMs": [1200, 1200, 1200] },
+        { "seconds": 20, "complete": 3, "confirmationMs": [1200, 1200, 1200] }
+      ],
+      "rows": [
+        {
+          "week": 41,
+          "work": [
+            ["p3", "o46:L001", "filtro", false],
+            ["p4", "o46:L001", "rilascio", false],
+            ["p3", "o46:L002", "reazione", true]
+          ],
+          "deliveries": 1
+        },
+        {
+          "week": 42,
+          "work": [
+            ["p3", "o46:L002", "reazione", false],
+            ["p3", "o46:L002", "filtro", false],
+            ["p4", "o46:L002", "rilascio", true]
+          ],
+          "deliveries": 0
+        },
+        { "week": 43, "work": [["p4", "o46:L002", "rilascio", false]], "deliveries": 1 },
+        {
+          "week": 44,
+          "work": [
+            ["p3", "o49:L001", "reazione", false],
+            ["p3", "o49:L001", "filtro", true]
+          ],
+          "deliveries": 0
+        },
+        {
+          "week": 45,
+          "work": [
+            ["p3", "o49:L001", "filtro", false],
+            ["p4", "o49:L001", "rilascio", false],
+            ["p3", "o49:L002", "reazione", true]
+          ],
+          "deliveries": 1
+        },
+        {
+          "week": 46,
+          "work": [
+            ["p3", "o49:L002", "reazione", false],
+            ["p3", "o49:L002", "filtro", false],
+            ["p4", "o49:L002", "rilascio", true]
+          ],
+          "deliveries": 0
+        },
+        { "week": 47, "work": [["p4", "o49:L002", "rilascio", false]], "deliveries": 1 }
+      ],
+      "runs": {
+        "10": [
+          {
+            "week": 41,
+            "assignments": [
+              [
+                "p3",
+                "reattore",
+                0,
+                0,
+                10000,
+                0,
+                10000,
+                ["reactor"],
+                [
+                  ["show", 3233, 4567],
+                  ["confirm", 9733, 10000]
+                ]
+              ],
+              [
+                "p48",
+                "support",
+                2067,
+                2067,
+                7933,
+                null,
+                0,
+                ["support"],
+                [
+                  ["answer", 4733, 5933],
+                  ["verify", 8400, 9733]
+                ]
+              ]
+            ]
+          },
+          {
+            "week": 42,
+            "assignments": [["p4", "bilancia", 533, 533, 9467, 967, 9033, ["weighing"], []]]
+          },
+          { "week": 43, "assignments": [] },
+          {
+            "week": 44,
+            "assignments": [
+              [
+                "p3",
+                "reattore",
+                267,
+                267,
+                9733,
+                700,
+                9300,
+                ["reactor"],
+                [
+                  ["show", 1433, 2767],
+                  ["confirm", 7933, 9133]
+                ]
+              ],
+              [
+                "p48",
+                "support",
+                167,
+                167,
+                9833,
+                null,
+                0,
+                ["support"],
+                [
+                  ["answer", 2933, 4133],
+                  ["verify", 6600, 7933]
+                ]
+              ]
+            ]
+          },
+          {
+            "week": 45,
+            "assignments": [
+              [
+                "p3",
+                "reattore",
+                0,
+                0,
+                10000,
+                0,
+                10000,
+                ["reactor"],
+                [
+                  ["show", 1167, 2500],
+                  ["confirm", 7667, 8867]
+                ]
+              ],
+              [
+                "p48",
+                "support",
+                0,
+                0,
+                10000,
+                null,
+                0,
+                ["support"],
+                [
+                  ["answer", 2667, 3867],
+                  ["verify", 6333, 7667]
+                ]
+              ]
+            ]
+          },
+          {
+            "week": 46,
+            "assignments": [["p4", "bilancia", 1100, 1100, 8900, 1533, 8467, ["weighing"], []]]
+          },
+          { "week": 47, "assignments": [] }
+        ],
+        "12": [
+          {
+            "week": 41,
+            "assignments": [
+              [
+                "p3",
+                "reattore",
+                0,
+                0,
+                12000,
+                0,
+                12000,
+                ["reactor"],
+                [
+                  ["show", 3600, 4933],
+                  ["confirm", 10100, 11300]
+                ]
+              ],
+              [
+                "p48",
+                "support",
+                2433,
+                2433,
+                9567,
+                null,
+                0,
+                ["support"],
+                [
+                  ["answer", 5100, 6300],
+                  ["verify", 8767, 10100]
+                ]
+              ]
+            ]
+          },
+          {
+            "week": 42,
+            "assignments": [["p4", "bilancia", 833, 833, 11167, 1267, 10733, ["weighing"], []]]
+          },
+          { "week": 43, "assignments": [] },
+          {
+            "week": 44,
+            "assignments": [
+              [
+                "p3",
+                "reattore",
+                267,
+                267,
+                11733,
+                700,
+                11300,
+                ["reactor"],
+                [
+                  ["show", 1433, 2767],
+                  ["confirm", 7933, 9133]
+                ]
+              ],
+              [
+                "p48",
+                "support",
+                167,
+                167,
+                11833,
+                null,
+                0,
+                ["support"],
+                [
+                  ["answer", 2933, 4133],
+                  ["verify", 6600, 7933]
+                ]
+              ]
+            ]
+          },
+          {
+            "week": 45,
+            "assignments": [
+              [
+                "p3",
+                "reattore",
+                0,
+                0,
+                12000,
+                0,
+                12000,
+                ["reactor"],
+                [
+                  ["show", 1167, 2500],
+                  ["confirm", 7667, 8867]
+                ]
+              ],
+              [
+                "p48",
+                "support",
+                0,
+                0,
+                12000,
+                null,
+                0,
+                ["support"],
+                [
+                  ["answer", 2667, 3867],
+                  ["verify", 6333, 7667]
+                ]
+              ]
+            ]
+          },
+          {
+            "week": 46,
+            "assignments": [["p4", "bilancia", 833, 833, 11167, 1267, 10733, ["weighing"], []]]
+          },
+          { "week": 47, "assignments": [] }
+        ],
+        "15": [
+          {
+            "week": 41,
+            "assignments": [
+              [
+                "p3",
+                "reattore",
+                0,
+                0,
+                15000,
+                0,
+                15000,
+                ["reactor"],
+                [
+                  ["show", 4133, 5467],
+                  ["confirm", 10633, 11833]
+                ]
+              ],
+              [
+                "p48",
+                "support",
+                2967,
+                2967,
+                12033,
+                null,
+                0,
+                ["support"],
+                [
+                  ["answer", 5633, 6833],
+                  ["verify", 9300, 10633]
+                ]
+              ]
+            ]
+          },
+          {
+            "week": 42,
+            "assignments": [["p4", "bilancia", 1100, 1100, 13900, 1533, 13467, ["weighing"], []]]
+          },
+          { "week": 43, "assignments": [] },
+          {
+            "week": 44,
+            "assignments": [
+              [
+                "p3",
+                "reattore",
+                267,
+                267,
+                14733,
+                700,
+                14300,
+                ["reactor"],
+                [
+                  ["show", 1433, 2767],
+                  ["confirm", 7933, 9133]
+                ]
+              ],
+              [
+                "p48",
+                "support",
+                167,
+                167,
+                14833,
+                null,
+                0,
+                ["support"],
+                [
+                  ["answer", 2933, 4133],
+                  ["verify", 6600, 7933]
+                ]
+              ]
+            ]
+          },
+          {
+            "week": 45,
+            "assignments": [
+              [
+                "p3",
+                "reattore",
+                0,
+                0,
+                15000,
+                0,
+                15000,
+                ["reactor"],
+                [
+                  ["show", 1167, 2500],
+                  ["confirm", 7667, 8867]
+                ]
+              ],
+              [
+                "p48",
+                "support",
+                0,
+                0,
+                15000,
+                null,
+                0,
+                ["support"],
+                [
+                  ["answer", 2667, 3867],
+                  ["verify", 6333, 7667]
+                ]
+              ]
+            ]
+          },
+          {
+            "week": 46,
+            "assignments": [["p4", "bilancia", 0, 333, 14667, 767, 14233, ["weighing"], []]]
+          },
+          { "week": 47, "assignments": [] }
+        ],
+        "20": [
+          {
+            "week": 41,
+            "assignments": [
+              [
+                "p3",
+                "reattore",
+                0,
+                0,
+                20000,
+                0,
+                20000,
+                ["reactor"],
+                [
+                  ["show", 5033, 6367],
+                  ["confirm", 11533, 12733]
+                ]
+              ],
+              [
+                "p48",
+                "support",
+                3867,
+                3867,
+                16133,
+                null,
+                0,
+                ["support"],
+                [
+                  ["answer", 6533, 7733],
+                  ["verify", 10200, 11533]
+                ]
+              ]
+            ]
+          },
+          {
+            "week": 42,
+            "assignments": [["p4", "bilancia", 233, 233, 19767, 667, 19333, ["weighing"], []]]
+          },
+          { "week": 43, "assignments": [] },
+          {
+            "week": 44,
+            "assignments": [
+              [
+                "p3",
+                "reattore",
+                0,
+                333,
+                19667,
+                767,
+                19233,
+                ["reactor"],
+                [
+                  ["show", 1500, 2833],
+                  ["confirm", 8000, 9200],
+                  ["show", 16767, 18067]
+                ]
+              ],
+              [
+                "p48",
+                "support",
+                167,
+                167,
+                19833,
+                null,
+                0,
+                ["support"],
+                [
+                  ["answer", 3000, 4200],
+                  ["verify", 6667, 8000],
+                  ["answer", 18267, 19467]
+                ]
+              ]
+            ]
+          },
+          {
+            "week": 45,
+            "assignments": [
+              [
+                "p3",
+                "reattore",
+                0,
+                0,
+                20000,
+                0,
+                20000,
+                ["reactor"],
+                [
+                  ["show", 1167, 2500],
+                  ["confirm", 7667, 8867],
+                  ["show", 16433, 17733]
+                ]
+              ],
+              [
+                "p48",
+                "support",
+                0,
+                0,
+                20000,
+                null,
+                0,
+                ["support"],
+                [
+                  ["answer", 2667, 3867],
+                  ["verify", 6333, 7667],
+                  ["answer", 17933, 19133]
+                ]
+              ]
+            ]
+          },
+          {
+            "week": 46,
+            "assignments": [["p4", "bilancia", 1100, 1100, 18900, 1533, 18467, ["weighing"], []]]
+          },
+          { "week": 47, "assignments": [] }
+        ]
+      }
+    },
+    "impianto": {
+      "recorded": 32,
+      "matched": 6,
+      "rows": [
+        {
+          "week": 80,
+          "work": [
+            ["p3", "o85:L003", "reazione", false],
+            ["p3", "o85:L003", "filtro", false],
+            ["p4", "o85:L003", "rilascio", false],
+            ["p87", "o88:L001", "reazione", false],
+            ["p87", "o88:L001", "filtro", true]
+          ],
+          "deliveries": 1
+        },
+        {
+          "week": 81,
+          "work": [
+            ["p87", "o88:L001", "filtro", false],
+            ["p4", "o88:L001", "rilascio", false],
+            ["p87", "o88:L002", "reazione", false],
+            ["p87", "o88:L002", "filtro", true]
+          ],
+          "deliveries": 1
+        },
+        {
+          "week": 82,
+          "work": [
+            ["p87", "o88:L002", "filtro", false],
+            ["p4", "o88:L002", "rilascio", false],
+            ["p87", "o88:L003", "reazione", false],
+            ["p87", "o88:L003", "filtro", true]
+          ],
+          "deliveries": 1
+        },
+        {
+          "week": 83,
+          "work": [
+            ["p87", "o88:L003", "filtro", false],
+            ["p4", "o88:L003", "rilascio", false]
+          ],
+          "deliveries": 1
+        },
+        {
+          "week": 84,
+          "work": [
+            ["p3", "o90:L001", "reazione", false],
+            ["p3", "o90:L001", "filtro", false],
+            ["p4", "o90:L001", "rilascio", false],
+            ["p87", "o98:L001", "reazione", false],
+            ["p87", "o98:L001", "filtro", false],
+            ["p4", "o98:L001", "rilascio", true]
+          ],
+          "deliveries": 1
+        },
+        {
+          "week": 85,
+          "work": [
+            ["p4", "o98:L001", "rilascio", false],
+            ["p3", "o100:L001", "reazione", false],
+            ["p3", "o100:L001", "filtro", false],
+            ["p4", "o100:L001", "rilascio", false]
+          ],
+          "deliveries": 2
+        },
+        {
+          "week": 86,
+          "work": [
+            ["p3", "o101:L001", "reazione", false],
+            ["p3", "o101:L001", "filtro", false],
+            ["p4", "o101:L001", "rilascio", false],
+            ["p3", "o101:L002", "reazione", true],
+            ["p87", "o96:L001", "reazione", false],
+            ["p87", "o96:L001", "filtro", false],
+            ["p4", "o96:L001", "rilascio", true]
+          ],
+          "deliveries": 1
+        }
+      ],
+      "runs": {
+        "10": [
+          {
+            "week": 80,
+            "assignments": [["p87", "reattore-gmp", 6200, 6200, 3800, null, 0, ["reactor"], []]]
+          },
+          {
+            "week": 81,
+            "assignments": [["p87", "reattore-gmp", 0, 0, 10000, null, 0, ["reactor"], []]]
+          },
+          {
+            "week": 82,
+            "assignments": [["p87", "reattore-gmp", 0, 0, 10000, null, 0, ["reactor"], []]]
+          },
+          { "week": 83, "assignments": [] },
+          {
+            "week": 84,
+            "assignments": [["p4", "bilancia", 0, 333, 9667, 767, 9233, ["weighing"], []]]
+          },
+          { "week": 85, "assignments": [] },
+          {
+            "week": 86,
+            "assignments": [
+              ["p3", "reattore", 0, 333, 9667, 767, 9233, ["reactor"], []],
+              ["p4", "bilancia", 333, 333, 9667, 767, 9233, ["weighing"], []]
+            ]
+          }
+        ],
+        "12": [
+          {
+            "week": 80,
+            "assignments": [["p87", "reattore-gmp", 7133, 7133, 4867, null, 0, ["reactor"], []]]
+          },
+          {
+            "week": 81,
+            "assignments": [["p87", "reattore-gmp", 0, 0, 12000, null, 0, ["reactor"], []]]
+          },
+          {
+            "week": 82,
+            "assignments": [["p87", "reattore-gmp", 0, 0, 12000, null, 0, ["reactor"], []]]
+          },
+          { "week": 83, "assignments": [] },
+          {
+            "week": 84,
+            "assignments": [["p4", "bilancia", 900, 900, 11100, 1333, 10667, ["weighing"], []]]
+          },
+          { "week": 85, "assignments": [] },
+          {
+            "week": 86,
+            "assignments": [
+              ["p3", "reattore", 267, 267, 11733, 700, 11300, ["reactor"], []],
+              ["p4", "bilancia", 100, 100, 11900, 533, 11467, ["weighing"], []]
+            ]
+          }
+        ],
+        "15": [
+          {
+            "week": 80,
+            "assignments": [["p87", "reattore-gmp", 8533, 8533, 6467, null, 0, ["reactor"], []]]
+          },
+          {
+            "week": 81,
+            "assignments": [["p87", "reattore-gmp", 0, 0, 15000, null, 0, ["reactor"], []]]
+          },
+          {
+            "week": 82,
+            "assignments": [["p87", "reattore-gmp", 0, 0, 15000, null, 0, ["reactor"], []]]
+          },
+          { "week": 83, "assignments": [] },
+          {
+            "week": 84,
+            "assignments": [["p4", "bilancia", 900, 900, 14100, 1333, 13667, ["weighing"], []]]
+          },
+          { "week": 85, "assignments": [] },
+          {
+            "week": 86,
+            "assignments": [
+              ["p3", "reattore", 333, 333, 14667, 767, 14233, ["reactor"], []],
+              ["p4", "bilancia", 0, 333, 14667, 767, 14233, ["weighing"], []]
+            ]
+          }
+        ],
+        "20": [
+          {
+            "week": 80,
+            "assignments": [["p87", "reattore-gmp", 10900, 10900, 9100, null, 0, ["reactor"], []]]
+          },
+          {
+            "week": 81,
+            "assignments": [["p87", "reattore-gmp", 0, 0, 20000, null, 0, ["reactor"], []]]
+          },
+          {
+            "week": 82,
+            "assignments": [["p87", "reattore-gmp", 0, 0, 20000, null, 0, ["reactor"], []]]
+          },
+          { "week": 83, "assignments": [] },
+          {
+            "week": 84,
+            "assignments": [["p4", "bilancia", 700, 700, 19300, 1133, 18867, ["weighing"], []]]
+          },
+          { "week": 85, "assignments": [] },
+          {
+            "week": 86,
+            "assignments": [
+              ["p3", "reattore", 267, 267, 19733, 700, 19300, ["reactor"], []],
+              ["p4", "bilancia", 333, 333, 19667, 767, 19233, ["weighing"], []]
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

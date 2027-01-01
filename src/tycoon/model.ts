@@ -1,3 +1,4 @@
+import { canPlanCampus, neutralCalendar, preparedPercent, prepareFromDelivery, priorityGate, priorityNames, priorityRate, restoreCampusPriority, type CampusChoice, type CampusPriority } from "@/tycoon/engine/campusPriority";
 import { forecastProjects, projectBlock, projectWork, restoreAdoption, workOnProject, type Adoption } from "@/tycoon/engine/adoption";
 import { decorFitsInRoom, floorDecorSize, isFloorDecorPose, isWallDecorPose, placedDecorIndices, type DecorPose, type RoomDecorOptions, type WallDecorPose } from "@/tycoon/engine/decorPlan";
 import { interiorReservations, isStarterInterior, planInterior } from "@/tycoon/engine/interiorPlan";
@@ -440,6 +441,7 @@ export type Game = {
   marketSeed?: number;
   nara?: NaraPlan;
   adoption?: Adoption;
+  campusPriority?: CampusPriority;
   pendingCash?: CashEntry[];
   pendingBatchRevenue?: number;
   productionReport?: ProductionReport;
@@ -1081,6 +1083,7 @@ export function normalize(input: unknown): Game | null {
   for (const client of g.clients) restoreClientMemory(client, g);
   restoreNara(g);
   restoreAdoption(g,id=>techDef(id).need);
+  restoreCampusPriority(g);
   for(const room of g.rooms){
     if(room.controlledAccess!==true||!canControlAccess(g,room))delete room.controlledAccess;
     sanitizeEquipmentPoses(room);
@@ -3675,6 +3678,16 @@ function nudgeRival(g: Game, delta: number) {
     : Math.min(before, Math.max(before + delta, 8));
   return rival.share !== before;
 }
+export function setCampusPriority(g: Game, kind: CampusChoice): Game|string {
+  const reason=priorityGate(g,kind);
+  if(reason)return reason;
+  const next=structuredClone(g);
+  const fee=kind==="normal"?0:BALANCE.campusPriority.fee;
+  if(fee)postCash(next,"staff",-fee);
+  next.campusPriority={kind,since:g.week,prep:g.campusPriority?.prep??0};
+  pushLog(next,fee ? priorityNames[kind]+" · "+euro(fee)+" di personale. Puoi cambiare da S"+(g.week+BALANCE.campusPriority.weeks)+"." : "La squadra torna a lavorare senza priorità.", "info");
+  return next;
+}
 export function contractKind(offer:Offer):ContractKind{
   return offer.contractKind??(offer.clauses?.rush?"rush":offer.clauses?.tight?"specialist":"routine");
 }
@@ -3764,7 +3777,7 @@ function pushOffer(g: Game, fixed?: { client: Client; tier: Tier; shape: Shape; 
       offer.latePenaltyAmount=offer.pay-basePay;
     }
   }
-  const estimate=contractForecast(g,offer);
+  const estimate=contractForecast(neutralCalendar(g),offer);
   const buffer=kind==="rush"?b.rushBuffer:kind==="specialist"?b.specialistBuffer:b.routineBuffer;
   if(estimate.expectedWeeks!==null){
     offer.dueWeeks=Math.max(kind==="rush"?2:offer.dueWeeks,estimate.expectedWeeks+buffer);
@@ -3873,10 +3886,12 @@ function prepareRenewal(next:Game,id:string):RenewalQuote|string{
   if(!pushOffer(next,{client,tier:job.tier,shape:job.tier==="pilota"?"campione":"fornitura",payMul:1+premium/100,channel:"renewal"}))return "Rinnovo non disponibile.";
   const offer=next.offers.pop()!;
   const wait=Math.max(1,Math.ceil(remainingLineWeeks(next,job,line)));
-  const work=Math.ceil(orderWeeks(next,offer,line,wait));
+  const standard=neutralCalendar(next);
+  const quotedWait=Math.max(1,Math.ceil(remainingLineWeeks(standard,job,line)));
+  const work=Math.ceil(orderWeeks(standard,offer,line,quotedWait));
   if(!Number.isFinite(wait+work))return "Ripristina il percorso verso il controllo qualità.";
   const relationshipWeeks=renewalWeeks(client);
-  offer.dueWeeks=wait+work+relationshipWeeks+BALANCE.contracts.routineBuffer+offerTerms(next,offer.tier).extraWeeks+dealTerms(offer.clientDeal,"routine",offer.batches,"renewal").extraWeeks;
+  offer.dueWeeks=quotedWait+work+relationshipWeeks+BALANCE.contracts.routineBuffer+offerTerms(next,offer.tier).extraWeeks+dealTerms(offer.clientDeal,"routine",offer.batches,"renewal").extraWeeks;
   const releaseFee=Math.round(offer.pay*premium/(100+premium));
   return {offer,start:next.week+wait+1,due:next.week+offer.dueWeeks,lineId:room.id,affected,premium,releaseFee,relationshipWeeks};
 }
@@ -4312,7 +4327,8 @@ function phaseTimes(g:Game,offer:Offer,line:ProductionLine){
   const rate=line.vel*BALANCE.production.workRate*(1+knowledge/100*BALANCE.production.learningSpeed);
   const travel=usesQcRouting(g,offer)?qcTransferPreview(g,line.room,offer)?.weeks??0:0;
   const supply=supplyPlan(g,line.room,offer);
-  return STEPS.map(step=>(step==="reazione"?1-supply.saving:1)/(rate*stepMul(g,line.room,line.kind,step))+(step==="rilascio"?travel:0));
+  const focus=priorityRate(g,offer);
+  return STEPS.map(step=>(step==="reazione"?1-supply.saving:1)/(rate*stepMul(g,line.room,line.kind,step)*(step==="rilascio"?1:focus))+(step==="rilascio"?travel:0));
 }
 /** Read-only layout contribution; shares the production phase rule. */
 export function roomTransferPerformance(g:Game,room:Room){
@@ -4425,10 +4441,14 @@ export function productionQueuePlan(g:Game){
   const loads=new Map(lines.map(l=>[l.room.id,0]));
   const assignments:Record<string,string>={};
   const finish:Record<string,number>={};
-  if(!releaseReady(g))return {lines,loads,assignments,finish};
+  const activeFinish:Record<string,number>={};
+  if(!releaseReady(g))return {lines,loads,assignments,finish,activeFinish};
   for(const job of g.jobs.filter(j=>j.status==="active")){
     const line=lines.find(l=>l.room.id===job.roomId);
-    if(line)loads.set(line.room.id,(loads.get(line.room.id)??0)+Math.ceil(remainingLineWeeks(g,job,line)));
+    if(line){
+      activeFinish[job.id]=(loads.get(line.room.id)??0)+Math.ceil(remainingLineWeeks(g,job,line));
+      loads.set(line.room.id,activeFinish[job.id]!);
+    }
   }
   for(const job of orderedQueue(g)){
     const line=selectLine(g,job,lines,loads,job.prefer);
@@ -4439,7 +4459,7 @@ export function productionQueuePlan(g:Game){
     finish[job.id]=end;
     loads.set(line.room.id,end);
   }
-  return {lines,loads,assignments,finish};
+  return {lines,loads,assignments,finish,activeFinish};
 }
 
 /** Conservative planning estimate, not a guarantee: current capacity, shared QC, risk and queue. */
@@ -4939,7 +4959,7 @@ function produce(g: Game, preview?:LineTurn) {
       }
       const reduction=changeoverShare(g,room,job);
       const setup=job.step==="reazione"?(1-supply.saving)*(1-reduction):1;
-      const baseRate=effectiveVelocity*BALANCE.production.workRate*mul*practiced/setup;
+      const baseRate=effectiveVelocity*BALANCE.production.workRate*mul*practiced/setup*(job.step==="rilascio"?1:priorityRate(g,job));
       const checking=job.step==="rilascio";
       const eligible=rapidEligible(job);
       // Charge only the part of the lot actually handled by this lab. When it
@@ -5083,6 +5103,7 @@ function produce(g: Game, preview?:LineTurn) {
         job.step = "reazione";
         learnProcess(g, job, true);
         g.stats.batches += 1;
+        if(prepareFromDelivery(g,job))pushLog(g,"Il prossimo progetto partirà con il "+preparedPercent(g)+"% della Scoperta già pronto.","good");
         const perLot=Math.floor(job.pay/job.batches);
         let slice=job.contractKind?(job.done===job.batches?job.pay-perLot*(job.batches-1):perLot):Math.round(job.pay/job.batches);
         if(job.intro)g.introState="completed";
@@ -5264,6 +5285,7 @@ export function researchPlan(g:Game,timing:ResearchTiming="next"):ResearchPlan{
       projectWork*=program.modality==="biologico"?(g.focus==="biologici"?1.12:0.9):g.focus==="biologici"?0.92:1;
       if(staff.trait==="curioso")projectWork*=b.curiousProject;
       if(staff.trait==="preciso")projectWork*=1.04;
+      if(g.campusPriority?.kind==="product"&&canPlanCampus(g))projectWork*=BALANCE.campusPriority.project;
       projects[program.id]={roomId:room.id,speed:projectWork};
       science=0;
     }
@@ -5581,7 +5603,7 @@ export function resolveIdea(g:Game,roomId:string,id:string,action:"start"|"disca
   if(action==="start"&&(!idea.credit||!researchPlan(g).labs.some(l=>l.roomId===roomId)))return "Serve una proposta pronta nel laboratorio operativo.";
   const next=action==="start"?startProgram(g,idea.indication,idea.modality):structuredClone(g);
   if(typeof next==="string")return next;
-  if(action==="start")next.pipeline.at(-1)!.progress=idea.credit;
+  if(action==="start")next.pipeline.at(-1)!.progress+=idea.credit;
   delete ideaBoard(next.rooms.find(r=>r.id===roomId)!)!.idea;
   return next;
 }
@@ -5833,6 +5855,8 @@ export function startProgram(g: Game, indication: string, modality: Modality = "
   const next = structuredClone(g) as Game;
   heal(next);
   postCash(next, "research", -(70_000));
+  const prep=preparedPercent(next);
+  if(next.campusPriority)next.campusPriority.prep=0;
   const code = `AUR-${140 + next.pipeline.length}`;
   const rivals = activeRivals(next);
   const rival = rivals.length && roll(next.seq + next.week) > 0.62 ? rivals[Math.floor(roll(next.seq * 5 + next.week) * rivals.length)] : null;
@@ -5841,7 +5865,7 @@ export function startProgram(g: Game, indication: string, modality: Modality = "
     code,
     indication,
     stage: "discovery",
-    progress: 0,
+    progress: prep*STAGE_NEED.discovery!/100,
     waiting: false,
     reviewLeft: 0,
     authority: null,
@@ -5850,7 +5874,7 @@ export function startProgram(g: Game, indication: string, modality: Modality = "
     heat: 0,
     rivalId: rival?.id ?? null,
   });
-  pushLog(next, `${code} parte in ${indication}.`, "good");
+  pushLog(next, `${code} parte in ${indication}.`+(prep?" Scoperta già al "+prep+"% grazie ai lotti consegnati.":""), "good");
   if (rival) pushLog(next, `${rival.name} guarda anche ${indication}.`, "info");
   markGoals(next);
   refreshChapter(next);

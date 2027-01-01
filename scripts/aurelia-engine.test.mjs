@@ -10,6 +10,7 @@ import "./world2b-portfolio.test.mjs";
 import "./world2c-nara.test.mjs";
 import "./world2c-flow.test.mjs";
 import "./eco1a.test.mjs";
+import "./eco1b-priority.test.mjs";
 import "./ux8-research.test.mjs";
 import "./ux8-reserve.test.mjs";
 import "./ux81-save.test.mjs";

@@ -1,0 +1,1745 @@
+{
+  "method": [
+    "Venti mercati incrociati con i due indirizzi e le due difficoltà. Ottanta posizioni per campus alla seconda stella, ottenute con eco1b-fixture. Incluse le partite in cui seconda e terza stella arrivano insieme.",
+    "Ordini pilota non urgenti a margine più alto in Crescita. Due ordini alla volta in Fabbrica, preferendo più lotti e potenziando le macchine con oltre un milione in cassa. Nessuna priorità speciale. La prova applica le regole effettive della campagna senza imporre nuove condizioni.",
+    "star indica la prima terza stella effettiva. net è la somma delle vendite operative meno tutte le spese delle ultime quattro settimane. Esclusi premi, finanziamenti e acquisti di immobili o attrezzature. reserve copre due settimane ai costi fissi correnti. I due controlli sono net > 0 e cassa almeno pari a reserve.",
+    "profitable e solvent indicano la prima settimana che soddisfa tutti gli obiettivi normali e il rispettivo controllo. joint richiede entrambi nello stesso turno. Ogni partita termina al primo esito congiunto, al fallimento o dopo 24 settimane dalla seconda stella. I valori nulli sono esiti non osservati entro quel limite. Un ritardo pari a zero include le stelle simultanee.",
+    "Nessun adattamento delle scelte ai requisiti ipotetici. La riserva e il risultato operativo delle ultime quattro settimane non rappresentano l’utile cumulato dell’intera carriera."
+  ],
+  "summary": {
+    "crescita": {
+      "positions": 80,
+      "alreadyAtThird": 0,
+      "third": 80,
+      "bankruptBeforeThird": 0,
+      "stillSeekingThird": 0,
+      "atThird": {
+        "nonpositiveCash": 0,
+        "negativeNet": 21,
+        "zeroNet": 0,
+        "belowReserve": 0,
+        "bothMissed": 0,
+        "lowestCash": 1235678,
+        "lowestNet": -147767
+      },
+      "withinWindow": {
+        "positiveNet": 80,
+        "reserve": 80,
+        "joint": 80,
+        "noDelay": 59,
+        "delayed": 21,
+        "missingJoint": 0,
+        "bankruptAfterThirdBeforeJoint": 0,
+        "histogram": { "1": 3, "2": 13, "3": 3, "4": 2 }
+      }
+    },
+    "fabbrica": {
+      "positions": 80,
+      "alreadyAtThird": 5,
+      "third": 72,
+      "bankruptBeforeThird": 1,
+      "stillSeekingThird": 7,
+      "atThird": {
+        "nonpositiveCash": 0,
+        "negativeNet": 0,
+        "zeroNet": 0,
+        "belowReserve": 3,
+        "bothMissed": 0,
+        "lowestCash": 227536,
+        "lowestNet": 152387
+      },
+      "withinWindow": {
+        "positiveNet": 72,
+        "reserve": 71,
+        "joint": 71,
+        "noDelay": 69,
+        "delayed": 2,
+        "missingJoint": 1,
+        "bankruptAfterThirdBeforeJoint": 0,
+        "histogram": { "2": 1, "5": 1 }
+      }
+    }
+  },
+  "rows": [
+    {
+      "seed": 42,
+      "focus": "sintesi",
+      "difficulty": "standard",
+      "crescita": {
+        "start": 38,
+        "star": { "week": 44, "cash": 2361086, "net": 96736, "reserve": 116838 },
+        "profitable": 44,
+        "solvent": 44,
+        "joint": 44,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 80,
+        "star": { "week": 85, "cash": 891488, "net": 269968, "reserve": 237710 },
+        "profitable": 85,
+        "solvent": 85,
+        "joint": 85,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 42,
+      "focus": "biologici",
+      "difficulty": "standard",
+      "crescita": {
+        "start": 44,
+        "star": { "week": 48, "cash": 2197117, "net": -107539, "reserve": 117962 },
+        "profitable": 50,
+        "solvent": 48,
+        "joint": 50,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 99,
+        "star": { "week": 102, "cash": 893973, "net": 298959, "reserve": 219034 },
+        "profitable": 102,
+        "solvent": 102,
+        "joint": 102,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 42,
+      "focus": "sintesi",
+      "difficulty": "sfida",
+      "crescita": {
+        "start": 44,
+        "star": { "week": 52, "cash": 1431017, "net": 55625, "reserve": 117962 },
+        "profitable": 52,
+        "solvent": 52,
+        "joint": 52,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 109,
+        "star": { "week": 121, "cash": 1091098, "net": 501846, "reserve": 250406 },
+        "profitable": 121,
+        "solvent": 121,
+        "joint": 121,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 42,
+      "focus": "biologici",
+      "difficulty": "sfida",
+      "crescita": {
+        "start": 44,
+        "star": { "week": 50, "cash": 1681589, "net": 80123, "reserve": 117962 },
+        "profitable": 50,
+        "solvent": 50,
+        "joint": 50,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 138,
+        "star": { "week": 152, "cash": 1121141, "net": 522321, "reserve": 274214 },
+        "profitable": 152,
+        "solvent": 152,
+        "joint": 152,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 79,
+      "focus": "sintesi",
+      "difficulty": "standard",
+      "crescita": {
+        "start": 48,
+        "star": { "week": 56, "cash": 2299987, "net": -17125, "reserve": 123232 },
+        "profitable": 57,
+        "solvent": 56,
+        "joint": 57,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 104,
+        "star": { "week": 109, "cash": 1055968, "net": 444569, "reserve": 217298 },
+        "profitable": 109,
+        "solvent": 109,
+        "joint": 109,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 79,
+      "focus": "biologici",
+      "difficulty": "standard",
+      "crescita": {
+        "start": 51,
+        "star": { "week": 56, "cash": 2241453, "net": -3652, "reserve": 123232 },
+        "profitable": 57,
+        "solvent": 56,
+        "joint": 57,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 46,
+        "star": { "week": 64, "cash": 227536, "net": 336870, "reserve": 291830 },
+        "profitable": 64,
+        "solvent": null,
+        "joint": null,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 79,
+      "focus": "sintesi",
+      "difficulty": "sfida",
+      "crescita": {
+        "start": 55,
+        "star": { "week": 78, "cash": 1982893, "net": 155909, "reserve": 124446 },
+        "profitable": 78,
+        "solvent": 78,
+        "joint": 78,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 100,
+        "star": { "week": 101, "cash": 927578, "net": 186928, "reserve": 239342 },
+        "profitable": 101,
+        "solvent": 101,
+        "joint": 101,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 79,
+      "focus": "biologici",
+      "difficulty": "sfida",
+      "crescita": {
+        "start": 53,
+        "star": { "week": 56, "cash": 1708061, "net": 148552, "reserve": 123232 },
+        "profitable": 56,
+        "solvent": 56,
+        "joint": 56,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 88,
+        "star": { "week": 89, "cash": 830258, "net": 308279, "reserve": 241946 },
+        "profitable": 89,
+        "solvent": 89,
+        "joint": 89,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 116,
+      "focus": "sintesi",
+      "difficulty": "standard",
+      "crescita": {
+        "start": 34,
+        "star": { "week": 40, "cash": 1940783, "net": 11776, "reserve": 116838 },
+        "profitable": 40,
+        "solvent": 40,
+        "joint": 40,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 120,
+        "star": { "week": 127, "cash": 568903, "net": 408643, "reserve": 297318 },
+        "profitable": 127,
+        "solvent": 127,
+        "joint": 127,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 116,
+      "focus": "biologici",
+      "difficulty": "standard",
+      "crescita": {
+        "start": 34,
+        "star": { "week": 40, "cash": 2307902, "net": 20835, "reserve": 117962 },
+        "profitable": 40,
+        "solvent": 40,
+        "joint": 40,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 80,
+        "star": null,
+        "profitable": null,
+        "solvent": null,
+        "joint": null,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 116,
+      "focus": "sintesi",
+      "difficulty": "sfida",
+      "crescita": {
+        "start": 42,
+        "star": { "week": 48, "cash": 1310521, "net": 24393, "reserve": 117962 },
+        "profitable": 48,
+        "solvent": 48,
+        "joint": 48,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 139,
+        "star": { "week": 146, "cash": 788699, "net": 283197, "reserve": 245082 },
+        "profitable": 146,
+        "solvent": 146,
+        "joint": 146,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 116,
+      "focus": "biologici",
+      "difficulty": "sfida",
+      "crescita": {
+        "start": 42,
+        "star": { "week": 50, "cash": 1551894, "net": 39553, "reserve": 117962 },
+        "profitable": 50,
+        "solvent": 50,
+        "joint": 50,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 103,
+        "star": { "week": 107, "cash": 1086257, "net": 374018, "reserve": 219034 },
+        "profitable": 107,
+        "solvent": 107,
+        "joint": 107,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 153,
+      "focus": "sintesi",
+      "difficulty": "standard",
+      "crescita": {
+        "start": 44,
+        "star": { "week": 50, "cash": 1846697, "net": -147526, "reserve": 117962 },
+        "profitable": 52,
+        "solvent": 50,
+        "joint": 52,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 44,
+        "star": { "week": 47, "cash": 1050570, "net": 306808, "reserve": 233714 },
+        "profitable": 47,
+        "solvent": 47,
+        "joint": 47,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 153,
+      "focus": "biologici",
+      "difficulty": "standard",
+      "crescita": {
+        "start": 46,
+        "star": { "week": 52, "cash": 2071372, "net": 50042, "reserve": 117962 },
+        "profitable": 52,
+        "solvent": 52,
+        "joint": 52,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 81,
+        "star": { "week": 82, "cash": 911920, "net": 390897, "reserve": 237710 },
+        "profitable": 82,
+        "solvent": 82,
+        "joint": 82,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 153,
+      "focus": "sintesi",
+      "difficulty": "sfida",
+      "crescita": {
+        "start": 44,
+        "star": { "week": 52, "cash": 1282835, "net": 51684, "reserve": 117962 },
+        "profitable": 52,
+        "solvent": 52,
+        "joint": 52,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 119,
+        "star": { "week": 129, "cash": 388649, "net": 507107, "reserve": 274406 },
+        "profitable": 129,
+        "solvent": 129,
+        "joint": 129,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 153,
+      "focus": "biologici",
+      "difficulty": "sfida",
+      "crescita": {
+        "start": 46,
+        "star": { "week": 54, "cash": 1657619, "net": 108789, "reserve": 117962 },
+        "profitable": 54,
+        "solvent": 54,
+        "joint": 54,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 87,
+        "star": { "week": 88, "cash": 715577, "net": 259271, "reserve": 241078 },
+        "profitable": 88,
+        "solvent": 88,
+        "joint": 88,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 190,
+      "focus": "sintesi",
+      "difficulty": "standard",
+      "crescita": {
+        "start": 38,
+        "star": { "week": 44, "cash": 2208613, "net": 21527, "reserve": 116838 },
+        "profitable": 44,
+        "solvent": 44,
+        "joint": 44,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 44,
+        "star": { "week": 53, "cash": 900195, "net": 307390, "reserve": 264582 },
+        "profitable": 53,
+        "solvent": 53,
+        "joint": 53,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 190,
+      "focus": "biologici",
+      "difficulty": "standard",
+      "crescita": {
+        "start": 44,
+        "star": { "week": 48, "cash": 2025426, "net": -109626, "reserve": 117962 },
+        "profitable": 50,
+        "solvent": 48,
+        "joint": 50,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 43,
+        "star": { "week": 46, "cash": 867010, "net": 182074, "reserve": 233458 },
+        "profitable": 46,
+        "solvent": 46,
+        "joint": 46,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 190,
+      "focus": "sintesi",
+      "difficulty": "sfida",
+      "crescita": {
+        "start": 38,
+        "star": { "week": 44, "cash": 1585120, "net": 11810, "reserve": 116838 },
+        "profitable": 44,
+        "solvent": 44,
+        "joint": 44,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 117,
+        "star": { "week": 119, "cash": 687787, "net": 285218, "reserve": 220406 },
+        "profitable": 119,
+        "solvent": 119,
+        "joint": 119,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 190,
+      "focus": "biologici",
+      "difficulty": "sfida",
+      "crescita": {
+        "start": 44,
+        "star": { "week": 50, "cash": 1606283, "net": 93569, "reserve": 117962 },
+        "profitable": 50,
+        "solvent": 50,
+        "joint": 50,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 118,
+        "star": { "week": 132, "cash": 744472, "net": 489326, "reserve": 275274 },
+        "profitable": 132,
+        "solvent": 132,
+        "joint": 132,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 227,
+      "focus": "sintesi",
+      "difficulty": "standard",
+      "crescita": {
+        "start": 40,
+        "star": { "week": 44, "cash": 1785711, "net": 5279, "reserve": 117962 },
+        "profitable": 44,
+        "solvent": 44,
+        "joint": 44,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 80,
+        "star": null,
+        "profitable": null,
+        "solvent": null,
+        "joint": null,
+        "bankrupt": 103
+      }
+    },
+    {
+      "seed": 227,
+      "focus": "biologici",
+      "difficulty": "standard",
+      "crescita": {
+        "start": 42,
+        "star": { "week": 48, "cash": 1898127, "net": -147032, "reserve": 117962 },
+        "profitable": 50,
+        "solvent": 48,
+        "joint": 50,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 79,
+        "star": { "week": 80, "cash": 981761, "net": 285379, "reserve": 239446 },
+        "profitable": 80,
+        "solvent": 80,
+        "joint": 80,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 227,
+      "focus": "sintesi",
+      "difficulty": "sfida",
+      "crescita": {
+        "start": 42,
+        "star": { "week": 48, "cash": 1235678, "net": 86992, "reserve": 117962 },
+        "profitable": 48,
+        "solvent": 48,
+        "joint": 48,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 80,
+        "star": null,
+        "profitable": null,
+        "solvent": null,
+        "joint": null,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 227,
+      "focus": "biologici",
+      "difficulty": "sfida",
+      "crescita": {
+        "start": 42,
+        "star": { "week": 50, "cash": 1342775, "net": 16447, "reserve": 117962 },
+        "profitable": 50,
+        "solvent": 50,
+        "joint": 50,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 119,
+        "star": null,
+        "profitable": null,
+        "solvent": null,
+        "joint": null,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 264,
+      "focus": "sintesi",
+      "difficulty": "standard",
+      "crescita": {
+        "start": 46,
+        "star": { "week": 50, "cash": 1839293, "net": -106983, "reserve": 117962 },
+        "profitable": 53,
+        "solvent": 50,
+        "joint": 53,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 103,
+        "star": null,
+        "profitable": null,
+        "solvent": null,
+        "joint": null,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 264,
+      "focus": "biologici",
+      "difficulty": "standard",
+      "crescita": {
+        "start": 46,
+        "star": { "week": 51, "cash": 2112718, "net": 183996, "reserve": 117962 },
+        "profitable": 51,
+        "solvent": 51,
+        "joint": 51,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 82,
+        "star": null,
+        "profitable": null,
+        "solvent": null,
+        "joint": null,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 264,
+      "focus": "sintesi",
+      "difficulty": "sfida",
+      "crescita": {
+        "start": 44,
+        "star": { "week": 50, "cash": 1308780, "net": 73820, "reserve": 117962 },
+        "profitable": 50,
+        "solvent": 50,
+        "joint": 50,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 134,
+        "star": { "week": 141, "cash": 639297, "net": 372103, "reserve": 273642 },
+        "profitable": 141,
+        "solvent": 141,
+        "joint": 141,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 264,
+      "focus": "biologici",
+      "difficulty": "sfida",
+      "crescita": {
+        "start": 46,
+        "star": { "week": 54, "cash": 1519314, "net": 61250, "reserve": 117962 },
+        "profitable": 54,
+        "solvent": 54,
+        "joint": 54,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 116,
+        "star": { "week": 117, "cash": 1121565, "net": 344152, "reserve": 227274 },
+        "profitable": 117,
+        "solvent": 117,
+        "joint": 117,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 301,
+      "focus": "sintesi",
+      "difficulty": "standard",
+      "crescita": {
+        "start": 34,
+        "star": { "week": 40, "cash": 2214144, "net": 62100, "reserve": 116838 },
+        "profitable": 40,
+        "solvent": 40,
+        "joint": 40,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 79,
+        "star": { "week": 87, "cash": 872499, "net": 285530, "reserve": 241946 },
+        "profitable": 87,
+        "solvent": 87,
+        "joint": 87,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 301,
+      "focus": "biologici",
+      "difficulty": "standard",
+      "crescita": {
+        "start": 42,
+        "star": { "week": 48, "cash": 2071292, "net": -103021, "reserve": 117962 },
+        "profitable": 50,
+        "solvent": 48,
+        "joint": 50,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 79,
+        "star": { "week": 93, "cash": 945109, "net": 332858, "reserve": 271078 },
+        "profitable": 93,
+        "solvent": 93,
+        "joint": 93,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 301,
+      "focus": "sintesi",
+      "difficulty": "sfida",
+      "crescita": {
+        "start": 42,
+        "star": { "week": 48, "cash": 1281297, "net": -8570, "reserve": 117962 },
+        "profitable": 50,
+        "solvent": 48,
+        "joint": 50,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 114,
+        "star": { "week": 121, "cash": 863061, "net": 570696, "reserve": 274406 },
+        "profitable": 121,
+        "solvent": 121,
+        "joint": 121,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 301,
+      "focus": "biologici",
+      "difficulty": "sfida",
+      "crescita": {
+        "start": 42,
+        "star": { "week": 50, "cash": 1582883, "net": 83159, "reserve": 117962 },
+        "profitable": 50,
+        "solvent": 50,
+        "joint": 50,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 115,
+        "star": { "week": 115, "cash": 907895, "net": 354576, "reserve": 221274 },
+        "profitable": 115,
+        "solvent": 115,
+        "joint": 115,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 338,
+      "focus": "sintesi",
+      "difficulty": "standard",
+      "crescita": {
+        "start": 46,
+        "star": { "week": 50, "cash": 1861677, "net": -106348, "reserve": 117962 },
+        "profitable": 53,
+        "solvent": 50,
+        "joint": 53,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 81,
+        "star": { "week": 82, "cash": 552234, "net": 226990, "reserve": 239446 },
+        "profitable": 82,
+        "solvent": 82,
+        "joint": 82,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 338,
+      "focus": "biologici",
+      "difficulty": "standard",
+      "crescita": {
+        "start": 44,
+        "star": { "week": 48, "cash": 2021101, "net": -88573, "reserve": 117962 },
+        "profitable": 50,
+        "solvent": 48,
+        "joint": 50,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 83,
+        "star": { "week": 94, "cash": 809880, "net": 356156, "reserve": 241078 },
+        "profitable": 94,
+        "solvent": 94,
+        "joint": 94,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 338,
+      "focus": "sintesi",
+      "difficulty": "sfida",
+      "crescita": {
+        "start": 44,
+        "star": { "week": 52, "cash": 1377487, "net": 100732, "reserve": 117962 },
+        "profitable": 52,
+        "solvent": 52,
+        "joint": 52,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 138,
+        "star": { "week": 138, "cash": 927775, "net": 307279, "reserve": 221274 },
+        "profitable": 138,
+        "solvent": 138,
+        "joint": 138,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 338,
+      "focus": "biologici",
+      "difficulty": "sfida",
+      "crescita": {
+        "start": 40,
+        "star": { "week": 46, "cash": 1707479, "net": 61565, "reserve": 117962 },
+        "profitable": 46,
+        "solvent": 46,
+        "joint": 46,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 134,
+        "star": { "week": 140, "cash": 1188773, "net": 291965, "reserve": 249642 },
+        "profitable": 140,
+        "solvent": 140,
+        "joint": 140,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 375,
+      "focus": "sintesi",
+      "difficulty": "standard",
+      "crescita": {
+        "start": 34,
+        "star": { "week": 42, "cash": 2154498, "net": 103263, "reserve": 117962 },
+        "profitable": 42,
+        "solvent": 42,
+        "joint": 42,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 80,
+        "star": { "week": 93, "cash": 1044134, "net": 274144, "reserve": 241946 },
+        "profitable": 93,
+        "solvent": 93,
+        "joint": 93,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 375,
+      "focus": "biologici",
+      "difficulty": "standard",
+      "crescita": {
+        "start": 42,
+        "star": { "week": 48, "cash": 2138126, "net": -89989, "reserve": 117962 },
+        "profitable": 50,
+        "solvent": 48,
+        "joint": 50,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 83,
+        "star": { "week": 105, "cash": 513463, "net": 476799, "reserve": 295078 },
+        "profitable": 105,
+        "solvent": 105,
+        "joint": 105,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 375,
+      "focus": "sintesi",
+      "difficulty": "sfida",
+      "crescita": {
+        "start": 42,
+        "star": { "week": 48, "cash": 1405616, "net": 86734, "reserve": 117962 },
+        "profitable": 48,
+        "solvent": 48,
+        "joint": 48,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 135,
+        "star": { "week": 139, "cash": 1296455, "net": 455719, "reserve": 251082 },
+        "profitable": 139,
+        "solvent": 139,
+        "joint": 139,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 375,
+      "focus": "biologici",
+      "difficulty": "sfida",
+      "crescita": {
+        "start": 42,
+        "star": { "week": 50, "cash": 1634729, "net": 96621, "reserve": 117962 },
+        "profitable": 50,
+        "solvent": 50,
+        "joint": 50,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 104,
+        "star": { "week": 106, "cash": 926561, "net": 367626, "reserve": 219034 },
+        "profitable": 106,
+        "solvent": 106,
+        "joint": 106,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 412,
+      "focus": "sintesi",
+      "difficulty": "standard",
+      "crescita": {
+        "start": 44,
+        "star": { "week": 50, "cash": 1889124, "net": -140384, "reserve": 117962 },
+        "profitable": 52,
+        "solvent": 50,
+        "joint": 52,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 79,
+        "star": { "week": 99, "cash": 1123192, "net": 420678, "reserve": 247364 },
+        "profitable": 99,
+        "solvent": 99,
+        "joint": 99,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 412,
+      "focus": "biologici",
+      "difficulty": "standard",
+      "crescita": {
+        "start": 46,
+        "star": { "week": 52, "cash": 2167844, "net": 73054, "reserve": 117962 },
+        "profitable": 52,
+        "solvent": 52,
+        "joint": 52,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 49,
+        "star": { "week": 54, "cash": 848706, "net": 167744, "reserve": 234582 },
+        "profitable": 54,
+        "solvent": 54,
+        "joint": 54,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 412,
+      "focus": "sintesi",
+      "difficulty": "sfida",
+      "crescita": {
+        "start": 44,
+        "star": { "week": 50, "cash": 1368870, "net": -8833, "reserve": 117962 },
+        "profitable": 51,
+        "solvent": 50,
+        "joint": 51,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 104,
+        "star": { "week": 110, "cash": 890105, "net": 283593, "reserve": 242450 },
+        "profitable": 110,
+        "solvent": 110,
+        "joint": 110,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 412,
+      "focus": "biologici",
+      "difficulty": "sfida",
+      "crescita": {
+        "start": 46,
+        "star": { "week": 54, "cash": 1675357, "net": 92420, "reserve": 117962 },
+        "profitable": 54,
+        "solvent": 54,
+        "joint": 54,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 110,
+        "star": { "week": 117, "cash": 949716, "net": 256369, "reserve": 242450 },
+        "profitable": 117,
+        "solvent": 117,
+        "joint": 117,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 449,
+      "focus": "sintesi",
+      "difficulty": "standard",
+      "crescita": {
+        "start": 46,
+        "star": { "week": 50, "cash": 1867532, "net": -147767, "reserve": 117962 },
+        "profitable": 52,
+        "solvent": 50,
+        "joint": 52,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 135,
+        "star": { "week": 137, "cash": 1159055, "net": 270474, "reserve": 243346 },
+        "profitable": 137,
+        "solvent": 137,
+        "joint": 137,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 449,
+      "focus": "biologici",
+      "difficulty": "standard",
+      "crescita": {
+        "start": 44,
+        "star": { "week": 48, "cash": 2051283, "net": -87978, "reserve": 117962 },
+        "profitable": 50,
+        "solvent": 48,
+        "joint": 50,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 114,
+        "star": { "week": 120, "cash": 704766, "net": 250000, "reserve": 273318 },
+        "profitable": 120,
+        "solvent": 120,
+        "joint": 120,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 449,
+      "focus": "sintesi",
+      "difficulty": "sfida",
+      "crescita": {
+        "start": 44,
+        "star": { "week": 52, "cash": 1420763, "net": 94572, "reserve": 117962 },
+        "profitable": 52,
+        "solvent": 52,
+        "joint": 52,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 139,
+        "star": { "week": 147, "cash": 870530, "net": 267918, "reserve": 245082 },
+        "profitable": 147,
+        "solvent": 147,
+        "joint": 147,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 449,
+      "focus": "biologici",
+      "difficulty": "sfida",
+      "crescita": {
+        "start": 44,
+        "star": { "week": 50, "cash": 1565595, "net": 88853, "reserve": 117962 },
+        "profitable": 50,
+        "solvent": 50,
+        "joint": 50,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 116,
+        "star": { "week": 118, "cash": 878327, "net": 228265, "reserve": 240714 },
+        "profitable": 118,
+        "solvent": 118,
+        "joint": 118,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 486,
+      "focus": "sintesi",
+      "difficulty": "standard",
+      "crescita": {
+        "start": 40,
+        "star": { "week": 48, "cash": 1896638, "net": -133434, "reserve": 117962 },
+        "profitable": 52,
+        "solvent": 48,
+        "joint": 52,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 99,
+        "star": { "week": 99, "cash": 1197546, "net": 213764, "reserve": 239342 },
+        "profitable": 99,
+        "solvent": 99,
+        "joint": 99,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 486,
+      "focus": "biologici",
+      "difficulty": "standard",
+      "crescita": {
+        "start": 40,
+        "star": { "week": 46, "cash": 2202896, "net": -97851, "reserve": 117962 },
+        "profitable": 50,
+        "solvent": 46,
+        "joint": 50,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 118,
+        "star": { "week": 130, "cash": 601124, "net": 485705, "reserve": 295686 },
+        "profitable": 130,
+        "solvent": 130,
+        "joint": 130,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 486,
+      "focus": "sintesi",
+      "difficulty": "sfida",
+      "crescita": {
+        "start": 34,
+        "star": { "week": 42, "cash": 1715446, "net": 107479, "reserve": 117962 },
+        "profitable": 42,
+        "solvent": 42,
+        "joint": 42,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 118,
+        "star": { "week": 134, "cash": 1796136, "net": 587102, "reserve": 274692 },
+        "profitable": 134,
+        "solvent": 134,
+        "joint": 134,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 486,
+      "focus": "biologici",
+      "difficulty": "sfida",
+      "crescita": {
+        "start": 40,
+        "star": { "week": 46, "cash": 1678554, "net": 82749, "reserve": 117962 },
+        "profitable": 46,
+        "solvent": 46,
+        "joint": 46,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 109,
+        "star": { "week": 112, "cash": 821937, "net": 337295, "reserve": 242450 },
+        "profitable": 112,
+        "solvent": 112,
+        "joint": 112,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 523,
+      "focus": "sintesi",
+      "difficulty": "standard",
+      "crescita": {
+        "start": 38,
+        "star": { "week": 44, "cash": 2166256, "net": 99827, "reserve": 116838 },
+        "profitable": 44,
+        "solvent": 44,
+        "joint": 44,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 45,
+        "star": { "week": 56, "cash": 642378, "net": 152387, "reserve": 266318 },
+        "profitable": 56,
+        "solvent": 56,
+        "joint": 56,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 523,
+      "focus": "biologici",
+      "difficulty": "standard",
+      "crescita": {
+        "start": 46,
+        "star": { "week": 52, "cash": 2057097, "net": 67059, "reserve": 117962 },
+        "profitable": 52,
+        "solvent": 52,
+        "joint": 52,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 49,
+        "star": { "week": 58, "cash": 767250, "net": 166309, "reserve": 236198 },
+        "profitable": 58,
+        "solvent": 58,
+        "joint": 58,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 523,
+      "focus": "sintesi",
+      "difficulty": "sfida",
+      "crescita": {
+        "start": 38,
+        "star": { "week": 44, "cash": 1611364, "net": 110026, "reserve": 116838 },
+        "profitable": 44,
+        "solvent": 44,
+        "joint": 44,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 119,
+        "star": { "week": 120, "cash": 805696, "net": 243239, "reserve": 218670 },
+        "profitable": 120,
+        "solvent": 120,
+        "joint": 120,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 523,
+      "focus": "biologici",
+      "difficulty": "sfida",
+      "crescita": {
+        "start": 46,
+        "star": { "week": 54, "cash": 1551159, "net": 64359, "reserve": 117962 },
+        "profitable": 54,
+        "solvent": 54,
+        "joint": 54,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 81,
+        "star": { "week": 90, "cash": 993889, "net": 254089, "reserve": 247078 },
+        "profitable": 90,
+        "solvent": 90,
+        "joint": 90,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 560,
+      "focus": "sintesi",
+      "difficulty": "standard",
+      "crescita": {
+        "start": 40,
+        "star": { "week": 48, "cash": 2039133, "net": -130234, "reserve": 117962 },
+        "profitable": 51,
+        "solvent": 48,
+        "joint": 51,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 80,
+        "star": { "week": 90, "cash": 729981, "net": 431242, "reserve": 271078 },
+        "profitable": 90,
+        "solvent": 90,
+        "joint": 90,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 560,
+      "focus": "biologici",
+      "difficulty": "standard",
+      "crescita": {
+        "start": 34,
+        "star": { "week": 40, "cash": 2460396, "net": 23321, "reserve": 117962 },
+        "profitable": 40,
+        "solvent": 40,
+        "joint": 40,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 118,
+        "star": { "week": 118, "cash": 720007, "net": 345551, "reserve": 218670 },
+        "profitable": 118,
+        "solvent": 118,
+        "joint": 118,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 560,
+      "focus": "sintesi",
+      "difficulty": "sfida",
+      "crescita": {
+        "start": 34,
+        "star": { "week": 42, "cash": 1699739, "net": 65740, "reserve": 117962 },
+        "profitable": 42,
+        "solvent": 42,
+        "joint": 42,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 104,
+        "star": { "week": 114, "cash": 611770, "net": 300085, "reserve": 242450 },
+        "profitable": 114,
+        "solvent": 114,
+        "joint": 114,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 560,
+      "focus": "biologici",
+      "difficulty": "sfida",
+      "crescita": {
+        "start": 40,
+        "star": { "week": 46, "cash": 1586195, "net": 53271, "reserve": 117962 },
+        "profitable": 46,
+        "solvent": 46,
+        "joint": 46,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 138,
+        "star": { "week": 138, "cash": 937114, "net": 314027, "reserve": 220406 },
+        "profitable": 138,
+        "solvent": 138,
+        "joint": 138,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 597,
+      "focus": "sintesi",
+      "difficulty": "standard",
+      "crescita": {
+        "start": 38,
+        "star": { "week": 44, "cash": 2229063, "net": 13830, "reserve": 116838 },
+        "profitable": 44,
+        "solvent": 44,
+        "joint": 44,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 119,
+        "star": { "week": 134, "cash": 293448, "net": 195908, "reserve": 298214 },
+        "profitable": 134,
+        "solvent": 139,
+        "joint": 139,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 597,
+      "focus": "biologici",
+      "difficulty": "standard",
+      "crescita": {
+        "start": 46,
+        "star": { "week": 51, "cash": 2255993, "net": 285543, "reserve": 117962 },
+        "profitable": 51,
+        "solvent": 51,
+        "joint": 51,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 81,
+        "star": { "week": 92, "cash": 1043523, "net": 243827, "reserve": 241078 },
+        "profitable": 92,
+        "solvent": 92,
+        "joint": 92,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 597,
+      "focus": "sintesi",
+      "difficulty": "sfida",
+      "crescita": {
+        "start": 44,
+        "star": { "week": 48, "cash": 1341745, "net": 81594, "reserve": 117962 },
+        "profitable": 48,
+        "solvent": 48,
+        "joint": 48,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 134,
+        "star": { "week": 146, "cash": 756759, "net": 335356, "reserve": 273538 },
+        "profitable": 146,
+        "solvent": 146,
+        "joint": 146,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 597,
+      "focus": "biologici",
+      "difficulty": "sfida",
+      "crescita": {
+        "start": 46,
+        "star": { "week": 54, "cash": 1560857, "net": 48763, "reserve": 117962 },
+        "profitable": 54,
+        "solvent": 54,
+        "joint": 54,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 87,
+        "star": { "week": 96, "cash": 949991, "net": 257987, "reserve": 240314 },
+        "profitable": 96,
+        "solvent": 96,
+        "joint": 96,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 634,
+      "focus": "sintesi",
+      "difficulty": "standard",
+      "crescita": {
+        "start": 40,
+        "star": { "week": 44, "cash": 1867403, "net": 20985, "reserve": 117962 },
+        "profitable": 44,
+        "solvent": 44,
+        "joint": 44,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 109,
+        "star": { "week": 115, "cash": 234920, "net": 433399, "reserve": 296450 },
+        "profitable": 115,
+        "solvent": 117,
+        "joint": 117,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 634,
+      "focus": "biologici",
+      "difficulty": "standard",
+      "crescita": {
+        "start": 42,
+        "star": { "week": 48, "cash": 1955045, "net": -109023, "reserve": 117962 },
+        "profitable": 50,
+        "solvent": 48,
+        "joint": 50,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 76,
+        "star": { "week": 98, "cash": 891992, "net": 514304, "reserve": 271078 },
+        "profitable": 98,
+        "solvent": 98,
+        "joint": 98,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 634,
+      "focus": "sintesi",
+      "difficulty": "sfida",
+      "crescita": {
+        "start": 40,
+        "star": { "week": 48, "cash": 1242410, "net": 43159, "reserve": 117962 },
+        "profitable": 48,
+        "solvent": 48,
+        "joint": 48,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 140,
+        "star": { "week": 152, "cash": 1059219, "net": 278515, "reserve": 243346 },
+        "profitable": 152,
+        "solvent": 152,
+        "joint": 152,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 634,
+      "focus": "biologici",
+      "difficulty": "sfida",
+      "crescita": {
+        "start": 34,
+        "star": { "week": 40, "cash": 1587157, "net": 17784, "reserve": 117962 },
+        "profitable": 40,
+        "solvent": 40,
+        "joint": 40,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 113,
+        "star": { "week": 120, "cash": 977353, "net": 383321, "reserve": 242450 },
+        "profitable": 120,
+        "solvent": 120,
+        "joint": 120,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 671,
+      "focus": "sintesi",
+      "difficulty": "standard",
+      "crescita": {
+        "start": 40,
+        "star": { "week": 52, "cash": 1796642, "net": 18069, "reserve": 117962 },
+        "profitable": 52,
+        "solvent": 52,
+        "joint": 52,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 105,
+        "star": null,
+        "profitable": null,
+        "solvent": null,
+        "joint": null,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 671,
+      "focus": "biologici",
+      "difficulty": "standard",
+      "crescita": {
+        "start": 46,
+        "star": { "week": 51, "cash": 2088394, "net": 216930, "reserve": 117962 },
+        "profitable": 51,
+        "solvent": 51,
+        "joint": 51,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 45,
+        "star": null,
+        "profitable": null,
+        "solvent": null,
+        "joint": null,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 671,
+      "focus": "sintesi",
+      "difficulty": "sfida",
+      "crescita": {
+        "start": 44,
+        "star": { "week": 50, "cash": 1365597, "net": 79435, "reserve": 117962 },
+        "profitable": 50,
+        "solvent": 50,
+        "joint": 50,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 119,
+        "star": { "week": 129, "cash": 909145, "net": 499524, "reserve": 273318 },
+        "profitable": 129,
+        "solvent": 129,
+        "joint": 129,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 671,
+      "focus": "biologici",
+      "difficulty": "sfida",
+      "crescita": {
+        "start": 40,
+        "star": { "week": 48, "cash": 1642313, "net": 66430, "reserve": 117962 },
+        "profitable": 48,
+        "solvent": 48,
+        "joint": 48,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 88,
+        "star": { "week": 89, "cash": 801884, "net": 308038, "reserve": 239342 },
+        "profitable": 89,
+        "solvent": 89,
+        "joint": 89,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 708,
+      "focus": "sintesi",
+      "difficulty": "standard",
+      "crescita": {
+        "start": 40,
+        "star": { "week": 52, "cash": 1911898, "net": 56730, "reserve": 117962 },
+        "profitable": 52,
+        "solvent": 52,
+        "joint": 52,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 79,
+        "star": { "week": 87, "cash": 814462, "net": 330823, "reserve": 249034 },
+        "profitable": 87,
+        "solvent": 87,
+        "joint": 87,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 708,
+      "focus": "biologici",
+      "difficulty": "standard",
+      "crescita": {
+        "start": 44,
+        "star": { "week": 50, "cash": 2060821, "net": 58659, "reserve": 117962 },
+        "profitable": 50,
+        "solvent": 50,
+        "joint": 50,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 84,
+        "star": { "week": 92, "cash": 729278, "net": 211669, "reserve": 241078 },
+        "profitable": 92,
+        "solvent": 92,
+        "joint": 92,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 708,
+      "focus": "sintesi",
+      "difficulty": "sfida",
+      "crescita": {
+        "start": 44,
+        "star": { "week": 50, "cash": 1295018, "net": 16820, "reserve": 117962 },
+        "profitable": 50,
+        "solvent": 50,
+        "joint": 50,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 119,
+        "star": { "week": 120, "cash": 781018, "net": 335596, "reserve": 218670 },
+        "profitable": 120,
+        "solvent": 120,
+        "joint": 120,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 708,
+      "focus": "biologici",
+      "difficulty": "sfida",
+      "crescita": {
+        "start": 38,
+        "star": { "week": 46, "cash": 1604350, "net": 60546, "reserve": 117962 },
+        "profitable": 46,
+        "solvent": 46,
+        "joint": 46,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 116,
+        "star": { "week": 119, "cash": 1045695, "net": 695974, "reserve": 251274 },
+        "profitable": 119,
+        "solvent": 119,
+        "joint": 119,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 745,
+      "focus": "sintesi",
+      "difficulty": "standard",
+      "crescita": {
+        "start": 34,
+        "star": { "week": 40, "cash": 2075940, "net": 94393, "reserve": 116838 },
+        "profitable": 40,
+        "solvent": 40,
+        "joint": 40,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 48,
+        "star": { "week": 53, "cash": 1197822, "net": 310864, "reserve": 234582 },
+        "profitable": 53,
+        "solvent": 53,
+        "joint": 53,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 745,
+      "focus": "biologici",
+      "difficulty": "standard",
+      "crescita": {
+        "start": 42,
+        "star": { "week": 48, "cash": 2051515, "net": -107402, "reserve": 117962 },
+        "profitable": 50,
+        "solvent": 48,
+        "joint": 50,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 78,
+        "star": { "week": 87, "cash": 720371, "net": 388308, "reserve": 271078 },
+        "profitable": 87,
+        "solvent": 87,
+        "joint": 87,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 745,
+      "focus": "sintesi",
+      "difficulty": "sfida",
+      "crescita": {
+        "start": 42,
+        "star": { "week": 48, "cash": 1336812, "net": 59705, "reserve": 117962 },
+        "profitable": 48,
+        "solvent": 48,
+        "joint": 48,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 115,
+        "star": { "week": 121, "cash": 1012046, "net": 264600, "reserve": 242450 },
+        "profitable": 121,
+        "solvent": 121,
+        "joint": 121,
+        "bankrupt": null
+      }
+    },
+    {
+      "seed": 745,
+      "focus": "biologici",
+      "difficulty": "sfida",
+      "crescita": {
+        "start": 36,
+        "star": { "week": 42, "cash": 1528501, "net": 21714, "reserve": 117962 },
+        "profitable": 42,
+        "solvent": 42,
+        "joint": 42,
+        "bankrupt": null
+      },
+      "fabbrica": {
+        "start": 114,
+        "star": { "week": 121, "cash": 936591, "net": 544020, "reserve": 250406 },
+        "profitable": 121,
+        "solvent": 121,
+        "joint": 121,
+        "bankrupt": null
+      }
+    }
+  ]
+}
