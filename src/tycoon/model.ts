@@ -283,8 +283,9 @@ export type Staff = {
   booking?:string;
   shift?:{room:string;home:string|null};
   qualification?:Qualification;
-  course?: { target?:Qualification; mode?:LessonMode; partner?:string; second?:boolean; home:string|null; modules:number; returning?:boolean };
-  recovery?: { home:string|null; total:number; left:number; returning?:boolean; startedWeek?:number };
+  /** Paid at entry, including discounts. A joint course has one shared invoice. */
+  course?: { paid?:number; target?:Qualification; mode?:LessonMode; partner?:string; second?:boolean; home:string|null; modules:number; returning?:boolean };
+  recovery?: { paid?:number; home:string|null; total:number; left:number; returning?:boolean; startedWeek?:number };
 };
 export type Client = { id: string; name: string; trust: number; taste: Tier; note: string; last: number };
 export type ContractKind="routine"|"rush"|"specialist";
@@ -2639,6 +2640,8 @@ export function hire(g: Game, id: string) {
   heal(next);
   const idx = next.candidates.findIndex((c) => c.id === id);
   if (idx < 0) return g;
+  const deadline=next.candidates[idx]!.leave;
+  if (deadline>0&&deadline<next.week) return "Candidatura scaduta.";
   if (next.staff.length >= headroom(next)) return "La direzione non regge altre persone. Alza il suo livello.";
   const cost = hireCost(next.candidates[idx]!.skill);
   if (next.cash < cost) return "Cassa insufficiente.";
@@ -2675,8 +2678,12 @@ export function assign(g: Game, staffId: string, roomId: string | null) {
     if (!room) return g;
     const def = roomDef(room.type);
     if (!def.role || def.role !== member.role) return g;
-    const used = staffIn(next, room.id).filter((s) => s.id !== member.id).length;
-    if (used >= slotsFor(room)||room.type==="pilot"&&(member.roomId!==roomId||member.shift&&member.shift.home!==roomId)&&shiftOccupancy(next,room)>=slotsFor(room)) return "Non ci sono posti.";
+    if (member.roomId!==room.id) {
+      if (!roomStaffCapacity(next,room).assignableVacant) return "Non ci sono posti.";
+    } else if (room.type==="pilot"&&member.shift&&member.shift.home!==roomId&&shiftOccupancy(next,room)>=slotsFor(room)) {
+      // Converting an existing temporary post to a permanent one needs only next week's seat.
+      return "Non ci sono posti.";
+    }
   }
   delete member.shift;
   member.roomId = roomId;
@@ -2728,7 +2735,7 @@ export function startQualification(g:Game,roomId:string,id:string,target:Qualifi
   if(next.cash<qualificationFee)return "Cassa insufficiente.";
   const home=next.rooms.find(r=>r.id===s.roomId);
   if(home&&!roomOnline(next,home))return "Collega il reparto di partenza.";
-  s.course={home:s.roomId,modules:0,target};
+  s.course={home:s.roomId,modules:0,target,paid:qualificationFee};
   s.roomId=roomId;
   refreshStaffMotion(next);
   if(next.staffMotion?.[s.id]?.state==="blocked")return "Libera il percorso verso l’aula.";
@@ -2742,6 +2749,15 @@ export function shiftBoard(g:Game,room:Room){
 }
 function shiftOccupancy(g:Game,room:Room){
   return g.staff.filter(s=>s.booking===room.id||s.roomId===room.id&&(!s.shift||s.shift.home===room.id)).length;
+}
+/** A new assignment lasts across the change of shift. A departing substitute
+ * and the next booking can use the same seat on two different weeks. */
+export function roomStaffCapacity(g:Game,room:Room){
+  const used=staffIn(g,room.id).length,capacity=slotsFor(room);
+  const next=room.type==="pilot"?shiftOccupancy(g,room):used;
+  const vacant=Math.max(0,capacity-used);
+  const assignableVacant=Math.max(0,capacity-Math.max(used,next));
+  return {used,capacity,vacant,assignableVacant,reserved:vacant-assignableVacant};
 }
 export function shiftBlock(g:Game,r:Room,s:Staff){
   if(!shiftBoard(g,r)||!hasTech(g,"turni"))return "Attiva il Tabellone turni.";
@@ -2847,7 +2863,7 @@ export function startJointCourse(g:Game,roomId:string,id:string,other:string,mod
   const q=jointQuote(next,room,s,p,mode);
   if(q.reason)return q.reason;
   for(const member of [s,p]){
-    member.course={home:member.roomId,modules:0,mode,partner:member===s?p.id:s.id,second:member===p};
+    member.course={home:member.roomId,modules:0,mode,paid:q.cost,partner:member===s?p.id:s.id,second:member===p};
     member.roomId=roomId;
   }
   refreshStaffMotion(next);
@@ -2872,7 +2888,7 @@ export function startCourse(g:Game,roomId:string,id:string):Game|string{
   const q=courseQuote(g,room,person);
   if(q.reason)return q.reason;
   const next=structuredClone(g),s=next.staff.find(s=>s.id===id)!;
-  s.course={home:s.roomId,modules:0};
+  s.course={home:s.roomId,modules:0,paid:q.cost};
   s.roomId=roomId;
   refreshStaffMotion(next);
   if(next.staffMotion?.[id]?.state==="blocked")return "Libera il percorso verso l’aula.";
@@ -3001,7 +3017,7 @@ export function bookRecovery(g:Game,roomId:string,staffId:string,weeks:1|2=1):Ga
   const q=recoveryQuote(g,room,person,weeks);
   if(q.reason)return q.reason;
   const next=structuredClone(g),s=next.staff.find(m=>m.id===staffId)!;
-  s.recovery={home:s.roomId,total:weeks,left:weeks,startedWeek:next.week};
+  s.recovery={home:s.roomId,paid:q.cost,total:weeks,left:weeks,startedWeek:next.week};
   s.roomId=roomId;
   refreshStaffMotion(next);
   if(next.staffMotion?.[staffId]?.state==="blocked")return "Libera il percorso verso il Centro benessere.";
@@ -3112,10 +3128,9 @@ export function seatsFor(g: Game, member: Staff) {
   const rooms = g.rooms.filter((room) => roomDef(room.type).role === member.role);
   return rooms.map((room) => {
     const name = campusRoomName(g, room);
-    const used = Math.max(staffIn(g, room.id).length, room.type==="pilot"?shiftOccupancy(g,room):0);
-    const cap = slotsFor(room);
+    const {used,capacity:cap,reserved,assignableVacant}=roomStaffCapacity(g,room);
     const here = member.roomId === room.id;
-    return { id: room.id, name, open: here || (!blocked && used < cap), here, used, cap };
+    return { id: room.id, name, open: here || (!blocked && assignableVacant>0), here, used:used+reserved, cap, reserved };
   });
 }
 export function dutyOf(g: Game, member: Staff) {
@@ -3186,12 +3201,12 @@ export function dutyOf(g: Game, member: Staff) {
   return `In ${name}. Aiuta il dossier e la lettura dell'autorità.`;
 }
 export function peopleWaiting(g: Game) {
-  const seatOpen = (role: Role) => g.rooms.some((room) => roomDef(room.type).role === role && staffIn(g, room.id).length < slotsFor(room));
-  if (g.staff.some((member) => !member.roomId && seatOpen(member.role))) return true;
+  const seatOpen = (role: Role) => g.rooms.some((room) => roomDef(room.type).role === role && roomStaffCapacity(g,room).assignableVacant>0);
+  if (g.staff.some((member) => !member.roomId && !staffAssignBlock(g,member) && seatOpen(member.role))) return true;
   if (g.staff.length >= headroom(g)) return false;
   return g.candidates.some((member) => g.rooms.some((room) => {
     if (room.type === "hq" && !hasGear(g, "sala")) return false;
-    return roomDef(room.type).role === member.role && staffIn(g, room.id, member.role).length === 0;
+    return roomDef(room.type).role === member.role && staffIn(g, room.id, member.role).length === 0 && roomStaffCapacity(g,room).assignableVacant>0;
   }));
 }
 

@@ -4,7 +4,7 @@
 
 **Disponibile in [`8bcd01e`](https://github.com/lallievi-cell/aurelia/actions/runs/53015805258)** · 51 tecnologie, 31 stanze, 102 attrezzature. [M5b.1](implementation/M5b.1.md#prezzi-e-vincoli-della-versione-integrata) e [M6.0](implementation/M6.0.md) sono pubblicate. L’officina, Campus in crescita e Fabbrica in fermento hanno nove stelle complessive. Sandbox resta separata. Il completamento delle tre mappe e i successivi tre campus restano da realizzare.
 
-**Prima del nuovo contenuto** · [UX8.3d.1 · ordini e scorte](implementation/UX8.3d.1.md) → [UX8.3d.2 · costruzione](implementation/UX8.3d.2.md) → [UX8.3d.3 · squadra](implementation/UX8.3-verifica.md) → [UX8.4–7](ROADMAP_INTERFACCIA.md). Solo dopo il collaudo, ripartire da P3 e P4. Confrontare due partite equivalenti con e senza automazione, misurando fermi, costi, consegne e interventi richiesti. Il vantaggio deve restare comprensibile anche lasciando agire il campus.
+**Prima del nuovo contenuto** · [UX8.3d.1 · ordini e scorte](implementation/UX8.3d.1.md) → [UX8.3d.2 · costruzione](implementation/UX8.3d.2.md) → [UX8.3d.3 · squadra](implementation/UX8.3d.3.md) → [UX8.4–7](ROADMAP_INTERFACCIA.md). Solo dopo il collaudo, ripartire da P3 e P4. Confrontare due partite equivalenti con e senza automazione, misurando fermi, costi, consegne e interventi richiesti. Il vantaggio deve restare comprensibile anche lasciando agire il campus.
 
 | Tappa prevista | Decisione o prova | Tecnologie / stanze cumulative |
 |---|---|---:|

@@ -1,5 +1,6 @@
 import { campusNavigation } from "@/tycoon/engine/navigation";
 import { introUpgrades } from "@/tycoon/engine/session";
+import { bookedRoomNotice } from "@/tycoon/engine/staffVacancies";
 import { difficultyProfile, wellnessService, meetingService, prototypeService, devStudioService, serviceBlock, classroomService, canPlace, deskLines, gearOn, loungeSeats, releaseReady, roomOnline, staffIn, roomDef, productionStatus,
   waitingProgram, type Game, type Room, type RoomType, type BriefTab } from "@/tycoon/model";
 
@@ -119,7 +120,10 @@ export function roomIssue(g:Game,room:Room):{title:string;detail:string;tone:Cam
     if(!installed.some(({i})=>gearOn(g,room.id,i)))return {missing:"power",title:"Attrezzatura spenta",detail:"Controlla corrente e collegamenti del campus.",tone:"warning"};
   }
   const role=roomDef(room.type).role;
-  if(role&&staffIn(g,room.id,role).length===0)return {missing:"staff",title:"Manca il personale",detail:"Assegna un dipendente adatto a questa stanza.",tone:"warning"};
+  if(role&&staffIn(g,room.id,role).length===0){
+    const notice=bookedRoomNotice(g,room)??{title:"Manca il personale",detail:"Assegna un dipendente adatto a questa stanza."};
+    return {missing:"staff",...notice,tone:"warning"};
+  }
   const job=g.jobs.find(j=>j.roomId===room.id&&j.status==="active");
   if(job){const status=productionStatus(g,job);return {title:status.label,detail:status.detail,tone:status.blocked?"warning":"good"};}
   if(room.type==="qc"){const waiting=g.jobs.filter(j=>j.status==="active"&&j.step==="rilascio").length;return {title:waiting?"Lotti da controllare":"Controllo pronto",detail:waiting?`${waiting} lotti in attesa nel campus.`:"Può controllare i lotti in arrivo.",tone:"good"};}
@@ -146,6 +150,7 @@ function setupHint(g:Game,room:Room):CampusHint|null{
   }
   if(issue.missing==="power")return {...hint(issue.title,issue.detail,"Energia","map",step,"warning"),intent:"power"};
   if(issue.missing==="staff"){
+    if(bookedRoomNotice(g,room))return hint(issue.title,issue.detail,open,"map",step,tone,room.id);
     const free=g.staff.find(s=>s.role===role&&!s.roomId&&!s.booking&&!s.course&&!s.recovery);
     const who=pilot?"un operatore":"un analista";
     if(!free)return {...hint("Assumi "+who,pilot?"Assumi dal pilota o confronta i profili.":"Assumi dal laboratorio o confronta i profili.","Staff","team",pilot?3:5,tone),staffRoomId:room.id};
