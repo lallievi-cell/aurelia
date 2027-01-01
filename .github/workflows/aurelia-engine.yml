@@ -19,7 +19,7 @@ jobs:
         run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
       - run: npm ci --no-audit --no-fund
       - name: Engine regression tests
-        run: node --test scripts/aurelia-engine.test.mjs scripts/aurelia-campus-layout.test.mjs scripts/tech-atlas-facts.test.mjs scripts/tech-links.test.mjs scripts/tech-trail.test.mjs scripts/tech-offer.test.mjs scripts/tech-celebration.test.mjs scripts/tech-scale-save.test.mjs scripts/ux83a-staff-lines.test.mjs scripts/ux83b-ops-research.test.mjs scripts/ux83c-campus-layout.test.mjs scripts/ux83d1-orders.test.mjs scripts/ux83d2-build.test.mjs scripts/ux83d3-staff.test.mjs scripts/ux84-*.test.mjs
+        run: node --test scripts/aurelia-engine.test.mjs scripts/aurelia-campus-layout.test.mjs scripts/tech-atlas-facts.test.mjs scripts/tech-links.test.mjs scripts/tech-trail.test.mjs scripts/tech-offer.test.mjs scripts/tech-celebration.test.mjs scripts/tech-scale-save.test.mjs scripts/ux83a-staff-lines.test.mjs scripts/ux83b-ops-research.test.mjs scripts/ux83c-campus-layout.test.mjs scripts/ux83d1-orders.test.mjs scripts/ux83d2-build.test.mjs scripts/ux83d3-staff.test.mjs scripts/ux84-*.test.mjs scripts/ux85-*.test.mjs
       - name: TypeScript validation
         run: npm run typecheck
       - name: Frontend build without database migration
@@ -108,4 +108,39 @@ jobs:
         with:
           name: aurelia-expanded-browser
           path: test-results/aurelia-expanded-browser/
+          if-no-files-found: ignore
+
+  progression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
+      - run: npx vite build --config vite.pages.config.ts
+      - run: npx playwright install --with-deps chromium
+      - name: Second order, campaign and market decisions
+        env:
+          AURELIA_TEST_URL: http://127.0.0.1:8080/aurelia/
+        run: |
+          out=test-results/ux85
+          mkdir -p "$out"
+          npx vite preview --config vite.pages.config.ts --host 127.0.0.1 --port 8080 --strictPort > "$out/server.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          curl --retry 30 --retry-delay 2 --retry-connrefused -fsS "$AURELIA_TEST_URL" >/dev/null
+          node scripts/ux85-paired.mjs --quick --lines --second --saves "$out/saves" | tee "$out/choices.json"
+          node scripts/ux85-browser.mjs "$out/market" "$out/saves"
+          node scripts/ux85-goals.mjs "$out/campaign"
+          node scripts/ux8-audit.mjs "$out/opening" classica --kit
+        shell: bash
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: aurelia-progression
+          path: test-results/ux85/
           if-no-files-found: ignore

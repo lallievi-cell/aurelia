@@ -6,7 +6,10 @@ import { patentCase } from "./ux8-fixture.mjs";
 import { references } from "./g20-fixture.mjs";
 
 const [folder = "test-results/ux8", profile = "campus"] = process.argv.slice(2);
+const withKit = process.argv[4] === "--kit";
 const sizes = {
+  avvioStretto: [320, 640],
+  avvioOrizzontale: [844, 390],
   brevetto: [390, 844],
   avvio: [390, 844],
   classica: [390, 844],
@@ -21,7 +24,7 @@ assert.ok(Object.hasOwn(sizes, profile), "Unknown profile");
 const [width, height] = sizes[profile];
 const url = process.env.AURELIA_TEST_URL || "http://127.0.0.1:8080/aurelia/";
 const mobile = !profile.startsWith("desktop");
-const opening = ["avvio", "classica", "desktopAvvio"].includes(profile);
+const opening = ["avvio", "classica", "desktopAvvio", "avvioStretto", "avvioOrizzontale"].includes(profile);
 const deep = profile === "campus";
 const fixture = opening
   ? null
@@ -169,20 +172,46 @@ async function firstOrder() {
     const balance = Number(await id("first-room-quote").getAttribute("data-balance"));
     assert.deepEqual(await read(), before);
     await snap(type === "pilot" ? "preview" : "qc");
-    await tap("confirm-room-build");
-    await id("room-management").waitFor();
-    const built = await read();
-    assert.equal(built.cash, balance);
-    const room = built.rooms.find((r) => r.type === type);
-    assert.ok(room.slots.every((s) => !s.item));
-    await id("first-install").waitFor();
-    if (type === "pilot") await snap("room");
-    await tap("first-install");
-    await id("campus-confirm").waitFor();
-    assert.deepEqual(await read(), built);
-    if (type === "pilot") await snap("install");
-    await tap("confirm-campus-action");
+    if (withKit) {
+      const purchase = id("confirm-equipped-room");
+      const price = Number(await purchase.getAttribute("data-price"));
+      const reward = Number(await purchase.getAttribute("data-reward"));
+      const finalCash = Number(await purchase.getAttribute("data-balance"));
+      for (const btn of [id("confirm-room-build"), purchase]) {
+        const rect = await btn.boundingBox();
+        assert.ok(rect && rect.height >= 44 && rect.width >= 44);
+        assert.ok(rect.x >= 0 && rect.x + rect.width <= width);
+        assert.ok(rect.y >= 0 && rect.y + rect.height <= height, JSON.stringify(rect));
+      }
+      assert.equal(finalCash, before.cash - price + reward);
+      await tap("confirm-equipped-room");
+      await id("room-management").waitFor();
+      const installed = await read();
+      assert.equal(installed.cash, finalCash);
+      assert.equal(installed.rooms.length, before.rooms.length + 1);
+      assert.equal(installed.staff.length, before.staff.length);
+      const built = installed.rooms.find((r) => r.type === type);
+      assert.ok(built.slots.some((s) => s.item?.defId === gear));
+      assert.ok(installed.staff.every((s) => s.roomId !== built.id));
+      assert.equal(await id("first-install").count(), 0);
+      if (type === "pilot") await snap("room");
+    } else {
+      await tap("confirm-room-build");
+      await id("room-management").waitFor();
+      const built = await read();
+      assert.equal(built.cash, balance);
+      const room = built.rooms.find((r) => r.type === type);
+      assert.ok(room.slots.every((s) => !s.item));
+      await id("first-install").waitFor();
+      if (type === "pilot") await snap("room");
+      await tap("first-install");
+      await id("campus-confirm").waitFor();
+      assert.deepEqual(await read(), built);
+      if (type === "pilot") await snap("install");
+      await tap("confirm-campus-action");
+    }
     const equipped = await read();
+    const room = equipped.rooms.find((r) => r.type === type);
     assert.ok(
       equipped.rooms.find((r) => r.id === room.id).slots.some((s) => s.item?.defId === gear),
     );
@@ -217,6 +246,7 @@ async function firstOrder() {
   await id("board-offer").first().waitFor();
   assert.deepEqual(await read(), paid);
   await snap("second");
+  if (withKit) assert.equal(actions.length, profile === "classica" ? 14 : 13);
   const second = id("board-offer")
     .and(page.locator('[data-tone="ready"],[data-tone="risk"]'))
     .first();

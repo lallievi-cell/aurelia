@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ChevronRight, Check, LockKeyhole } from "lucide-react";
 import { advanceProgram, hasGear, STAGE_LABEL, type Game, type Program } from "@/tycoon/model";
-import { researchDossier } from "@/tycoon/engine/researchDossier";
+import { researchDossier, remainingStudy } from "@/tycoon/engine/researchDossier";
 import type { WorkReadiness } from "@/tycoon/engine/researchPath";
 import { PIPELINE_GROUPS, type researchOverview } from "@/tycoon/engine/researchOverview";
 import { ResearchArtwork } from "./ResearchLabs";
@@ -10,6 +10,27 @@ import { soundSuccess } from "@/tycoon/audio";
 type Report = ReturnType<typeof researchDossier>;
 type Input = { game: Game; program: Program; dossier: Report };
 const exact = (n: number) => n.toLocaleString("it-IT") + " €";
+
+export function LicenseComparison({game,program,dossier}:Input) {
+  const {cost,vials}=remainingStudy(game,program);
+  return (
+    <div className="rd-compare" data-testid="license-compare">
+      <section>
+        <span>Se cedi i diritti</span>
+        <strong>+{exact(dossier.licensePayment??0)}</strong>
+        <p>Un solo pagamento. Lo sviluppo passa ad altri e rinunci alle vendite.</p>
+      </section>
+      <section>
+        <span>Se prosegui</span>
+        <strong>{cost ? "−"+exact(cost) : "Domanda pagata"}</strong>
+        <p>{cost ? "Fino alla domanda, se ogni fase riesce. Esclusi reparti, tecnologie e spese settimanali." :
+            "Se chiedono modifiche, dovrai pagare di nuovo l’invio."}
+          {vials>0&&" Servono anche "+vials+" flaconi."}</p>
+      </section>
+      <p>Se ottieni l’approvazione, decidi il prezzo e come rifornire il mercato. Le vendite dipendono dalla domanda.</p>
+    </div>
+  );
+}
 
 export function DecisionQueue({
   rows,

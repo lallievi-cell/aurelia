@@ -139,6 +139,8 @@ export type Objective = {
   target: number;
   met: boolean;
   detail?: string;
+  periods?: { start: number; end: number; net: number | null }[];
+  lotsByLine?: ReadonlyMap<string,number>;
 };
 
 /** The two periods shown in the panel are the same ones used for the award. */
@@ -161,6 +163,10 @@ function surplusGoal(run: ScenarioRun): Objective {
     target: 2,
     met: current === 2,
     detail,
+    periods: results.map((net, i) => {
+      const end = run.week - (i === 0 ? 2 : 0);
+      return { start: end-1, end, net };
+    }),
   };
 }
 
@@ -224,13 +230,13 @@ export function scenarioObjectives(run: ScenarioRun, game: Game): Objective[][] 
   const perLine = new Map<string, number>();
   for (const line of lines) perLine.set(line, (perLine.get(line) ?? 0) + 1);
   const flow = (level: number) =>
-    goal("lines-" + level, "Linee che hanno consegnato nelle ultime 4 settimane", perLine.size, 2);
+    ({...goal("lines-" + level, "Linee che hanno consegnato nelle ultime 4 settimane", perLine.size, 2),lotsByLine:perLine});
   const regular = [...perLine.values()].filter((count) => count >= 2).length;
   return [
     [lots(4), flow(1)],
     [
       lots(15),
-      goal("lines-2", "Linee con almeno 2 lotti consegnati nelle ultime 4 settimane", regular, 2),
+      {...goal("lines-2", "Linee con almeno 2 lotti consegnati nelle ultime 4 settimane", regular, 2),lotsByLine:perLine},
       punctual(5),
     ],
     [

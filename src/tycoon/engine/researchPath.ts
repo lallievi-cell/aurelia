@@ -112,6 +112,7 @@ export function launchSupplyPreview(g:Game,programId:string){
  const competingJobs=g.jobs.filter(j=>j.status==="active"||j.status==="queued").length;
  return {
   mode:product.productionMode==="outsource"?"outsource" as const:"inhouse" as const,
+  shareAfterLaunch:launched.playerShare,
   initialStock:product.stock??0,
   targetStock:product.targetStock??0,
   weeklyDemand:product.weeklyDemand??0,

@@ -91,7 +91,7 @@ export function ProductSupplyCard({
                 return (
                   <div key={delta} aria-live="polite">
                     <small>Prezzo</small>
-                    <strong>{euro(price)}</strong>
+                    <strong>{price}%</strong>
                     <small>{demand} u/sett.</small>
                   </div>
                 );
@@ -110,7 +110,7 @@ export function ProductSupplyCard({
                   {possible ? (
                     <>
                       <small>{delta > 0 ? "Alza a" : "Riduci a"}</small>
-                      <strong>{euro(price)}</strong>
+                      <strong>{price}%</strong>
                       <small>{demand} u/sett.</small>
                     </>
                   ) : delta > 0 ? (
@@ -122,12 +122,12 @@ export function ProductSupplyCard({
               );
             })}
           </div>
-          <p>Sotto ogni prezzo vedi la domanda stimata in unità alla settimana.</p>
+          <p>Il 100% è il prezzo base. Sotto ogni prezzo vedi quante unità potresti vendere a settimana.</p>
           <details key={product.patentLeft + "-" + product.price} className="rd-license">
             <summary>Prolunga il brevetto di {FORMULATION.weeks} sett.</summary>
             <p>
               Con la nuova formulazione il brevetto dura altre {(product.patentLeft ?? 0) + FORMULATION.weeks} settimane
-              da oggi e il prezzo diventa {euro(formulationPrice(product.price))}. Alla scadenza arrivano i farmaci
+              da oggi e il prezzo diventa {formulationPrice(product.price)}% del prezzo base. Alla scadenza arrivano i farmaci
               equivalenti e perdi fino a 3 punti di quota di mercato.
             </p>
             <button
@@ -167,7 +167,7 @@ export function ProductSupplyCard({
           </div>
           <p className="text-xs text-mist">
             {(product.modality ?? "chimica") === "biologico" ? "Biologico" : "Chimica"} · Prezzo{" "}
-            <strong className="whitespace-nowrap">{euro(product.price)}</strong>
+            <strong className="whitespace-nowrap">{product.price}% del valore base</strong>
             {product.patentLeft ? ` · Brevetto ${product.patentLeft} sett.` : " · Brevetto scaduto"}
           </p>
         </div>
@@ -207,11 +207,11 @@ export function ProductSupplyCard({
         </div>
         <div className="grid grid-cols-3 gap-1.5 pt-0.5 text-center text-xs">
           <div className="rounded-lg bg-white/80 px-2 py-1">
-            <small className="block text-[10px] uppercase tracking-wide text-mist">Domanda</small>
+            <small className="block text-[10px] uppercase tracking-wide text-mist">Domanda stimata</small>
             <strong className="whitespace-nowrap">{info.weeklyDemand} unità/sett.</strong>
           </div>
           <div className="rounded-lg bg-white/80 px-2 py-1">
-            <small className="block text-[10px] uppercase tracking-wide text-mist">Vendute</small>
+            <small className="block text-[10px] uppercase tracking-wide text-mist">Vendute nel turno</small>
             <strong className="whitespace-nowrap">{info.lastSold} unità</strong>
           </div>
           <div className="rounded-lg bg-white/80 px-2 py-1">
@@ -220,6 +220,12 @@ export function ProductSupplyCard({
           </div>
         </div>
       </div>
+
+      {info.lastSold>0 && game.products.length===1 && game.lastWeekSummary?.week===game.week && (
+        <p data-testid="last-product-revenue" className="text-xs font-bold text-ink">
+          Incasso del turno · {game.lastWeekSummary.revenue.commerce.toLocaleString("it-IT")} €
+        </p>
+      )}
 
       {/* 1-tap mode toggle */}
       <div className="grid grid-cols-2 gap-1.5">

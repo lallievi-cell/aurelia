@@ -483,7 +483,7 @@ export function ResearchOutcomeDeck({
           {o.kind === "licensed" && <p>Hai incassato la licenza. Il progetto prosegue in un’altra azienda.</p>}
           {o.product && (
             <p>
-              Prezzo al lancio {euro(o.product.price)} · brevetto residuo {o.product.patentLeft} sett.
+              Prezzo al lancio · {o.product.price}% del prezzo base · brevetto residuo {o.product.patentLeft} sett.
             </p>
           )}
         </article>
@@ -600,7 +600,7 @@ export function ResearchArchive({
                   </strong>
                   {product && (
                     <small>
-                      {euro(product.price)} · brevetto {product.patentLeft} sett.
+                      {product.price}% del prezzo base · brevetto {product.patentLeft} sett.
                     </small>
                   )}
                 </span>

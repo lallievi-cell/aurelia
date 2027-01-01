@@ -169,3 +169,27 @@
   64%{transform:scale(1.25) rotate(7deg);opacity:1}
   100%{transform:scale(1) rotate(0)}
 }
+
+.campus-hud.aurelia-shell .campaign-progress {
+  & .campaign-evidence {
+    display:grid;
+    gap:4px;
+    margin-top:5px;
+    font-size:13px;
+    font-variant-numeric:tabular-nums;
+  }
+  & .campaign-evidence > span {
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    justify-content:space-between;
+    gap:2px 6px;
+    border-radius:8px;
+    background:#ffebc5;
+    color:#784510;
+    padding:4px 7px;
+  }
+  & .campaign-evidence [data-good=true]{background:#d6f4e3;color:#075b4c}
+  & .campaign-evidence b{font-weight:1000}
+  & .campaign-next-step{border-left:4px solid #eead37;padding-left:9px}
+}

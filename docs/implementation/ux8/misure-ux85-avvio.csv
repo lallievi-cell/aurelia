@@ -1,0 +1,74 @@
+acquisto,profile,key,width,height,actions,controls,enabled,small,words,under12,scroll,overflow
+separato,classica,menu,390,844,0,4,4,0,8,0,1,0
+separato,classica,setup,390,844,1,3,3,0,26,0,1,0
+separato,classica,map,390,844,3,15,15,0,32,24,1,0
+separato,classica,preview,390,844,4,19,17,0,57,12,1,0
+separato,classica,room,390,844,5,20,20,0,41,16,1,0
+separato,classica,install,390,844,6,2,2,0,22,0,1,0
+separato,classica,qc,390,844,9,19,17,0,57,12,1,0
+separato,classica,hire,390,844,12,20,20,0,39,16,1,0
+separato,classica,terms,390,844,13,2,2,0,24,0,1,0
+separato,classica,offer,390,844,15,17,17,0,57,10,1,0
+separato,classica,signed,390,844,16,24,24,0,46,10,1,0
+separato,classica,paid,390,844,17,4,4,0,18,0,1,0
+separato,classica,second,390,844,18,21,21,0,78,11,1,0
+con strumenti,classica,menu,390,844,0,4,4,0,8,0,1,0
+con strumenti,classica,setup,390,844,1,3,3,0,26,0,1,0
+con strumenti,classica,map,390,844,3,15,15,0,32,24,1,0
+con strumenti,classica,preview,390,844,4,19,17,0,57,12,1,0
+con strumenti,classica,room,390,844,5,20,20,0,40,16,1,0
+con strumenti,classica,qc,390,844,7,19,17,0,57,12,1,0
+con strumenti,classica,hire,390,844,8,20,20,0,39,16,1,0
+con strumenti,classica,terms,390,844,9,2,2,0,24,0,1,0
+con strumenti,classica,offer,390,844,11,17,17,0,57,10,1,0
+con strumenti,classica,signed,390,844,12,24,24,0,46,10,1,0
+con strumenti,classica,paid,390,844,13,4,4,0,18,0,1,0
+con strumenti,classica,second,390,844,14,21,21,0,78,11,1,0
+con strumenti,avvio,menu,390,844,0,4,4,0,8,0,1,0
+con strumenti,avvio,setup,390,844,1,3,3,0,26,0,1,0
+con strumenti,avvio,map,390,844,2,16,16,0,33,25,1,0
+con strumenti,avvio,preview,390,844,3,19,17,0,57,12,1,0
+con strumenti,avvio,room,390,844,4,21,21,0,41,17,1,0
+con strumenti,avvio,qc,390,844,6,19,17,0,57,12,1,0
+con strumenti,avvio,hire,390,844,7,21,21,0,40,17,1,0
+con strumenti,avvio,terms,390,844,8,2,2,0,24,0,1,0
+con strumenti,avvio,offer,390,844,10,17,17,0,57,10,1,0
+con strumenti,avvio,signed,390,844,11,24,24,0,46,10,1,0
+con strumenti,avvio,paid,390,844,12,4,4,0,18,0,1,0
+con strumenti,avvio,second,390,844,13,21,21,0,78,11,1,0
+con strumenti,avvioStretto,menu,320,640,0,4,4,0,8,0,1,0
+con strumenti,avvioStretto,setup,320,640,1,3,3,0,25,0,1,0
+con strumenti,avvioStretto,map,320,640,2,16,16,0,22,14,1,0
+con strumenti,avvioStretto,preview,320,640,3,19,17,0,56,11,1,0
+con strumenti,avvioStretto,room,320,640,4,21,21,1,38,14,1,0
+con strumenti,avvioStretto,qc,320,640,6,21,19,0,61,12,1,0
+con strumenti,avvioStretto,hire,320,640,7,21,21,1,37,14,1,0
+con strumenti,avvioStretto,terms,320,640,8,2,2,0,24,0,1,0
+con strumenti,avvioStretto,offer,320,640,10,17,17,0,56,9,1,0
+con strumenti,avvioStretto,signed,320,640,11,24,24,0,45,14,1,0
+con strumenti,avvioStretto,paid,320,640,12,4,4,0,18,0,1,0
+con strumenti,avvioStretto,second,320,640,13,20,20,0,60,10,1.5,0
+con strumenti,avvioOrizzontale,menu,844,390,0,4,4,0,8,0,1,0
+con strumenti,avvioOrizzontale,setup,844,390,1,3,3,0,25,0,1,0
+con strumenti,avvioOrizzontale,map,844,390,2,16,16,0,35,16,1,0
+con strumenti,avvioOrizzontale,preview,844,390,3,19,17,0,59,14,1,0
+con strumenti,avvioOrizzontale,room,844,390,4,20,20,0,45,16,1,0
+con strumenti,avvioOrizzontale,qc,844,390,6,19,17,0,59,14,1,0
+con strumenti,avvioOrizzontale,hire,844,390,7,20,20,0,44,16,1,0
+con strumenti,avvioOrizzontale,terms,844,390,8,2,2,0,24,0,1,0
+con strumenti,avvioOrizzontale,offer,844,390,10,19,19,0,47,13,1.5,0
+con strumenti,avvioOrizzontale,signed,844,390,11,24,24,0,61,25,1,0
+con strumenti,avvioOrizzontale,paid,844,390,12,4,4,0,18,0,1,0
+con strumenti,avvioOrizzontale,second,844,390,13,23,23,0,72,26,2.2,0
+con strumenti,desktopAvvio,menu,1280,800,0,4,4,0,8,0,1,0
+con strumenti,desktopAvvio,setup,1280,800,1,3,3,0,26,0,1,0
+con strumenti,desktopAvvio,map,1280,800,2,28,28,0,57,16,1,0
+con strumenti,desktopAvvio,preview,1280,800,3,31,25,0,81,14,1,0
+con strumenti,desktopAvvio,room,1280,800,4,33,33,0,68,17,1,0
+con strumenti,desktopAvvio,qc,1280,800,6,31,25,0,82,15,1,0
+con strumenti,desktopAvvio,hire,1280,800,7,33,33,0,67,17,1,0
+con strumenti,desktopAvvio,terms,1280,800,8,2,2,0,24,0,1,0
+con strumenti,desktopAvvio,offer,1280,800,10,23,23,0,170,34,1.2,0
+con strumenti,desktopAvvio,signed,1280,800,11,26,26,0,143,37,1,0
+con strumenti,desktopAvvio,paid,1280,800,12,4,4,0,18,0,1,0
+con strumenti,desktopAvvio,second,1280,800,13,25,25,0,151,43,1.4,0
