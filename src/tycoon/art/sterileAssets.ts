@@ -1,3 +1,4 @@
+import { accessStroke } from "./gownAssets.ts";
 import { Group } from "three";
 import type { ProductionKit } from "./productionAssets.ts";
 import {
@@ -87,7 +88,5 @@ export function gowningBench(k: ProductionKit) {
   k.box(.302, .087, .209, 0, 0, 0, "gold", shelf);
   k.box(.156, .037, .015, 0, .004, .103, "ivory", shelf);
   const present = k.slide(shelf, 0, 0, .221);
-  k.setMotion((state, t) => {
-    if (state === "working") present(.5 - .5 * Math.cos(2.4 * t));
-  });
+  accessStroke(k, present, .38, .44, .75);
 }

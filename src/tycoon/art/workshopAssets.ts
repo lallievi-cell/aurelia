@@ -43,12 +43,7 @@ export function spares(k:ProductionKit){
   drawer.position.set(0,1.077,.095);
   k.baked("spares-drawer",sparesDrawer,drawer);
   k.root.add(drawer);
-  const pull=k.slide(drawer,0,0,.34);
-  k.setMotion((state,t)=>{
-    if(state!=="working")return;
-    const beat=t%3.37;
-    pull(ease(beat/.72)-ease((beat-1.95)/1.08));
-  });
+  k.slide(drawer,0,0,.34);
 }
 
 export function diagnosticCart(k:ProductionKit){

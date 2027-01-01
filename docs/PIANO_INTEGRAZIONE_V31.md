@@ -2,6 +2,8 @@
 
 ## Consegna tra gameplay e grafica · 1 gennaio 2027
 
+**[ANIM.1 · interazioni del campus](implementation/ANIM-1.md)** · Ramo `fix/campus-interazioni-anim1`, dipende dalla [Direzione #348](https://github.com/lallievi-cell/aurelia/pull/348) a `aeeb4bf`. Grafica prende in carico `threeCampus.ts`, le pose, alcuni modelli e prove B3–B19 e `DEVELOPMENT_STATUS.md`. Nessun cambio a catalogo, ingombri pubblicati, economia, turni dei dipendenti o salvataggi. Prima di intervenire sulla scena, integrare i due pacchetti in ordine e riallinearsi a main.
+
 **[Direzione · seduta](implementation/ANIM-HQ.md)** · Grafica riparte da [UX8.8 #347](https://github.com/lallievi-cell/aurelia/pull/347), `a4553bf` [pubblicata](https://github.com/lallievi-cell/aurelia/actions/runs/53143572987). Ramo `fix/hq-desk-seating`. Grafica prende in carico `threeCampus.ts`, `productionAssets.ts`, i moduli della scrivania e del contatto, il modello Blender, le prove B4/B12/B13 e questa voce in `DEVELOPMENT_STATUS.md`. Nessun intervento su `model.ts`, `AureliaGame.tsx`, salvataggi o regole degli eventi. Riallinearsi a main prima di toccare nuovamente i file condivisi.
 
 **[UX8.8](implementation/UX8.8.md)** · [UX8.7 #346](https://github.com/lallievi-cell/aurelia/pull/346) integrata in `727f200` dopo sei controlli. [Pages della base](https://github.com/lallievi-cell/aurelia/actions/runs/53130205055). Ramo gameplay `feat/ux88-eventi` per modello, eventi, Radio, suggerimenti di campagna, conferma, ripresa e test. Nessun intervento su Blender, animazioni, albero tecnologico o mappa. Rileggere PR e stato di pubblicazione prima di M5b.2. Il nuovo riferimento è di 37 dilemmi e 93 testi radio. Il ramo grafico deve ripartire da main aggiornato e coordinarsi prima di toccare i file condivisi.

@@ -110,6 +110,11 @@ test("B19 · the cup leaves the press, crosses the room level and returns from o
     pose(bar,"prepare",i/20);
     update();
     assert.ok(position(bone(bar,"Mouth")).distanceTo(position(cup))>.115);
+    if(i<=10){
+      const local=bar.group.worldToLocal(position(cup));
+      assert.ok(Math.abs(local.y-CUP_BASE-.826*.82)<1e-6,"the cup sits on the enamel lip");
+      assert.ok(.83-local.z/.82<.465,"the centre of the base stays on the serving side");
+    }
     if(i>=10)grip(bar);
   }
   const start=position(cup);

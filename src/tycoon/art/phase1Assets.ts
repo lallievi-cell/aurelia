@@ -60,10 +60,5 @@ export function wardPharmacy(k:ProductionKit){
   tray.name="pharmacy-drawer";
   k.baked("apothecary-tray",apothecaryTray,tray);
   k.root.add(tray);
-  const draw=k.slide(tray,0,0,.301);
-  k.setMotion((state,t)=>{
-    if(state!=="working")return;
-    const phase=t%3.1;
-    draw(ease(Math.min(phase/.85,(2.86-phase)/.76)));
-  });
+  k.slide(tray,0,0,.301);
 }

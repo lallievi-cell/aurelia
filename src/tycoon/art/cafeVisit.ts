@@ -42,6 +42,7 @@ export class CafeVisit {
   private counterYaw:number;
   private machine?:Station;
   private counter?:Station;
+  private moving?:Station;
   constructor(roomId:string,guest:Person,host:Person,quick:boolean,
     route:CafeRoute,espressoYaw:number,counterYaw:number,
     machine?:Station,counter?:Station,old?:CafeVisit){
@@ -50,8 +51,11 @@ export class CafeVisit {
     this.machine=machine;this.counter=counter;
     this.timeline=cafeTiming(route,quick);
     this.cup.visible=false;
-    this.handoff=route.hand.clone().lerp(route.order,.5);
-    this.handoff.y+=.70;
+    // At a narrow pass the barista cannot come round the counter. Reach
+    // towards the serving edge, never across the room to the idle barista.
+    this.handoff=route.exchange
+      ?route.hand.clone().lerp(route.order,.5).add(new Vector3(0,.70,0))
+      :new Vector3(.105,.796,.36).applyAxisAngle(new Vector3(0,1,0),counterYaw).add(route.order);
     if(route.table)this.tableTop=route.table.clone().add(new Vector3(0,.51,0));
     this.signature=JSON.stringify([roomId,guest.id,host.id,quick,route.entry,route.onward,route.service,route.exit,route.chair,route.angle]);
     const resume=old?.signature===this.signature;
@@ -61,6 +65,24 @@ export class CafeVisit {
       this.progress=old.progress;this.arrival=old.arrival;
       this.phase=old.phase;
     }
+  }
+
+  // Idle freezes a mechanical part wherever it was last drawn. Finish its
+  // cycle explicitly if a fast clock or a cancelled order skips the last frame.
+  private drive(phase?:CafePhase,t=0){
+    const active=phase==="brew"?this.machine:phase==="handoff"&&!this.route.exchange?this.counter:undefined;
+    if(this.moving&&this.moving!==active){
+      this.moving.pose("working",0);
+      this.moving.pose("idle",0);
+    }
+    this.moving=active;
+    active?.pose("working",t*2*Math.PI/(phase==="brew"?2.84:2.22));
+  }
+
+  stop(){
+    this.drive();
+    for(const actor of [this.guest,this.host])poseCafe(actor.rig,actor.group,null);
+    this.cup.visible=false;
   }
 
   private walk(actor:Person,w:Walker,path:Vector3[],u:number,dt:number,reverse=false){
@@ -80,11 +102,13 @@ export class CafeVisit {
     cup.visible=false;
     if(quick&&stop===null){
       if(this.phase!=="idle")this.phase="done";
+      this.drive();
       return;
     }
     const ready=(actor:Person,at:Vector3)=>!actor.withdraw&&!actor.routePlayback?.pending.length&&actor.currentPos.distanceTo(at)<.06;
     if(!ready(host,route.service[0]!)||(!quick&&!ready(guest,route.entry[0]!))){
       if(!quick&&this.phase==="idle")this.arrival+=dt;
+      this.drive();
       return;
     }
     if(this.phase==="idle"){
@@ -98,7 +122,7 @@ export class CafeVisit {
       const duration=Math.min(timeline.duration,Math.max(4.2,9.5-this.arrival));
       this.progress=Math.min(1,this.progress+dt/duration);
     }
-    if(this.progress>=1){this.phase="done";return;}
+    if(this.progress>=1){this.phase="done";this.drive();return;}
     if(dt===0&&this.progress===0&&!reduced)return;
     const {phase,t}=sampleCafe(timeline,this.progress);
     this.phase=phase;
@@ -106,6 +130,7 @@ export class CafeVisit {
     const bar=host.group,client=guest.group;
     const brew=route.service[0]!;
     if(reduced){
+      this.drive();
       bar.position.copy(brew);bar.rotation.y=this.espressoYaw;
       poseCounterStaff(host.rig,"espresso",1,0,true);
       client.position.copy(route.chair??route.order);
@@ -117,8 +142,7 @@ export class CafeVisit {
 
     // Only the current drink moves the press and tray. Use the same
     // normalized phase as the hands, also at 2x and 4x.
-    this.machine?.pose(phase==="brew"?"working":"idle",t*2*Math.PI/2.84);
-    this.counter?.pose(phase==="handoff"?"working":"idle",t*2*Math.PI/2.22);
+    this.drive(phase,t);
     const pouring=phase==="brew",passing=phase==="handoff";
     const {returned,returnSpan}=timeline;
     const back=returnSpan?(this.progress-returned)/returnSpan:1;
@@ -133,7 +157,13 @@ export class CafeVisit {
       // Finish the turn before the first frame in contact with the machine.
       bar.rotation.y=phase==="order"?steer(turnStaff(this.hostWalk.angle,yaw,dt),this.espressoYaw,(t-.4)/.6)
         :serve||pouring?yaw:turnStaff(this.hostWalk.angle,yaw,dt);
-      if(pouring)poseCounterStaff(host.rig,"espresso",1,time);
+      if(pouring){
+        // A direct exchange has no delivery walk to turn the server. Lift
+        // the cup first, release the machine and finish facing the guest.
+        const pivot=route.exchange&&!returnSpan?Math.max(0,(t-.72)/.28):0;
+        if(pivot)bar.rotation.y=steer(this.espressoYaw,face(route.hand,route.order),pivot);
+        poseCounterStaff(host.rig,"espresso",1-ease(pivot),time);
+      }
       else poseStaffRig(host.rig,"idle",time,0);
     }
     if(phase==="approach"||phase==="carry"||phase==="exit"){
@@ -149,7 +179,8 @@ export class CafeVisit {
         client.rotation.y=phase==="sit"?steer(this.guestWalk.angle,route.angle,t*2):route.angle;
         poseSeatedStaff(guest.rig,"poltrona",.231,blend,time);
       }else{
-        client.rotation.y=this.counterYaw;
+        // The guest drinking in place is still facing the handover point.
+        client.rotation.y=route.exchange?face(route.order,route.hand):this.counterYaw;
         poseStaffRig(guest.rig,"resting",time,0);
       }
     }else{
@@ -168,10 +199,10 @@ export class CafeVisit {
     }else if(phase==="deliver"){
       poseCafe(host.rig,bar,{kind:"carry",role:"barista",progress:t,cup});
     }else if(passing){
-      if(route.exchange){
-        poseCafe(host.rig,bar,{kind:"handoff",role:"barista",progress:t,cup,target:this.handoff});
-        poseCafe(guest.rig,client,{kind:"handoff",role:"guest",progress:t,cup,target:this.handoff});
-      }else poseCounterStaff(guest.rig,"banco-rapido",ease(t),time,false,0);
+      if(route.exchange)poseCafe(host.rig,bar,{kind:"handoff",role:"barista",progress:t,cup,target:this.handoff});
+      // Use the very same cup for counter pickup, carrying and the sip.
+      // The generic counter gesture would create a different seat-cup.
+      poseCafe(guest.rig,client,{kind:"handoff",role:"guest",progress:t,cup,target:this.handoff});
     }else if(phase==="sip"){
       poseCafe(guest.rig,client,{kind:"drink",role:"guest",progress:t,cup,target:this.tableTop});
     }else if(this.progress>=returned){

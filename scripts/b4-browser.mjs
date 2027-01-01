@@ -14,6 +14,8 @@ assert.ok(ready.productionReport.qcUsed>0);
 assert.equal(ready.productionReport.deliveries.length,0);
 // Combine one week of sales and a live dossier with the release, then end both.
 const next=structuredClone(ready);
+// UX8.7 ties sales to customers. The last unit must actually sell this week.
+next.playerShare=1;
 next.products=[{id:"prod1",code:"B4-1",indication:model.INDICATIONS[0],price:100,patented:true,patentLeft:40,
   stock:1,targetStock:0,productionMode:"inhouse",weeklyDemand:6,lastSold:0,stockoutWeeks:0,modality:"chimica"}];
 next.pipeline=[{id:"d1",code:"B4-2",indication:model.INDICATIONS[0],stage:"dossier",progress:0,waiting:false,
@@ -82,7 +84,7 @@ try{
       return {staff,states:entries.map(p=>p.state),moving:entries.filter(p=>p.distance>.001).map(p=>p.id)};
     },{game,parts});
     assert.deepEqual(result.states,ids.map(id=>off?"offline":working.includes(id)?"working":"idle"),name);
-    assert.deepEqual(result.moving,working,name+" motion");
+    assert.deepEqual(result.moving,working.filter(id=>id!=="archivio-stab"),name+" motion");
     console.log("B4",name,result.states);
     return result.staff;
   }

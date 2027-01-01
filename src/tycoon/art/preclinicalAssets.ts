@@ -64,10 +64,5 @@ export function snowChest(k:ProductionKit){
   hatch.position.set(0,1.236,.237);
   k.baked("snow-hatch",snowHatch,hatch);
   k.root.add(hatch);
-  const retract=k.slide(hatch,0,0,-.411);
-  k.setMotion((state,t)=>{
-    if(state!=="working")return;
-    const phase=t%3.4;
-    retract(ease(Math.min(phase/.84,(2.86-phase)/.66)));
-  });
+  k.slide(hatch,0,0,-.411);
 }

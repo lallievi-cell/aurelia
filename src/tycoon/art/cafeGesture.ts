@@ -1,6 +1,7 @@
 import { MathUtils, Matrix4, Quaternion, Vector3, type Group, type Mesh, type Object3D, type Skeleton } from "three";
 import { CUP_BASE, CUP_RADIUS, CUP_RIM } from "./cafeCup.ts";
 import { bend } from "./seatPerformance.ts";
+import { WELFARE_ASSET_SCALE } from "./staffSeat.ts";
 import type { StaffRig } from "./staffRig.ts";
 
 export type CafeGesture={
@@ -105,7 +106,10 @@ function layer(head:Object3D,mouth:Object3D|undefined,eyes:Object3D[],right:Arm,
       w=barista?0:pulse(t,.12,.37,.52,.94);
     }else if(brew){
       const take=smooth(t,.50,.96);
-      centre.lerp(target.set(.143*sign,.802,.345),1-take);
+      // The service cup rests on the cream enamel lip, in front of the
+      // fixed display cups. Heights in the Blender model are unscaled.
+      centre.lerp(target.set(.143*sign,.826*WELFARE_ASSET_SCALE+CUP_BASE,
+        (.83-.437)*WELFARE_ASSET_SCALE),1-take);
       centre.y+=.021*Math.sin(Math.PI*take);
       w=smooth(t,.20,.48);
     }else if(serving){

@@ -1,4 +1,4 @@
-import { Vector3,type Group,type Object3D } from "three";
+import { MathUtils,Vector3,type Group,type Object3D } from "three";
 import type { Role } from "../model";
 import { createStaffRig,poseSeatedStaff } from "./staffRig.ts";
 
@@ -9,11 +9,22 @@ export function createOfficeGuest(desk:Object3D,kind:"interview"|"meeting",role:
  const rig=createStaffRig(role,person,"campus",name,false,"",false);
  rig.head.name="visitor-head";
  rig.root.userData.visitorIdentity=person;
- const chair=desk.localToWorld(new Vector3(0,.14,.49));
  const meeting=kind==="meeting";
+ const chair=desk.localToWorld(new Vector3(0,.14,.462));
+ const front=desk.getWorldDirection(new Vector3()),offset=new Vector3();
  function serve(group:Group,stand:Vector3,time:number,reduced:boolean,weight:number){
-  group.position.lerpVectors(stand,chair,weight);
+  // Pass the outer corner of the backrest before settling back against it.
+  const forward=MathUtils.smoothstep(weight,.31,.50)*(1-MathUtils.smoothstep(weight,.66,.99));
+  const mount=offset.subVectors(stand,chair).dot(front);
+  const settle=MathUtils.smoothstep(weight,0,.4);
+  const rim=MathUtils.smoothstep(weight,0,.112)*(1-MathUtils.smoothstep(weight,.31,.41));
+  const z=mount*(1-settle)+desk.scale.z*(.052*rim-.030*forward);
+  const across=MathUtils.smoothstep(weight,.18,1);
+  group.position.lerpVectors(stand,chair,across).addScaledVector(front,z-mount*(1-across));
+  group.position.y=MathUtils.lerp(stand.y,chair.y,MathUtils.smoothstep(weight,0,.38));
   poseSeatedStaff(rig,"lesson",(.417-.14)*desk.scale.y,weight,time,reduced);
+  // The working clip would draw a clipboard just before the Sit blend.
+  if(weight<=.25)rig.root.userData.pose="idle";
   rig.root.userData.seatedActivity=kind;
   const t=time*(meeting?1.54:1.83)+rig.seed*6.28;
   const speak=reduced?0:Math.pow(Math.max(0,Math.sin(t)),3);

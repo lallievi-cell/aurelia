@@ -66,8 +66,10 @@ def seat(s,meeting):
             disk("brass",.023,x,.589,s*.736,s,.017)
         bar(cloth,.422,.322,.059,0,.555,s*.621,.029)
     else:
-        bar(shell,.465,.356,.066,0,.506,s*.593,.032)
-        bar(cloth,.4,.275,.045,0,.536,s*.573,.021)
+        # A slim curved pad sits behind the visitor’s jacket. Preserve the
+        # outer edge of the chair, pedestal, cushion and both inlaid stripes.
+        bar(shell,.465,.356,.026,0,.506,s*.609,.012)
+        bar(cloth,.4,.275,.012,0,.536,s*.591,.005)
         bar("mint",.255,.049,.015,0,.571,s*.619,.007)
         bar("rose",.165,.046,.017,0,.488,s*.618,.007)
 

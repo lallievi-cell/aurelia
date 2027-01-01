@@ -1,3 +1,10 @@
+## 2027-01-01 — ANIM.1 · Personaggi e arredi del campus
+
+- **Base** · [UX8.8 su Pages](https://github.com/lallievi-cell/aurelia/actions/runs/53143572987), poi [Direzione #348](https://github.com/lallievi-cell/aurelia/pull/348) a `aeeb4bf`. Sul secondo commit della Direzione sono stati ripristinati il disegno condiviso delle luci e il controllo della traiettoria laterale. Superati [modelli](https://github.com/lallievi-cell/aurelia/actions/runs/53147866958) e [verifica visiva](https://github.com/lallievi-cell/aurelia/actions/runs/53147866980). [Controlli motore della Direzione](https://github.com/lallievi-cell/aurelia/actions/runs/53147867013).
+- **Interventi** · [Registro ANIM.1, immagini e file](implementation/ANIM-1.md). Sedute indipendenti in mensa, avvicinamento in sala relax, aula e recupero, mani ai colloqui, servizio al bar, presa della pedina, otto oggetti manuali e ciclo singolo in spogliatoio. Arredi e oggetti rigenerati in Blender a ingombri invariati.
+- **Verifiche locali** · 592 prove grafiche, 148 G2/G3, 667 della suite motore e 139 ingombri. Superati TypeScript, build di sviluppo, produzione e Pages, verifiche WebGL B4–B7, B9, B10 e B19 con dispositivi emulati.
+- **Ripresa** · Integrare in ordine Direzione e ANIM.1 solo a controlli superati, verificare Pages per l'ultimo commit. Ancora da osservare su telefono il passaggio a 4× e le interazioni nei corridoi stretti. Proposta successiva nella [roadmap grafica](ROADMAP_GRAFICA.md).
+
 ## 2027-01-01 — Direzione · Seduta alla scrivania
 
 - **Base pubblicata** · [UX8.8 #347](https://github.com/lallievi-cell/aurelia/pull/347) integrata in `a4553bf`. Confermati build e deploy [Pages 53143572987](https://github.com/lallievi-cell/aurelia/actions/runs/53143572987).

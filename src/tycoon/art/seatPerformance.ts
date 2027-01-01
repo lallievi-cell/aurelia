@@ -7,9 +7,9 @@ import {WELFARE_ASSET_SCALE} from "./staffSeat.ts";
 import type {SeatKind} from "./staffSeat.ts";
 
 type Item="cup"|"snack"|"book"|"pencil";
-type State={counterKind?:CounterKind;counterBlend?:number;player?:number;seatKind?:SeatKind;seatBlend?:number;seatLift?:number;seatTime?:number;seatedActivity?:string};
+type State={chairGrip?:{grip:T.Vector3;hand:number;weight:number;tuck:number;stride:number};counterKind?:CounterKind;counterBlend?:number;player?:number;seatKind?:SeatKind;seatBlend?:number;seatLift?:number;seatTime?:number;seatedActivity?:string};
 const V=T.Vector3,Q=T.Quaternion;
-export const needsFreeHands=(s:State)=>s.counterKind?(s.counterBlend??0)>.25:!!s.seatKind&&(s.seatBlend??0)>.25;
+export const needsFreeHands=(s:State)=>s.seatKind==="tavolo-mensa"?true:s.counterKind?(s.counterBlend??0)>.25:!!s.seatKind&&(s.seatBlend??0)>.25;
 
 // A single vertex-coloured draw per visible prop. The layer owns the geometry,
 // so changing seats or leaving the campus does not strand any GPU resources.
@@ -132,6 +132,38 @@ export function seatPerformance(clone:T.Group,skeleton:T.Skeleton,pool:SeatItems
   if(prop&&(!quick&&!data.seatedActivity||!kind||prop.name!=="seat-"+kind)){
    prop.removeFromParent();prop=undefined;
   }
+  if(data.chairGrip&&!reduced){
+   const {grip,hand,weight:hold,tuck,stride}=data.chairGrip;
+   for(const {b,q} of saved)q.copy(b.quaternion);
+   home.copy(hips.position);posed=true;
+   clone.updateWorldMatrix(true,true);
+   for(const [i,limb] of limbs.entries()){
+    const sign=i===0?1:-1;
+    const step=sign*stride;
+    if(Math.abs(step)>.0001){
+     aim.set(0,Math.max(0,step)*.49,step).applyQuaternion(clone.getWorldQuaternion(rotation));
+     aim.add(limb.foot.getWorldPosition(tip));
+     pole.set(sign*.08,0,1).transformDirection(clone.matrixWorld);
+     bend(limb.thigh,limb.shin,limb.foot,aim,pole,1);
+    }
+    // Draw the free arm in over the edge of the table. The other hand
+    // leads the slide at the outer corner until the seat is fully open.
+    const reach=hand===i?hold:0;
+    aim.set(sign*.126,.735,.155).applyMatrix4(clone.matrixWorld);
+    if(reach){
+     const elbow=limb.elbow.getWorldPosition(tip);
+     aim.lerp(offset.subVectors(elbow,grip).setLength(.048).add(grip),reach);
+    }
+    pole.set(sign*.55,-.58,-.52).transformDirection(clone.matrixWorld);
+    bend(limb.arm,limb.elbow,limb.hand,aim,pole,tuck);
+    if(reach){
+     const direction=tmp.subVectors(grip,limb.hand.getWorldPosition(tip)).transformDirection(inverse.copy(limb.hand.parent!.matrixWorld).invert());
+     delta.setFromUnitVectors(offset.copy(limb.finger.position).normalize().applyQuaternion(limb.hand.quaternion),direction);
+     limb.hand.quaternion.premultiply(blendQ.identity().slerp(delta,reach));
+    }
+   }
+   return;
+  }
   if(!needsFreeHands(data)||!weight)return;
   if(kind&&(quick||data.seatedActivity)&&!prop){prop=pool.get(kind);clone.add(prop)}
   for(const {b,q} of saved)q.copy(b.quaternion);
@@ -155,7 +187,7 @@ export function seatPerformance(clone:T.Group,skeleton:T.Skeleton,pool:SeatItems
     j.sole.z+=(reach?.084:.139)*w;
     j.sole.applyMatrix4(clone.matrixWorld);
    }
-   hips.position.y+=.062*w;
+   hips.position.y+=(meal?.099:.062)*w;
    hips.position.z+=(reach?.073:.109)*w;
    const breathe=rest&&!reduced?.019*Math.sin(2.07*t):0;
    spine.rotateX((read?-.100:rest?-.218+breathe:board?.099:study?.057:meal?-.008-.086*lift:-.196)*w);
@@ -226,12 +258,15 @@ export function seatPerformance(clone:T.Group,skeleton:T.Skeleton,pool:SeatItems
    if(working||board)grip.divide(clone.scale);
    aim.copy(grip).addScaledVector(dir,working||board?-j.finger.position.length():-.053).applyMatrix4(clone.matrixWorld);
    pole.set(sign*.59,-1,-.28).transformDirection(clone.matrixWorld);
-   bend(j.arm,j.elbow,j.hand,aim,pole,w);
+   // As the seat clip fades in, the hand must already be on the pawn
+   // at full contact. Do not delay the grip by a second mixer fade.
+   const armWeight=board?T.MathUtils.smoothstep(data.seatBlend??0,.35,.98):w;
+   bend(j.arm,j.elbow,j.hand,aim,pole,armWeight);
    inverse.copy(j.hand.parent!.matrixWorld).invert();
    dir.transformDirection(clone.matrixWorld).transformDirection(inverse);
    tmp.copy(j.finger.position).normalize().applyQuaternion(j.hand.quaternion);
    delta.setFromUnitVectors(tmp,dir);
-   j.hand.quaternion.premultiply(blendQ.identity().slerp(delta,w));
+   j.hand.quaternion.premultiply(blendQ.identity().slerp(delta,armWeight));
   }
  }
  return {pose,reset};

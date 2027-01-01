@@ -4,6 +4,7 @@ import type {AmbientActivity,IdleActivity} from "./staffIdleActivities.ts";
 import {idleSegmentClear,idleRouteLength,planIdleRoute,sampleIdleRoute,type IdleRoute} from "./staffIdleRoutes.ts";
 import {isStaffStanceClear,type BoundsXZ,type PointXZ} from "./staffStance.ts";
 import {leisureClear,type LeisureSpot} from "./staffLeisure.ts";
+import {DINING_SECONDS} from "./diningChair.ts";
 import {DESK_SECONDS} from "./deskSeating.ts";
 import {idleBeat} from "./staffIdle.ts";
 
@@ -163,7 +164,7 @@ export function sampleRoutine(visits:readonly Visit[],age:number,seed:number,tem
   const speed=.83*tempo*(energy<40?.81:1);
   const timing=(v:Visit)=>{
     const rest=1.35+seed*1.95+(energy<40?1:0),travel=v.length/speed;
-    const dwell=v.seat?5.8:v.contact&&v.gear==="scrivania"?2*DESK_SECONDS+2.55:v.contact?4.6:v.kind==="view"?1.9:2.9;
+    const dwell=v.seat?(v.gear==="tavolo-mensa"?6.8:5.8):v.contact&&v.gear==="scrivania"?2*DESK_SECONDS+2.55:v.contact?4.6:v.kind==="view"?1.9:2.9;
     return {travel,dwell,rest,period:rest+2*travel+dwell+1.15};
   };
   const span=visits.reduce((sum,v)=>sum+timing(v).period,0);
@@ -185,7 +186,8 @@ export function sampleRoutine(visits:readonly Visit[],age:number,seed:number,tem
   const stop=sampleIdleRoute(visit.route,offset);
   const edge=Math.min(u-travel,travel+dwell-u);
   // The desk timeline eases each phase separately and runs in reverse on exit.
-  const weight=visit.contact&&visit.gear==="scrivania"?Math.min(1,Math.max(0,edge/DESK_SECONDS)):
+  const weight=visit.seat&&visit.gear==="tavolo-mensa"?Math.min(1,Math.max(0,edge/DINING_SECONDS)):
+    visit.contact&&visit.gear==="scrivania"?Math.min(1,Math.max(0,edge/DESK_SECONDS)):
     smooth(edge/(visit.seat?1.05:visit.contact?.72:.46));
   return {beat:idleBeat(time,seed,false),visit,stop,direction,weight,progress:Math.min(1,Math.max(0,(u-travel)/dwell))};
 }

@@ -61,11 +61,5 @@ export function tmfArchive(k:ProductionKit){
   drawer.position.set(0,.706,.201);
   k.baked("tmf-drawer",tmfDrawer,drawer);
   k.root.add(drawer);
-  const open=k.slide(drawer,0,0,.242);
-  k.setMotion((state,t)=>{
-    if(state!=="working")return;
-    const beat=t%3.66;
-    // A soft close, with the tabbed folders exposed only while open.
-    open(ease(beat/.66)-.81*ease((beat-1.86)/.73)-.19*ease((beat-2.59)/.53));
-  });
+  k.slide(drawer,0,0,.242);
 }

@@ -223,6 +223,7 @@ export function poseStaffRig(rig:StaffRig,pose:StaffRigPose,time:number,phase:nu
   rig.body.position.z=0;
  }
  data.workContact=undefined;
+ data.chairGrip=undefined;
  const resting=pose==="resting";
  const walking=pose==="walking",working=pose==="working"||pose==="support",ready=pose==="ready";
  const gait=walking?Math.max(0,Math.min(1,ambient?.gait??1)):0;

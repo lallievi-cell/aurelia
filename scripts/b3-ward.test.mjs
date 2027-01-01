@@ -139,3 +139,34 @@ test("B3 · every door stays open and the tunic, glass and floor trim clear the 
     }
   }
 });
+
+test("B3 · one access cycle from a cleared crossing with no repeat while the room stays active",()=>{
+  for(const [id,partName,peak] of [
+    ["armadietti","gown-shutter",.79],["badge","gown-gate",1.82],["vestizione","vestizione-kit",1.05]
+  ]){
+    const {asset}=batchEquipment(createProductionAsset(id));
+    const part=asset.root.getObjectByName(partName);
+    const start=part.position.clone();
+    const end=start.clone().add(new THREE.Vector3().fromArray(part.userData.slide.delta));
+    try{
+      for(const [state,t] of [["idle",538.26],["offline",554.31]]){
+        asset.pose(state,t);
+        assert.ok(part.position.equals(start));
+        asset.pose("working",t);
+        assert.ok(part.position.equals(start));
+        for(let i=0;i<6;i++)asset.pose("working",t+peak);
+        assert.ok(part.position.distanceTo(end)<1e-6,id+" at full travel when paused");
+        for(let i=0;i<=250;i++){
+          asset.pose("working",t+3+i/24);
+          assert.ok(part.position.equals(start),id+" must not repeat");
+        }
+      }
+      asset.pose("idle",600);
+      asset.pose("working",601);
+      asset.pose("working",601+peak);
+      assert.ok(part.position.distanceTo(end)<1e-6);
+      asset.pose("offline",601+peak);
+      assert.ok(part.position.equals(start),id+" cancelled during access");
+    }finally{asset.dispose();}
+  }
+});

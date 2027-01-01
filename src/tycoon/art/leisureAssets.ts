@@ -1,3 +1,4 @@
+import { registerDiningChair } from "./diningChair.ts";
 import { Group } from "three";
 import type { ProductionKit } from "./productionAssets.ts";
 import {
@@ -42,7 +43,9 @@ export function welfareTable(k:ProductionKit){
   part(k,"canteen-table",canteenTable);
   for(const side of [-1,1])for(const x of [-.36,.36]){
     const yaw=side===1?0:Math.PI;
-    part(k,"canteen-chair",canteenChair,x,0,side*.64).rotation.y=yaw;
+    const chair=part(k,"canteen-chair",canteenChair,x,0,side*.64);
+    chair.rotation.y=yaw;
+    registerDiningChair(k.root,chair);
     const salad=x*side>0;
     part(k,salad?"tomato-salad":"sunny-egg",salad?tomatoSalad:sunnyEgg,x,.698,side*.165).rotation.y=yaw;
   }

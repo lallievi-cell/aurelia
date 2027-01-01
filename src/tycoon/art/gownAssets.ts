@@ -2,12 +2,22 @@ import { Group } from "three";
 import { coatLockers, cubbyDoor, accessKiosk, accessWing } from "./gown.generated.ts";
 import type { ProductionKit } from "./productionAssets.ts";
 
-// Pause at full travel to leave the folded outfits and the open passage
-// visible from the campus camera. The two mechanisms run in sequence.
-function openFraction(t: number, start: number, duration: number, hold: number) {
-  const phase = t % 3.2 - start;
-  const u = Math.max(0, Math.min(1, phase / duration, (duration * 2 + hold - phase) / duration));
-  return u * u * (3 - 2 * u);
+// wardWorking supplies one cleared crossing, not a continuous motor.
+// Start all three parts of that crossing on the same local clock, even
+// when the global campus clock was already running for several minutes.
+export function accessStroke(k: ProductionKit, move: (fraction:number)=>void, start:number, duration:number, hold:number) {
+  let entered: number | undefined;
+  k.setMotion((state, t) => {
+    if (state !== "working") {
+      entered = undefined;
+      move(0);
+      return;
+    }
+    entered ??= t;
+    const phase = t - entered - start;
+    const u = Math.max(0, Math.min(1, phase / duration, (duration * 2 + hold - phase) / duration));
+    move(u * u * (3 - 2 * u));
+  });
 }
 
 export function lockers(k: ProductionKit) {
@@ -24,7 +34,7 @@ export function lockers(k: ProductionKit) {
   k.baked("cubby-door", cubbyDoor, shutter);
   k.root.add(shutter);
   const raise = k.slide(shutter, 0, .420, 0);
-  k.setMotion((state, t) => raise(state === "working" ? openFraction(t, 0, .49, .85) : 0));
+  accessStroke(k, raise, 0, .49, .85);
 }
 
 export function accessStation(k: ProductionKit) {
@@ -40,5 +50,5 @@ export function accessStation(k: ProductionKit) {
   k.baked("access-wing", accessWing, gate);
   k.root.add(gate);
   const open = k.slide(gate, -.588, 0, 0);
-  k.setMotion((state, t) => open(state === "working" ? openFraction(t, 1.16, .40, .98) : 0));
+  accessStroke(k, open, 1.16, .40, .98);
 }

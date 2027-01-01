@@ -123,3 +123,47 @@ test("B19 · narrow counters omit unavailable movements and every valid instant 
     assert.ok(t>=0&&t<=1);
   }
 });
+
+test("B19 · serving in place keeps one continuous cup when the brewer and the guest face different directions",()=>{
+  for(const exchange of [true,false]){
+    const path={...route,service:[brew],hand:brew,exchange,chair:null,table:null,
+      entry:[start,brew.clone().setX(brew.x+.7)],onward:[],exit:[]};
+    path.order=path.entry.at(-1);
+    path.onward=[path.order];
+    path.exit=[path.order,start];
+    const {visit,frame,guest}=run(true,path);
+    for(const phase of exchange?["brew","handoff"]:["handoff"]){
+      const edge=visit.timeline.beats.find(b=>b.phase===phase).end;
+      frame(1/120,edge-.000001);
+      assert.ok(visit.cup.visible);
+      assert.equal(guest.rig.root.userData.counterKind,null,"no generic second cup at the pass");
+      const at=visit.cup.position.clone();
+      frame(1/120,edge+.000001);
+      assert.ok(visit.cup.visible);
+      assert.ok(at.distanceTo(visit.cup.position)<.001,phase);
+    }
+  }
+});
+
+test("B19 · only counter pickup uses the tray and an interrupted drink parks the moving part",()=>{
+  const station=()=>({mode:"idle",at:0,pose(mode,t){this.mode=mode;if(mode==="working")this.at=t;}});
+  for(const exchange of [true,false]){
+    const counter=station(),machine=station(),path=exchange?route:{...route,exchange,service:[brew]};
+    const guest=person("guest",start),host=person("host",brew);
+    const visit=new CafeVisit("coffee",guest,host,true,path,Math.PI,0,machine,counter);
+    const sample=phase=>{
+      const beat=visit.timeline.beats.find(b=>b.phase===phase);
+      for(const actor of [guest,host])poseCafe(actor.rig,actor.group,null);
+      visit.update(1/30,(beat.start+beat.end)*.5,false);
+    };
+    sample("brew");
+    assert.ok(machine.at>0);
+    sample("handoff");
+    assert.equal(machine.at,0);
+    assert.equal(counter.at>0,!exchange);
+    visit.stop();
+    assert.equal(counter.at,0);
+    assert.equal(visit.cup.visible,false);
+    assert.ok(!guest.rig.root.userData.cafeGesture&&!host.rig.root.userData.cafeGesture);
+  }
+});

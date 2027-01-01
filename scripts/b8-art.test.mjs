@@ -17,7 +17,7 @@ const models=[
   ["terminale-accordi","agreements-body","agreements-seal"],
 ];
 for(const [id,body,...mechanisms] of models)for(const [index,foot] of EQUIPMENT_FOOTPRINTS[id].entries()){
-  test("B8 · "+id+" L"+(index+1)+" has painted surfaces, a moving part and two-sided status within the saved footprint",()=>{
+  test("B8 · "+id+" L"+(index+1)+" keeps painted surfaces, manual or automatic parts and two-sided status within the saved footprint",()=>{
     const {asset}=batchEquipment(createProductionAsset(id,index+1));
     const find=name=>asset.root.getObjectByName(name);
     try{
@@ -26,8 +26,9 @@ for(const [id,body,...mechanisms] of models)for(const [index,foot] of EQUIPMENT_
         const extra=["dossier-tray","dossier-crown"];
         extra.forEach((name,i)=>assert.equal(!!find(name),index>i));
       }
+      const manual=id==="dossier"||id==="colloqui"||id==="tavolo-negoziale";
       const moving=mechanisms.map(name=>find(name));
-      for(const [i,part] of moving.entries())assert.ok(part?.isGroup&&part.userData.slide,mechanisms[i]);
+      for(const [i,part] of moving.entries())assert.ok(part?.isGroup&&(part.userData.slide||part.name==="negotiation-pen"),mechanisms[i]);
       asset.root.scale.setScalar(EQUIPMENT_WORLD_SCALE);
       const positions=moving.map(()=>new Set()),bounds=new Box3();
       const pose=()=>moving.map(part=>[...part.position.toArray(),part.rotation.y].join(","));
@@ -37,7 +38,15 @@ for(const [id,body,...mechanisms] of models)for(const [index,foot] of EQUIPMENT_
         bounds.expandByObject(asset.root);
         pose().forEach((value,i)=>positions[i].add(value));
       }
-      positions.forEach((seen,i)=>assert.ok(seen.size>8,mechanisms[i]));
+      positions.forEach((seen,i)=>assert.ok(manual?seen.size===1:seen.size>8,mechanisms[i]));
+      if(id==="tavolo-negoziale"||id==="colloqui"){
+        // Measure the actual vertices. A rotated bounding box would give the
+        // wrong clearance for the pen lying across the folio.
+        const object=new Box3().setFromObject(moving[0],true);
+        const support=(id==="colloqui"?.7855:.776)*EQUIPMENT_WORLD_SCALE;
+        assert.ok(Math.abs(object.min.y-support)<.002,id+" rests on the surface");
+        if(id==="tavolo-negoziale")assert.ok(object.max.y-object.min.y<.06);
+      }
       const extent=axis=>Math.max(-bounds.min[axis],bounds.max[axis]);
       const ceil=n=>Math.ceil(n*100)/100;
       assert.deepEqual({width:ceil(2*(extent("x")+.025)),depth:ceil(2*(extent("z")+.025)),
@@ -46,7 +55,7 @@ for(const [id,body,...mechanisms] of models)for(const [index,foot] of EQUIPMENT_
         asset.pose("working",.47);
         const stop=pose();
         asset.pose(state,1.14);
-        if(state==="working")assert.notDeepEqual(pose(),stop);
+        if(state==="working"&&!manual)assert.notDeepEqual(pose(),stop);
         else assert.deepEqual(pose(),stop);
         for(const candidate of ["idle","working","offline"]){
           const sign=find(id+"-"+candidate);
