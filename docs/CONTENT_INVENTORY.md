@@ -1,5 +1,9 @@
 # Content inventory — source audit, 2026-12-15
 
+## ECO.1a · 1 gennaio 2027
+
+[Dieci tecnologie già esistenti](../src/tycoon/engine/adoption.ts) passano attraverso la squadra nei nuovi mercati fuori da Sandbox. Restano 51 tecnologie. [Agenda e stime](../src/components/atelier/TechnologyProjects.tsx) usano le stesse miniature. Un indicatore sul comando velocità mostra la frazione di settimana. Nessuna nuova stanza, valuta o figura da assumere.
+
 ## WORLD.2c · 1 gennaio 2027
 
 [Un progetto di Nara](implementation/WORLD.2c.md), due esiti e tre varianti di offerta ordinaria sulla linea pilota. Ampliamento da quattro lotti, ordine anticipato da due e ripartenza da uno. Il preavviso, la pausa e gli inviti leggono lo stesso stato. Nessun nuovo cliente, stella, tecnologia o evento casuale nel catalogo. La cucina resta il motivo ricorrente di Sofia Bellini.

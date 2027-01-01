@@ -34,7 +34,8 @@ export function technologyOverview(g:Game){
  const graph=technologyGraph();
  const rows=TECH.map(t=>{
   const owned=hasTech(g,t.id),mastered=hasMastery(g,t.id),gate=owned?null:techGate(g,t.id);
-  const state:"mastered"|"owned"|"blocked"|"ready"=mastered?"mastered":owned?"owned":gate?"blocked":"ready";
+  const funded=g.adoption?.queue.some(p=>p.id===t.id);
+  const state:"mastered"|"owned"|"planned"|"blocked"|"ready"=mastered?"mastered":owned?"owned":funded?"planned":gate?"blocked":"ready";
   return {tech:t,state,gate,missing:t.need.filter(id=>!hasTech(g,id)),opens:techOpens(t.id)};
  });
  const branches=(["casa","impianto","qualita","molecole"] as const).map(branch=>{

@@ -1,6 +1,7 @@
 /** Legacy-calibrated V2 baseline. Change values here, not in the tick loop. */
 export const BALANCE = {
   session: { weekMs: 10_000, filterCost:60_000, calibrationCost:45_000, calibrationCapacity:0.35, calibrationCoverage:6 },
+  adoption: { slots:3, major:4, platform:6, withLab:2 },
   training: { feeShare: 0.45 },
   welfare: {
     recoveryCost: 4_000, recoveryMasteryCost: 2_500,

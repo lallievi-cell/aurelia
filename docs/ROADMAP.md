@@ -24,7 +24,9 @@
 
 **[WORLD.2c · I due futuri di Nara](implementation/WORLD.2c.md)** · Sofia dà quattro settimane di preavviso. Puoi tenere la linea libera o accettare altri lavori. Se i fondi vengono rinviati, un cliente che ricorda l’ultima promessa può anticipare un ordine. Nara torna dopo sei settimane. In [16 carriere abbinate](implementation/world2c/carriere.json) una strategia che prima chiudeva la campagna ora fallisce una volta. In quella partita, passare agli ordini piccoli dalla seconda stella della Fabbrica salva il campus.
 
-**Prossimo passaggio · [ECO.1a](ROADMAP_GAMEPLAY_V32.md#eco1--il-costo-di-cambiare-strada).** Prima di M5b.2 confrontare su mercati identici i costi attuali, un rincaro mirato e il tempo per adottare le tecnologie avanzate. Il percorso di lancio di WORLD.2b arriva a 51 tecnologie su 51 in 12 prove su 12. Misurare quali si usano davvero e quali conviene rimandare. Nessun rincaro introdotto in WORLD.2c.
+**[ECO.1a · Quale progetto viene prima?](implementation/ECO.1a.md)** · Nelle nuove partite dieci tecnologie avanzate richiedono lavoro. Puoi anticiparne una vedendo quanto slitta quella in corso. Prezzi invariati. Pausa e cambio di velocità conservano la frazione di settimana trascorsa.
+
+**Prossimo passaggio · [ECO.1b](ROADMAP_GAMEPLAY_V32.md#eco1--il-costo-di-cambiare-strada).** Portare la scelta fra clienti abituali, urgenze e sviluppo del prodotto nelle prime fasi della campagna, prima di M5b.2. A Fabbrica si guadagnano già nove stelle con pochi investimenti. Verificare alternative reversibili prima di estendere l’albero.
 
 **Catalogo attivo** · [51 tecnologie, 31 stanze, 102 attrezzature](CONTENT_INVENTORY.md), tre scenari da tre stelle e Sandbox. Il test tecnico a 75 nodi misura la capacità dell’albero. I 24 sblocchi e le 7 stanze restanti sono ancora da sviluppare.
 

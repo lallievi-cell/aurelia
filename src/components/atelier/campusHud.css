@@ -41,7 +41,9 @@
 .campus-hud .atelier-deck .atelier-transport button[aria-pressed=true]{background:var(--button)}
 .campus-hud .atelier-deck .atelier-transport button:nth-child(2) svg{fill:currentColor}
 .campus-hud .atelier-deck .atelier-transport button:disabled{background:#284e67;color:#a3baca;box-shadow:none}
-.campus-hud .atelier-speed-value{font:1000 17px/1 var(--game-type)}
+.campus-hud .atelier-speed-value{font:1000 17px/1 var(--game-type);position:relative}
+.campus-hud .atelier-speed-value .week-progress{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);width:26px;height:3px;border-radius:3px;overflow:hidden;background:#082f4d;pointer-events:none}
+.campus-hud .week-progress>span{display:block;height:100%;background:#7bf5d7;transform:scaleX(0);transform-origin:left;border-radius:inherit}
 .campus-hud .aurelia-objective{
  padding:5px 12px 7px;gap:6px;border:0;background:#fff9de;box-shadow:0 3px 4px #0e345121
 }

@@ -43,7 +43,7 @@ type NodeProps = {
 export const TechnologyNode = memo(function TechnologyNode({ node, row, selected, goal, step, related, fullArt, celebration, celebrationMotion, onSelect }: NodeProps) {
   const { tech, state } = row;
   const { label, icon: Seal } = technologyStates[state];
-  const acquired = state === "owned" || state === "mastered";
+  const acquired = state === "planned" || state === "owned" || state === "mastered";
   const level = upgradeLevel(node.id);
   const cost = acquired ? "" : euro(tech.cash) + (tech.sci ? ", " + tech.sci + " conoscenza" : "");
   // Announce the same facts at every distance, even with text hidden in overview.

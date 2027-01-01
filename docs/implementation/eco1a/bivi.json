@@ -1,0 +1,2984 @@
+{
+  "method": {
+    "markets": "Aurelia 42, sintesi, Standard, semi da 1 a 20. Priorità confrontate a coppie nello stesso salvataggio, con due diverse politiche di investimento. Non confrontare le casse tra politiche come se provenissero dalla stessa settimana.",
+    "invested": "Reinvestimento in ricerca e impianti. Finanziati Processo continuo e Stabilità.",
+    "saved": "Capitale accantonato fino ad almeno S104. Finanziati gli stessi due progetti e il Processo asettico. Con Asettico in testa, Continuo termina alla stessa data che avrebbe se si iniziasse da Stabilità. Il bonus di due settimane arriva più tardi. Nessuna Suite costruita nella finestra.",
+    "policy": "Fino a tre impegni. A inizio settimana si ordinano per margine stimato gli ordini realizzabili. Nessuna cessione, prestito o modifica agli impianti nei 16 turni. Le offerte del turno precedono la fine dei lavori e mantengono le date originarie.",
+    "prudent": "Ripetizione sui 20 salvataggi saved. Le offerte Scala si considerano solo se la stima iniziale lascia almeno due settimane libere. sameSpeedTiming confronta il netto con Stabilità e con Asettico, a parità di data di attivazione di Continuo.",
+    "horizon": 16,
+    "core": "Ricavi da vendite meno spese operative nei 16 conti settimanali, con l’intero prezzo dei progetti. Esclusi premi di traguardo, contributi e spese precedenti al bivio. Il campo recovered indica dopo quanti turni la cassa torna per la prima volta al livello preacquisto, zero se non succede.",
+    "sweep": "Sonde distinte dalla partita. Tentativo di acquisto in un turno senza tenere una riserva, prima Continuo, Stabilità, Asettico, poi in ordine di catalogo fino a esaurimento. Solo nella sonda instant si rimuove il campo adoption. active conta i nuovi sblocchi immediati e queued quelli pagati ma in attesa."
+  },
+  "invested": {
+    "cashBefore": [660194, 793058],
+    "cashAfter": [230194, 363058],
+    "knowledge": [86.7, 105.2],
+    "activeInstant": [3, 7],
+    "activeTeam": [0, 4],
+    "queuedTeam": [3, 3],
+    "higherCore": { "continuo": 11, "stabilita": 6, "tied": 3 },
+    "byPriority": {
+      "continuo": {
+        "minCash": 32657,
+        "recovered": 20,
+        "recoveryTurns": [4, 11],
+        "minCore": 652830,
+        "late": 1,
+        "deliveries": 431,
+        "idle": 0
+      },
+      "stabilita": {
+        "minCash": 32657,
+        "recovered": 20,
+        "recoveryTurns": [4, 11],
+        "minCore": 386308,
+        "late": 0,
+        "deliveries": 422,
+        "idle": 0
+      }
+    }
+  },
+  "saved": {
+    "cashBefore": [3497807, 5712480],
+    "cashAfter": [2847807, 5062480],
+    "knowledge": [178.8, 198.6],
+    "activeInstant": [20, 22],
+    "activeTeam": [17, 19],
+    "queuedTeam": [3, 3],
+    "higherCore": { "continuo": 10, "stabilita": 5, "tied": 5 },
+    "sameSpeedTiming": { "higherWithStability": 2, "lowerWithStability": 1, "tied": 17 },
+    "byPriority": {
+      "continuo": {
+        "minCash": 2592997,
+        "recovered": 20,
+        "recoveryTurns": [4, 10],
+        "minCore": 515191,
+        "late": 0,
+        "deliveries": 455,
+        "idle": 0
+      },
+      "stabilita": {
+        "minCash": 2592997,
+        "recovered": 20,
+        "recoveryTurns": [4, 11],
+        "minCore": 202623,
+        "late": 1,
+        "deliveries": 448,
+        "idle": 0
+      },
+      "asettico": {
+        "minCash": 2592997,
+        "recovered": 20,
+        "recoveryTurns": [4, 11],
+        "minCore": 202623,
+        "late": 1,
+        "deliveries": 447,
+        "idle": 0
+      }
+    }
+  },
+  "prudent": {
+    "cashBefore": [3497807, 5712480],
+    "cashAfter": [2847807, 5062480],
+    "knowledge": [178.8, 198.6],
+    "activeInstant": [20, 22],
+    "activeTeam": [17, 19],
+    "queuedTeam": [3, 3],
+    "higherCore": { "continuo": 11, "stabilita": 4, "tied": 5 },
+    "sameSpeedTiming": { "higherWithStability": 3, "lowerWithStability": 5, "tied": 12 },
+    "byPriority": {
+      "continuo": {
+        "minCash": 2592997,
+        "recovered": 20,
+        "recoveryTurns": [4, 10],
+        "minCore": 515191,
+        "late": 0,
+        "deliveries": 461,
+        "idle": 0
+      },
+      "stabilita": {
+        "minCash": 2592997,
+        "recovered": 20,
+        "recoveryTurns": [4, 11],
+        "minCore": 202623,
+        "late": 1,
+        "deliveries": 448,
+        "idle": 0
+      },
+      "asettico": {
+        "minCash": 2592997,
+        "recovered": 20,
+        "recoveryTurns": [4, 11],
+        "minCore": 202623,
+        "late": 1,
+        "deliveries": 455,
+        "idle": 0
+      }
+    }
+  },
+  "examples": [
+    {
+      "seed": 2,
+      "week": 110,
+      "priorities": {
+        "continuo": {
+          "due": [
+            { "id": "continuo", "remaining": 6, "due": 113 },
+            { "id": "stabilita", "remaining": 4, "due": 115 },
+            { "id": "asettico", "remaining": 4, "due": 117 }
+          ],
+          "quotes": [
+            { "week": 112, "id": "o121", "client": "lumen", "pay": 314720, "weeks": 5, "extra": 0 }
+          ],
+          "decisions": [
+            {
+              "week": 113,
+              "id": "o121",
+              "client": "lumen",
+              "pay": 314720,
+              "weeks": 5,
+              "expected": 3,
+              "eligible": true,
+              "signed": true
+            },
+            {
+              "week": 116,
+              "id": "o128",
+              "client": "monte",
+              "pay": 966027,
+              "weeks": 15,
+              "expected": 4,
+              "eligible": true,
+              "signed": true
+            }
+          ],
+          "deliveries": [
+            {
+              "week": 112,
+              "job": "o111",
+              "client": "oster",
+              "lot": 1,
+              "onTime": true,
+              "amount": 194432
+            },
+            {
+              "week": 113,
+              "job": "o111",
+              "client": "oster",
+              "lot": 2,
+              "onTime": true,
+              "amount": 194432
+            },
+            {
+              "week": 114,
+              "job": "o111",
+              "client": "oster",
+              "lot": 3,
+              "onTime": true,
+              "amount": 194432
+            }
+          ],
+          "core": 2156268,
+          "sales": 5710278,
+          "delivered": 26,
+          "late": 0,
+          "penalties": 0,
+          "low": 4479237,
+          "cash": 7575744,
+          "recovered": 6,
+          "idle": 0
+        },
+        "stabilita": {
+          "due": [
+            { "id": "stabilita", "remaining": 4, "due": 112 },
+            { "id": "continuo", "remaining": 6, "due": 115 },
+            { "id": "asettico", "remaining": 4, "due": 117 }
+          ],
+          "quotes": [
+            { "week": 112, "id": "o121", "client": "lumen", "pay": 314720, "weeks": 5, "extra": 0 }
+          ],
+          "decisions": [
+            {
+              "week": 113,
+              "id": "o121",
+              "client": "lumen",
+              "pay": 314720,
+              "weeks": 5,
+              "expected": 4,
+              "eligible": false,
+              "signed": false
+            },
+            {
+              "week": 115,
+              "id": "o121",
+              "client": "lumen",
+              "pay": 314720,
+              "weeks": 5,
+              "expected": 2,
+              "eligible": true,
+              "signed": true
+            }
+          ],
+          "deliveries": [
+            {
+              "week": 112,
+              "job": "o111",
+              "client": "oster",
+              "lot": 1,
+              "onTime": true,
+              "amount": 194432
+            },
+            {
+              "week": 113,
+              "job": "o111",
+              "client": "oster",
+              "lot": 2,
+              "onTime": true,
+              "amount": 194432
+            },
+            {
+              "week": 115,
+              "job": "o111",
+              "client": "oster",
+              "lot": 3,
+              "onTime": false,
+              "amount": 194432
+            }
+          ],
+          "core": 1966708,
+          "sales": 5455648,
+          "delivered": 25,
+          "late": 1,
+          "penalties": 0,
+          "low": 4479237,
+          "cash": 7386184,
+          "recovered": 7,
+          "idle": 0
+        },
+        "asettico": {
+          "due": [
+            { "id": "asettico", "remaining": 4, "due": 112 },
+            { "id": "continuo", "remaining": 6, "due": 115 },
+            { "id": "stabilita", "remaining": 4, "due": 117 }
+          ],
+          "quotes": [
+            { "week": 112, "id": "o121", "client": "lumen", "pay": 314720, "weeks": 5, "extra": 0 }
+          ],
+          "decisions": [
+            {
+              "week": 113,
+              "id": "o121",
+              "client": "lumen",
+              "pay": 314720,
+              "weeks": 5,
+              "expected": 4,
+              "eligible": false,
+              "signed": false
+            },
+            {
+              "week": 115,
+              "id": "o121",
+              "client": "lumen",
+              "pay": 314720,
+              "weeks": 5,
+              "expected": 2,
+              "eligible": true,
+              "signed": true
+            }
+          ],
+          "deliveries": [
+            {
+              "week": 112,
+              "job": "o111",
+              "client": "oster",
+              "lot": 1,
+              "onTime": true,
+              "amount": 194432
+            },
+            {
+              "week": 113,
+              "job": "o111",
+              "client": "oster",
+              "lot": 2,
+              "onTime": true,
+              "amount": 194432
+            },
+            {
+              "week": 115,
+              "job": "o111",
+              "client": "oster",
+              "lot": 3,
+              "onTime": false,
+              "amount": 194432
+            }
+          ],
+          "core": 1967194,
+          "sales": 5455648,
+          "delivered": 25,
+          "late": 1,
+          "penalties": 0,
+          "low": 4479237,
+          "cash": 7386670,
+          "recovered": 7,
+          "idle": 0
+        }
+      }
+    },
+    {
+      "seed": 7,
+      "week": 110,
+      "priorities": {
+        "continuo": {
+          "due": [
+            { "id": "continuo", "remaining": 6, "due": 113 },
+            { "id": "stabilita", "remaining": 4, "due": 115 },
+            { "id": "asettico", "remaining": 4, "due": 117 }
+          ],
+          "quotes": [
+            { "week": 114, "id": "o126", "client": "ilex", "pay": 281120, "weeks": 3, "extra": 0 }
+          ],
+          "decisions": [
+            {
+              "week": 115,
+              "id": "o126",
+              "client": "ilex",
+              "pay": 281120,
+              "weeks": 3,
+              "expected": 2,
+              "eligible": false,
+              "signed": false
+            }
+          ],
+          "deliveries": [
+            {
+              "week": 113,
+              "job": "o124",
+              "client": "oster",
+              "lot": 1,
+              "onTime": true,
+              "amount": 239568
+            }
+          ],
+          "core": 1565884,
+          "sales": 5066116,
+          "delivered": 26,
+          "late": 0,
+          "penalties": 0,
+          "low": 3938967,
+          "cash": 6448178,
+          "recovered": 7,
+          "idle": 0
+        },
+        "stabilita": {
+          "due": [
+            { "id": "stabilita", "remaining": 4, "due": 112 },
+            { "id": "continuo", "remaining": 6, "due": 115 },
+            { "id": "asettico", "remaining": 4, "due": 117 }
+          ],
+          "quotes": [
+            { "week": 114, "id": "o126", "client": "ilex", "pay": 281120, "weeks": 6, "extra": 2 },
+            { "week": 115, "id": "o129", "client": "oster", "pay": 313600, "weeks": 7, "extra": 2 }
+          ],
+          "decisions": [
+            {
+              "week": 114,
+              "id": "o126",
+              "client": "ilex",
+              "pay": 281120,
+              "weeks": 6,
+              "expected": 4,
+              "eligible": true,
+              "signed": true
+            },
+            {
+              "week": 116,
+              "id": "o129",
+              "client": "oster",
+              "pay": 313600,
+              "weeks": 7,
+              "expected": 2,
+              "eligible": true,
+              "signed": true
+            }
+          ],
+          "deliveries": [
+            {
+              "week": 113,
+              "job": "o124",
+              "client": "oster",
+              "lot": 1,
+              "onTime": true,
+              "amount": 239568
+            },
+            {
+              "week": 117,
+              "job": "o126",
+              "client": "ilex",
+              "lot": 1,
+              "onTime": true,
+              "amount": 281120
+            },
+            {
+              "week": 118,
+              "job": "o129",
+              "client": "oster",
+              "lot": 1,
+              "onTime": true,
+              "amount": 313600
+            }
+          ],
+          "core": 2108754,
+          "sales": 5704326,
+          "delivered": 26,
+          "late": 0,
+          "penalties": 0,
+          "low": 3938967,
+          "cash": 6991048,
+          "recovered": 6,
+          "idle": 0
+        },
+        "asettico": {
+          "due": [
+            { "id": "asettico", "remaining": 4, "due": 112 },
+            { "id": "continuo", "remaining": 6, "due": 115 },
+            { "id": "stabilita", "remaining": 4, "due": 117 }
+          ],
+          "quotes": [
+            { "week": 114, "id": "o126", "client": "ilex", "pay": 281120, "weeks": 4, "extra": 0 }
+          ],
+          "decisions": [
+            {
+              "week": 114,
+              "id": "o126",
+              "client": "ilex",
+              "pay": 281120,
+              "weeks": 4,
+              "expected": 4,
+              "eligible": false,
+              "signed": false
+            },
+            {
+              "week": 116,
+              "id": "o126",
+              "client": "ilex",
+              "pay": 281120,
+              "weeks": 4,
+              "expected": 2,
+              "eligible": true,
+              "signed": true
+            }
+          ],
+          "deliveries": [
+            {
+              "week": 113,
+              "job": "o124",
+              "client": "oster",
+              "lot": 1,
+              "onTime": true,
+              "amount": 239568
+            },
+            {
+              "week": 117,
+              "job": "o126",
+              "client": "ilex",
+              "lot": 1,
+              "onTime": true,
+              "amount": 281120
+            }
+          ],
+          "core": 1329394,
+          "sales": 4821826,
+          "delivered": 26,
+          "late": 0,
+          "penalties": 0,
+          "low": 3938967,
+          "cash": 6091688,
+          "recovered": 6,
+          "idle": 0
+        }
+      }
+    }
+  ],
+  "rows": [
+    {
+      "seed": 1,
+      "route": "invested",
+      "week": 75,
+      "cash": 723646,
+      "science": 100.5,
+      "booked": 293646,
+      "instant": { "active": 5, "queued": 0, "cash": 14646 },
+      "team": { "active": 2, "queued": 3, "cash": 14646 },
+      "runs": {
+        "continuo": {
+          "core": 1427722,
+          "sales": 5127544,
+          "delivered": 23,
+          "late": 0,
+          "penalties": 0,
+          "low": 240215,
+          "cash": 2361368,
+          "recovered": 8,
+          "idle": 0
+        },
+        "stabilita": {
+          "core": 1149144,
+          "sales": 4817316,
+          "delivered": 22,
+          "late": 0,
+          "penalties": 0,
+          "low": 240215,
+          "cash": 2082790,
+          "recovered": 10,
+          "idle": 0
+        }
+      }
+    },
+    {
+      "seed": 1,
+      "route": "saved",
+      "week": 105,
+      "cash": 5085001,
+      "science": 180.1,
+      "booked": 4435001,
+      "instant": { "active": 20, "queued": 0, "cash": 3451001 },
+      "team": { "active": 17, "queued": 3, "cash": 3451001 },
+      "runs": {
+        "continuo": {
+          "core": 1354920,
+          "sales": 4919328,
+          "delivered": 19,
+          "late": 0,
+          "penalties": 0,
+          "low": 4323950,
+          "cash": 6709921,
+          "recovered": 7,
+          "idle": 0
+        },
+        "stabilita": {
+          "core": 1050307,
+          "sales": 4588525,
+          "delivered": 18,
+          "late": 0,
+          "penalties": 0,
+          "low": 4323950,
+          "cash": 6405308,
+          "recovered": 7,
+          "idle": 0
+        },
+        "asettico": {
+          "core": 1050307,
+          "sales": 4588525,
+          "delivered": 18,
+          "late": 0,
+          "penalties": 0,
+          "low": 4323950,
+          "cash": 6405308,
+          "recovered": 7,
+          "idle": 0
+        }
+      }
+    },
+    {
+      "seed": 1,
+      "route": "prudent",
+      "week": 105,
+      "cash": 5085001,
+      "science": 180.1,
+      "booked": 4435001,
+      "instant": { "active": 20, "queued": 0, "cash": 3451001 },
+      "team": { "active": 17, "queued": 3, "cash": 3451001 },
+      "runs": {
+        "continuo": {
+          "core": 1354920,
+          "sales": 4919328,
+          "delivered": 19,
+          "late": 0,
+          "penalties": 0,
+          "low": 4323950,
+          "cash": 6709921,
+          "recovered": 7,
+          "idle": 0
+        },
+        "stabilita": {
+          "core": 1050307,
+          "sales": 4588525,
+          "delivered": 18,
+          "late": 0,
+          "penalties": 0,
+          "low": 4323950,
+          "cash": 6405308,
+          "recovered": 7,
+          "idle": 0
+        },
+        "asettico": {
+          "core": 1050307,
+          "sales": 4588525,
+          "delivered": 18,
+          "late": 0,
+          "penalties": 0,
+          "low": 4323950,
+          "cash": 6405308,
+          "recovered": 7,
+          "idle": 0
+        }
+      }
+    },
+    {
+      "seed": 2,
+      "route": "invested",
+      "week": 75,
+      "cash": 759956,
+      "science": 105.2,
+      "booked": 329956,
+      "instant": { "active": 6, "queued": 0, "cash": 956 },
+      "team": { "active": 3, "queued": 3, "cash": 956 },
+      "runs": {
+        "continuo": {
+          "core": 1354347,
+          "sales": 4974365,
+          "delivered": 22,
+          "late": 0,
+          "penalties": 0,
+          "low": 329956,
+          "cash": 2324303,
+          "recovered": 4,
+          "idle": 0
+        },
+        "stabilita": {
+          "core": 1191946,
+          "sales": 4811964,
+          "delivered": 21,
+          "late": 0,
+          "penalties": 0,
+          "low": 329956,
+          "cash": 2161902,
+          "recovered": 4,
+          "idle": 0
+        }
+      }
+    },
+    {
+      "seed": 2,
+      "route": "saved",
+      "week": 110,
+      "cash": 5299476,
+      "science": 197.6,
+      "booked": 4649476,
+      "instant": { "active": 22, "queued": 0, "cash": 3515476 },
+      "team": { "active": 19, "queued": 3, "cash": 3525476 },
+      "runs": {
+        "continuo": {
+          "core": 2156268,
+          "sales": 5710278,
+          "delivered": 26,
+          "late": 0,
+          "penalties": 0,
+          "low": 4479237,
+          "cash": 7575744,
+          "recovered": 6,
+          "idle": 0
+        },
+        "stabilita": {
+          "core": 1281473,
+          "sales": 4688127,
+          "delivered": 24,
+          "late": 1,
+          "penalties": 0,
+          "low": 4479237,
+          "cash": 6580949,
+          "recovered": 7,
+          "idle": 0
+        },
+        "asettico": {
+          "core": 1281473,
+          "sales": 4688127,
+          "delivered": 24,
+          "late": 1,
+          "penalties": 0,
+          "low": 4479237,
+          "cash": 6580949,
+          "recovered": 7,
+          "idle": 0
+        }
+      }
+    },
+    {
+      "seed": 2,
+      "route": "prudent",
+      "week": 110,
+      "cash": 5299476,
+      "science": 197.6,
+      "booked": 4649476,
+      "instant": { "active": 22, "queued": 0, "cash": 3515476 },
+      "team": { "active": 19, "queued": 3, "cash": 3525476 },
+      "runs": {
+        "continuo": {
+          "core": 2156268,
+          "sales": 5710278,
+          "delivered": 26,
+          "late": 0,
+          "penalties": 0,
+          "low": 4479237,
+          "cash": 7575744,
+          "recovered": 6,
+          "idle": 0
+        },
+        "stabilita": {
+          "core": 1966708,
+          "sales": 5455648,
+          "delivered": 25,
+          "late": 1,
+          "penalties": 0,
+          "low": 4479237,
+          "cash": 7386184,
+          "recovered": 7,
+          "idle": 0
+        },
+        "asettico": {
+          "core": 1967194,
+          "sales": 5455648,
+          "delivered": 25,
+          "late": 1,
+          "penalties": 0,
+          "low": 4479237,
+          "cash": 7386670,
+          "recovered": 7,
+          "idle": 0
+        }
+      }
+    },
+    {
+      "seed": 3,
+      "route": "invested",
+      "week": 75,
+      "cash": 793058,
+      "science": 96.1,
+      "booked": 363058,
+      "instant": { "active": 7, "queued": 0, "cash": 4058 },
+      "team": { "active": 4, "queued": 3, "cash": 4058 },
+      "runs": {
+        "continuo": {
+          "core": 652830,
+          "sales": 3852144,
+          "delivered": 21,
+          "late": 0,
+          "penalties": 0,
+          "low": 363058,
+          "cash": 1535888,
+          "recovered": 6,
+          "idle": 0
+        },
+        "stabilita": {
+          "core": 386308,
+          "sales": 3529822,
+          "delivered": 17,
+          "late": 0,
+          "penalties": 0,
+          "low": 363058,
+          "cash": 1179366,
+          "recovered": 9,
+          "idle": 0
+        }
+      }
+    },
+    {
+      "seed": 3,
+      "route": "saved",
+      "week": 110,
+      "cash": 4352800,
+      "science": 195.1,
+      "booked": 3702800,
+      "instant": { "active": 22, "queued": 0, "cash": 2568800 },
+      "team": { "active": 19, "queued": 3, "cash": 2578800 },
+      "runs": {
+        "continuo": {
+          "core": 2218558,
+          "sales": 5883036,
+          "delivered": 25,
+          "late": 0,
+          "penalties": 0,
+          "low": 3702800,
+          "cash": 6691358,
+          "recovered": 6,
+          "idle": 0
+        },
+        "stabilita": {
+          "core": 1841167,
+          "sales": 5495645,
+          "delivered": 25,
+          "late": 0,
+          "penalties": 0,
+          "low": 3702800,
+          "cash": 6313967,
+          "recovered": 7,
+          "idle": 0
+        },
+        "asettico": {
+          "core": 1841167,
+          "sales": 5495645,
+          "delivered": 25,
+          "late": 0,
+          "penalties": 0,
+          "low": 3702800,
+          "cash": 6313967,
+          "recovered": 7,
+          "idle": 0
+        }
+      }
+    },
+    {
+      "seed": 3,
+      "route": "prudent",
+      "week": 110,
+      "cash": 4352800,
+      "science": 195.1,
+      "booked": 3702800,
+      "instant": { "active": 22, "queued": 0, "cash": 2568800 },
+      "team": { "active": 19, "queued": 3, "cash": 2578800 },
+      "runs": {
+        "continuo": {
+          "core": 2218558,
+          "sales": 5883036,
+          "delivered": 25,
+          "late": 0,
+          "penalties": 0,
+          "low": 3702800,
+          "cash": 6691358,
+          "recovered": 6,
+          "idle": 0
+        },
+        "stabilita": {
+          "core": 1841167,
+          "sales": 5495645,
+          "delivered": 25,
+          "late": 0,
+          "penalties": 0,
+          "low": 3702800,
+          "cash": 6313967,
+          "recovered": 7,
+          "idle": 0
+        },
+        "asettico": {
+          "core": 1841167,
+          "sales": 5495645,
+          "delivered": 25,
+          "late": 0,
+          "penalties": 0,
+          "low": 3702800,
+          "cash": 6313967,
+          "recovered": 7,
+          "idle": 0
+        }
+      }
+    },
+    {
+      "seed": 4,
+      "route": "invested",
+      "week": 75,
+      "cash": 660786,
+      "science": 97.3,
+      "booked": 230786,
+      "instant": { "active": 3, "queued": 0, "cash": 10786 },
+      "team": { "active": 0, "queued": 3, "cash": 10786 },
+      "runs": {
+        "continuo": {
+          "core": 1311207,
+          "sales": 4930191,
+          "delivered": 21,
+          "late": 0,
+          "penalties": 0,
+          "low": 32657,
+          "cash": 2181993,
+          "recovered": 6,
+          "idle": 0
+        },
+        "stabilita": {
+          "core": 1311207,
+          "sales": 4930191,
+          "delivered": 21,
+          "late": 0,
+          "penalties": 0,
+          "low": 32657,
+          "cash": 2181993,
+          "recovered": 6,
+          "idle": 0
+        }
+      }
+    },
+    {
+      "seed": 4,
+      "route": "saved",
+      "week": 110,
+      "cash": 5486935,
+      "science": 190,
+      "booked": 4836935,
+      "instant": { "active": 21, "queued": 0, "cash": 3757935 },
+      "team": { "active": 19, "queued": 3, "cash": 3752935 },
+      "runs": {
+        "continuo": {
+          "core": 1918231,
+          "sales": 5561575,
+          "delivered": 25,
+          "late": 0,
+          "penalties": 0,
+          "low": 4624476,
+          "cash": 7525166,
+          "recovered": 7,
+          "idle": 0
+        },
+        "stabilita": {
+          "core": 1712343,
+          "sales": 5281887,
+          "delivered": 24,
+          "late": 0,
+          "penalties": 0,
+          "low": 4624476,
+          "cash": 7319278,
+          "recovered": 7,
+          "idle": 0
+        },
+        "asettico": {
+          "core": 1300771,
+          "sales": 4854715,
+          "delivered": 22,
+          "late": 0,
+          "penalties": 0,
+          "low": 4624476,
+          "cash": 6907706,
+          "recovered": 7,
+          "idle": 0
+        }
+      }
+    },
+    {
+      "seed": 4,
+      "route": "prudent",
+      "week": 110,
+      "cash": 5486935,
+      "science": 190,
+      "booked": 4836935,
+      "instant": { "active": 21, "queued": 0, "cash": 3757935 },
+      "team": { "active": 19, "queued": 3, "cash": 3752935 },
+      "runs": {
+        "continuo": {
+          "core": 1918231,
+          "sales": 5561575,
+          "delivered": 25,
+          "late": 0,
+          "penalties": 0,
+          "low": 4624476,
+          "cash": 7525166,
+          "recovered": 7,
+          "idle": 0
+        },
+        "stabilita": {
+          "core": 1712343,
+          "sales": 5281887,
+          "delivered": 24,
+          "late": 0,
+          "penalties": 0,
+          "low": 4624476,
+          "cash": 7319278,
+          "recovered": 7,
+          "idle": 0
+        },
+        "asettico": {
+          "core": 1300771,
+          "sales": 4854715,
+          "delivered": 22,
+          "late": 0,
+          "penalties": 0,
+          "low": 4624476,
+          "cash": 6907706,
+          "recovered": 7,
+          "idle": 0
+        }
+      }
+    },
+    {
+      "seed": 5,
+      "route": "invested",
+      "week": 75,
+      "cash": 747203,
+      "science": 101,
+      "booked": 317203,
+      "instant": { "active": 5, "queued": 0, "cash": 23203 },
+      "team": { "active": 2, "queued": 3, "cash": 23203 },
+      "runs": {
+        "continuo": {
+          "core": 1132030,
+          "sales": 4868552,
+          "delivered": 21,
+          "late": 0,
+          "penalties": 0,
+          "low": 317203,
+          "cash": 1999233,
+          "recovered": 6,
+          "idle": 0
+        },
+        "stabilita": {
+          "core": 667788,
+          "sales": 4338250,
+          "delivered": 18,
+          "late": 0,
+          "penalties": 0,
+          "low": 317203,
+          "cash": 1534991,
+          "recovered": 7,
+          "idle": 0
+        }
+      }
+    },
+    {
+      "seed": 5,
+      "route": "saved",
+      "week": 105,
+      "cash": 5123781,
+      "science": 180.7,
+      "booked": 4473781,
+      "instant": { "active": 20, "queued": 0, "cash": 3489781 },
+      "team": { "active": 17, "queued": 3, "cash": 3489781 },
+      "runs": {
+        "continuo": {
+          "core": 1565045,
+          "sales": 5113843,
+          "delivered": 24,
+          "late": 0,
+          "penalties": 0,
+          "low": 4374139,
+          "cash": 6958826,
+          "recovered": 5,
+          "idle": 0
+        },
+        "stabilita": {
+          "core": 1573235,
+          "sales": 5113843,
+          "delivered": 24,
+          "late": 0,
+          "penalties": 0,
+          "low": 4374139,
+          "cash": 6967016,
+          "recovered": 6,
+          "idle": 0
+        },
+        "asettico": {
+          "core": 1573235,
+          "sales": 5113843,
+          "delivered": 24,
+          "late": 0,
+          "penalties": 0,
+          "low": 4374139,
+          "cash": 6967016,
+          "recovered": 6,
+          "idle": 0
+        }
+      }
+    },
+    {
+      "seed": 5,
+      "route": "prudent",
+      "week": 105,
+      "cash": 5123781,
+      "science": 180.7,
+      "booked": 4473781,
+      "instant": { "active": 20, "queued": 0, "cash": 3489781 },
+      "team": { "active": 17, "queued": 3, "cash": 3489781 },
+      "runs": {
+        "continuo": {
+          "core": 1565045,
+          "sales": 5113843,
+          "delivered": 24,
+          "late": 0,
+          "penalties": 0,
+          "low": 4374139,
+          "cash": 6958826,
+          "recovered": 5,
+          "idle": 0
+        },
+        "stabilita": {
+          "core": 1573235,
+          "sales": 5113843,
+          "delivered": 24,
+          "late": 0,
+          "penalties": 0,
+          "low": 4374139,
+          "cash": 6967016,
+          "recovered": 6,
+          "idle": 0
+        },
+        "asettico": {
+          "core": 1573235,
+          "sales": 5113843,
+          "delivered": 24,
+          "late": 0,
+          "penalties": 0,
+          "low": 4374139,
+          "cash": 6967016,
+          "recovered": 6,
+          "idle": 0
+        }
+      }
+    },
+    {
+      "seed": 6,
+      "route": "invested",
+      "week": 75,
+      "cash": 733228,
+      "science": 103.85,
+      "booked": 303228,
+      "instant": { "active": 5, "queued": 0, "cash": 9228 },
+      "team": { "active": 2, "queued": 3, "cash": 9228 },
+      "runs": {
+        "continuo": {
+          "core": 1264558,
+          "sales": 5080254,
+          "delivered": 23,
+          "late": 0,
+          "penalties": 0,
+          "low": 273701,
+          "cash": 2477786,
+          "recovered": 5,
+          "idle": 0
+        },
+        "stabilita": {
+          "core": 1264558,
+          "sales": 5080254,
+          "delivered": 23,
+          "late": 0,
+          "penalties": 0,
+          "low": 273701,
+          "cash": 2477786,
+          "recovered": 5,
+          "idle": 0
+        }
+      }
+    },
+    {
+      "seed": 6,
+      "route": "saved",
+      "week": 110,
+      "cash": 5712480,
+      "science": 197.95,
+      "booked": 5062480,
+      "instant": { "active": 22, "queued": 0, "cash": 3928480 },
+      "team": { "active": 19, "queued": 3, "cash": 3938480 },
+      "runs": {
+        "continuo": {
+          "core": 1992485,
+          "sales": 5549117,
+          "delivered": 24,
+          "late": 0,
+          "penalties": 0,
+          "low": 4889153,
+          "cash": 7984965,
+          "recovered": 6,
+          "idle": 0
+        },
+        "stabilita": {
+          "core": 1992485,
+          "sales": 5549117,
+          "delivered": 24,
+          "late": 0,
+          "penalties": 0,
+          "low": 4889153,
+          "cash": 7984965,
+          "recovered": 6,
+          "idle": 0
+        },
+        "asettico": {
+          "core": 1992485,
+          "sales": 5549117,
+          "delivered": 24,
+          "late": 0,
+          "penalties": 0,
+          "low": 4889153,
+          "cash": 7984965,
+          "recovered": 6,
+          "idle": 0
+        }
+      }
+    },
+    {
+      "seed": 6,
+      "route": "prudent",
+      "week": 110,
+      "cash": 5712480,
+      "science": 197.95,
+      "booked": 5062480,
+      "instant": { "active": 22, "queued": 0, "cash": 3928480 },
+      "team": { "active": 19, "queued": 3, "cash": 3938480 },
+      "runs": {
+        "continuo": {
+          "core": 1992485,
+          "sales": 5549117,
+          "delivered": 24,
+          "late": 0,
+          "penalties": 0,
+          "low": 4889153,
+          "cash": 7984965,
+          "recovered": 6,
+          "idle": 0
+        },
+        "stabilita": {
+          "core": 1992485,
+          "sales": 5549117,
+          "delivered": 24,
+          "late": 0,
+          "penalties": 0,
+          "low": 4889153,
+          "cash": 7984965,
+          "recovered": 6,
+          "idle": 0
+        },
+        "asettico": {
+          "core": 1992485,
+          "sales": 5549117,
+          "delivered": 24,
+          "late": 0,
+          "penalties": 0,
+          "low": 4889153,
+          "cash": 7984965,
+          "recovered": 6,
+          "idle": 0
+        }
+      }
+    },
+    {
+      "seed": 7,
+      "route": "invested",
+      "week": 75,
+      "cash": 695498,
+      "science": 101.8,
+      "booked": 265498,
+      "instant": { "active": 4, "queued": 0, "cash": 21498 },
+      "team": { "active": 1, "queued": 3, "cash": 21498 },
+      "runs": {
+        "continuo": {
+          "core": 1553980,
+          "sales": 5279364,
+          "delivered": 22,
+          "late": 0,
+          "penalties": 0,
+          "low": 265498,
+          "cash": 2369478,
+          "recovered": 6,
+          "idle": 0
+        },
+        "stabilita": {
+          "core": 1718841,
+          "sales": 5448285,
+          "delivered": 23,
+          "late": 0,
+          "penalties": 0,
+          "low": 265498,
+          "cash": 2534339,
+          "recovered": 6,
+          "idle": 0
+        }
+      }
+    },
+    {
+      "seed": 7,
+      "route": "saved",
+      "week": 110,
+      "cash": 4762294,
+      "science": 195.8,
+      "booked": 4112294,
+      "instant": { "active": 22, "queued": 0, "cash": 2978294 },
+      "team": { "active": 19, "queued": 3, "cash": 2988294 },
+      "runs": {
+        "continuo": {
+          "core": 1801355,
+          "sales": 5286387,
+          "delivered": 23,
+          "late": 0,
+          "penalties": 0,
+          "low": 3938967,
+          "cash": 6683649,
+          "recovered": 6,
+          "idle": 0
+        },
+        "stabilita": {
+          "core": 2108754,
+          "sales": 5704326,
+          "delivered": 26,
+          "late": 0,
+          "penalties": 0,
+          "low": 3938967,
+          "cash": 6991048,
+          "recovered": 6,
+          "idle": 0
+        },
+        "asettico": {
+          "core": 2108754,
+          "sales": 5704326,
+          "delivered": 26,
+          "late": 0,
+          "penalties": 0,
+          "low": 3938967,
+          "cash": 6991048,
+          "recovered": 6,
+          "idle": 0
+        }
+      }
+    },
+    {
+      "seed": 7,
+      "route": "prudent",
+      "week": 110,
+      "cash": 4762294,
+      "science": 195.8,
+      "booked": 4112294,
+      "instant": { "active": 22, "queued": 0, "cash": 2978294 },
+      "team": { "active": 19, "queued": 3, "cash": 2988294 },
+      "runs": {
+        "continuo": {
+          "core": 1565884,
+          "sales": 5066116,
+          "delivered": 26,
+          "late": 0,
+          "penalties": 0,
+          "low": 3938967,
+          "cash": 6448178,
+          "recovered": 7,
+          "idle": 0
+        },
+        "stabilita": {
+          "core": 2108754,
+          "sales": 5704326,
+          "delivered": 26,
+          "late": 0,
+          "penalties": 0,
+          "low": 3938967,
+          "cash": 6991048,
+          "recovered": 6,
+          "idle": 0
+        },
+        "asettico": {
+          "core": 1329394,
+          "sales": 4821826,
+          "delivered": 26,
+          "late": 0,
+          "penalties": 0,
+          "low": 3938967,
+          "cash": 6091688,
+          "recovered": 6,
+          "idle": 0
+        }
+      }
+    },
+    {
+      "seed": 8,
+      "route": "invested",
+      "week": 75,
+      "cash": 705750,
+      "science": 101.3,
+      "booked": 275750,
+      "instant": { "active": 5, "queued": 0, "cash": 1750 },
+      "team": { "active": 2, "queued": 3, "cash": 1750 },
+      "runs": {
+        "continuo": {
+          "core": 752653,
+          "sales": 4473221,
+          "delivered": 20,
+          "late": 0,
+          "penalties": 0,
+          "low": 216702,
+          "cash": 1668403,
+          "recovered": 11,
+          "idle": 0
+        },
+        "stabilita": {
+          "core": 542055,
+          "sales": 4282223,
+          "delivered": 19,
+          "late": 0,
+          "penalties": 0,
+          "low": 216702,
+          "cash": 1297805,
+          "recovered": 11,
+          "idle": 0
+        }
+      }
+    },
+    {
+      "seed": 8,
+      "route": "saved",
+      "week": 110,
+      "cash": 4757902,
+      "science": 196.7,
+      "booked": 4107902,
+      "instant": { "active": 22, "queued": 0, "cash": 2973902 },
+      "team": { "active": 19, "queued": 3, "cash": 2983902 },
+      "runs": {
+        "continuo": {
+          "core": 2540667,
+          "sales": 6130425,
+          "delivered": 26,
+          "late": 0,
+          "penalties": 0,
+          "low": 4107902,
+          "cash": 7418569,
+          "recovered": 4,
+          "idle": 0
+        },
+        "stabilita": {
+          "core": 2518965,
+          "sales": 6119393,
+          "delivered": 26,
+          "late": 0,
+          "penalties": 0,
+          "low": 4107902,
+          "cash": 7396867,
+          "recovered": 4,
+          "idle": 0
+        },
+        "asettico": {
+          "core": 2698634,
+          "sales": 6327192,
+          "delivered": 27,
+          "late": 0,
+          "penalties": 0,
+          "low": 4107902,
+          "cash": 7576536,
+          "recovered": 4,
+          "idle": 0
+        }
+      }
+    },
+    {
+      "seed": 8,
+      "route": "prudent",
+      "week": 110,
+      "cash": 4757902,
+      "science": 196.7,
+      "booked": 4107902,
+      "instant": { "active": 22, "queued": 0, "cash": 2973902 },
+      "team": { "active": 19, "queued": 3, "cash": 2983902 },
+      "runs": {
+        "continuo": {
+          "core": 2540667,
+          "sales": 6130425,
+          "delivered": 26,
+          "late": 0,
+          "penalties": 0,
+          "low": 4107902,
+          "cash": 7418569,
+          "recovered": 4,
+          "idle": 0
+        },
+        "stabilita": {
+          "core": 2518965,
+          "sales": 6119393,
+          "delivered": 26,
+          "late": 0,
+          "penalties": 0,
+          "low": 4107902,
+          "cash": 7396867,
+          "recovered": 4,
+          "idle": 0
+        },
+        "asettico": {
+          "core": 2698634,
+          "sales": 6327192,
+          "delivered": 27,
+          "late": 0,
+          "penalties": 0,
+          "low": 4107902,
+          "cash": 7576536,
+          "recovered": 4,
+          "idle": 0
+        }
+      }
+    },
+    {
+      "seed": 9,
+      "route": "invested",
+      "week": 75,
+      "cash": 713105,
+      "science": 99.4,
+      "booked": 283105,
+      "instant": { "active": 5, "queued": 0, "cash": 4105 },
+      "team": { "active": 2, "queued": 3, "cash": 4105 },
+      "runs": {
+        "continuo": {
+          "core": 1572024,
+          "sales": 5134810,
+          "delivered": 23,
+          "late": 0,
+          "penalties": 0,
+          "low": 272790,
+          "cash": 2495129,
+          "recovered": 6,
+          "idle": 0
+        },
+        "stabilita": {
+          "core": 1522712,
+          "sales": 5085828,
+          "delivered": 23,
+          "late": 0,
+          "penalties": 0,
+          "low": 272790,
+          "cash": 2445817,
+          "recovered": 6,
+          "idle": 0
+        }
+      }
+    },
+    {
+      "seed": 9,
+      "route": "saved",
+      "week": 110,
+      "cash": 5678339,
+      "science": 198.6,
+      "booked": 5028339,
+      "instant": { "active": 21, "queued": 0, "cash": 3859339 },
+      "team": { "active": 19, "queued": 3, "cash": 3904339 },
+      "runs": {
+        "continuo": {
+          "core": 1506711,
+          "sales": 5046251,
+          "delivered": 24,
+          "late": 0,
+          "penalties": 0,
+          "low": 4858100,
+          "cash": 7185050,
+          "recovered": 7,
+          "idle": 0
+        },
+        "stabilita": {
+          "core": 1317473,
+          "sales": 4857013,
+          "delivered": 24,
+          "late": 0,
+          "penalties": 0,
+          "low": 4858100,
+          "cash": 6995812,
+          "recovered": 8,
+          "idle": 0
+        },
+        "asettico": {
+          "core": 1317473,
+          "sales": 4857013,
+          "delivered": 24,
+          "late": 0,
+          "penalties": 0,
+          "low": 4858100,
+          "cash": 6995812,
+          "recovered": 8,
+          "idle": 0
+        }
+      }
+    },
+    {
+      "seed": 9,
+      "route": "prudent",
+      "week": 110,
+      "cash": 5678339,
+      "science": 198.6,
+      "booked": 5028339,
+      "instant": { "active": 21, "queued": 0, "cash": 3859339 },
+      "team": { "active": 19, "queued": 3, "cash": 3904339 },
+      "runs": {
+        "continuo": {
+          "core": 1506711,
+          "sales": 5046251,
+          "delivered": 24,
+          "late": 0,
+          "penalties": 0,
+          "low": 4858100,
+          "cash": 7185050,
+          "recovered": 7,
+          "idle": 0
+        },
+        "stabilita": {
+          "core": 1317473,
+          "sales": 4857013,
+          "delivered": 24,
+          "late": 0,
+          "penalties": 0,
+          "low": 4858100,
+          "cash": 6995812,
+          "recovered": 8,
+          "idle": 0
+        },
+        "asettico": {
+          "core": 1317473,
+          "sales": 4857013,
+          "delivered": 24,
+          "late": 0,
+          "penalties": 0,
+          "low": 4858100,
+          "cash": 6995812,
+          "recovered": 8,
+          "idle": 0
+        }
+      }
+    },
+    {
+      "seed": 10,
+      "route": "invested",
+      "week": 75,
+      "cash": 716485,
+      "science": 99.7,
+      "booked": 286485,
+      "instant": { "active": 5, "queued": 0, "cash": 7485 },
+      "team": { "active": 2, "queued": 3, "cash": 7485 },
+      "runs": {
+        "continuo": {
+          "core": 1082875,
+          "sales": 4352183,
+          "delivered": 21,
+          "late": 0,
+          "penalties": 0,
+          "low": 286485,
+          "cash": 1919360,
+          "recovered": 7,
+          "idle": 0
+        },
+        "stabilita": {
+          "core": 749697,
+          "sales": 3973415,
+          "delivered": 19,
+          "late": 0,
+          "penalties": 0,
+          "low": 286485,
+          "cash": 1586182,
+          "recovered": 6,
+          "idle": 0
+        }
+      }
+    },
+    {
+      "seed": 10,
+      "route": "saved",
+      "week": 110,
+      "cash": 3497807,
+      "science": 193.6,
+      "booked": 2847807,
+      "instant": { "active": 22, "queued": 0, "cash": 1723807 },
+      "team": { "active": 19, "queued": 3, "cash": 1763807 },
+      "runs": {
+        "continuo": {
+          "core": 786570,
+          "sales": 4229070,
+          "delivered": 18,
+          "late": 0,
+          "penalties": 0,
+          "low": 2592997,
+          "cash": 4764377,
+          "recovered": 8,
+          "idle": 0
+        },
+        "stabilita": {
+          "core": 786570,
+          "sales": 4229070,
+          "delivered": 18,
+          "late": 0,
+          "penalties": 0,
+          "low": 2592997,
+          "cash": 4764377,
+          "recovered": 8,
+          "idle": 0
+        },
+        "asettico": {
+          "core": 786570,
+          "sales": 4229070,
+          "delivered": 18,
+          "late": 0,
+          "penalties": 0,
+          "low": 2592997,
+          "cash": 4764377,
+          "recovered": 8,
+          "idle": 0
+        }
+      }
+    },
+    {
+      "seed": 10,
+      "route": "prudent",
+      "week": 110,
+      "cash": 3497807,
+      "science": 193.6,
+      "booked": 2847807,
+      "instant": { "active": 22, "queued": 0, "cash": 1723807 },
+      "team": { "active": 19, "queued": 3, "cash": 1763807 },
+      "runs": {
+        "continuo": {
+          "core": 786570,
+          "sales": 4229070,
+          "delivered": 18,
+          "late": 0,
+          "penalties": 0,
+          "low": 2592997,
+          "cash": 4764377,
+          "recovered": 8,
+          "idle": 0
+        },
+        "stabilita": {
+          "core": 786570,
+          "sales": 4229070,
+          "delivered": 18,
+          "late": 0,
+          "penalties": 0,
+          "low": 2592997,
+          "cash": 4764377,
+          "recovered": 8,
+          "idle": 0
+        },
+        "asettico": {
+          "core": 786570,
+          "sales": 4229070,
+          "delivered": 18,
+          "late": 0,
+          "penalties": 0,
+          "low": 2592997,
+          "cash": 4764377,
+          "recovered": 8,
+          "idle": 0
+        }
+      }
+    },
+    {
+      "seed": 11,
+      "route": "invested",
+      "week": 72,
+      "cash": 706275,
+      "science": 89,
+      "booked": 276275,
+      "instant": { "active": 5, "queued": 0, "cash": 2275 },
+      "team": { "active": 2, "queued": 3, "cash": 2275 },
+      "runs": {
+        "continuo": {
+          "core": 1471144,
+          "sales": 5161420,
+          "delivered": 23,
+          "late": 0,
+          "penalties": 0,
+          "low": 276275,
+          "cash": 2297419,
+          "recovered": 7,
+          "idle": 0
+        },
+        "stabilita": {
+          "core": 1369757,
+          "sales": 5022423,
+          "delivered": 23,
+          "late": 0,
+          "penalties": 0,
+          "low": 276275,
+          "cash": 2171032,
+          "recovered": 7,
+          "idle": 0
+        }
+      }
+    },
+    {
+      "seed": 11,
+      "route": "saved",
+      "week": 110,
+      "cash": 4948881,
+      "science": 195.5,
+      "booked": 4298881,
+      "instant": { "active": 22, "queued": 0, "cash": 3164881 },
+      "team": { "active": 19, "queued": 3, "cash": 3174881 },
+      "runs": {
+        "continuo": {
+          "core": 2062171,
+          "sales": 5583715,
+          "delivered": 25,
+          "late": 0,
+          "penalties": 0,
+          "low": 4126422,
+          "cash": 7131052,
+          "recovered": 6,
+          "idle": 0
+        },
+        "stabilita": {
+          "core": 1410433,
+          "sales": 4932207,
+          "delivered": 22,
+          "late": 0,
+          "penalties": 0,
+          "low": 4126422,
+          "cash": 6479314,
+          "recovered": 7,
+          "idle": 0
+        },
+        "asettico": {
+          "core": 1410433,
+          "sales": 4932207,
+          "delivered": 22,
+          "late": 0,
+          "penalties": 0,
+          "low": 4126422,
+          "cash": 6479314,
+          "recovered": 7,
+          "idle": 0
+        }
+      }
+    },
+    {
+      "seed": 11,
+      "route": "prudent",
+      "week": 110,
+      "cash": 4948881,
+      "science": 195.5,
+      "booked": 4298881,
+      "instant": { "active": 22, "queued": 0, "cash": 3164881 },
+      "team": { "active": 19, "queued": 3, "cash": 3174881 },
+      "runs": {
+        "continuo": {
+          "core": 2062171,
+          "sales": 5583715,
+          "delivered": 25,
+          "late": 0,
+          "penalties": 0,
+          "low": 4126422,
+          "cash": 7131052,
+          "recovered": 6,
+          "idle": 0
+        },
+        "stabilita": {
+          "core": 1410433,
+          "sales": 4932207,
+          "delivered": 22,
+          "late": 0,
+          "penalties": 0,
+          "low": 4126422,
+          "cash": 6479314,
+          "recovered": 7,
+          "idle": 0
+        },
+        "asettico": {
+          "core": 1410433,
+          "sales": 4932207,
+          "delivered": 22,
+          "late": 0,
+          "penalties": 0,
+          "low": 4126422,
+          "cash": 6479314,
+          "recovered": 7,
+          "idle": 0
+        }
+      }
+    },
+    {
+      "seed": 12,
+      "route": "invested",
+      "week": 75,
+      "cash": 678453,
+      "science": 96.7,
+      "booked": 248453,
+      "instant": { "active": 4, "queued": 0, "cash": 4453 },
+      "team": { "active": 1, "queued": 3, "cash": 4453 },
+      "runs": {
+        "continuo": {
+          "core": 1335349,
+          "sales": 4904235,
+          "delivered": 20,
+          "late": 0,
+          "penalties": 0,
+          "low": 248453,
+          "cash": 2133802,
+          "recovered": 4,
+          "idle": 0
+        },
+        "stabilita": {
+          "core": 977435,
+          "sales": 4566531,
+          "delivered": 20,
+          "late": 0,
+          "penalties": 0,
+          "low": 248453,
+          "cash": 1655888,
+          "recovered": 4,
+          "idle": 0
+        }
+      }
+    },
+    {
+      "seed": 12,
+      "route": "saved",
+      "week": 110,
+      "cash": 5108466,
+      "science": 196.6,
+      "booked": 4458466,
+      "instant": { "active": 22, "queued": 0, "cash": 3324466 },
+      "team": { "active": 19, "queued": 3, "cash": 3334466 },
+      "runs": {
+        "continuo": {
+          "core": 1892769,
+          "sales": 5452183,
+          "delivered": 25,
+          "late": 0,
+          "penalties": 0,
+          "low": 4286007,
+          "cash": 7121235,
+          "recovered": 6,
+          "idle": 0
+        },
+        "stabilita": {
+          "core": 1757302,
+          "sales": 5339186,
+          "delivered": 24,
+          "late": 0,
+          "penalties": 0,
+          "low": 4286007,
+          "cash": 6985768,
+          "recovered": 7,
+          "idle": 0
+        },
+        "asettico": {
+          "core": 1757302,
+          "sales": 5339186,
+          "delivered": 24,
+          "late": 0,
+          "penalties": 0,
+          "low": 4286007,
+          "cash": 6985768,
+          "recovered": 7,
+          "idle": 0
+        }
+      }
+    },
+    {
+      "seed": 12,
+      "route": "prudent",
+      "week": 110,
+      "cash": 5108466,
+      "science": 196.6,
+      "booked": 4458466,
+      "instant": { "active": 22, "queued": 0, "cash": 3324466 },
+      "team": { "active": 19, "queued": 3, "cash": 3334466 },
+      "runs": {
+        "continuo": {
+          "core": 1892769,
+          "sales": 5452183,
+          "delivered": 25,
+          "late": 0,
+          "penalties": 0,
+          "low": 4286007,
+          "cash": 7121235,
+          "recovered": 6,
+          "idle": 0
+        },
+        "stabilita": {
+          "core": 1757302,
+          "sales": 5339186,
+          "delivered": 24,
+          "late": 0,
+          "penalties": 0,
+          "low": 4286007,
+          "cash": 6985768,
+          "recovered": 7,
+          "idle": 0
+        },
+        "asettico": {
+          "core": 1757302,
+          "sales": 5339186,
+          "delivered": 24,
+          "late": 0,
+          "penalties": 0,
+          "low": 4286007,
+          "cash": 6985768,
+          "recovered": 7,
+          "idle": 0
+        }
+      }
+    },
+    {
+      "seed": 13,
+      "route": "invested",
+      "week": 72,
+      "cash": 752974,
+      "science": 92.3,
+      "booked": 322974,
+      "instant": { "active": 5, "queued": 0, "cash": 28974 },
+      "team": { "active": 2, "queued": 3, "cash": 28974 },
+      "runs": {
+        "continuo": {
+          "core": 1488047,
+          "sales": 5194429,
+          "delivered": 24,
+          "late": 0,
+          "penalties": 0,
+          "low": 322974,
+          "cash": 2601021,
+          "recovered": 5,
+          "idle": 0
+        },
+        "stabilita": {
+          "core": 1573866,
+          "sales": 5237128,
+          "delivered": 24,
+          "late": 0,
+          "penalties": 0,
+          "low": 322974,
+          "cash": 2806840,
+          "recovered": 5,
+          "idle": 0
+        }
+      }
+    },
+    {
+      "seed": 13,
+      "route": "saved",
+      "week": 110,
+      "cash": 5313636,
+      "science": 195,
+      "booked": 4663636,
+      "instant": { "active": 22, "queued": 0, "cash": 3529636 },
+      "team": { "active": 19, "queued": 3, "cash": 3539636 },
+      "runs": {
+        "continuo": {
+          "core": 1345154,
+          "sales": 4921100,
+          "delivered": 25,
+          "late": 0,
+          "penalties": 0,
+          "low": 4491611,
+          "cash": 6658790,
+          "recovered": 6,
+          "idle": 0
+        },
+        "stabilita": {
+          "core": 1345154,
+          "sales": 4921100,
+          "delivered": 25,
+          "late": 0,
+          "penalties": 0,
+          "low": 4491611,
+          "cash": 6658790,
+          "recovered": 6,
+          "idle": 0
+        },
+        "asettico": {
+          "core": 1345154,
+          "sales": 4921100,
+          "delivered": 25,
+          "late": 0,
+          "penalties": 0,
+          "low": 4491611,
+          "cash": 6658790,
+          "recovered": 6,
+          "idle": 0
+        }
+      }
+    },
+    {
+      "seed": 13,
+      "route": "prudent",
+      "week": 110,
+      "cash": 5313636,
+      "science": 195,
+      "booked": 4663636,
+      "instant": { "active": 22, "queued": 0, "cash": 3529636 },
+      "team": { "active": 19, "queued": 3, "cash": 3539636 },
+      "runs": {
+        "continuo": {
+          "core": 1345154,
+          "sales": 4921100,
+          "delivered": 25,
+          "late": 0,
+          "penalties": 0,
+          "low": 4491611,
+          "cash": 6658790,
+          "recovered": 6,
+          "idle": 0
+        },
+        "stabilita": {
+          "core": 1345154,
+          "sales": 4921100,
+          "delivered": 25,
+          "late": 0,
+          "penalties": 0,
+          "low": 4491611,
+          "cash": 6658790,
+          "recovered": 6,
+          "idle": 0
+        },
+        "asettico": {
+          "core": 1345154,
+          "sales": 4921100,
+          "delivered": 25,
+          "late": 0,
+          "penalties": 0,
+          "low": 4491611,
+          "cash": 6658790,
+          "recovered": 6,
+          "idle": 0
+        }
+      }
+    },
+    {
+      "seed": 14,
+      "route": "invested",
+      "week": 75,
+      "cash": 728343,
+      "science": 99.6,
+      "booked": 298343,
+      "instant": { "active": 5, "queued": 0, "cash": 4343 },
+      "team": { "active": 2, "queued": 3, "cash": 4343 },
+      "runs": {
+        "continuo": {
+          "core": 749073,
+          "sales": 4240815,
+          "delivered": 19,
+          "late": 0,
+          "penalties": 0,
+          "low": 298343,
+          "cash": 1597416,
+          "recovered": 5,
+          "idle": 0
+        },
+        "stabilita": {
+          "core": 1610096,
+          "sales": 5165068,
+          "delivered": 22,
+          "late": 0,
+          "penalties": 0,
+          "low": 298343,
+          "cash": 2458439,
+          "recovered": 6,
+          "idle": 0
+        }
+      }
+    },
+    {
+      "seed": 14,
+      "route": "saved",
+      "week": 105,
+      "cash": 4523206,
+      "science": 184.1,
+      "booked": 3873206,
+      "instant": { "active": 21, "queued": 0, "cash": 2844206 },
+      "team": { "active": 18, "queued": 3, "cash": 2844206 },
+      "runs": {
+        "continuo": {
+          "core": 1524098,
+          "sales": 5060956,
+          "delivered": 22,
+          "late": 0,
+          "penalties": 0,
+          "low": 3873206,
+          "cash": 6317304,
+          "recovered": 5,
+          "idle": 0
+        },
+        "stabilita": {
+          "core": 1845634,
+          "sales": 5405692,
+          "delivered": 24,
+          "late": 0,
+          "penalties": 0,
+          "low": 3873206,
+          "cash": 6638840,
+          "recovered": 6,
+          "idle": 0
+        },
+        "asettico": {
+          "core": 1845634,
+          "sales": 5405692,
+          "delivered": 24,
+          "late": 0,
+          "penalties": 0,
+          "low": 3873206,
+          "cash": 6638840,
+          "recovered": 6,
+          "idle": 0
+        }
+      }
+    },
+    {
+      "seed": 14,
+      "route": "prudent",
+      "week": 105,
+      "cash": 4523206,
+      "science": 184.1,
+      "booked": 3873206,
+      "instant": { "active": 21, "queued": 0, "cash": 2844206 },
+      "team": { "active": 18, "queued": 3, "cash": 2844206 },
+      "runs": {
+        "continuo": {
+          "core": 1414136,
+          "sales": 4939194,
+          "delivered": 23,
+          "late": 0,
+          "penalties": 0,
+          "low": 3873206,
+          "cash": 6207342,
+          "recovered": 5,
+          "idle": 0
+        },
+        "stabilita": {
+          "core": 1261812,
+          "sales": 4798470,
+          "delivered": 23,
+          "late": 0,
+          "penalties": 0,
+          "low": 3873206,
+          "cash": 5935018,
+          "recovered": 6,
+          "idle": 0
+        },
+        "asettico": {
+          "core": 1469891,
+          "sales": 4998749,
+          "delivered": 24,
+          "late": 0,
+          "penalties": 0,
+          "low": 3873206,
+          "cash": 6263097,
+          "recovered": 6,
+          "idle": 0
+        }
+      }
+    },
+    {
+      "seed": 15,
+      "route": "invested",
+      "week": 72,
+      "cash": 719065,
+      "science": 86.7,
+      "booked": 289065,
+      "instant": { "active": 5, "queued": 0, "cash": 10065 },
+      "team": { "active": 2, "queued": 3, "cash": 10065 },
+      "runs": {
+        "continuo": {
+          "core": 1118826,
+          "sales": 4425052,
+          "delivered": 20,
+          "late": 0,
+          "penalties": 0,
+          "low": 285423,
+          "cash": 1927891,
+          "recovered": 5,
+          "idle": 0
+        },
+        "stabilita": {
+          "core": 1181458,
+          "sales": 4506724,
+          "delivered": 20,
+          "late": 0,
+          "penalties": 0,
+          "low": 285423,
+          "cash": 2110523,
+          "recovered": 7,
+          "idle": 0
+        }
+      }
+    },
+    {
+      "seed": 15,
+      "route": "saved",
+      "week": 110,
+      "cash": 4203247,
+      "science": 188,
+      "booked": 3553247,
+      "instant": { "active": 21, "queued": 0, "cash": 2474247 },
+      "team": { "active": 18, "queued": 3, "cash": 2514247 },
+      "runs": {
+        "continuo": {
+          "core": 515191,
+          "sales": 3900205,
+          "delivered": 15,
+          "late": 0,
+          "penalties": 0,
+          "low": 3380788,
+          "cash": 4838438,
+          "recovered": 6,
+          "idle": 0
+        },
+        "stabilita": {
+          "core": 202623,
+          "sales": 3568237,
+          "delivered": 14,
+          "late": 0,
+          "penalties": 0,
+          "low": 3380788,
+          "cash": 4525870,
+          "recovered": 11,
+          "idle": 0
+        },
+        "asettico": {
+          "core": 202623,
+          "sales": 3568237,
+          "delivered": 14,
+          "late": 0,
+          "penalties": 0,
+          "low": 3380788,
+          "cash": 4525870,
+          "recovered": 11,
+          "idle": 0
+        }
+      }
+    },
+    {
+      "seed": 15,
+      "route": "prudent",
+      "week": 110,
+      "cash": 4203247,
+      "science": 188,
+      "booked": 3553247,
+      "instant": { "active": 21, "queued": 0, "cash": 2474247 },
+      "team": { "active": 18, "queued": 3, "cash": 2514247 },
+      "runs": {
+        "continuo": {
+          "core": 515191,
+          "sales": 3900205,
+          "delivered": 15,
+          "late": 0,
+          "penalties": 0,
+          "low": 3380788,
+          "cash": 4838438,
+          "recovered": 6,
+          "idle": 0
+        },
+        "stabilita": {
+          "core": 202623,
+          "sales": 3568237,
+          "delivered": 14,
+          "late": 0,
+          "penalties": 0,
+          "low": 3380788,
+          "cash": 4525870,
+          "recovered": 11,
+          "idle": 0
+        },
+        "asettico": {
+          "core": 202623,
+          "sales": 3568237,
+          "delivered": 14,
+          "late": 0,
+          "penalties": 0,
+          "low": 3380788,
+          "cash": 4525870,
+          "recovered": 11,
+          "idle": 0
+        }
+      }
+    },
+    {
+      "seed": 16,
+      "route": "invested",
+      "week": 75,
+      "cash": 738540,
+      "science": 97.5,
+      "booked": 308540,
+      "instant": { "active": 5, "queued": 0, "cash": 14540 },
+      "team": { "active": 2, "queued": 3, "cash": 14540 },
+      "runs": {
+        "continuo": {
+          "core": 1743930,
+          "sales": 5528606,
+          "delivered": 22,
+          "late": 0,
+          "penalties": 0,
+          "low": 91719,
+          "cash": 3052470,
+          "recovered": 5,
+          "idle": 0
+        },
+        "stabilita": {
+          "core": 1466369,
+          "sales": 5230695,
+          "delivered": 22,
+          "late": 0,
+          "penalties": 0,
+          "low": 91719,
+          "cash": 2774909,
+          "recovered": 5,
+          "idle": 0
+        }
+      }
+    },
+    {
+      "seed": 16,
+      "route": "saved",
+      "week": 105,
+      "cash": 5270581,
+      "science": 178.8,
+      "booked": 4620581,
+      "instant": { "active": 20, "queued": 0, "cash": 3636581 },
+      "team": { "active": 17, "queued": 3, "cash": 3636581 },
+      "runs": {
+        "continuo": {
+          "core": 1356110,
+          "sales": 4935308,
+          "delivered": 22,
+          "late": 0,
+          "penalties": 0,
+          "low": 4620581,
+          "cash": 6896691,
+          "recovered": 8,
+          "idle": 0
+        },
+        "stabilita": {
+          "core": 1661064,
+          "sales": 5176322,
+          "delivered": 21,
+          "late": 0,
+          "penalties": 0,
+          "low": 4620581,
+          "cash": 7201645,
+          "recovered": 8,
+          "idle": 0
+        },
+        "asettico": {
+          "core": 1661064,
+          "sales": 5176322,
+          "delivered": 21,
+          "late": 0,
+          "penalties": 0,
+          "low": 4620581,
+          "cash": 7201645,
+          "recovered": 8,
+          "idle": 0
+        }
+      }
+    },
+    {
+      "seed": 16,
+      "route": "prudent",
+      "week": 105,
+      "cash": 5270581,
+      "science": 178.8,
+      "booked": 4620581,
+      "instant": { "active": 20, "queued": 0, "cash": 3636581 },
+      "team": { "active": 17, "queued": 3, "cash": 3636581 },
+      "runs": {
+        "continuo": {
+          "core": 1356110,
+          "sales": 4935308,
+          "delivered": 22,
+          "late": 0,
+          "penalties": 0,
+          "low": 4620581,
+          "cash": 6896691,
+          "recovered": 8,
+          "idle": 0
+        },
+        "stabilita": {
+          "core": 1661064,
+          "sales": 5176322,
+          "delivered": 21,
+          "late": 0,
+          "penalties": 0,
+          "low": 4620581,
+          "cash": 7201645,
+          "recovered": 8,
+          "idle": 0
+        },
+        "asettico": {
+          "core": 1661064,
+          "sales": 5176322,
+          "delivered": 21,
+          "late": 0,
+          "penalties": 0,
+          "low": 4620581,
+          "cash": 7201645,
+          "recovered": 8,
+          "idle": 0
+        }
+      }
+    },
+    {
+      "seed": 17,
+      "route": "invested",
+      "week": 75,
+      "cash": 704167,
+      "science": 102.2,
+      "booked": 274167,
+      "instant": { "active": 5, "queued": 0, "cash": 167 },
+      "team": { "active": 2, "queued": 3, "cash": 167 },
+      "runs": {
+        "continuo": {
+          "core": 1209644,
+          "sales": 5145902,
+          "delivered": 22,
+          "late": 1,
+          "penalties": 49476,
+          "low": 238775,
+          "cash": 2033811,
+          "recovered": 4,
+          "idle": 0
+        },
+        "stabilita": {
+          "core": 1095918,
+          "sales": 4847064,
+          "delivered": 21,
+          "late": 0,
+          "penalties": 0,
+          "low": 238775,
+          "cash": 1920085,
+          "recovered": 5,
+          "idle": 0
+        }
+      }
+    },
+    {
+      "seed": 17,
+      "route": "saved",
+      "week": 105,
+      "cash": 4813183,
+      "science": 181.4,
+      "booked": 4163183,
+      "instant": { "active": 20, "queued": 0, "cash": 3179183 },
+      "team": { "active": 17, "queued": 3, "cash": 3179183 },
+      "runs": {
+        "continuo": {
+          "core": 1434923,
+          "sales": 4987005,
+          "delivered": 23,
+          "late": 0,
+          "penalties": 0,
+          "low": 4060217,
+          "cash": 6398106,
+          "recovered": 7,
+          "idle": 0
+        },
+        "stabilita": {
+          "core": 1434923,
+          "sales": 4987005,
+          "delivered": 23,
+          "late": 0,
+          "penalties": 0,
+          "low": 4060217,
+          "cash": 6398106,
+          "recovered": 7,
+          "idle": 0
+        },
+        "asettico": {
+          "core": 1434923,
+          "sales": 4987005,
+          "delivered": 23,
+          "late": 0,
+          "penalties": 0,
+          "low": 4060217,
+          "cash": 6398106,
+          "recovered": 7,
+          "idle": 0
+        }
+      }
+    },
+    {
+      "seed": 17,
+      "route": "prudent",
+      "week": 105,
+      "cash": 4813183,
+      "science": 181.4,
+      "booked": 4163183,
+      "instant": { "active": 20, "queued": 0, "cash": 3179183 },
+      "team": { "active": 17, "queued": 3, "cash": 3179183 },
+      "runs": {
+        "continuo": {
+          "core": 1434923,
+          "sales": 4987005,
+          "delivered": 23,
+          "late": 0,
+          "penalties": 0,
+          "low": 4060217,
+          "cash": 6398106,
+          "recovered": 7,
+          "idle": 0
+        },
+        "stabilita": {
+          "core": 1434923,
+          "sales": 4987005,
+          "delivered": 23,
+          "late": 0,
+          "penalties": 0,
+          "low": 4060217,
+          "cash": 6398106,
+          "recovered": 7,
+          "idle": 0
+        },
+        "asettico": {
+          "core": 1434923,
+          "sales": 4987005,
+          "delivered": 23,
+          "late": 0,
+          "penalties": 0,
+          "low": 4060217,
+          "cash": 6398106,
+          "recovered": 7,
+          "idle": 0
+        }
+      }
+    },
+    {
+      "seed": 18,
+      "route": "invested",
+      "week": 75,
+      "cash": 660194,
+      "science": 98.25,
+      "booked": 230194,
+      "instant": { "active": 3, "queued": 0, "cash": 10194 },
+      "team": { "active": 0, "queued": 3, "cash": 10194 },
+      "runs": {
+        "continuo": {
+          "core": 1580821,
+          "sales": 5067533,
+          "delivered": 21,
+          "late": 0,
+          "penalties": 0,
+          "low": 157264,
+          "cash": 2361015,
+          "recovered": 5,
+          "idle": 0
+        },
+        "stabilita": {
+          "core": 1870810,
+          "sales": 5361322,
+          "delivered": 22,
+          "late": 0,
+          "penalties": 0,
+          "low": 157264,
+          "cash": 3011004,
+          "recovered": 5,
+          "idle": 0
+        }
+      }
+    },
+    {
+      "seed": 18,
+      "route": "saved",
+      "week": 110,
+      "cash": 4766918,
+      "science": 193.85,
+      "booked": 4116918,
+      "instant": { "active": 22, "queued": 0, "cash": 2992918 },
+      "team": { "active": 19, "queued": 3, "cash": 3032918 },
+      "runs": {
+        "continuo": {
+          "core": 1532020,
+          "sales": 5087822,
+          "delivered": 23,
+          "late": 0,
+          "penalties": 0,
+          "low": 3936801,
+          "cash": 6418938,
+          "recovered": 5,
+          "idle": 0
+        },
+        "stabilita": {
+          "core": 2336324,
+          "sales": 5942726,
+          "delivered": 24,
+          "late": 0,
+          "penalties": 0,
+          "low": 3936801,
+          "cash": 7223242,
+          "recovered": 6,
+          "idle": 0
+        },
+        "asettico": {
+          "core": 2336324,
+          "sales": 5942726,
+          "delivered": 24,
+          "late": 0,
+          "penalties": 0,
+          "low": 3936801,
+          "cash": 7223242,
+          "recovered": 6,
+          "idle": 0
+        }
+      }
+    },
+    {
+      "seed": 18,
+      "route": "prudent",
+      "week": 110,
+      "cash": 4766918,
+      "science": 193.85,
+      "booked": 4116918,
+      "instant": { "active": 22, "queued": 0, "cash": 2992918 },
+      "team": { "active": 19, "queued": 3, "cash": 3032918 },
+      "runs": {
+        "continuo": {
+          "core": 1479798,
+          "sales": 5035400,
+          "delivered": 25,
+          "late": 0,
+          "penalties": 0,
+          "low": 3936801,
+          "cash": 6246716,
+          "recovered": 6,
+          "idle": 0
+        },
+        "stabilita": {
+          "core": 2336324,
+          "sales": 5942726,
+          "delivered": 24,
+          "late": 0,
+          "penalties": 0,
+          "low": 3936801,
+          "cash": 7223242,
+          "recovered": 6,
+          "idle": 0
+        },
+        "asettico": {
+          "core": 1211526,
+          "sales": 4755528,
+          "delivered": 24,
+          "late": 0,
+          "penalties": 0,
+          "low": 3936801,
+          "cash": 5978444,
+          "recovered": 6,
+          "idle": 0
+        }
+      }
+    },
+    {
+      "seed": 19,
+      "route": "invested",
+      "week": 75,
+      "cash": 677931,
+      "science": 104,
+      "booked": 247931,
+      "instant": { "active": 4, "queued": 0, "cash": 3931 },
+      "team": { "active": 1, "queued": 3, "cash": 3931 },
+      "runs": {
+        "continuo": {
+          "core": 1084486,
+          "sales": 4412480,
+          "delivered": 20,
+          "late": 0,
+          "penalties": 0,
+          "low": 247931,
+          "cash": 1762417,
+          "recovered": 5,
+          "idle": 0
+        },
+        "stabilita": {
+          "core": 1084486,
+          "sales": 4412480,
+          "delivered": 20,
+          "late": 0,
+          "penalties": 0,
+          "low": 247931,
+          "cash": 1762417,
+          "recovered": 5,
+          "idle": 0
+        }
+      }
+    },
+    {
+      "seed": 19,
+      "route": "saved",
+      "week": 110,
+      "cash": 4474497,
+      "science": 196.5,
+      "booked": 3824497,
+      "instant": { "active": 22, "queued": 0, "cash": 2690497 },
+      "team": { "active": 19, "queued": 3, "cash": 2700497 },
+      "runs": {
+        "continuo": {
+          "core": 889920,
+          "sales": 4294350,
+          "delivered": 20,
+          "late": 0,
+          "penalties": 0,
+          "low": 3660272,
+          "cash": 5484417,
+          "recovered": 10,
+          "idle": 0
+        },
+        "stabilita": {
+          "core": 889920,
+          "sales": 4294350,
+          "delivered": 20,
+          "late": 0,
+          "penalties": 0,
+          "low": 3660272,
+          "cash": 5484417,
+          "recovered": 10,
+          "idle": 0
+        },
+        "asettico": {
+          "core": 889920,
+          "sales": 4294350,
+          "delivered": 20,
+          "late": 0,
+          "penalties": 0,
+          "low": 3660272,
+          "cash": 5484417,
+          "recovered": 10,
+          "idle": 0
+        }
+      }
+    },
+    {
+      "seed": 19,
+      "route": "prudent",
+      "week": 110,
+      "cash": 4474497,
+      "science": 196.5,
+      "booked": 3824497,
+      "instant": { "active": 22, "queued": 0, "cash": 2690497 },
+      "team": { "active": 19, "queued": 3, "cash": 2700497 },
+      "runs": {
+        "continuo": {
+          "core": 889920,
+          "sales": 4294350,
+          "delivered": 20,
+          "late": 0,
+          "penalties": 0,
+          "low": 3660272,
+          "cash": 5484417,
+          "recovered": 10,
+          "idle": 0
+        },
+        "stabilita": {
+          "core": 889920,
+          "sales": 4294350,
+          "delivered": 20,
+          "late": 0,
+          "penalties": 0,
+          "low": 3660272,
+          "cash": 5484417,
+          "recovered": 10,
+          "idle": 0
+        },
+        "asettico": {
+          "core": 1179106,
+          "sales": 4657456,
+          "delivered": 24,
+          "late": 0,
+          "penalties": 0,
+          "low": 3660272,
+          "cash": 5773603,
+          "recovered": 9,
+          "idle": 0
+        }
+      }
+    },
+    {
+      "seed": 20,
+      "route": "invested",
+      "week": 75,
+      "cash": 777321,
+      "science": 98.5,
+      "booked": 347321,
+      "instant": { "active": 6, "queued": 0, "cash": 18321 },
+      "team": { "active": 3, "queued": 3, "cash": 18321 },
+      "runs": {
+        "continuo": {
+          "core": 1143034,
+          "sales": 5008140,
+          "delivered": 23,
+          "late": 0,
+          "penalties": 0,
+          "low": 347321,
+          "cash": 1920355,
+          "recovered": 4,
+          "idle": 0
+        },
+        "stabilita": {
+          "core": 1333567,
+          "sales": 5184343,
+          "delivered": 22,
+          "late": 0,
+          "penalties": 0,
+          "low": 347321,
+          "cash": 2110888,
+          "recovered": 4,
+          "idle": 0
+        }
+      }
+    },
+    {
+      "seed": 20,
+      "route": "saved",
+      "week": 105,
+      "cash": 5374073,
+      "science": 184.6,
+      "booked": 4724073,
+      "instant": { "active": 21, "queued": 0, "cash": 3695073 },
+      "team": { "active": 18, "queued": 3, "cash": 3695073 },
+      "runs": {
+        "continuo": {
+          "core": 1545579,
+          "sales": 5124187,
+          "delivered": 21,
+          "late": 0,
+          "penalties": 0,
+          "low": 4577053,
+          "cash": 7189652,
+          "recovered": 7,
+          "idle": 0
+        },
+        "stabilita": {
+          "core": 1240056,
+          "sales": 4692484,
+          "delivered": 18,
+          "late": 0,
+          "penalties": 0,
+          "low": 4577053,
+          "cash": 6884129,
+          "recovered": 8,
+          "idle": 0
+        },
+        "asettico": {
+          "core": 1200056,
+          "sales": 4692484,
+          "delivered": 18,
+          "late": 0,
+          "penalties": 0,
+          "low": 4577053,
+          "cash": 6844129,
+          "recovered": 8,
+          "idle": 0
+        }
+      }
+    },
+    {
+      "seed": 20,
+      "route": "prudent",
+      "week": 105,
+      "cash": 5374073,
+      "science": 184.6,
+      "booked": 4724073,
+      "instant": { "active": 21, "queued": 0, "cash": 3695073 },
+      "team": { "active": 18, "queued": 3, "cash": 3695073 },
+      "runs": {
+        "continuo": {
+          "core": 1545579,
+          "sales": 5124187,
+          "delivered": 21,
+          "late": 0,
+          "penalties": 0,
+          "low": 4577053,
+          "cash": 7189652,
+          "recovered": 7,
+          "idle": 0
+        },
+        "stabilita": {
+          "core": 1240056,
+          "sales": 4692484,
+          "delivered": 18,
+          "late": 0,
+          "penalties": 0,
+          "low": 4577053,
+          "cash": 6884129,
+          "recovered": 8,
+          "idle": 0
+        },
+        "asettico": {
+          "core": 1515676,
+          "sales": 5062624,
+          "delivered": 21,
+          "late": 0,
+          "penalties": 0,
+          "low": 4577053,
+          "cash": 7159749,
+          "recovered": 8,
+          "idle": 0
+        }
+      }
+    }
+  ]
+}

@@ -1,15 +1,18 @@
-import { useEffect, useRef, useState } from "react";
+import { weekDurationMs } from "@/tycoon/engine/session";
+import { useEffect, useRef, useState, type Ref } from "react";
 import { Radio, ChevronDown, Pause, Play, SkipForward } from "lucide-react";
 import { AtelierCommand, AtelierIcon } from "./Atelier";
 import { GAME_TITLE } from "@/tycoon/brand";
 import { brandAsset } from "./BrandLogo";
 
 type Props={
+ weekMeter?:Ref<HTMLSpanElement>;
  company:string;chapter:string;year:number;week:number;cash:string;net:string;negative:boolean;
  running:boolean;building?:boolean;blocked:boolean;speed:1|2|4;science:number;api:string;energy:string;energyWarning:boolean;
  unread:number;onNews:()=>void;onFinance:()=>void;onStep:()=>void;onPlay:()=>void;onSpeed:()=>void;
 };
 export function AtelierCommandDeck(p:Props){
+ const interval=(weekDurationMs(p.speed)/1000).toLocaleString("it-IT")+" secondi per settimana";
  const status=p.building?"IN PAUSA":p.blocked?"BLOCCATA":p.running?"IN CORSO":"IN PAUSA";
  const [resourcesOpen,setResourcesOpen]=useState(false);
  const toggle=useRef<HTMLButtonElement>(null),panel=useRef<HTMLDivElement>(null);
@@ -45,7 +48,7 @@ export function AtelierCommandDeck(p:Props){
    <div className="aurelia-time atelier-transport" role="group" aria-label="Tempo di simulazione">
     <AtelierCommand variant="deck" iconOnly aria-label="Avanza di una settimana" disabled={p.running||p.blocked} onClick={p.onStep} title="Avanza di una settimana mentre sei in pausa"><SkipForward/></AtelierCommand>
     <AtelierCommand variant="deck" iconOnly aria-label={p.running?"Metti in pausa":"Fai scorrere le settimane"} disabled={p.blocked} aria-pressed={p.running} onClick={p.onPlay} title={p.running?"Pausa (Spazio)":"Avvia simulazione (Spazio)"}>{p.running?<Pause/>:<Play/>}</AtelierCommand>
-    <AtelierCommand variant="deck" data-testid="simulation-speed" aria-label={`Velocità ${p.speed}×`} title="Velocità simulazione: 1x, 2x, 4x (tasti 1, 2, 4)" onClick={p.onSpeed}><span className="atelier-speed-value">{p.speed}×</span></AtelierCommand>
+    <AtelierCommand variant="deck" data-testid="simulation-speed" aria-label={`Velocità ${p.speed}×`} aria-description={interval} title={interval+" · Cambia velocità (1, 2, 4)"} onClick={p.onSpeed}><span className="atelier-speed-value">{p.speed}×<span className="week-progress" aria-hidden="true"><span ref={p.weekMeter} data-testid="week-progress"/></span></span></AtelierCommand>
    </div>
   </div>
  </header>;
