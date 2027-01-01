@@ -10,6 +10,10 @@ Partenza da WORLD.1c, ramo separato `feat/world2a-relazioni`. Riallineare dopo i
 - Conservare i cinque esiti, la cronologia parziale e le firme precedenti. Un vecchio salvataggio può dimostrare solo gli impegni documentati. Nessun pagamento al cambio di livello. Verificare scarto, ritardo, guida, ordini di un lotto, accordo scaduto, variazione di prezzo e scadenza, rifiuto, doppia firma, importazione, quadro vecchio o incompleto e simulazioni senza effetti sulla partita.
 - Collaudare in Chromium su telefono e desktop. Il riconoscimento spontaneo dei livelli, la scelta del prezzo e il peso dei testi richiedono anche prove umane.
 
+## Integrazione emersa dal collaudo di Oster
+
+Sulla proposta con due lavori in coda la stima di 11 settimane non spiega il rischio della linea a 22 turni di usura su 24. Prima della firma, distinguere il tempo di produzione dai possibili fermi. Mostrare il numero di turni di lavoro rimasti e la durata del fermo senza interventi. Portare alla linea. Evitare l’avviso per guida, usura trascurabile, linea non utilizzabile o con manutenzione già prevista. Nessuna variazione di prezzo, termini, probabilità o salvataggio. Riprovare proposta di Oster e due scelte a S145, inclusa la coda con macchine in riparazione.
+
 ## Due scelte nella stessa partita
 
 Aurelia 197, Biologici, Classica. Alla settimana 35 Siena Labs ha fiducia 46. La prima chiusura a S24 vale due lotti. L’offerta da 303.530 € va firmata entro S40. Accettando a S35, il primo lotto a S37 porta denaro e lascia invariato il livello. Il secondo a S39 porta la fiducia a 54. Bruno Bardi propone altro lavoro. La ricevuta e il Diario raccontano il passaggio ad Abituale. Dalla scheda si torna direttamente alla proposta.
@@ -24,6 +28,8 @@ Qui la stima è quattro settimane. Con la linea libera conviene tenere il prezzo
 | Scheda di Siena | Stessa offerta con più tempo | Un altro campus, Quill a S115 |
 |---|---|---|
 | ![Abituale](world2a/abituale.webp) | ![Margine aggiornato](world2a/settimana.webp) | ![Coda prima della firma](world2a/coda.webp) |
+
+**Dalla stessa S35 fino a Partner strategico.** Una prova alternativa nel motore segue Siena dopo la chiusura a S39. Rifiutare il ritorno immediato, sbloccare Partnership e la tecnologia per il trasformatore, costruire il locale per il trasformatore e la Sala incontri, assegnare il commerciale e aspettarne l’arrivo. Il primo accordo a S40 porta a Partner a S46 con fiducia 60. Il secondo accordo a S51 porta a 74. La soglia è 75, quindi per ora resta Partner. Un terzo a S59 porta a 88 e alla qualifica strategica. Ricaricata la partita dopo ogni chiusura. La durata proposta sugli stessi 405.000 € sale da 12 a 13 e infine a 14 settimane. È un percorso possibile, non una frequenza stimata.
 
 ## Regole, migrazione e limiti
 
@@ -53,7 +59,9 @@ Con priorità alle urgenze, 20 avvisi, 15 recuperi alla prima occasione, due per
 
 Con tre impegni possibili sulla stessa linea, su otto semi e 160 turni, 39 delle 123 commesse flessibili concluse arrivano tardi. Quattordici mancano la scadenza di una settimana. Si ricarica lo stato precedente a ciascuna di quelle firme e si acquista più tempo, mantenendo la stessa politica per gli altri ordini. In tutti e quattordici i casi la consegna resta nella stessa settimana e il cliente considera rispettata la promessa. Gli altri 25 ritardi superano una settimana. I due campioni hanno durate diverse e le coppie sono selezionate dopo la consegna. Non sono una previsione della convenienza media.
 
-**Esempio ripetibile, Oster.** Sintesi 42 con ordinari, S145, due lavori già impegnati e offerta o119. Firmando per 300.456 € il termine è S159. Per 294.447 € si sposta a S160. Anche senza ulteriori firme si finisce a S160 in entrambi i casi. Nel primo la fiducia scende da 50 a 47 e il rapporto è a rischio. Nel secondo sale a 58. La stima iniziale di 11 settimane era ottimista. In 2b misurare lo scarto fra previsione e consegna a linea carica, separando l’effetto delle firme successive, prima di suggerire l’opzione a pagamento.
+**Esempio ripetibile, Oster.** Sintesi 42 con ordinari, S145, due lavori già impegnati e offerta o119. Firmando per 300.456 € il termine è S159. Per 294.447 € si sposta a S160. Anche senza ulteriori firme si finisce a S160 in entrambi i casi. Nel primo la fiducia scende da 50 a 47 e il rapporto è a rischio. Nel secondo sale a 58. La stima iniziale di 11 settimane esclude il fermo. La linea ha già lavorato 22 turni su 24. Si ferma a S147 e riparte dopo il ripristino gratuito di S150.
+
+[Offerta di Oster sul telefono simulato](world2a/oster.webp). Se la linea della stima ha raggiunto la soglia di prevenzione e può fermarsi prima del termine del lavoro previsto, la scheda mostra i turni di lavoro residui e le tre settimane di fermo in assenza di interventi. Il pulsante apre la stanza. L’avviso si ritira quando l’Officina prevede già la visita. Anche le due copie che valutano la coda ai controlli fanno avanzare guasti e manutenzione. I termini e il margine stimato restano quelli di base. In 2b misurare lo scarto residuo fra previsione e consegna a linea carica, separando l’effetto delle firme successive.
 
 ## Fabbrica, secondo e terzo obiettivo
 
@@ -72,7 +80,7 @@ Sintesi 6 a S115 ha Marrow in coda. Aprendo Quill compare il rischio di due lott
 
 ## Prove ripetibili
 
-- [13 casi sui rapporti](../../scripts/world2a-relationships.test.mjs) inclusi nella suite del motore. Il confronto WORLD.0 su 624 turni è identico a [WORLD.1c](world1c/simulazioni.json). Le [60 carriere](world1c/carriere.json) con termini standard riproducono gli stessi risultati della versione precedente, 180 ripristini, 180 primi incassi a S4 e 540 stelle. Impronta SHA-256 dei dati JSONL della campagna `f040139e652284c8f690e2c64de0f172191a4a8aa155ce84deaae866266bd127`.
+- [15 casi sui rapporti](../../scripts/world2a-relationships.test.mjs) inclusi nella suite del motore. Il confronto WORLD.0 su 624 turni è identico a [WORLD.1c](world1c/simulazioni.json). Le [60 carriere](world1c/carriere.json) con termini standard riproducono gli stessi risultati della versione precedente, 180 ripristini, 180 primi incassi a S4 e 540 stelle. Impronta SHA-256 dei dati JSONL della campagna `f040139e652284c8f690e2c64de0f172191a4a8aa155ce84deaae866266bd127`.
 - [Calibrazione](../../scripts/world2a-calibration.mjs) contiene anche il comando per ripetere la simulazione sul motore precedente. [Fabbrica](../../scripts/world2a-fabbrica.mjs) accetta un singolo seme. [Chromium](../../scripts/world2a-browser.mjs) riproduce le due partite, importazione, esportazione, scelta, rinnovo e apertura del laboratorio a 390×844 e 1280×800. In locale impostare CHROMIUM_PATH se serve. L’ultimo comando richiede il bundle Pages in anteprima su porta 8080.
 
 ```sh

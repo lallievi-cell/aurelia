@@ -4093,6 +4093,7 @@ export type ContractForecast = {
   materialCost: number; overhead: number | null; expectedCost: number | null;
   profit: number | null; margin: number | null; contribution: number; risk: number;
   riskRoomId?: string;
+  serviceRisk?: {roomId:string; workTurns:number; downtime:number};
   deadlineRisk: boolean; tightDeadline: boolean; expectedPenalty: number; recommendedPrice: number | null;
 };
 
@@ -4354,7 +4355,11 @@ export function contractForecast(g: Game, offer: Offer, reservedLineId?:string):
       ? availableQcRoutes(g,best.line.room.id,offer)[0]?.lab.id ?? g.rooms.find(r=>qcRoomCapacity(g,r,offer)>0)?.id
       : best.line.room.id)
     : undefined;
-  return {sharedLines,feasible,blockedReason,expectedWeeks,...(riskRoomId ? {riskRoomId} : {}),backlogWeeks:best?Math.ceil(best.queue):0,materialCost,overhead,expectedCost,profit,
+  // Keep the original price and duration estimate. Wear advances only in
+  // working turns and a planned visit can prevent a stoppage altogether.
+  const serviceRisk=best && !offer.intro && expectedWeeks!==null
+    ? lineServiceRisk(g,best.line.room,expectedWeeks) : undefined;
+  return {sharedLines,feasible,blockedReason,expectedWeeks,...(serviceRisk?{serviceRisk}:{}),...(riskRoomId ? {riskRoomId} : {}),backlogWeeks:best?Math.ceil(best.queue):0,materialCost,overhead,expectedCost,profit,
     margin:profit===null?null:100*profit/Math.max(1,offer.pay),contribution:offer.pay-materialCost-expectedPenalty,risk,deadlineRisk,tightDeadline,expectedPenalty,
     recommendedPrice:expectedCost===null?null:Math.ceil(expectedCost/(1-BALANCE.finance.contractTargetMargin))};
 }
@@ -6447,6 +6452,15 @@ export function workshopPlan(g:Game,shop:Room,dispatch=false){
   const route=trip.secondTarget?"Due riparazioni":(trip.target.fault?"Riparazione":"Prevenzione")+" · "+campusRoomName(g,trip.target);
   return {...base,status:route+" · "+trip.path.length+" passi A/R",trip,cost:trip.cost,steps:trip.steps};
 }
+function lineServiceRisk(g:Game,room:Room,expectedWeeks:number){
+  const wear=room.wear??0;
+  const workTurns=SERVICE.limit-wear;
+  if(g.stats.batches<SERVICE.start || wear<SERVICE.prevent || room.fault || workTurns<1 || workTurns>=expectedWeeks)return;
+  const shop=g.rooms.find(r=>r.type==="workshop");
+  const visit=shop&&workshopPlan(g,shop).trip;
+  if(visit?.target.id===room.id || visit?.secondTarget?.id===room.id)return;
+  return {roomId:room.id,workTurns,downtime:SERVICE.delay};
+}
 function maintainLines(g:Game){
   const report=g.productionReport!;
   const shop=g.rooms.find(r=>r.type==="workshop");
@@ -6555,6 +6569,7 @@ export function orderQueueRisk(g:Game,offer:Offer) {
     const step=(draft:Game)=>{
       try{
         startProductionWeek(draft);
+        maintainLines(draft);
         return draft.productionReport?.waitingQC??0;
       }finally{turnSupply.delete(draft);}
     };

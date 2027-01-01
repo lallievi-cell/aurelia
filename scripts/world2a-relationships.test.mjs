@@ -368,3 +368,53 @@ test("WORLD.2a · migrazione stabile sotto soglia e preventivo immediato dopo un
   assert.equal(price.flexPay, undefined);
   assert.equal(rank(c), "occasional");
 });
+test("WORLD.2a · l’usura visibile anticipa il fermo senza cambiare preventivo o durata", () => {
+  const g = structuredClone(seeded),
+    o = offer(g);
+  const c = client(g);
+  Object.assign(c, regular());
+  quoteFlex(o, c);
+  const line = g.rooms.find((r) => r.type === "pilot");
+  g.stats.batches = m.SERVICE.start;
+  const normal = m.contractForecast(g, o);
+  assert.equal(normal.serviceRisk, undefined);
+  line.wear = 22;
+  const before = structuredClone(g);
+  const { serviceRisk, ...quote } = m.contractForecast(g, o);
+  assert.deepEqual(quote, normal);
+  assert.deepEqual(serviceRisk, { roomId: line.id, workTurns: 2, downtime: 3 });
+  assert.deepEqual(m.contractForecast(g, flexTerms(o)).serviceRisk, serviceRisk);
+  assert.equal(m.contractForecast(g, { ...o, intro: true }).serviceRisk, undefined);
+  assert.deepEqual(g, before);
+  const game = m.acceptOffer(g, o.id);
+  const two = tick(tick(game));
+  assert.equal(two.rooms.find((r) => r.id === line.id).fault, 3);
+  assert.equal(m.contractForecast(two, o).serviceRisk, undefined);
+  line.wear = 19;
+  assert.equal(m.contractForecast(g, o).serviceRisk, undefined);
+});
+test("WORLD.2a · il tecnico in grado di intervenire evita un falso allarme alla firma", () => {
+  let { game: g } = setupPilot(m.newGame("Interventi", "sintesi", 2));
+  g.stats.batches = 12;
+  g.science = 80;
+  for (const id of ["utilities", "monitoraggio", "manutenzione"]) g = checked(m.buyTech(g, id));
+  g = checked(m.placeRoom(g, "workshop", 0, 5));
+  const shop = g.rooms.at(-1).id;
+  g = checked(m.installGear(g, shop, 0, "banco-riparazioni"));
+  const op = g.candidates.find((s) => s.role === "operator");
+  assert.ok(op);
+  g = tick(checked(m.assign(checked(m.hire(g, op.id)), op.id, shop)));
+  const line = g.rooms.find((r) => r.type === "pilot");
+  line.wear = 23;
+  const o = offer(seeded);
+  assert.equal(
+    m.workshopPlan(
+      g,
+      g.rooms.find((r) => r.id === shop),
+    ).trip?.target.id,
+    line.id,
+  );
+  assert.ok(m.contractForecast(g, o).feasible);
+  assert.equal(m.contractForecast(g, o).serviceRisk, undefined);
+  assert.equal(m.contractForecast(m.assign(g, op.id, null), o).serviceRisk.workTurns, 1);
+});
