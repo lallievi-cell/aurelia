@@ -1,12 +1,18 @@
 # Aurelia · Interfaccia e comandi di gioco
 
+## Clienti, notizie e rientro · v3.2
+
+[Misure e schermate WORLD.0](implementation/WORLD.0.md) · [Sequenza dei lavori](ROADMAP_GAMEPLAY_V32.md). In WORLD.1a spiegare l’effetto della promessa sulla ricevuta esistente. In WORLD.1b raggiungere la scheda cliente direttamente dal nome, senza perdere filtro, posizione o ordine. Leggere «Fiducia» e causa anche se le tacche non cambiano. Un controllo accessibile riporta il valore esatto. Non aggiungere pulsanti alla navigazione principale. In WORLD.6 aprire la Gazzetta dal Diario e tornare al fatto pertinente.
+
+Contare tocchi e parole prima della firma, verificare conferma e rientro con caratteri ingranditi, solo tastiera, audio spento, movimento ridotto, touch e pausa a 4×. Usare nuove e vecchie partite, prima e dopo il primo prodotto. Tendenze e conseguenze importanti restano disponibili a Radio spenta. Conservare il percorso di 16 tocchi di UX8.5 a condizioni identiche e ripetere il protocollo umano sotto.
+
 ## Albero tecnologico · ciclo TECH pubblicato
 
 [Roadmap TECH completa e prove di accettazione](ROADMAP_TECH.md) · [TECH.1 e TECH.2](implementation/TECH.1-2.md) insieme. [TECH.3](implementation/TECH.3.md) distingue panoramica, percorso e dettaglio. [TECH.4](implementation/TECH.4.md) aggiorna cornici, modelli sullo sfondo del nodo e simboli di stato. [TECH.5](implementation/TECH.5.md) aggiunge i percorsi interattivi e il ritorno all’obiettivo. [TECH.6](implementation/TECH.6.md) (online in `c1c806e`) mostra le anteprime, gli effetti e il prezzo di ogni sblocco separato dalla ricerca. [TECH.7](implementation/TECH.7.md) (online in `4019ac8`) aggiunge animazioni una tantum, suoni e conferme compatte con pulsanti rapidi. [TECH.8](implementation/TECH.8.md) chiude prestazioni, scalabilità a 75 tecnologie, recupero e misuratore `?prestazioni=1` (collaudo fisico aperto). Il percorso gestionale UX8 resta separato.
 
 ## UX8 · Decisioni leggibili dall'avvio al campus avanzato
 
-**1 gennaio 2027. Priorità attiva prima di M5b.2.** [Audit UX8.0](implementation/UX8.0.md) · [Misure](implementation/ux8/misure.csv) · [Stanze](implementation/UX8.0-campus.md) · [Ordini e bilancio](implementation/UX8.0-economia.md) · [Personale](implementation/UX8.0-persone.md) · [Ricerca](implementation/UX8.0-ricerca.md).
+**1 gennaio 2027. Riferimento del ciclo UX8.** [Audit UX8.0](implementation/UX8.0.md) · [Misure](implementation/ux8/misure.csv) · [Stanze](implementation/UX8.0-campus.md) · [Ordini e bilancio](implementation/UX8.0-economia.md) · [Personale](implementation/UX8.0-persone.md) · [Ricerca](implementation/UX8.0-ricerca.md).
 
 La prima prova mostra cosa accade dopo un incasso. La guida chiede di investire, la bacheca offre tre ordini e la ricevuta resta nella testata. Un giocatore può preferire tenere liquidità per la prossima scadenza. Deve poter confrontare le conseguenze prima di scegliere. Nelle ore successive la stessa regola vale per l'analista che lascia la linea per un corso, per il progetto che assorbe tutti i punti e per una linea destinata a un prodotto proprio.
 
@@ -29,7 +35,7 @@ Il [recupero R1](implementation/UX8-R1.md) è integrato in main. [UX8.1](impleme
 | **[UX8.6 · personalità e ritmo](implementation/UX8.6.md)** | PE09–12, U12. Nel premio, prima il fermo e le alternative, poi cliente, incasso e stella. Persone riconoscibili, Radio facoltativa, esiti di Ricerca distinti dall’archivio. | Ilex S50 a 4× e Nara S48 manuale. Un invito utile e nessuna spesa automatica. A 390 px riapertura dal diario con riparazione confermata. A 320 px attesa gratuita. Con Quill S44 la decisione precede la stella. Scheda nascosta simulata, cantiere, silenzio e movimento ridotto. |
 | **[UX8.7 · collaudo tecnico](implementation/UX8.7.md)** | [Misure prima e dopo](implementation/ux8/ux87-misure.csv), [personale](implementation/UX8.7-personale.md), [mercato](implementation/UX8.7-mercato.md), [carriera e prestiti](implementation/UX8.7-carriera.md). | Nessun P0 riprodotto rimasto aperto. Registro delle decisioni P1 nel rapporto. Collaudo umano pendente, compresa la scelta fra ripristino gratuito e intervento a pagamento a Radio spenta. |
 | **[UX8.8 · Eventi e Radio](implementation/UX8.8.md)** | Riferimento a lotto, cliente o prodotto anche in conferma. Un solo esito nel diario. Gli avvisi superati non applicano alcun costo. | [42 partite](implementation/UX8.8-prove.md), 37 situazioni al rientro e [93 testi radio](implementation/UX8.8-radio.md). Verificare con nuovi giocatori il ritmo e la comprensione delle urgenze. |
-| M5b.2 · prossima verifica | Contare le azioni manuali ripetute e la cassa dopo rimborso nella stessa Fabbrica. Confrontare con P3 e P4. | La politica si deve poter cambiare o fermare. Nessuna conferma ripetuta a ogni lotto. Tenere separati i vantaggi del credito e dell’automazione. |
+| M5b.2 · dopo WORLD.2 | Contare le azioni manuali ripetute e la cassa dopo rimborso nella stessa Fabbrica. Confrontare con P3 e P4. | La politica si deve poter cambiare o fermare. Nessuna conferma ripetuta a ogni lotto. Tenere separati i vantaggi del credito e dell’automazione. |
 
 ### E09 · interessi dopo un rimborso, confronto prima della correzione
 
@@ -59,7 +65,7 @@ Proposta per il primo ciclo di osservazione, coerente con M9. Cercare almeno cin
 
 Per ogni prova registrare revisione, scenario, dispositivo, orientamento, esperienza pregressa, durata, tocchi, passaggi ripetuti, prima azione sbagliata, aiuto, esito ed eventuale costo inatteso. Conservare mediana e intervallo con denominatore e fallimenti. Un gruppo piccolo guida il design, non dimostra l'efficacia sull'intera utenza.
 
-### Quando riaprire M5b.2
+### Quando riaprire M5b.2 dopo WORLD.2
 
 Nessun P0 aperto. Per ogni P1, correzione verificata o decisione motivata e riportata nel registro. Ripetere le prove prima/dopo su smartphone e desktop, compresa la continuità dei salvataggi. Se mancano partecipanti, scrivere «collaudo umano pendente» e proseguire le verifiche indipendenti. Non dichiarare raggiunto un tempo umano sulla base di Playwright. La prima prova di automazione dovrà confrontare lavoro manuale e politica persistente nella Fabbrica, con costi leggibili e nessuna nuova conferma a ogni lotto.
 

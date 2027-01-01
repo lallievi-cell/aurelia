@@ -1,5 +1,18 @@
 # Content inventory — source audit, 2026-12-15
 
+## WORLD.0 · censimento del 1 gennaio 2027
+
+[Audit giocabile](implementation/WORLD.0.md) su `a654d8a`. [Definizioni in model.ts](../src/tycoon/model.ts). Nessuna nuova voce nel catalogo di gioco in questo passaggio.
+
+| Registro | Valori presenti |
+|---|---|
+| 10 ID cliente | `lumen`, `oster`, `marrow`, `siena`, `quill`, `nord`, `petra`, `ilex`, `monte`, `nara` |
+| 3 ID rivale | `helix`, `vanta`, `kite` |
+| 8 aree della ricerca | Infezioni, Oncologia, Metabolico, Malattie rare, Immunologia, Cardiologia, Neurologia, Respiratorio |
+| Modificatori temporanei osservati | Pandemia respiratoria e Caro materiali |
+
+Separare l’ID azienda dal nome e dalla grafica. I possibili 24–30 clienti, i sei rapporti e il giornale descritti nella [v3.2](ROADMAP_GAMEPLAY_V32.md) sono proposte. Resta attiva la base UX8.8 riportata sotto.
+
 ## UX8.8 · 1 gennaio 2027
 
 [37 decisioni e 74 risposte](implementation/UX8.8.md). [Radio Campus](implementation/UX8.8-radio.md) conta 21 argomenti legati alla settimana con tre varianti e 30 battute indipendenti, per 93 testi. Invariati 31 ambienti, 102 attrezzature, 51 tecnologie, 34 decorazioni, 22 supporti, 53 voci di glossario e 139 ingombri.

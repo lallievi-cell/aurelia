@@ -1,4 +1,6 @@
-# AURELIA — Master roadmap v3.1
+# AURELIA — Master roadmap v3.2
+
+**[Piano operativo v3.2](ROADMAP_GAMEPLAY_V32.md)** · Clienti e relazioni, produzione, tendenze, crisi, logistica, concorrenti, Gazzetta e campagna. La prima verifica è [WORLD.0](implementation/WORLD.0.md). [UX8.8](https://github.com/lallievi-cell/aurelia/actions/runs/53143572987) e [ANIM.4](https://github.com/lallievi-cell/aurelia/actions/runs/53178253380) pubblicate. WORLD riguarda la simulazione economica. La [Riviera](ROADMAP_MONDO.md) ha un percorso grafico separato.
 
 ## Stato del gioco · 1 gennaio 2027
 
@@ -10,7 +12,7 @@
 
 **[UX8.8 · Eventi e Radio Campus](implementation/UX8.8.md)** · Prima di M5b.2. Guasti legati al lotto esatto, acquisti entro capienza, ospedale con prelievo reale, 37 eventi con 74 risposte e 93 testi radio. [42 confronti](implementation/UX8.8-prove.md) e [60 carriere](implementation/ux8/ux88-carriere.csv). In Fabbrica le urgenze convenienti e fattibili compaiono nel consiglio esistente.
 
-**Prossimo passaggio** · [UX8.7 #346 è online](https://github.com/lallievi-cell/aurelia/actions/runs/53130205055). Verificare i controlli e la pubblicazione di UX8.8. Poi M5b.2, prova manuale e automatica dalla stessa Fabbrica, con e senza prestito. Misurare interventi, attese, consegne, interessi e cassa al netto del debito. In parallelo [prove con nuovi giocatori](ROADMAP_INTERFACCIA.md).
+**Prossimo passaggio · WORLD.1a.** Confrontare lo stesso ordine di Oster & Vale puntuale e tardivo, far vedere la ragione del saldo sulla ricevuta e impedire interferenze di concorrenti già acquisiti. Seguire la [specifica v3.2](ROADMAP_GAMEPLAY_V32.md) e conservare la [prova iniziale](implementation/WORLD.0.md). Per M5b.2 resta il confronto manuale e automatico dalla stessa Fabbrica, con e senza prestito, a parità di ordini. Misurare interventi, attese, interessi e cassa al netto del debito. [Prove con nuovi giocatori](ROADMAP_INTERFACCIA.md) in parallelo.
 
 **Catalogo attivo** · [51 tecnologie, 31 stanze, 102 attrezzature](CONTENT_INVENTORY.md), tre scenari da tre stelle e Sandbox. Il test tecnico a 75 nodi misura la capacità dell’albero. I 24 sblocchi e le 7 stanze restanti sono ancora da sviluppare.
 
@@ -18,7 +20,7 @@
 
 [TECH.1–8](ROADMAP_TECH.md) precede G3. [Prima consegna congiunta](implementation/TECH.1-2.md) per controlli, miniature e nuova disposizione dei rami. [TECH.3](implementation/TECH.3.md) distingue il costo del percorso da quello del nodo con tre distanze di lettura. [TECH.4](implementation/TECH.4.md) introduce cornici e simboli di stato per le 51 tecnologie. [TECH.5](implementation/TECH.5.md) aggiunge i percorsi interattivi e il ritorno all’obiettivo. [TECH.6](implementation/TECH.6.md) (online in `c1c806e`, [PR #327](https://github.com/lallievi-cell/aurelia/pull/327)) mostra le anteprime, gli effetti e il prezzo di ogni sblocco separato dalla ricerca. [TECH.7](implementation/TECH.7.md) (online in `4019ac8`, [PR #328](https://github.com/lallievi-cell/aurelia/pull/328)) aggiunge animazioni una tantum, suoni e fascia di conferma compatta con pulsanti rapidi. [TECH.8](implementation/TECH.8.md) chiude le verifiche software su prestazioni, scalabilità a 75 tecnologie, recupero e salvataggi, con misuratore `?prestazioni=1` pronto per smartphone fisico. [G3.6](implementation/G3.6.md) completa i controlli software della [Riviera](ROADMAP_RIVIERA_G3.md). Resta il collaudo fisico. Il salto ai prerequisiti fuori filtro in Catalogo (R3) è coperto da UX8.4.
 
-## Percorso gestionale · UX8 prima di M5b.2
+## Percorso gestionale · dalla semplificazione al mondo dinamico
 
 Il primo tratto punta a ridurre lettura e tocchi. Le verifiche successive riguardano il campus avanzato. Un ordine deve poter essere seguito dalla causa del blocco al comando utile e di nuovo alla commessa, con un risultato che corrisponde alla previsione.
 
@@ -31,8 +33,9 @@ Il primo tratto punta a ridurre lettura e tocchi. Le verifiche successive riguar
 | [UX8.2](implementation/UX8.2.md) pubblicata | [#313](https://github.com/lallievi-cell/aurelia/pull/313) in `47878bb`. Dal terreno al primo incasso, allestimento e personale nella stanza. |
 | UX8.3a–c pubblicate | [Squadra e linee](implementation/UX8.3a.md) → [scorte, bilancio e ricerca](implementation/UX8.3b.md) → [costruzione e touch](implementation/UX8.3c.md). [Eccezioni riprodotte e prove mancanti](implementation/UX8.3-verifica.md). |
 | UX8.3d pubblicata | [Ordini e scorte #340](implementation/UX8.3d.1.md) → [Ampliamenti e corridoi #341](implementation/UX8.3d.2.md) → [UX8.3d.3 · posti, assunzione e congedo](implementation/UX8.3d.3.md). [Pubblicazione #342](https://github.com/lallievi-cell/aurelia/actions/runs/53112797355). |
-| In verifica e prossime tappe | [UX8.4 · costi, ricerca e testi](implementation/UX8.4.md) → [UX8.5 progressione e scelte](implementation/UX8.5.md) → [UX8.6 ritmo e personalità](implementation/UX8.6.md) → [UX8.7 collaudo tecnico](implementation/UX8.7.md) → [UX8.8 eventi e Radio](implementation/UX8.8.md). Collaudo umano pendente. [Criteri di uscita](ROADMAP_INTERFACCIA.md). |
-| Dopo UX8 | M5b.2 Automazione e Linee flessibili → M5b.3–4 → M5c → completare L’officina (M6.1–3) → M6a/M6b. [Passaggi fino a 75 tecnologie e 38 stanze](CAMPAGNA_75.md) e [politiche v3.1](PIANO_INTEGRAZIONE_V31.md). |
+| Pubblicazioni UX8 | [UX8.4 · costi, ricerca e testi](implementation/UX8.4.md) → [UX8.5 progressione e scelte](implementation/UX8.5.md) → [UX8.6 ritmo e personalità](implementation/UX8.6.md) → [UX8.7 collaudo tecnico](implementation/UX8.7.md) → [UX8.8 eventi e Radio](implementation/UX8.8.md). Collaudo umano pendente. [Criteri di uscita](ROADMAP_INTERFACCIA.md). |
+| Mondo e fabbrica | [WORLD.0](implementation/WORLD.0.md) → WORLD.1–2 → M5b.2 → WORLD.3 → M5b.3 → WORLD.4 → M5b.4 → WORLD.5–6. |
+| Impresa e carriera | M5c → completare L’officina (M6.1–3) → M6a/M6b. [Progressione dei 75 nodi e 38 stanze](CAMPAGNA_75.md) e [accordi tecnici](PIANO_INTEGRAZIONE_V31.md). |
 | Fino al rilascio | M7 accompagna sviluppo e accessibilità. Dopo la prima mappa completa, M8 caratterizza i campus 2 e 3 ed estende la campagna ai campus 4–6. M9 verifica bilanciamento, prestazioni, migrazioni e pubblicazione. [Criteri per i sei campus](AUDIT_GAMEPLAY.md). |
 
 **Passaggio Multi-AI.** Rami distinti da `main` aggiornato. Controllare PR e [proprietà dei file](PIANO_INTEGRAZIONE_V31.md) prima di intervenire sul gioco. Coordinare esplicitamente le modifiche a Catalogo, HUD e componenti condivisi. Le sequenze seguenti conservano lo storico e i criteri delle fasi.

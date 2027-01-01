@@ -1,0 +1,218 @@
+# Aurelia · Roadmap gameplay v3.2
+
+**1 gennaio 2027 · Piano operativo.** [Stato delle pubblicazioni](DEVELOPMENT_STATUS.md) · [Risultati WORLD.0](implementation/WORLD.0.md) · [Regole di gioco](GDD.md) · [Catalogo](CAMPAGNA_75.md) · [Coordinamento con grafica](PIANO_INTEGRAZIONE_V31.md)
+
+> «Avevo promesso a Oster di consegnare questa settimana. È arrivata un’urgenza che pagava il doppio e ho tenuto libera la linea per Oster. La settimana dopo mi ha proposto un accordo. Stavolta ho fatto costruire una seconda linea.»
+
+Questa è una storia che vogliamo rendere possibile. Si deve capire dal campus chi aspetta, che cosa si rischia e perché vale la pena investire. Per provare l’alternativa, il giocatore può anche prendere l’urgenza, guadagnare subito e ricostruire il rapporto. Una strategia che vince sempre rende entrambe le strade poco interessanti.
+
+## Da dove ripartire
+
+Su `a654d8a` sono presenti 51 tecnologie, 31 stanze, 102 attrezzature, 37 dilemmi con 74 risposte, 93 testi radio, 10 clienti e 3 rivali. I primi tre scenari hanno obiettivi e nove stelle sulla mappa di fondazione. Sandbox ha progressione separata. [UX8.8](implementation/UX8.8.md) è pubblicata. ANIM.4 riguarda la scena. [WORLD.0](implementation/WORLD.0.md) misura il comportamento di questa versione.
+
+**Il prossimo lavoro di gioco è WORLD.1a, la promessa di Oster & Vale.** Le fasi successive all’audit sono proposte da implementare e collaudare. I numeri nei criteri di prova sono obiettivi di progetto fino alla misurazione. Nessuna valutazione di qualità deriva dal numero di funzionalità.
+
+### Ordine delle consegne
+
+| Fase | Cosa cambia per chi gioca | Evidenza da ottenere prima di estendere |
+|---|---|---|
+| WORLD.0 | Audit della partita di partenza | [Partite, confronti, interfaccia e rischi](implementation/WORLD.0.md) |
+| WORLD.1 | Riconosci il cliente, capisci la promessa, leggi la conseguenza | Due clienti orientano verso scelte diverse sulla stessa linea. I dati sopravvivono al rientro |
+| WORLD.2 | Decidi per chi tenere capacità libera, puoi perdere e recuperare un partner | Rinnovo, urgenza e recupero verificati anche dopo trasferimento del salvataggio |
+| M5b.2 · P3/P4 | Supervisioni una linea e imposti i cambi a fine lotto | Meno interventi a parità di ordini. Misurare fermi, corrente e cassa al netto del debito |
+| WORLD.3 | Leggi dove sta cambiando la domanda e adegui le tue scelte | Due mercati divergono, un prodotto esaurito continua a mostrare domanda insoddisfatta |
+| M5b.3 · Q3/R7 | Deleghi le verifiche e investi tempo di ricerca nelle previsioni | La previsione usa la stessa domanda del gioco e pubblica il proprio errore |
+| WORLD.4 | Affronti stagioni, crisi e opportunità di durata limitata | L’avviso arriva in tempo per reagire. Verificare anche la fine della crisi |
+| M5b.4 · L3/L4 | Avvicini scorte alle linee e unisci le spedizioni | La disposizione cambia i tempi e la stessa unità può partire una volta sola |
+| WORLD.5 | Scegli come rispondere alle mosse dei concorrenti | Perdita, contromossa e uscita di scena verificabili. Un rivale acquisito smette di competere |
+| WORLD.6 | Ritrovi le storie nella Gazzetta della Riviera | Ogni titolo rimanda a un fatto, lascia una traccia e si può ignorare |
+| M5c.1–4 | Specializzi l’impresa, condividi la ricerca o sviluppi il marchio | Tre imprese valide con campus, rischi e conti differenti. 65 tecnologie e 37 stanze |
+| M6.1–3 | Giochi L’officina come primo episodio completo | Prima stella compresa da nuovi giocatori, terza raggiungibile, recupero e rigioco provati |
+| M6a.1–3 e M6b | Ottimizzi la rete, accogli visitatori, competi su più mercati | 75 tecnologie, 38 stanze. Ogni sblocco cambia almeno una decisione |
+| M7 · trasversale | Costruzione, regia, persone, suono, accessibilità e prestazioni | Evidenza per ogni consegna. Prova fisica prima di moltiplicare le mappe |
+| M8.1–5 | Completi due campus e ne apri tre nuovi | Sei mappe distinte, 18 stelle, ogni prima stella apre il campus seguente disponibile |
+| M9 | Riprendi la tua azienda e continui anche dopo il finale | Regressioni, compatibilità, prove esterne, rilascio verificato e procedura di ripristino |
+
+Una riga può richiedere più PR. Scomporla per esperienze complete, ciascuna verificabile nel gioco. Se un’idea aggiunge solo un contatore o un obbligo settimanale, semplificarla. Il numero di contenuti rimane subordinato alla qualità del primo episodio.
+
+## Il primo rapporto commerciale
+
+**Consegna minima.** Prima l’esito di Oster su una commessa reale, poi il confronto con Marrow a parità di data e con uno scarto. Verificare in una modifica isolabile dello stesso pacchetto che un rivale acquisito non possa più interferire con l’esito. Procedere alla memoria estesa e ai livelli solo quando il giocatore può ricostruire il risultato di una singola consegna.
+
+### WORLD.1a · Una promessa, un effetto, una via di recupero
+
+**Prima della firma.** Nella proposta esistente compare una frase di Oster, «Per noi conta la data». Se il controllo è già saturo, il giorno stimato include l’attesa. Toccando il rischio si raggiunge la linea o la coda interessata. Restano visibili guadagno, scadenza, alternativa e comando principale. Nessuna scheda obbligatoria aggiuntiva.
+
+**Durante il lavoro.** Il riferimento segue l’ordine sulla linea e nei controlli. Evidenziare il prossimo ostacolo con un segno distinguibile senza colore. Se parte un altro lotto, l’avviso rimane legato al precedente. A 4× conservare il risultato nel riepilogo, senza rallentare il gioco a ogni passaggio.
+
+**Alla consegna.** Mostrare l’esito vicino all’incasso, ad esempio «Oster ha aspettato una settimana. Consegna il prossimo ordine in tempo per recuperare». Il numero compare solo quando il saldo cambia e deve coincidere con il registro. Una scadenza rinegoziata sostituisce la precedente. Consegnare nella settimana promessa vale come puntualità.
+
+| Prova di WORLD.1a | Esito da accettare |
+|---|---|
+| S11, scadenza S11 contro S10 sulla stessa commessa, nessuno scarto | Il ritardo non assegna il premio di puntualità. Con fiducia 34 l’esito tardivo resta sotto quello puntuale e non produce un aumento ordinario. La penale esiste solo se firmata |
+| Due lotti, ultimo in ritardo, eventuale ripetizione del lotto | Due consegne reali, una sola chiusura del contratto. Nessun premio per la sola fattura, nessun secondo addebito per la stessa causa |
+| Firma precedente all’aggiornamento | Prezzo, termini e conseguenze già concordate restano validi. La nuova promessa vale dalle nuove firme e porta una versione |
+| Ritardo e accordo a obiettivi nella stessa settimana | Distinguere le cause, accorpare lo stesso inadempimento, applicare i limiti e spiegare il saldo netto |
+| Fiducia 0 o 100, scadenza estesa, riapertura prima e dopo l’incasso | Nessun guadagno fantasma e nessun doppio effetto. Stesso esito dopo riapertura e a velocità diverse |
+| Avvio senza commerciali, cliente indisponibile o crisi | Primo ordine protetto, almeno una proposta praticabile quando il campus può lavorare, recupero senza prestito obbligatorio |
+
+### WORLD.1b–d · Dal nome alla persona
+
+- **1b · Memoria.** Dal nome nelle offerte, nella consegna e in Gestione si apre lo stesso profilo. Prima vista con marchio, referente, una priorità e ultimo fatto. Dettaglio facoltativo con dimensione, specialità, disponibilità economica per fasce, sensibilità a prezzo, tempo e qualità, storico, contratti, puntualità, fatturato realizzato e prossima occasione. Separare maturato, incassato e ancora dovuto. I dati mancanti hanno una data d’inizio. Ritratto, logo e reazioni sono originali e concordati con grafica.
+- **1c · Dieci comportamenti.** Applicare le [schede dei clienti](LORE.md) a offerte, rinnovi, accordi e reazioni. I vincoli inderogabili precedono le preferenze. Un cliente freddo può proporre una prova compatibile, senza pagare già come un partner. Verificare Nordlicht e Petra a fiducia 31 e 32, anche se tutti i clienti compatibili sono occupati.
+- **1d · Crescita del catalogo, rinviata a M8.** Dopo avere validato i dieci profili e L’officina, introdurre piccoli gruppi per scenario fino a **24–30 clienti** se ciascuno cambia una decisione. Tenere un gruppo locale riconoscibile. Per ogni nuovo cliente scrivere l’offerta che gli altri non farebbero, una reazione, un limite, una battuta, un’occasione di ritorno e il caso in cui non può comparire.
+
+### WORLD.2 · Fedeltà, rischio e riconquista
+
+La reputazione misura come il mercato vede l’azienda. La fiducia riguarda un cliente. Il livello riassume la storia in comune. Un punteggio iniziale alto da solo non dà il titolo di partner e non sblocca un contratto esclusivo.
+
+| Rapporto proposto | Evidenza minima di gioco | Beneficio e contropartita |
+|---|---|---|
+| Primo contatto | Nessuna commessa conclusa nota | Prova compatibile di dimensioni contenute |
+| Occasionale | Un impegno concluso | Accesso a proposte ordinarie. Nessuna capacità impegnata in anticipo |
+| Abituale | Ordini distinti rispettati e fiducia stabile | Rinnovo C1, con tempo di linea riservato |
+| Partner | Accordo C2 esplicito, obiettivi e fiducia adeguata | Volumi programmabili, eventuale anticipo già previsto dai termini |
+| Partner strategico | Più impegni mantenuti nel tempo | Ricerca condivisa con R5, costi e futuri ricavi ripartiti |
+| Alleanza esclusiva | Scelta esplicita, scadenza e uscita visibili | Investimento o volume garantito in cambio della rinuncia a occasioni incompatibili |
+
+**2a.** Mostrare il prossimo requisito in parole. Usare soglie diverse per salita e discesa, con periodo di recupero. Calibrare soglie, durata e limiti sui percorsi reali prima di fissarli. Non togliere premi pregressi o annullare ordini validi. Evitare premi ripetibili con micro-ordini, annullamenti o ricariche.
+
+**2b.** Confrontare due strategie, pochi partner stabili oppure molti clienti. Mostrare prima della firma la quota di lavoro impegnata, gli ordini esclusi e il costo di uscita. Ritardi ripetuti possono sospendere le nuove richieste. Esporre un rimedio possibile, da una piccola consegna di prova al reclamo C9. Dar modo di riconquistare il cliente anche senza C9. Nessuna richiesta settimanale di manutenzione del rapporto.
+
+**2c.** Una startup può crescere, raccogliere capitali, rallentare o chiudere. Un ospedale può offrire stabilità e reputazione a margine inferiore. Preparare una sequenza di Nara con due esiti, finanziamento e ampliamento oppure rinvio e piccolo rinnovo. Preavvisare un’uscita, regolare il lavoro già promesso, conservare lo storico e riaprire alternative. Evitare che la scomparsa di un cliente renda impossibile una stella.
+
+**Dipendenze.** In WORLD.2 sono disponibili le conseguenze supportate da C1 e C2. Il cofinanziamento, gli strumenti per le gare e l’assistenza completa arrivano con i relativi sblocchi. Nessun invito a usare un comando futuro.
+
+## Il mondo reagisce al campus
+
+### WORLD.3 · Tendenze leggibili
+
+1. **3a · Domanda.** Partire dalle otto aree esistenti della ricerca. Separare area terapeutica, famiglia produttiva, fascia di lavorazione e tipo di contratto. Dare a ogni area una base, una direzione e variazioni limitate per settimana. Stagione, finanziamenti, scadenze di brevetti e nuovi prodotti hanno durata e ambito espliciti. Un segnale comune deve indicare quali aree coinvolge.
+2. **3b · Decisione.** Rendere disponibili gratuitamente direzione, causa principale e durata stimata nella proposta di ricerca e nella scheda prodotto. Mostrare una riga come «Ordini in aumento per l’inverno. Scorte per due settimane». A richiesta distinguere interesse teorico, quantità richiesta al prezzo scelto, quantità servita e domanda persa per scorte, controlli o spedizione. La domanda di un prodotto proprio può divergere da quella dei contratti.
+3. **3c · Previsione R7.** Con M5b.3, spendere un turno di ricerca per restringere l’intervallo di previsione. Mostrare data, ipotesi e intervallo prima di investire, poi sovrapporre il dato effettivo. Il calcolo usa informazioni note al turno di partenza. Osservare una previsione non consuma il sorteggio successivo. Niente vantaggio da aprire e chiudere la scheda.
+
+**Prove.** A parità di prezzo e disponibilità simulare domanda in aumento e in calo, poi prezzo alternativo e magazzino vuoto. Zero vendite senza unità, domanda persa visibile. Confrontare previsione e domanda, mai previsione e sole vendite. Se la previsione avanzata suggerisce sempre la stessa strategia del segnale base, ripensare il costo di R7.
+
+### WORLD.4 · Stagioni e crisi con un inizio e una fine
+
+**4a.** Notizia anticipata → segnale verificabile → scelta → picco → rientro → bilancio. Dare almeno una finestra di azione utile prima di una conseguenza evitabile. Usare il calendario del gioco. Gli eventi sanitari sono fittizi e trattati con rispetto. Altri temi possibili includono richiami, nuove regole di mercato, fondi pubblici, crisi di fornitura e cambiamenti demografici. Ogni evento ha bersagli, durata massima, limiti di cumulo, condizione di annullamento e un rimedio accessibile.
+
+| Esempio narrativo da provare | Il campus fa vedere | Decisione e rischio |
+|---|---|---|
+| S38–41 · La Riviera si prepara all’inverno | Un cliente chiede disponibilità, la previsione si allarga | Tenere spazio libero o rinnovare il lavoro abituale |
+| S43–46 · Aumentano i costi e arriva una richiesta ospedaliera | Prezzo aggiornato nel magazzino, disponibilità e controllo richiesti | Fare scorta costa cassa e spazio. Offrire solo quanto è possibile consegnare |
+| S49–54 · Picco di domanda | Una gara, se sbloccata, compete con una commessa reale | Privilegiare continuità, margine o reputazione. Un’esclusiva già firmata ha conseguenze visibili |
+| S60 · Rientro | Resta lo spazio occupato dalla scorta in eccesso | Riutilizzarla, rinviare la prossima produzione o liberare una linea |
+
+**4b.** Confrontare tre partite identiche, una preparata, una prudente e una che ha sovrainvestito. Provare anche episodio ridotto, assenza del prodotto, assenza della tecnologia per la gara, saturazione, sovrapposizione con rincaro e ricarica al picco. I costi comuni possono crescere anche senza prodotti propri. Evitare falsi ordini, impatti su famiglie estranee, sovrascrittura silenziosa e doppia applicazione del vecchio modificatore. Rispettare scadenze e quantità già promesse.
+
+### WORLD.5 · Concorrenti riconoscibili e vulnerabili
+
+**5a · Correttezza.** Verificare nuovamente la definizione unica di rivale attivo per offerte, fattore prezzi, progetti, gare, scandali e battute. Questa correzione è anticipata a WORLD.1a per le relazioni. In WORLD.5 applicarla anche alle nuove strategie e alle gare. Mantenere nel registro le acquisizioni e gli eventi storici. Chiudere la pressione futura sui progetti già contesi senza riscrivere il passato. Provare zero rivali, uno, tre e tutti acquisiti prima e dopo ricarica.
+
+**5b · Strategia.** Per rivale conservare specializzazione, disponibilità economica per fasce, capacità impegnata, intento pubblico, impegno in corso e tempo di recupero. Valutare a intervalli di gioco, senza simulare altri edifici o leggere segretamente la prossima mossa del giocatore. Ogni mossa costa risorse o rinuncia a un’opportunità. Nessun vantaggio costruito all’ultimo per inseguire chi vince.
+
+| Rivale | Segnale e mossa possibile | Risposta del giocatore | Quando il rivale rinuncia |
+|---|---|---|---|
+| Helix Nord | Annuncia capacità in arrivo e poi offre prezzi bassi | Differenziare il servizio, garantire la data o lasciare il volume a basso margine | Linee piene o margini troppo bassi |
+| Vanta Bio | Cerca personale e concorre per una commessa specialistica | Trattenere la squadra, certificare il reparto o proteggere il cliente | Mancano personale o capacità compatibile |
+| Kite & Morrow | Avanza su una ricerca contesa, può lanciare prima | Accelerare, cambiare area, concedere licenza | Risorse impegnate, progetto sfumato o già concluso |
+
+**5c · Ciclo delle aziende.** Gare e rinnovi contendibili riguardano il prossimo incarico. Non sottrarre il lavoro firmato. Una crisi può aprire spazio a un’impresa minore, produrre un’acquisizione o un’uscita. Imporre limiti a cascata di fallimenti, monopoli e offerte al ribasso. La prima mappa insegna una rivalità per volta. Ulteriori concorrenti solo dopo aver dimostrato che i tre iniziali si distinguono giocando.
+
+**Prove.** Confrontare una scelta lasciata correre e una contromossa tempestiva. La prima deve rimanere giocabile, la seconda costare qualcosa. Verificare che un cambio quota annunciato corrisponda al saldo reale, anche al limite minimo. Distinguere la quota del giocatore dagli indicatori di forza competitiva. Evitare grafici che sommano valori non normalizzati.
+
+### WORLD.6 · La Gazzetta della Riviera
+
+La Gazzetta diventa una vista facoltativa del Diario. Prima notizia utile, poi aggiornamenti brevi, archivio su richiesta. Nessuna nuova barra permanente. Un fatto ha una sola origine. Il riepilogo mostra l’esito, la Gazzetta racconta le conseguenze e Radio Campus può aggiungere un commento. Se la Radio è spenta restano tutte le informazioni necessarie.
+
+| Fatto verificato | Titolo di esempio | Dove conduce |
+|---|---|---|
+| Finanziamento di Nara registrato, offerta aperta | «Nara cerca spazio per il prossimo ordine» | Offerta esatta, capacità e scadenza |
+| Nuova capacità effettiva di Helix | «Helix apre una linea. Le offerte standard scendono» | Confronto delle offerte, solo se il prezzo è davvero sceso |
+| Centro di ricerca di Vanta aperto | «Nuovo laboratorio da Vanta. La macchinetta del caffè è ancora in attesa di riparazione» | Solo colore, senza avviso urgente |
+
+- **6a · Redazione.** Ordinare per utilità, impatto e freschezza. Premiare la novità del tema. Conservare limiti UX8.8, precedenza di guasti e decisioni, intervalli minimi di 7 settimane fra dilemmi e 5 per la Radio. Nessuna interruzione per una notizia. A 4× raggruppare gli aggiornamenti della stessa storia.
+- **6b · Memoria.** Collegare segnale, scelta, effetto e follow-up con identità stabile. Se l’offerta è scaduta, mostrare l’esito e rimuovere l’azione. Mai aprire un’offerta simile al posto di quella raccontata. Separare parole scherzose e fatti economici.
+- **Verifica.** Una settimana con incasso, stella, guasto, notizia e Radio genera un solo percorso prioritario. Rientro dopo sospensione, rete assente dopo il caricamento, cambio slot e importazione non ripetono né premi né dialoghi. Campionare ripetizioni e storie interrotte dopo 260 settimane.
+
+## Qualità del gestionale, dalla stanza al gruppo
+
+### Costruzione e vita del campus
+
+L’attività deve essere leggibile prima del pannello. Da lontano si riconoscono i reparti, da vicino persone, arredi e problemi. Conservare camera, orientamento e selezione durante preventivo e ritorno. Nella stessa area provare un campus compatto, uno spazioso e uno modificato dopo la crescita.
+
+| Lavoro abbinato | Esperienza da ottenere | Prova di utilità |
+|---|---|---|
+| M5b.2 · Costruzione e linee | Prima di pagare, vedere accesso, ingombro, alimentazione, operatore e linea raggiunta. Scegliere linea, ordine successivo e criterio di cambio. Il ciclo finisce prima del cambio, con fermo breve. Se manca corrente, la supervisione cessa in modo leggibile | Confrontare manuale, sola supervisione, solo selettore, entrambi. Stessi ordini con o senza urgenze, stessa espansione, con o senza prestito. Registrare comandi ripetuti, viaggi, costo, puntualità e settimane fino al rimborso |
+| M5b.3 · Controlli | Vedere coda e incompatibilità separatamente. La Sala verifiche instrada i lavori consentiti. Lo Studio mostra il tempo sottratto alla ricerca | Due linee per un posto, verifica specialistica e ordinaria. La capacità non raddoppia cambiando priorità |
+| M5b.4 · Spazio | Prevedere cammino risparmiato e capienza. Vedere deposito, percorso, carrello e partenza comune | Spostare un reparto, bloccare una porta, riaprirla. Scorte all’origine, in viaggio e in arrivo sempre riconciliabili |
+| M6.3 e M7 · Libertà creativa | Valutare ridimensionamento di altri locali, spostamento e riuso di una disposizione solo se rendono più facile correggere un errore. Arredi coerenti con il luogo e una funzione o personalità leggibile | Porta accessibile, nessun oggetto perso, preventivo annullabile. Due soluzioni diverse per lo stesso spazio, senza bonus cumulabili all’infinito |
+
+### Persone da ricordare
+
+Traccia distribuita nelle consegne esistenti. Si parte dai tratti, dalle competenze, dall’energia, dalle pause e dalle promozioni già presenti.
+
+1. **Con WORLD.1–2.** Dare un volto a chi mantiene la promessa. Il commerciale cita una trattativa davvero seguita. L’operatore viene ringraziato solo se ha lavorato su quel lotto. Nome, gesto e breve frase dal turno. Nessun premio duplicato, nessun obbligo di scegliere un dipendente a ogni firma.
+2. **Con M5b e M5c.** Affiancare un nuovo assunto a un veterano o proteggerne il tempo operativo. Un aiuto ripetuto crea un rapporto ricordato. Un sovraccarico ripetuto rende visibile il rischio di perdere una persona. Usare formazione, pause e turni esistenti come rimedi. Nessuna barra di amicizia da riempire.
+3. **Con Campus in crescita.** Una collega formata diventa a sua volta tutor. Provare assenza, trasferimento, uscita e ritorno. Conservare il ricordo con un riferimento storico sicuro. Una battuta in corridoio da sola non certifica un’ora di insegnamento. Chiedere al giocatore chi ricorda e per quale motivo.
+
+### M5c e M6a–b · Tre imprese valide
+
+- **M5c.1.** Investire in una linea specialistica e una rete di laboratori oppure far crescere i volumi. Verificare la redditività anche quando il cliente principale sospende gli ordini.
+- **M5c.2.** Cofinanziare e dividere i ricavi o sostenere il rischio da soli. Due progetti hanno budget separati e contendono le stesse persone. Nessun turno di ricerca duplicato.
+- **M5c.3.** Anticipo oppure percentuale sulle vendite, con rischio commerciale chiaro. Tracciare costo, impiego e disponibilità dei contenitori protetti.
+- **M5c.4.** Promuovere il marchio e aprire territori solo sulla capacità realmente disponibile. Due prodotti con domanda di sei ciascuno e nove posti condivisi devono servire al massimo nove unità. Spiegare dove sono finite le altre richieste.
+- **M6a.1–3.** Spostare i consumi senza nascondere la coda creata. Scegliere finiture, certificazioni e rientro dei contenitori. Accogliere visitatori senza attraversare aree riservate. Un relatore impegnato in un evento non lavora altrove.
+- **M6b.** Confrontare gare e vendita diretta, fare una dimostrazione di un prodotto disponibile, trattare il reclamo prima del rinnovo. Un rimborso può salvare la relazione ma costa margine. Una gara fallita lascia una possibilità di recupero.
+
+Confrontare **volume**, **affidabilità premium** e **innovazione** in tre contesti favorevoli diversi. Registrare cassa netta, ritardi, concentrazione sui clienti maggiori, spazio, personale e opportunità perse. Se una strategia domina tutte le altre in ogni contesto, riaprire il bilanciamento prima di aumentare il catalogo.
+
+## Campagna e qualità dell’esperienza
+
+### Un episodio alla volta
+
+La prima stella insegna una regola e apre la tappa seguente. La seconda chiede una scelta difficile. La terza premia la padronanza, lasciando tempo per recuperare. I tre scenari pubblicati mantengono obiettivi e progressi finché una modifica esplicita non prevede la loro migrazione. Le ambientazioni sotto sono direzioni originali da prototipare con grafica.
+
+| Episodio | Identità e vincolo di spazio | Prima esperienza → prova avanzata | Cosa rende interessante ricominciare |
+|---|---|---|---|
+| M6.1–3 · L’officina | Piccola officina sulla Riviera, cortile stretto | Consegnare e investire → tenere insieme puntualità, morale e risultato operativo | Cambiare il primo investimento fra linea e controlli, recuperare un cliente deluso |
+| M8.1 · Campus in crescita | Due ali e servizi contesi | Far usare un servizio → formare persone senza fermare le consegne | Avvicinare le pause o distribuire turni e tutor |
+| M8.2 · Fabbrica in fermento | Piazzali distanti e un passaggio congestionato | Coordinare due linee → gestire picchi e code concorrenti | Ampliarsi presto, lavorare compatti o automatizzare |
+| M8.3 · Nuova frontiera | Distretto universitario con spazi condivisi | Completare un progetto → sfidare un concorrente con un prodotto o una licenza | Proteggere l’idea o dividere il rischio con un partner |
+| M8.4 · Sfida dei biologici | Polo refrigerato, collegamenti brevi preziosi | Garantire una consegna delicata → mantenere affidabilità nella crisi | Capacità di riserva oppure clienti diversificati |
+| M8.5 · Campus dei sogni | Baia con più terreni espandibili | Dare un’identità all’azienda → superare un mutamento del mercato | Tre specializzazioni sostenibili, finale che ricorda scelte e persone, poi gioco libero |
+
+**M6.1** verifica sblocco, premio unico, prosecuzione dopo la terza stella e ripristino dai quattro slot. **M6.2** aggiunge mappa della carriera, consigliere riconoscibile, brevi aperture e finali legati alle scelte, riprova e continua. **M6.3** chiude L’officina con una mappa disegnata per il primo episodio. Seguire prima firma, errore recuperabile, primo ampliamento e passaggio di campus. Una stella deve essere comprensibile senza leggere un manuale. Se i giocatori abbandonano sempre allo stesso passaggio, correggerlo prima di aprire M8.
+
+Per ogni campus M8 serve una nuova decisione centrale, una composizione spaziale diversa, una storia con esiti alternativi, tre stelle provate e una via di recupero. Nessuna espansione in blocco. Sandbox mantiene regole configurabili, nessuna ricompensa di carriera e nessuna esclusiva imposta dal tutorial.
+
+### M7 · Il gioco in mano
+
+- **Subito.** In pochi secondi si riconoscono stanza, attività e ostacolo. Provare icona più testo, contrasto, niente dipendenza dal colore, suoni distinti silenziabili, movimento ridotto e assenza di comandi solo al passaggio del mouse. Sui telefoni il bersaglio principale punta ad almeno 44 px CSS, fuori dalle aree di sistema.
+- **In una pausa breve.** Concludere un’azione completa, osservare il risultato e poter interrompere. Alla riapertura ritrovare ordine, posizione e prossimo impegno. Verificare chiusura del browser, interruzione durante una scelta e rotazione in fase di costruzione. Nessuna penalità per il tempo fuori dall’app.
+- **In una sessione lunga.** La regia collega il problema alla stanza senza spostare la telecamera contro la volontà del giocatore. Provare 1×, 2× e 4×, interni, campus affollato e trenta minuti continuativi. Confrontare tempi dei fotogrammi mediani e al 95° percentile, memoria, selezione, ripresa e perdita del contesto WebGL. Registrare modello, browser, durata e condizioni termiche. Emulazione e telefono reale hanno registri diversi.
+- **Al ritorno.** Riepilogo breve di obiettivo, promessa e fatto recente. Nessun premio giornaliero obbligatorio. Osservare se il giocatore torna di sua iniziativa e quale obiettivo si era dato. Con consenso, ricontatto a un giorno e a una settimana. Nessuna raccolta remota necessaria.
+
+### Come decidere se la qualità è sufficiente
+
+| Domanda | Metodo e obiettivo iniziale | Cosa fare se fallisce |
+|---|---|---|
+| Capisco cosa fare anche se non conosco il settore? | Prima prova con almeno cinque persone nuove quando disponibili. Almeno quattro su cinque completano il primo ordine senza suggerimenti dell’osservatore e ne spiegano il pagamento | Eliminare o spostare il passaggio ambiguo, riprovare con persone nuove |
+| Il cliente cambia una mia scelta? | Almeno quattro su cinque distinguono due priorità, spiegano la variazione e trovano una via di recupero. Chiedere prima di mostrare le schede | Riscrivere il segnale nel punto della scelta e verificare la conseguenza |
+| Sto facendo più clic? | Nessuna conferma obbligatoria aggiunta alla prima commessa. Ripetere la misura UX8.5 dei 16 tocchi fino al secondo ordine nello stesso percorso Classica con primo strumento incluso. Dettaglio del cliente raggiungibile dall’offerta in un tocco | Ridurre passaggi e testo, confrontare nuovamente lo stesso percorso |
+| Il mondo racconta una storia? | A fine sessione chiedere quale persona, cliente o rivale ricordano, cosa è successo e cosa farebbero diversamente. Annotare anche i casi in cui nessuno è ricordato | Eliminare notizie decorative in eccesso e collegare il fatto a una conseguenza visibile |
+| Una scelta è sempre migliore? | Almeno 20 semi abbinati a 52, 104 e 260 settimane per modifiche economiche, comprese sconfitte. Stessa mappa e stessi criteri sugli ordini. Misurare separatamente cassa al netto del debito, costi, puntualità e recupero | Variare una sola regola alla volta. Pubblicare anche i percorsi sfavorevoli |
+| Si gioca bene sul telefono? | 320, 390, orizzontale, 1280×800 e dispositivo fisico. Nessun comando irraggiungibile, sovrapposizione bloccante o scorrimento della scena. Confrontare l’ultimo campus con il primo | Correggere il percorso reale e allegare una ripresa. Non abbassare silenziosamente la qualità |
+
+Il confronto creativo con i gestionali di riferimento riguarda chiarezza, libertà di costruzione, senso dell’umorismo, espressività e varietà. Ogni revisione confronta due versioni di Aurelia sulla stessa situazione, con ordine di presentazione alternato. Annotare comportamenti ed errori prima di chiedere preferenze. Cinque prove sono un primo filtro qualitativo. Valutare il ritorno spontaneo e l’attrattiva commerciale richiede un campione più ampio. Nessun voto di qualità o promessa di successo sulla base dei test automatici.
+
+### M9 · Candidato alla pubblicazione
+
+Verificare le 18 stelle, le sei vie di avanzamento con dodici stelle facoltative, lo sblocco del gioco libero, quattro slot, copia precedente, migrazioni e rifiuto sicuro di dati corrotti. Ripetere rimozione e recupero dei controlli, saturazione, crisi, riapertura e accessibilità su browser diversi. Riesaminare italiano, umorismo, suono, crediti e provenienza degli asset. Documentare difetti residui, blocchi, ripristino e prova della pubblicazione esatta. Un errore che perde una partita, rende impossibile proseguire o applica due volte un costo blocca il rilascio.
+
+## Contratto di lavoro
+
+Una scheda per consegna con domanda del giocatore, decisione, alternativa, costo, effetto sul campus, dati persistenti, casi limite e prove prima/dopo. Tenere [tracciabilità](SYSTEMS_MATRIX.md), [inventario](CONTENT_INVENTORY.md) e [stato](DEVELOPMENT_STATUS.md) coerenti. La [v3.1](PIANO_INTEGRAZIONE_V31.md) conserva vincoli tecnici, politiche persistenti e responsabilità. La v3.2 aggiorna priorità e prove. [WORLD.0](implementation/WORLD.0.md) raccoglie i contratti dati e i casi di regressione iniziali.
+
+Ogni ramo parte da main verificato. Una sola chat alla volta tocca i file condivisi. Documentare il passaggio alla grafica prima degli interventi sulla scena. Verificare i controlli dell’esatto commit, integrare con PR, distinguere integrazione e pubblicazione Pages. Nessun cambiamento ai salvataggi o all’economia affidato alla sola documentazione.

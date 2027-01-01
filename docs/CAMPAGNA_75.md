@@ -2,7 +2,9 @@
 
 **[UX8.8 · Impatto degli eventi](implementation/UX8.8.md)** · Le 60 carriere di controllo ottengono tutte le nove stelle. La consegna ospedaliera esige un lotto già in magazzino e resta separata dagli obiettivi. In Fabbrica confrontare anche il percorso che considera gli ordini urgenti fattibili prima dell’espansione. Su [10 semi Sintesi Standard](implementation/ux8/ux88-urgenze.csv) la mediana dell’ultima stella passa da S100,5 a S52,5. Il consiglio è facoltativo. M5b.2 deve confrontare le stesse politiche di accettazione ordini.
 
-## Ordine attivo · 1 gennaio 2027
+## Ordine attivo v3.2 · 1 gennaio 2027
+
+[Decisioni, interfaccia e prove per fase](ROADMAP_GAMEPLAY_V32.md). WORLD riusa le tecnologie esistenti o previste. I 24–30 clienti sono una proposta di varietà progressiva dopo la prova dei primi dieci. Il numero di clienti non aumenta quello dei nodi.
 
 **Disponibile in [`87e54e8`](https://github.com/lallievi-cell/aurelia/actions/runs/53112797355)** · 51 tecnologie, 31 stanze, 102 attrezzature. [M5b.1](implementation/M5b.1.md#prezzi-e-vincoli-della-versione-integrata) e [M6.0](implementation/M6.0.md) sono pubblicate. L’officina, Campus in crescita e Fabbrica in fermento hanno nove stelle complessive. Sandbox resta separata. Il completamento delle tre mappe e i successivi tre campus restano da realizzare.
 
@@ -10,9 +12,14 @@
 
 | Tappa prevista | Decisione o prova | Tecnologie / stanze cumulative |
 |---|---|---:|
+| WORLD.0 | [Audit](implementation/WORLD.0.md) di fiducia, offerte, mercato e rivali | 51 / 31 |
+| WORLD.1 e WORLD.2 | Promesse, memoria, recupero, crescita dei clienti e costi di esclusiva. Riutilizzare C1 e C2 | 51 / 31 |
 | M5b.2 · P3, P4 | Quale linea supervisionare e quando cambiare commessa | 53 / 32 |
+| WORLD.3 | Distinguere tendenza e vendite prima di prevedere | 53 / 32 |
 | M5b.3 · Q3, R7 | Affidare le verifiche specialistiche e stimare la domanda nello Studio | 55 / 33 |
+| WORLD.4 | Preparare, attraversare e chiudere una crisi con scorte e impegni reali | 55 / 33 |
 | M5b.4 · L3, L4 | Tenere scorte vicino alle linee e unire spedizioni senza doppio consumo | 57 / 34 |
+| WORLD.5 e WORLD.6 | Rispondere a una mossa rivale e ritrovare la storia nella Gazzetta | 57 / 34 |
 | M5c.1 · P5, Q5 | Dedicare una linea e distribuire i carichi di controllo | 59 / 35 |
 | M5c.2 · R5, R6 | Condividere il rischio con un partner e finanziare due progetti | 61 / 36 |
 | M5c.3 · R8, L5 | Scegliere anticipo o royalty, seguire il rientro dei contenitori | 63 / 36 |
@@ -43,7 +50,7 @@ Le 69 attrezzature comprendono già mobili funzionali. I 46 oggetti aggiuntivi s
 
 **Avanzamento M5.4 + Roadmap v3.1** · Implementati R2, S3, I1, I2, [S1 e S2](implementation/M4a.2.md), [P2 e S4](implementation/M4a.3.md), [S5 e S7](implementation/M4a.4.md), [C1](implementation/M4a.5.md), [L2](implementation/M4b.1.md), [Q2 e Q4](implementation/M4b.2.md), [S6 e S8](implementation/M4b.3.md), [C2 e I3](implementation/M4b.4.md), [R3 e R4](implementation/M5a.md), [M5.3 · Ponte Fabbrica ↔ Prodotti propri](implementation/M5.3.md) e **[M5.4 · Gioco Vivo](implementation/M5.4.md)**. La tabella sopra conserva la base M3.4i. Lo [stato attuale](CONTENT_INVENTORY.md) include anche I4 e I5. Dal 25 dicembre la revisione [v3.1](PIANO_INTEGRAZIONE_V31.md) consolida tre attività in spazi condivisi. Dei 19 edifici candidati, 16 contano come stanze aggiuntive rispetto alle 22 di M3.4i. I prezzi delle schede sono proposte storiche, per i nodi pubblicati fanno fede i vincoli integrati.
 
-## Ordine di lavoro
+## Cronologia dei nodi e prove tecniche
 
 Le fasi indicano quando sviluppare una funzione. In partita valgono le dipendenze della singola tecnologia. Ogni fase si divide in rilasci giocabili. Verificare un percorso completo prima di aprire il successivo. Per i contratti tecnici e il lavoro multi-AI in parallelo vedi [PIANO_INTEGRAZIONE_V31.md](PIANO_INTEGRAZIONE_V31.md).
 
@@ -57,7 +64,7 @@ Le fasi indicano quando sviluppare una funzione. In partita valgono le dipendenz
 | **M5.4 · Implementato** | **Gioco Vivo** | 3 strategie calibrate su 52/104/260 sett. (0/18 bancarotte); 29 dilemmi con cooldown 7 sett.; 22 annunci PA; 5 cue WebAudio + musica procedurale. |
 | M5b.1 · Pubblicato | `I4 → I5` | Riserva automatica e riparazioni abbinate. |
 | M6.0 · Pubblicato | Scenari **1–3 stelle** e Sandbox | Progressione persistente con record e quattro slot. |
-| **M5b.2–4 · Dopo UX8** | `P3 → P4` · `Q3 → R7` (in `devstudio`) · `L3 → L4` | Misurare i colli di bottiglia, la conservazione di scorte ed energia e il tempo risparmiato dalle politiche persistenti. |
+| **M5b.2–4 · Intervallare con WORLD come sopra** | `P3 → P4` · `Q3 → R7` (in `devstudio`) · `L3 → L4` | Misurare i colli di bottiglia, la conservazione di scorte ed energia e il tempo risparmiato dalle politiche persistenti. |
 | M5c | `P5 → Q5` · `R5 → R6` · `R8 → L5` · `C4 → C5` *(su scorte M5.3)* | Gestire due progetti e seguire una vendita dalla disponibilità fisica al pagamento, senza doppio incasso. |
 | M6.1–3 | Rifinire gli obiettivi esistenti, la mappa e il finale di L’officina | Ripetere da 1 a 3 stelle senza ricompense duplicate. |
 | M6a | `I6 → P6` · `P7 → Q6 → L6` · `C3 → C7` *(in `meeting`)* | Verificare risorse condivise, visite, accessi vietati, resi e ritardi. |
@@ -180,7 +187,7 @@ La direzione riserva fondi per ciascun progetto parallelo entro la cassa disponi
 
 M5b · Richiede R3 + I1 · 115 / 13 (k€ / punti)
 
-Uno scienziato rinuncia a un turno di ricerca per confrontare domanda bassa e alta. Le previsioni conservano un intervallo di incertezza.
+Il segnale di tendenza di WORLD.3 è gratuito. Uno scienziato rinuncia a un turno di ricerca per confrontare domanda bassa e alta. Le previsioni conservano un intervallo di incertezza.
 
 - **Riuso** · Quarto posto nello Studio sviluppo prodotti (`devstudio`) con Proiettore comparativo.
 - Archivio ipotesi · richiama le ipotesi dell'ultima simulazione.
@@ -592,7 +599,7 @@ Una guida presenta un prodotto disponibile ai visitatori. Una richiesta commerci
 
 M6b · Richiede C1 + L6 · 145 / 16 (k€ / punti)
 
-Il commerciale gestisce un reclamo prima del rinnovo. Un rimborso protegge il rapporto ma riduce il margine.
+Il commerciale gestisce un reclamo prima del rinnovo. Usare lo storico di WORLD.2 e conservare una via di recupero per chi non ha C9. Un rimborso protegge il rapporto ma riduce il margine.
 
 - Direzione · Registro assistenza.
 - Bacheca richieste · conta i reclami aperti.
