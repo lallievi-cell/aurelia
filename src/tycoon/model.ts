@@ -630,7 +630,7 @@ export const TECH: TechDef[] = [
   { id: "prototipi", era: "mid", branch: "molecole", name: "Prototipi", blurb: "Prima di proseguire una ricerca, confronta due prototipi. Uno riduce i costi delle prossime fasi, l’altro le accelera.", deep: "L’opzione Economico riduce i costi di fase al 76% (invece di 82%) e Rapido porta la velocità al 130% (invece di 125%).", cash: 85_000, sci: 10, need: ["ideazione"] },
   { id: "sviluppo-prodotto", era: "late", branch: "molecole", name: "Sviluppo prodotto", blurb: "Scegli a chi vendere il futuro farmaco. Confronta ricavi, prezzi e rischi tra un mercato ampio e una nicchia.", deep: "Il Mercato ampio conserva il 96% dei ricavi (invece di 86%) e la Nicchia riduce il sovrarischio clinico da +5 a +3 punti percentuali.", cash: 135_000, sci: 15, need: ["prototipi", "preclinica"] },
   { id: "memoria", era: "mid", branch: "molecole", name: "Memoria scientifica", blurb: "Quando il laboratorio non segue un progetto, l’Archivio studi aumenta del 20% la conoscenza che produce.", deep: "Il bonus locale dell’Archivio studi sale dal 20% al 30%.", cash: 45_000, sci: 6, need: ["scoperta"] },
-  { id: "scoperta", era: "early", branch: "molecole", name: "Laboratorio di ricerca", blurb: "Apri il Laboratorio di ricerca sul terreno Scienza. Uno scienziato al Banco chimico produce conoscenza oppure segue un progetto.", deep: "I Laboratori di ricerca operativi producono il 12% di conoscenza in più.", cash: 100_000, sci: 0, need: [] },
+  { id: "scoperta", era: "early", branch: "molecole", name: "Laboratorio di ricerca", blurb: "Puoi aprire il Laboratorio di ricerca anche sul terreno iniziale. Uno scienziato al Banco chimico produce conoscenza oppure segue un progetto.", deep: "I Laboratori di ricerca operativi producono il 12% di conoscenza in più.", cash: 100_000, sci: 0, need: [] },
   { id: "acque", era: "mid", branch: "impianto", name: "Acque", blurb: "Porta acqua purificata alla Suite sterile. Serve il circuito Loop PW per avviarla. Con il Loop WFI lavora il 10% più in fretta.", deep: "Con il Loop WFI attivo la Suite sterile guadagna un ulteriore +5% di velocità.", cash: 90_000, sci: 12, need: ["utilities"] },
   { id: "asettico", era: "late", branch: "impianto", name: "Processo asettico", blurb: "Costruisci la Suite sterile per produrre farmaci biologici in flaconi. Prepara anche lo Spogliatoio e la stanza Acque.", deep: "Nella Suite sterile il rischio scarti cala di 2 punti percentuali.", cash: 220_000, sci: 18, need: ["classeC", "freddo", "acque"] },
   { id: "preclinica", era: "late", branch: "molecole", name: "Preclinica", blurb: "Prima degli studi sulle persone servono prove in laboratorio. Puoi ora costruire il Lab preclinico e attrezzarlo.", deep: "Gli studi preclinici avanzano il 12% più veloci.", cash: 140_000, sci: 16, need: ["scoperta"] },
@@ -3340,7 +3340,7 @@ export function setControlledAccess(g:Game,roomId:string,enabled:boolean):Game|s
   return next;
 }
 
-function gownOk(g: Game) {
+export function gownOk(g: Game) {
   return itemOn(g,"armadietti");
 }
 
@@ -5029,7 +5029,8 @@ export function trialRisk(g: Game, program: Program) {
   return clamp(chance, BALANCE.clinical.minRisk, BALANCE.clinical.maxRisk);
 }
 export function licenseValue(program: Program, g?: Game) {
-  const bonus = program.stage === "phase3" ? 700_000 : program.stage === "phase2" ? 380_000 : program.stage === "phase1" ? 180_000 : 0;
+  // Completing phase III preserves the premium while the application is being reviewed.
+  const bonus = ["phase3", "dossier", "review"].includes(program.stage) ? 700_000 : program.stage === "phase2" ? 380_000 : program.stage === "phase1" ? 180_000 : 0;
   const rare = program.indication === "Malattie rare" ? 1.2 : 1;
   const bio = (program.modality ?? "chimica") === "biologico" ? 1.12 : 1;
   const heat = 1 - 0.08 * (program.heat ?? 0);
@@ -5743,12 +5744,8 @@ export function productSupplyOverview(g: Game, productId: string) {
   const product = g.products.find((p) => p.id === productId);
   const stock = product?.stock ?? 0;
   const targetStock = product?.targetStock ?? BALANCE.ownProduct.unitsPerBatch;
-  const weeklyDemand = product?.weeklyDemand ?? estimateWeeklyDemand({
-    playerShare: g.playerShare,
-    marketDemand: demandOf(g),
-    price: product?.price ?? 100,
-    profile: product?.profile,
-  });
+  // The card forecasts current coverage. The saved demand and sales belong to the previous turn.
+  const weeklyDemand = product ? productDemandAt(g,product,product.price) : 0;
   const lastSold = product?.lastSold ?? 0;
   const mode: ProductProductionMode = product?.productionMode === "outsource" ? "outsource" : "inhouse";
   const stockoutWeeks = product?.stockoutWeeks ?? 0;
@@ -6578,7 +6575,7 @@ export function extendPatent(g: Game, productId: string): Game | string {
   product.patentLeft = (product.patentLeft ?? 0) + FORMULATION.weeks;
   product.price = formulationPrice(product.price);
 
-  pushLog(next, `Nuova formulazione registrata per ${product.code}: brevetto esteso di ${FORMULATION.weeks} settimane, prezzo ${euro(product.price)}.`, "good");
+  pushLog(next, `Nuova formulazione registrata per ${product.code}: brevetto esteso di ${FORMULATION.weeks} settimane, prezzo al ${product.price}% del valore base.`, "good");
   addFloating(`Brevetto +120 sett.`, "gold", 1, 1);
   return next;
 }
@@ -6692,7 +6689,7 @@ export function gearNote(id: string) {
     pianificatore: "Prenota scarichi programmati in Magazzino: −8% aspettando 1 settimana o −15% con 2 settimane (−12% / −19% con padronanza; 0 kW).",
     registro: "Traccia i lotti in quarantena: +2 punti di copertura qualità del campus (0 kW).",
     allarme: "Protegge i flaconi da sbalzi termici (evita perdite del 20%) e abilita il livello 2 della Cella frigo (1 kW).",
-    gdp: "Registra le spedizioni. Puoi alzare il prezzo di altri 10 € prima di perdere quota di mercato. Per il profilo base il limite passa da 120 a 130 €.",
+    gdp: "Registra le spedizioni. Puoi alzare il prezzo di altri 10 punti prima di perdere quota di mercato. Per il profilo base il limite passa dal 120% al 130%.",
     cappa: "Aspirazione di sicurezza del Locale pilota (1 kW). Richiesta per portare la stanza al livello 2.",
     colloqui: "Postazione per colloqui in Ufficio personale (0 kW). Con Terminale candidature e un commerciale seleziona 2 candidati mirati.",
     candidature: "Terminale di ricerca in Ufficio personale (1 kW). Con Banco colloqui e un commerciale avvia selezioni mirate da 8.000 € (5.000 € con padronanza).",

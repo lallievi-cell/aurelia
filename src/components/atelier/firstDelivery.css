@@ -96,3 +96,10 @@
   [data-testid="campus-next-action"] {
   display: none;
 }
+
+/* Keep both assignment actions and the camera accessible on short phones. */
+@media (orientation: portrait) and (max-width: 767px) and (max-height: 700px) {
+  .campus-hud.aurelia-shell .aurelia-stage:has([data-sheet-size=half] .aurelia-room-panel[data-quick=true]) {
+    --room-peek: clamp(42%, 245px, 55%);
+  }
+}

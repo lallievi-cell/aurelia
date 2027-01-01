@@ -450,3 +450,30 @@
   gap: 1px;
   line-height: 1.1;
 }
+
+.campus-hud.aurelia-shell .rd-license .rd-compare {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0;
+  font-size: 13px;
+  line-height: 1.35;
+  color: #214864;
+  & section {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px;
+    background: #e4f6ed;
+    border-radius: 12px;
+    padding: 9px 11px;
+    color: #0c594a;
+  }
+  & section + section {
+    background: #fff1d8;
+    color: #734005;
+  }
+  & span { font-weight: 700; }
+  & strong { font-size: 15px; font-variant-numeric: tabular-nums; }
+  & p { margin: 0; flex-basis: 100%; }
+}

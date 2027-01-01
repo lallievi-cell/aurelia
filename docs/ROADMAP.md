@@ -2,9 +2,9 @@
 
 ## Stato del gioco · 1 gennaio 2027
 
-**[UX8.3d.3 · Personale e turni](https://github.com/lallievi-cell/aurelia/actions/runs/53112797355)** pubblicata in `87e54e8`. **[UX8.4 · Capire ogni scelta](implementation/UX8.4.md)** in verifica. La revisione copre l’avvio e le decisioni avanzate. Include il credito, le penali, la ricerca che si interrompe, i prerequisiti fuori filtro e gli effetti di specializzazioni e impianti. Il confronto fra strategie arriva alla settimana 260.
+**[UX8.4 · Capire ogni scelta](https://github.com/lallievi-cell/aurelia/pull/343)** · integrata in `7b38d5c` dopo i cinque controlli, [pubblicazione Pages](https://github.com/lallievi-cell/aurelia/actions/runs/53121190864). [UX8.5 · Progressione](implementation/UX8.5.md) riduce da 20 a 16 i tocchi per firmare il secondo ordine in Classica, spiega la prossima stella e confronta la licenza con i costi per tentare il lancio. Corregge il valore della licenza dopo la fase III e chiarisce come leggere il prezzo e le vendite.
 
-**Prossimo passaggio** · [UX8.5 · progressione](ROADMAP_INTERFACCIA.md). Osservare persone alla prima partita, misurare le azioni fino al secondo ordine e controllare il ritmo delle stelle, le pause, la scelta tra licenza e lancio e le vendite effettive. Poi UX8.6, UX8.7 e M5b.2 con P3 e P4.
+**Prossimo passaggio** · [UX8.6 · personalità e ritmo](ROADMAP_INTERFACCIA.md). Dare precedenza a un guasto che richiede intervento quando nello stesso turno arrivano un incasso e una stella. Conservare nel diario le notizie meno urgenti. In UX8.7 osservare anche chi non conosce il settore e misurare quanto contano i premi una tantum prima di ritoccare la curva economica. Poi M5b.2 con P3 e P4.
 
 **Catalogo attivo** · [51 tecnologie, 31 stanze, 102 attrezzature](CONTENT_INVENTORY.md), tre scenari da tre stelle e Sandbox. Il test tecnico a 75 nodi misura la capacità dell’albero. I 24 sblocchi e le 7 stanze restanti sono ancora da sviluppare.
 
@@ -25,7 +25,7 @@ Il primo tratto punta a ridurre lettura e tocchi. Le verifiche successive riguar
 | [UX8.2](implementation/UX8.2.md) pubblicata | [#313](https://github.com/lallievi-cell/aurelia/pull/313) in `47878bb`. Dal terreno al primo incasso, allestimento e personale nella stanza. |
 | UX8.3a–c pubblicate | [Squadra e linee](implementation/UX8.3a.md) → [scorte, bilancio e ricerca](implementation/UX8.3b.md) → [costruzione e touch](implementation/UX8.3c.md). [Eccezioni riprodotte e prove mancanti](implementation/UX8.3-verifica.md). |
 | UX8.3d pubblicata | [Ordini e scorte #340](implementation/UX8.3d.1.md) → [Ampliamenti e corridoi #341](implementation/UX8.3d.2.md) → [UX8.3d.3 · posti, assunzione e congedo](implementation/UX8.3d.3.md). [Pubblicazione #342](https://github.com/lallievi-cell/aurelia/actions/runs/53112797355). |
-| In verifica e prossime tappe | [UX8.4 · costi, ricerca e testi](implementation/UX8.4.md) → UX8.5 progressione e scelte → UX8.6 ritmo e personalità → UX8.7 collaudo umano e tecnico. [Criteri di uscita](ROADMAP_INTERFACCIA.md). |
+| In verifica e prossime tappe | [UX8.4 · costi, ricerca e testi](implementation/UX8.4.md) → [UX8.5 progressione e scelte](implementation/UX8.5.md) → UX8.6 ritmo e personalità → UX8.7 collaudo umano e tecnico. [Criteri di uscita](ROADMAP_INTERFACCIA.md). |
 | Dopo UX8 | M5b.2 Automazione e Linee flessibili → M5b.3–4 → M5c → completare L’officina (M6.1–3) → M6a/M6b. [Passaggi fino a 75 tecnologie e 38 stanze](CAMPAGNA_75.md) e [politiche v3.1](PIANO_INTEGRAZIONE_V31.md). |
 | Fino al rilascio | M7 accompagna sviluppo e accessibilità. Dopo la prima mappa completa, M8 caratterizza i campus 2 e 3 ed estende la campagna ai campus 4–6. M9 verifica bilanciamento, prestazioni, migrazioni e pubblicazione. [Criteri per i sei campus](AUDIT_GAMEPLAY.md). |
 

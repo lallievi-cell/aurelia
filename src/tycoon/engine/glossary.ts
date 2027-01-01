@@ -363,9 +363,9 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     term: "Quota fondatore e quota di mercato",
     aliases: ["investitore", "investimenti", "capitale", "proprietà", "finanziamento", "azioni", "diluizione", "quote"],
     category: "contratti",
-    summary: "La quota fondatore misura la tua proprietà nell’azienda. La quota di mercato misura la presenza dell’azienda sul mercato.",
-    tip: "Prima di accettare soldi da un investitore, controlla quanta proprietà cedi. Per difendere le vendite, valuta invece il prezzo dei farmaci.",
-    numbers: "Con Lancio globale il limite della quota di mercato sale al 48% (54% con padronanza). La soglia di prezzo base oltre la quale rischi di perdere quota sale da 120 a 130 con il Logger GDP.",
+    summary: "La quota fondatore è la parte dell’azienda che possiedi. La quota di mercato misura le tue vendite rispetto ai concorrenti.",
+    tip: "Prima di accettare un investimento, controlla quanta proprietà cedi. La quota di mercato influisce sulle vendite di tutti i tuoi farmaci.",
+    numbers: "Con Lancio globale il limite della quota di mercato sale al 48% (54% con padronanza). Il prezzo iniziale vale 100%. Con il Logger GDP la soglia oltre cui rischi di perdere quota sale dal 120% al 130% nel profilo base.",
     related: ["pipeline", "licenza", "sigla-gdp-tmf"],
   },
 
@@ -408,7 +408,7 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     category: "ricerca",
     summary: "Il brevetto protegge la scoperta. Se concedi una licenza, incassi subito e lasci ad altri il resto dello sviluppo.",
     tip: "Prima del brevetto allestisci l’Unità fase I con la Farmacia clinica. Per cedere il progetto sblocca anche Licenze.",
-    numbers: "Puoi cedere una molecola già brevettata e ancora in sviluppo. Il Banco brevetti riduce del 25% il costo di deposito. La padronanza di Brevetti toglie un altro 12% dal costo ridotto. La padronanza di Licenze aumenta l’incasso dell’8%.",
+    numbers: "Puoi cedere una molecola già brevettata e ancora in sviluppo. Conservi il bonus della fase III fino al verdetto. Il Banco brevetti riduce del 25% il costo di deposito. La padronanza di Brevetti toglie un altro 12% dal costo ridotto. La padronanza di Licenze aumenta l’incasso dell’8%.",
     related: ["pipeline", "finanza-quote"],
   },
   {
@@ -553,7 +553,7 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     category: "sigle",
     summary: "GDP riguarda la distribuzione dei farmaci. IMP indica il farmaco in studio. TMF è l’archivio dei documenti dello studio.",
     tip: "Per iniziare la fase III prepara l’Archivio TMF. Dopo il lancio usa il Logger GDP per difendere la quota di mercato.",
-    numbers: "Il Magazzino IMP consuma un’unità di principio attivo a settimana durante gli studi di fase II e III. Il Logger GDP alza da 120 a 130 la soglia base di prezzo oltre la quale rischi di perdere quota.",
+    numbers: "Il Magazzino IMP consuma un’unità di principio attivo a settimana durante gli studi di fase II e III. Il Logger GDP alza dal 120% al 130% la soglia base di prezzo oltre la quale rischi di perdere quota.",
     related: ["pipeline", "finanza-quote"],
   },
   {

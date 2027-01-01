@@ -65,7 +65,7 @@ function RoomImage({def,furnished=true,size,initialView}:ThumbnailProps & {initi
  </div>;
 }
 
-export function AtelierBuildCatalog({game,onSite,onExit,entries,suggested,initialRoom,onBuild,onPreview,furnished,onFurnished,target,origin,onTarget,getQuote,onSize}:{game:Game;onSite:()=>void;onExit:()=>void;entries:Entry[];suggested?:RoomType;initialRoom?:RoomType;onBuild:(type:RoomType)=>void;onPreview:(type:RoomType|null)=>void;furnished:boolean;onFurnished:(show:boolean)=>void;target:{c:number;r:number};origin:{c:number;r:number};onTarget:(cell:{c:number;r:number})=>void;getQuote:(type:RoomType)=>RoomBuildQuote;onSize:(size:RoomSize|null)=>void}){
+export function AtelierBuildCatalog({game,onSite,onExit,entries,suggested,initialRoom,onBuild,onPreview,furnished,onFurnished,target,origin,onTarget,getQuote,onSize}:{game:Game;onSite:()=>void;onExit:()=>void;entries:Entry[];suggested?:RoomType;initialRoom?:RoomType;onBuild:(type:RoomType,equipped?:boolean)=>void;onPreview:(type:RoomType|null)=>void;furnished:boolean;onFurnished:(show:boolean)=>void;target:{c:number;r:number};origin:{c:number;r:number};onTarget:(cell:{c:number;r:number})=>void;getQuote:(type:RoomType)=>RoomBuildQuote;onSize:(size:RoomSize|null)=>void}){
  const [family,setFamily]=useState<Family|"all">("all"),[query,setQuery]=useState(""),[readyOnly,setReadyOnly]=useState(false),[selected,setSelected]=useState<RoomType|null>(initialRoom??null);
  const [info,setInfo]=useState(false),[mini,setMini]=useState(false),[nudge,setNudge]=useState(false);
  const host=useRef<HTMLDivElement>(null);
@@ -113,7 +113,7 @@ export function AtelierBuildCatalog({game,onSite,onExit,entries,suggested,initia
   {entry&&quote?<section className="build-board" data-testid="room-build-detail" data-mini={mini} data-compact={compact}>
    <header>
     <button data-testid={guided?"change-project":undefined} aria-label={guided?"Altre costruzioni":pair?"Torna al confronto":"Torna al catalogo"} onClick={guided?onSite:back}><ArrowLeft/></button>
-    <div><strong>{entry.def.name}</strong><small data-testid="build-position">{guided?quote.w+" × "+quote.h:"Casella "+target.c+", "+target.r} · {quote.upkeep.toLocaleString("it-IT")} €/sett.</small></div>
+    <div><strong>{entry.def.name}</strong><small data-testid="build-position">{guided?quote.w+" × "+quote.h:"Casella "+target.c+", "+target.r}<span> · {quote.upkeep.toLocaleString("it-IT")} €/sett.</span></small></div>
     {guided&&!mini&&<button className="first-adjust" aria-expanded={adjust} onClick={()=>{setAdjust(!adjust);setInfo(false);}}>{adjust?"Fine":"Modifica"}</button>}
     <button aria-label={mini?"Espandi scheda":"Riduci scheda"} onClick={()=>setMini(!mini)}>{mini?<ChevronUp/>:<ChevronDown/>}</button>
     <button aria-label="Annulla costruzione" onClick={onExit}><X/></button>
@@ -157,10 +157,14 @@ export function AtelierBuildCatalog({game,onSite,onExit,entries,suggested,initia
      <div role="status" data-testid="build-connection" data-state={block?"blocked":quote.connected?"ready":"warning"}>{block||(quote.connected?"Collegata al corridoio":"Senza accesso · Servirà un corridoio")}</div>
     </div>
     {guided&&(block||!quote.connected)&&<button data-testid="reset-site" onClick={()=>{onSize(null);onTarget(origin);}}>Ripristina proposta</button>}
-    {first&&<FirstRoomQuote game={game} quote={quote} furnished={furnished}/>}
-    <footer><span>{first?(furnished?"Arredi esclusi":"Strumenti a parte"):<>Cassa senza premi <b>{euro(quote.cashAfter)}</b></>}</span>
-     <button data-testid="confirm-room-build" disabled={!!block} onClick={()=>onBuild(entry.def.type)}><Check/> <span>{first?"Stanza vuota":"Costruisci"} <b>{quote.cost.toLocaleString("it-IT")} €</b></span></button>
-    </footer>
+    {first?<FirstRoomQuote game={game} quote={quote} furnished={furnished}
+      onBuild={compact&&!furnished?equipped=>onBuild(entry.def.type,equipped):undefined}>
+      <footer><span>{furnished?"Arredi esclusi":"Strumenti a parte"}</span>
+       <button data-testid="confirm-room-build" disabled={!!block} onClick={()=>onBuild(entry.def.type)}><Check/> <span>Stanza vuota <b>{quote.cost.toLocaleString("it-IT")} €</b></span></button>
+      </footer>
+    </FirstRoomQuote>:<footer><span>Cassa senza premi <b>{euro(quote.cashAfter)}</b></span>
+     <button data-testid="confirm-room-build" disabled={!!block} onClick={()=>onBuild(entry.def.type)}><Check/> <span>Costruisci <b>{quote.cost.toLocaleString("it-IT")} €</b></span></button>
+    </footer>}
    </>}
   </section>:pair?<div className="room-pair" data-testid="compare-rooms" role="region" aria-label="Confronto stanze">
     <AtelierCommand glyph="arrow" onClick={()=>{setComparing(false);setPinned([]);}}>Torna al catalogo</AtelierCommand>

@@ -19,3 +19,14 @@ export function researchDossier(g:Game,p:Program){
  const cashAfterFailure=risk>0?g.cash-Math.round(cost*.35)-vialCost:null;
  return {pace,step,cost,risk,gate,total,cashAfterSuccess,cashAfterFailure,requiresVials,missing,vialCost,canPush,pushBlock,canLicense,licenseBlock,licensePayment:canLicense?licenseValue(p,g):null,authorities};
 }
+
+/** Remaining decisions only, assuming success at each step. No previews of future RNG. */
+export function remainingStudy(g:Game, p:Program){
+ let cost=0, vials=0;
+ for(let stage=p.stage, step=NEXT_STAGE[stage];step;step=NEXT_STAGE[stage]){
+   cost+=researchCost(g,{...p,stage});
+   if(p.modality==="biologico"&&(stage==="phase1"||stage==="phase2"))vials+=4;
+   stage=step.stage;
+ }
+ return {cost,vials};
+}

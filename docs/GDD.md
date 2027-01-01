@@ -1,5 +1,13 @@
 # AURELIA — Master Game Design Document v3.1
 
+## Come arrivare alla decisione successiva · 1 gennaio 2027
+
+[UX8.5](implementation/UX8.5.md) permette di comprare il primo Locale pilota con il reattore e il primo laboratorio di controllo con la bilancia. La scelta vale per la proposta iniziale prima del primo incasso. Comprare insieme costa quanto fare i due acquisti separati. La persona che occupa la postazione si sceglie dopo. L’esempio di arredo nel catalogo rimane illustrativo.
+
+Nella scheda delle stelle contano i lotti degli ordini consegnati durante i turni. La consegna speciale in ospedale aumenta solo il totale del campus. Le scorte per i prodotti propri restano distinte. Le due coppie di settimane scorrono ogni turno. Per l’utile vale la somma dei ricavi da ordini, licenze e vendite meno le spese. Una seduta lontana può risultare libera anche se chi è stanco non riesce ad andare e tornare. La scheda suggerisce dove intervenire, lasciando al giocatore il controllo del tempo.
+
+Dalla fase III fino al verdetto si mantiene lo stesso bonus di 700.000 € sulla base della licenza. Gli altri modificatori continuano ad applicarsi. La cessione paga una volta sola. Il costo per proseguire somma i passaggi ancora da pagare fino alla domanda in caso di successo. I prezzi di vendita sono percentuali del prezzo base di lancio. Modificare il prezzo aggiorna subito la domanda prevista e l’autonomia. Le vendite concluse conservano i propri importi. Dal secondo prodotto l’anteprima mostra il cambiamento della quota di mercato aziendale, che influisce anche sui prodotti già in commercio. Se c’è un solo prodotto, la scheda può attribuirgli l’incasso commerciale del turno senza mescolare prodotti diversi.
+
 ## Come spiegare una scelta · 1 gennaio 2027
 
 [UX8.4](implementation/UX8.4.md) mette in primo piano la domanda del giocatore. Prima della firma si leggono il compenso, il guadagno stimato, il tempo e il rischio. Un blocco indica cosa manca e dove intervenire. Il Glossario accetta frasi comuni, sigle e nomi precedenti. Conservare il nome esatto dei comandi fra consiglio e destinazione. I dettagli sul settore possono aspettare l’apertura della scheda.

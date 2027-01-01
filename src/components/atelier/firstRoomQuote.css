@@ -19,3 +19,92 @@
 .build-board .first-room-quote strong {
   font-weight: 1000;
 }
+/* Guided placement only. Align the two cash balances so the extra equipment
+   cost and the award can be compared before either purchase. */
+.build-board .first-kit {
+  display: grid;
+  padding: 5px;
+  border-radius: 12px;
+  background: #07314f;
+  gap: 5px;
+  color: #e6f8ff;
+  font: 800 12px/1.17 var(--game-type);
+}
+.first-kit-info {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.first-kit-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  text-align: center;
+  gap: 6px;
+}
+.first-kit-options > div > div {
+  padding-top: 6px;
+  display: grid;
+  gap: 1px;
+}
+.first-kit-options strong {
+  color: #a4ffda;
+}
+.first-kit p {
+  text-align: center;
+}
+.campus-hud.aurelia-shell
+  .aurelia-stage
+  .build-dock[data-testid="campus-inspector"]
+  .first-kit-options
+  button {
+  width: 100%;
+  flex-direction: column;
+  min-height: 48px;
+}
+.first-kit-options button b {
+  font-size: 16px;
+}
+.campus-hud.aurelia-shell
+  .aurelia-stage
+  .build-dock[data-testid="campus-inspector"]
+  .first-kit-options
+  [data-testid="confirm-equipped-room"] {
+  background: var(--button);
+  color: #58340a;
+  border-color: #ffce5c;
+  box-shadow:
+    inset 0 -3px #dd9026,
+    0 2px #8d5215;
+}
+
+/* Both buttons already specify the total weekly expense. Keep the preview
+   footprint in the title and leave room for the name on the narrow dock. */
+.campus-hud.aurelia-shell
+  .aurelia-stage
+  .build-dock[data-testid="campus-inspector"]
+  .build-board:has(.first-kit)
+  header {
+  & [data-testid="build-position"] span {
+    display: none;
+  }
+  & strong {
+    font-size: 15px;
+    overflow-wrap: normal;
+  }
+  & .first-adjust {
+    padding: 0 3px;
+  }
+}
+@media (max-width: 364px), (orientation: landscape) {
+  .campus-hud.aurelia-shell
+    .aurelia-stage
+    .build-dock[data-testid="campus-inspector"]
+    .build-board:has(.first-kit)
+    header {
+    gap: 3px;
+    & strong {
+      font-size: 13px;
+    }
+  }
+}

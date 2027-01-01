@@ -1,19 +1,23 @@
 import { useLayoutEffect, useRef } from "react";
 import { Check, ChevronRight, Clock3, Trophy, X } from "lucide-react";
-import { NEEDS } from "@/tycoon/engine/staffNeeds";
+import { campaignTip, factoryLines, type CampaignLink } from "@/tycoon/engine/campaignAdvice";
 import { euro } from "@/tycoon/model";
 import type { CampusGame } from "@/tycoon/engine/scenarioProgress";
 import {
   SCENARIOS, observedUpgrade, scenarioObjectives,
   type CampusId, type Career, type Objective, type ScenarioReward,
 } from "@/tycoon/engine/scenarios";
-import { introUpgrades } from "@/tycoon/engine/session";
+
 import { brandAsset } from "./BrandLogo";
 import { CampusBadge } from "./CampusBadge";
 import "./campaignProgress.css";
 
-type Destination = "deals" | "team" | "world" | "growth";
+
 const services = {
+  map: { title: "Vai al campus", icon: "campus" },
+  room: { title: "Apri reparto", icon: "campus" },
+  tech: { title: "Vedi tecnologia", icon: "tech" },
+  research: { title: "Apri ricerca", icon: "research" },
   deals: { title: "Apri contratti", icon: "contracts" },
   team: { title: "Apri squadra", icon: "staff" },
   world: { title: "Apri bilancio", icon: "finance" },
@@ -55,36 +59,37 @@ export function CampaignButton({ game, onOpen, disabled }: {
   );
 }
 
-// Route the player by the engine's first outstanding goal, prioritizing an available improvement.
-function advice(game: CampusGame, goals: Objective[], upgrading: boolean): { text: string; to?: Destination } {
-  if (upgrading) return { text: "Miglioria installata! Avanza di una settimana per registrarla." };
-  const missing = goals.filter(g => !g.met);
-  const upgrade = missing.some(g => g.id === "officina.upgrade");
-  if (upgrade && introUpgrades(game).length)
-    return { text: "Il filtro accelera la linea. Calibrare la Bilancia rende i controlli più affidabili.", to: "growth" };
-  const key = missing[0]?.id.split(".")[1].split("-")[0];
-  switch (key) {
-    case "upgrade": return { text: "Aggiungi il Filtro in linea nel Locale pilota oppure porta la Bilancia al livello 2 in laboratorio." };
-    case "cash": return { text: "Confronta gli incassi previsti con le spese. Per la stella la cassa deve superare zero a fine settimana.", to: "world" };
-    case "surplus": return { text: "In ciascuna coppia di settimane, i ricavi da ordini, vendite e licenze devono superare le spese. Prestiti e premi sono esclusi.", to: "world" };
-    case "rest": return { text: `Tieni un posto libero in Sala relax vicino al lavoro. Con energia prevista sotto ${NEEDS.breakEnd}, chi ha tempo può fare una pausa.`, to: "team" };
-    case "training": return { text: "Prepara l’Aula con la Postazione docente e la Lavagna didattica. Scegli chi può lasciare il reparto per seguire le lezioni.", to: "team" };
-    case "morale": return { text: "La media comprende anche chi aspetta un incarico. Controlla chi ha il morale basso e migliora il comfort del reparto.", to: "team" };
-    case "pace": return { text: "Controlla i lotti vicini alla consegna. Devono arrivare ai clienti nelle stesse quattro settimane.", to: "deals" };
-    case "lines": return { text: "Distribuisci gli ordini tra due linee. Ogni settimana le consegne di quattro settimane fa escono dal conteggio.", to: "deals" };
-    case "queue": return { text: "Controlla se mancano strumenti o analisti. Con due o più lotti in attesa, il conteggio delle settimane riparte da zero.", to: "deals" };
-    case "punctual": return { text: "Dai la precedenza agli ordini in scadenza. Anche un lotto consegnato nella settimana indicata è puntuale.", to: "deals" };
-    case "deliveries": return {
-      text: upgrade && game.stats.batches === 0
-        ? "Dopo il primo lotto consegnato puoi scegliere la miglioria."
-        : "Conta ogni lotto consegnato a un cliente. I lotti per le tue scorte restano esclusi.",
-      to: "deals",
-    };
-    default: return { text: "Mantieni i risultati fino alla fine della settimana per ottenere la stella." };
+function GoalEvidence({game,goal}:{game: CampusGame;goal:Objective}) {
+  if (goal.id.includes(".deliveries-") && game.scenario && game.stats.batches>game.scenario.deliveries)
+    return <p className="campaign-hint">Le consegne speciali contano solo nel totale del campus.</p>;
+  if(goal.periods) return <div className="campaign-evidence" data-testid="campaign-periods">
+    {goal.periods.map(({start,end,net},i)=><span key={i} data-good={net!==null&&net>0}>
+      {net===null?<><span>Periodo {i+1}</span>In attesa</>:<>
+        <span>Sett. {start}–{end}</span>
+        <b>{net===0?"Pareggio":(net>0?"+":"")+net.toLocaleString("it-IT")+" €"}</b>
+      </>}
+    </span>)}
+  </div>;
+  if(goal.lotsByLine){
+    const lines=factoryLines(game);
+    const counts=new Map(goal.lotsByLine);
+    for(const line of lines) if(!counts.has(line.id)) counts.set(line.id,0);
+    if(!counts.size)return null;
+    return <div className="campaign-evidence" data-testid="campaign-lines">
+      {Array.from(counts,([id,n])=><span key={id} data-good={n>=(goal.id==="fabbrica.lines-2"?2:1)}>
+        <span>{lines.find(l=>l.id===id)?.name??"Linea rimossa"}</span>
+        <b>{n} {n===1?"lotto":"lotti"}</b>
+      </span>)}
+    </div>;
   }
+  if(goal.id==="fabbrica.queue"&&game.scenario){
+    const last=game.scenario.recent.at(-1)?.waiting;
+    if(last!==undefined)return <p className="campaign-hint">A fine turno in attesa di controllo · {last}</p>;
+  }
+  return goal.detail?<p className="campaign-hint">{goal.detail}</p>:null;
 }
 
-function Goal({ goal, pending }: { goal: Objective; pending: boolean }) {
+function Goal({ game, goal, pending }: { game: CampusGame; goal: Objective; pending: boolean }) {
   const { current, target, met } = goal;
   const cash = goal.id === "officina.cash";
   const above = !cash && current > target;
@@ -96,7 +101,7 @@ function Goal({ goal, pending }: { goal: Objective; pending: boolean }) {
       </span>
       <div>
         {goal.label}{above && ` (minimo ${target})`}
-        {goal.detail && <p className="campaign-hint">{goal.detail}</p>}
+        <GoalEvidence game={game} goal={goal}/>
       </div>
       <strong>{value}</strong>
     </li>
@@ -109,7 +114,7 @@ type ProgressProps = {
   rewards?: readonly ScenarioReward[];
   unsaved?: boolean;
   onClose: () => void;
-  onVisit?: (destination: Destination) => void;
+  onVisit?: (link: CampaignLink) => void;
   onStartNext?: (campus: CampusId) => void;
 };
 
@@ -127,8 +132,8 @@ export function CampaignProgress({ game, career, rewards = [], unsaved, onClose,
   const { name, badges } = SCENARIOS[id];
   const goals = scenarioObjectives(run, game)[stars] ?? [];
   const upgrading = goals.some(g => g.id === "officina.upgrade" && !g.met) && observedUpgrade(game);
-  const tip = advice(game, goals, upgrading);
-  const to = tip.to;
+  const tip = campaignTip(game, goals, upgrading);
+  const {link} = tip;
   const unlocked = rewards.find(r => r.unlock)?.unlock;
   const celebrating = rewards.length > 0 && !unsaved;
   const best = career?.[id] ?? 0;
@@ -177,8 +182,8 @@ export function CampaignProgress({ game, career, rewards = [], unsaved, onClose,
               <p>{["Prima", "Seconda", "Terza"][stars]} stella</p>
               <h3>{next}</h3>
             </div>
-            <ul>{goals.map(goal => <Goal key={goal.id} goal={goal} pending={upgrading && goal.id === "officina.upgrade"} />)}</ul>
-            <p className="campaign-hint">{tip.text}</p>
+            <ul>{goals.map(goal => <Goal game={game} key={goal.id} goal={goal} pending={upgrading && goal.id === "officina.upgrade"} />)}</ul>
+            <p className="campaign-hint campaign-next-step" data-testid="campaign-tip">{tip.text}</p>
           </>}
           {!next && <div className="campaign-record">
             <Trophy aria-hidden="true" />
@@ -190,8 +195,8 @@ export function CampaignProgress({ game, career, rewards = [], unsaved, onClose,
         </>}
       </div>
       <footer>
-        {!celebrating && next && to && onVisit && <button type="button" data-testid={"campaign-visit-" + to} onClick={() => onVisit(to)}>
-          <CampusBadge name={services[to].icon} />{services[to].title}<ChevronRight />
+        {!celebrating && next && link && onVisit && <button type="button" data-testid={"campaign-visit-" + link.to} onClick={() => onVisit(link)}>
+          <CampusBadge name={services[link.to].icon} />{services[link.to].title}<ChevronRight />
         </button>}
         <button type="button" data-testid="campaign-continue" onClick={onClose}>
           {celebrating || !next ? "Continua a giocare" : "Chiudi"}

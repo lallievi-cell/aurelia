@@ -243,9 +243,10 @@ import "./atelier/technologyPaths.css";
 import "./atelier/technologyShowcase.css";
 import "./atelier/technologyNode.css";
 import "./atelier/researchLabs.css";
-import {DecisionQueue, StudyDecision, StudyRoute} from "./atelier/ResearchDecisions";
+import {DecisionQueue, LicenseComparison, StudyDecision, StudyRoute} from "./atelier/ResearchDecisions";
 import "./atelier/researchDecisions.css";
 import { RoomStarterHire } from "./atelier/RoomStarterHire";
+import { buildFirstRoomWithGear } from "@/tycoon/engine/firstRoomQuote";
 import { firstEquipment, previewFirstEquipment } from "@/tycoon/engine/firstEquipment";
 import "./atelier/firstDelivery.css";
 import {FirstJourney} from "./atelier/FirstJourney";
@@ -1001,10 +1002,15 @@ export function AureliaGame() {
         <CampaignProgress game={game} rewards={campaignPanel} career={getCareer()} unsaved={unsaved}
           onClose={()=>setCampaignPanel(null)}
           onStartNext={startAnother}
-          onVisit={destination=>{
+          onVisit={link=>{
             setCampaignPanel(null);
-            if(destination==="growth"){visitGrowth();return;}
-            setRoomId(null);setCell(null);setStaffId(null);setTab(destination);
+            if(link.to==="growth"){visitGrowth();return;}
+            if(link.to==="room"){openFromWorkspace(link.roomId);return;}
+            if(link.to==="tech"){
+              setStudyTrip(null);
+              setTechSession({...DEFAULT_TECH_SESSION,area:technologyArea[link.tech],selected:link.tech,goal:link.tech});
+            }
+            setRoomId(null);setCell(null);setStaffId(null);setTab(link.to);
           }}/>
       )}
       {directory==="rooms"&&<CampusDirectory game={game} close={()=>setDirectory(null)} visit={visitRoom}/>}
@@ -1030,7 +1036,7 @@ export function AureliaGame() {
       <CampusDistress recovery={recovery} game={game} guide={guideControl} apply={apply} onMenu={returnToMenu}
         finance={()=>{setPlaying(false);setTab("world");}}
         onNew={()=>startAnother()}/>
-      {placement&&tab==="map"?<div className="build-tip">{showExample?"Esempio · Arredi esclusi":"Stanza vuota"} · Trascina per spostare</div>:(game.cash>=0||studyAlert)&&!game.distress?.bankrupt&&(tab==="map"||separateWarning)?objective:null}
+      {placement&&tab==="map"?<div className="build-tip">{showExample?"Esempio · Arredi esclusi":cell?.proposal?"Anteprima":"Stanza vuota"} · Trascina per spostare</div>:(game.cash>=0||studyAlert)&&!game.distress?.bankrupt&&(tab==="map"||separateWarning)?objective:null}
       {power&&power.off.length>0&&<button type="button" className="aurelia-warning network-alert" data-testid="outage-alert"
         aria-haspopup="dialog" onClick={()=>setDirectory("power")}>
         <AtelierIcon name="utilities"/><strong>{power.off.length} {power.off.length===1?"utenza spenta":"utenze spente"}</strong>
@@ -1287,6 +1293,7 @@ export function AureliaGame() {
         {tab === "map" && cell ? (
           <BuildSheet
             key={`${cell.c}-${cell.r}-${cell.proposal??(cell.corridorPath?"path":"site")}`}
+            currentGame={()=>gameRef.current}
             proposal={cell.proposal}
             corridorPath={cell.corridorPath}
             game={game}
@@ -1576,7 +1583,7 @@ function bindNavigationTap(button: HTMLButtonElement | null) {
   return () => controller.abort();
 }
 
-function BuildSheet({ proposal,corridorPath,projecting,game, c, r, apply, close, built, bought, suggestedRoom,onPreview,furnished,onFurnished,target,onTarget,size,onSize,onParcelSelect }: { proposal?:"pilot"|"qc"; corridorPath?:Cell[]; projecting:boolean;game: Game; c: number; r: number; suggestedRoom?: RoomType; onPreview:(type:RoomType|null)=>void; furnished:boolean; onFurnished:(value:boolean)=>void; size?:RoomSize; onSize:(size:RoomSize|null)=>void; onParcelSelect:(id:ParcelId)=>void; target:{c:number;r:number};onTarget:(cell:{c:number;r:number})=>void; apply: (g: Game | string) => void; close: () => void; built:(id:string,guided:boolean)=>void; bought: () => void }) {
+function BuildSheet({ currentGame,proposal,corridorPath,projecting,game, c, r, apply, close, built, bought, suggestedRoom,onPreview,furnished,onFurnished,target,onTarget,size,onSize,onParcelSelect }: { currentGame:()=>Game|null; proposal?:"pilot"|"qc"; corridorPath?:Cell[]; projecting:boolean;game: Game; c: number; r: number; suggestedRoom?: RoomType; onPreview:(type:RoomType|null)=>void; furnished:boolean; onFurnished:(value:boolean)=>void; size?:RoomSize; onSize:(size:RoomSize|null)=>void; onParcelSelect:(id:ParcelId)=>void; target:{c:number;r:number};onTarget:(cell:{c:number;r:number})=>void; apply: (g: Game | string) => void; close: () => void; built:(id:string,guided:boolean)=>void; bought: () => void }) {
   const confirm=useCampusConfirm();
   const parcel = parcelAt(c, r,game);
   const tile = game.tiles[r]![c]!;
@@ -1648,8 +1655,11 @@ function BuildSheet({ proposal,corridorPath,projecting,game, c, r, apply, close,
         ) : (
           <div className="room-shelf">
             <div className="aurelia-catalog-header" data-testid="room-catalog-summary"><strong>Stanze</strong><small>{available}/{options.length} disponibili</small></div>
-            <AtelierBuildCatalog key={want} game={game} onSite={()=>setWant(null)} onExit={close} initialRoom={want==="suggestion"?proposal??suggested?.type:undefined} entries={ordered} suggested={suggestedRoom} onPreview={onPreview} furnished={furnished} onFurnished={onFurnished} target={target} origin={{c,r}} onTarget={onTarget} onSize={onSize} getQuote={type=>roomBuildQuote(game,type,target.c,target.r,size)} onBuild={type=>{
-              const result=placeRoom(game,type,target.c,target.r,size);
+            <AtelierBuildCatalog key={want} game={game} onSite={()=>setWant(null)} onExit={close} initialRoom={want==="suggestion"?proposal??suggested?.type:undefined} entries={ordered} suggested={suggestedRoom} onPreview={onPreview} furnished={furnished} onFurnished={onFurnished} target={target} origin={{c,r}} onTarget={onTarget} onSize={onSize} getQuote={type=>roomBuildQuote(game,type,target.c,target.r,size)} onBuild={(type,equipped)=>{
+              if(currentGame()!==game)return;
+              const result=equipped
+                ? buildFirstRoomWithGear(game,roomBuildQuote(game,type,target.c,target.r,size))
+                : placeRoom(game,type,target.c,target.r,size);
               apply(result);
               if(typeof result!=="string"){
                 const created=result.rooms.find(r=>!game.rooms.some(old=>r.id===old.id));
@@ -3331,14 +3341,18 @@ function StudyPage({ game, program, apply,postpone,openTech,onRoom }: { postpone
           {launchInfo && (
             <div className="rounded-xl border border-line/80 bg-paper/70 p-2.5 text-xs text-mist grid gap-1" data-testid="launch-supply-preview">
               <strong className="text-ink">
-                Fornitura iniziale: {launchInfo.mode === "inhouse" ? "Produzione interna (100% ricavo lordo)" : "Terzista esterno (62% sulle unità mancanti)"}
+                {launchInfo.mode === "inhouse" ? "Produci tu e incassi il prezzo pieno" : "Un fornitore copre le unità mancanti. Su queste incassi il 62%."}
               </strong>
               <span>
-                Riserva iniziale: {launchInfo.initialStock} unità · soglia riordino {launchInfo.targetStock} u · domanda stimata {launchInfo.weeklyDemand} u/sett.
+                Parti con {launchInfo.initialStock} unità. Domanda stimata di {launchInfo.weeklyDemand} a settimana.
+                {launchInfo.mode === "inhouse" && " Sotto "+launchInfo.targetStock+" unità la fabbrica cerca di produrre un nuovo lotto."}
               </span>
+              {game.products.length > 0 && <span data-testid="launch-market-share">
+                Quota di mercato · {game.playerShare.toLocaleString("it-IT")}% → {launchInfo.shareAfterLaunch.toLocaleString("it-IT")}%. Influisce sulle vendite di tutti i tuoi farmaci.
+              </span>}
               {launchInfo.mode === "inhouse" && launchInfo.competingJobs > 0 && (
                 <span className="text-amber">
-                  Ci sono {launchInfo.competingJobs} ordini già sulle linee: i riordini interni competeranno con i contratti.
+                  Le linee servono anche gli ordini dei clienti ({launchInfo.competingJobs}). Le scorte potrebbero arrivare in ritardo.
                 </span>
               )}
             </div>
@@ -3370,15 +3384,18 @@ function StudyPage({ game, program, apply,postpone,openTech,onRoom }: { postpone
         </button></div>
       ) : null}
       {dossier.canLicense ? (
-        <details className="rd-license" key={program.stage}><summary>Licenza · +{euro(dossier.licensePayment??0)} <ChevronDown size={18}/></summary><p className="text-sm text-mist">Cedendo il programma rinunci ai diritti di sviluppo in cambio di un pagamento.</p>{path.license&&<ResearchUnlock id={path.license} game={game} open={openTech} label="Opzione di cessione"/>}
-        <button disabled={!!dossier.licenseBlock}
+        <details className="rd-license" key={program.stage}>
+        <summary>{dossier.licenseBlock?"Confronta la licenza":"Licenza o lancio? · "+(dossier.licensePayment??0).toLocaleString("it-IT")+" €"} <ChevronDown size={18}/></summary>
+        <LicenseComparison game={game} program={program} dossier={dossier}/>
+        {path.license&&<ResearchUnlock id={path.license} game={game} open={openTech} label="Opzione di cessione"/>}
+        <button data-testid="license-accept" disabled={!!dossier.licenseBlock}
           type="button"
           className="mt-2 min-h-11 w-full rounded-full bg-paper hover:bg-line/40 text-sm transition-colors disabled:opacity-40"
           onClick={() => {
             apply(licenseOut(game, program.id));
           }}
         >
-          Conferma cessione · {euro(dossier.licensePayment??0)}
+          Conferma cessione · {(dossier.licensePayment??0).toLocaleString("it-IT")} €
         </button></details>
       ) : null}
       </section>
