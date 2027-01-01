@@ -9,29 +9,32 @@ export function decisionDeltas(before:Game,after:Game){
  function change(label:string,value:number,suffix="",expense=false){
   if(Math.abs(value)>=.005)changes.push({label,value:signed(value)+suffix,good:expense?value<0:value>0});
  }
+ function shareChange(label:string,delta:number,rival=false){
+  change(label,delta,Math.abs(delta)===1?" punto":" punti",rival);
+ }
  change("Cassa",after.cash-before.cash," €");
  change("Qualità",after.quality-before.quality);
  change("Reputazione",after.reputation-before.reputation);
  change("Conoscenza",after.science-before.science);
- change("Quota",after.playerShare-before.playerShare," pp");
+ shareChange("Quota di mercato",after.playerShare-before.playerShare);
  change("Personale",after.staff.length-before.staff.length);
  change("Lotti",after.stats.batches-before.stats.batches);
- change("API",after.api-before.api);
+ change("Principio attivo",after.api-before.api);
  change("Solvente",after.solvent-before.solvent);
  change("Eccipiente",after.eccipient-before.eccipient);
  for(const rival of after.rivals){
    const old=before.rivals.find(r=>r.id===rival.id);
-   if(old)change("Quota "+rival.name,rival.share-old.share," pp",true);
+   if(old)shareChange("Quota "+rival.name,rival.share-old.share,true);
  }
- if(after.partnership&&before.partnership)change("Accordo",after.partnership.dueWeek-before.partnership.dueWeek," sett.");
+ if(after.partnership&&before.partnership)change("Tempo per l’accordo",after.partnership.dueWeek-before.partnership.dueWeek," sett.");
  for(const room of after.rooms){
    if(room.type!=="power")continue;
    const old=before.rooms.find(r=>r.id===room.id);
-   change("Riserva",(room.reserveCharge??0)-(old?.reserveCharge??0)," kW·sett.");
+   change("Carica di riserva",(room.reserveCharge??0)-(old?.reserveCharge??0)," unità");
  }
  for(const product of after.products){
    const old=before.products.find(p=>p.id===product.id);
-   if(old)change("Scorte "+product.code,(product.stock??0)-(old.stock??0)," u.");
+   if(old)change("Scorte "+product.code,(product.stock??0)-(old.stock??0)," unità");
  }
  // Compare the same people. A departure must not be reported as a change of morale.
  const staff=new Map(before.staff.map(s=>[s.id,s]));

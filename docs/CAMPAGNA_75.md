@@ -2,9 +2,9 @@
 
 ## Ordine attivo · 1 gennaio 2027
 
-**Disponibile in [`8bcd01e`](https://github.com/lallievi-cell/aurelia/actions/runs/53015805258)** · 51 tecnologie, 31 stanze, 102 attrezzature. [M5b.1](implementation/M5b.1.md#prezzi-e-vincoli-della-versione-integrata) e [M6.0](implementation/M6.0.md) sono pubblicate. L’officina, Campus in crescita e Fabbrica in fermento hanno nove stelle complessive. Sandbox resta separata. Il completamento delle tre mappe e i successivi tre campus restano da realizzare.
+**Disponibile in [`87e54e8`](https://github.com/lallievi-cell/aurelia/actions/runs/53112797355)** · 51 tecnologie, 31 stanze, 102 attrezzature. [M5b.1](implementation/M5b.1.md#prezzi-e-vincoli-della-versione-integrata) e [M6.0](implementation/M6.0.md) sono pubblicate. L’officina, Campus in crescita e Fabbrica in fermento hanno nove stelle complessive. Sandbox resta separata. Il completamento delle tre mappe e i successivi tre campus restano da realizzare.
 
-**Prima del nuovo contenuto** · [UX8.3d.1 · ordini e scorte](implementation/UX8.3d.1.md) → [UX8.3d.2 · costruzione](implementation/UX8.3d.2.md) → [UX8.3d.3 · squadra](implementation/UX8.3d.3.md) → [UX8.4–7](ROADMAP_INTERFACCIA.md). Solo dopo il collaudo, ripartire da P3 e P4. Confrontare due partite equivalenti con e senza automazione, misurando fermi, costi, consegne e interventi richiesti. Il vantaggio deve restare comprensibile anche lasciando agire il campus.
+**Prima del nuovo contenuto** · [UX8.3d.3](implementation/UX8.3d.3.md) pubblicata. [UX8.4](implementation/UX8.4.md) chiarisce i nove obiettivi a stella e i 18 traguardi aziendali. Per Campus in crescita si provano sia il Filtro sia la Bilancia, sempre entro 75 settimane di simulazione. Resta da controllare il ritmo con persone alla prima partita in [UX8.5–7](ROADMAP_INTERFACCIA.md). Solo dopo il collaudo, ripartire da P3 e P4. Confrontare due partite equivalenti con e senza automazione, misurando fermi, costi, consegne e interventi richiesti. Il vantaggio deve restare comprensibile anche lasciando agire il campus.
 
 | Tappa prevista | Decisione o prova | Tecnologie / stanze cumulative |
 |---|---|---:|

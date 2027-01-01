@@ -15,14 +15,14 @@ const routes = [
     title: "Sintesi",
     art: "top",
     badge: "Chimica",
-    description: "Sviluppi più in fretta i farmaci chimici.",
+    description: "La ricerca iniziale sui farmaci chimici è più veloce.",
   },
   {
     id: "biologici",
     title: "Biologici",
     art: "bottom",
-    badge: "Biotech",
-    description: "Studi biologici più veloci. Spogliatoio già disponibile.",
+    badge: "Biologia",
+    description: "Ricerca iniziale più veloce sui biologici. Puoi già costruire lo Spogliatoio.",
   },
 ] as const;
 
@@ -99,13 +99,13 @@ export function FoundationCampaign({
   );
 
   const slotPicker = (
-    <div className="aurelia-foundation-slots" role="group" aria-label="Slot di salvataggio">
+    <div className="aurelia-foundation-slots" role="group" aria-label="Posti per i salvataggi">
       <span className="aurelia-foundation-slots-label" aria-live="polite">
         {!slots.some(s => !s.blocked) ? "Salvataggi non disponibili" :
-          !destination ? "Scegli lo slot da sostituire" :
-          destination.blocked ? "Slot non disponibile" :
+          !destination ? "Scegli la partita da sostituire" :
+          destination.blocked ? "Posto non disponibile" :
           destination.summary ? (
-            <><strong>{SLOT_SHORT[destination.slotId]} · S{destination.summary.week}</strong>
+            <><strong>{SLOT_SHORT[destination.slotId]} · Sett. {destination.summary.week}</strong>
               <span>{destination.summary.company}</span></>
           ) : <>Salva in <strong>{SLOT_SHORT[destination.slotId]}</strong> · libero</>}
       </span>
@@ -146,7 +146,7 @@ export function FoundationCampaign({
         <div className="foundation-quick-plan">
           <div className="foundation-quick-copy">
             <h1>{DEFAULT_COMPANY_NAME}</h1>
-            <p>Apri il laboratorio e consegna il primo ordine.</p>
+            <p>Prepara la linea e consegna il primo ordine.</p>
           </div>
           <div className="foundation-quick-defaults">
             Sintesi · {DIFFICULTY_PROFILES.standard.label}
@@ -239,13 +239,13 @@ export function FoundationCampaign({
 
             <div><span>Reputazione</span><strong>{profile.reputation}</strong></div>
 
-            <div><span>Insolvenza</span><strong>{profile.allowBankruptcy ? `${profile.bankruptcyWeeks} sett.` : "Disattivata"}</strong></div>
+            <div><span>Chiusura</span><strong>{profile.allowBankruptcy ? `dopo ${profile.bankruptcyWeeks} sett. in rosso` : "Mai"}</strong></div>
           </div>
 
           {slotPicker}
         </section>
 
-        <section className="aurelia-foundation-right" aria-label="Scelta vocazione e avvio">
+        <section className="aurelia-foundation-right" aria-label="Specializzazione e avvio">
           <fieldset className="aurelia-foundation-routes">
             <legend>Specializzazione</legend>
             <div className="aurelia-foundation-route-grid">
@@ -255,6 +255,7 @@ export function FoundationCampaign({
                   key={route.id}
                   data-testid={`foundation-focus-${route.id}`}
                   aria-label={route.title}
+                  aria-describedby={"route-description-" + route.id}
                   aria-pressed={focus === route.id}
                   onClick={() => onFocus(route.id)}
                   className="aurelia-foundation-route"
@@ -268,7 +269,7 @@ export function FoundationCampaign({
                   </div>
                   <div className="aurelia-foundation-route-copy">
                     <strong>{route.title}</strong>
-                    <p>{route.description}</p>
+                    <p id={"route-description-" + route.id}>{route.description}</p>
                   </div>
                 </button>
               ))}
@@ -279,8 +280,9 @@ export function FoundationCampaign({
             <p className="aurelia-foundation-goal">
               <AtelierIcon name="info" />
               <span>{scenario === "fabbrica"
-                ? "Metti da parte i fondi per la seconda linea."
-                : scenario === "sandbox" ? "Niente stelle o rischi di insolvenza."
+                ? "Risparmia per costruire la seconda linea."
+                : scenario === "sandbox" ? "Gioca liberamente, senza stelle."
+                : scenario === "crescita" ? "Prepara uno spazio per le pause."
                 : "Consegna il primo ordine. Inizi in pausa."}</span>
             </p>
             <button type="submit" className="aurelia-foundation-start" disabled={!ready} data-testid="foundation-start">

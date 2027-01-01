@@ -1,10 +1,8 @@
 import { useMemo, useState } from "react";
 import { ArrowLeft, Check, Minus, Plus } from "lucide-react";
 import {
-  capOf,
   lotId,
   materialReadiness,
-  matPrice,
   MAT_LABEL,
   orderMat,
   roomDef,
@@ -13,13 +11,12 @@ import {
   type Job,
   type LineTurn,
 } from "@/tycoon/model";
-import { lotPurchaseUnits } from "@/tycoon/engine/lineSupplies";
+import { lotPurchaseUnits, stockAvailability, stockPurchase } from "@/tycoon/engine/lineSupplies";
 import { AtelierIcon } from "./Atelier";
 import { exactPay } from "./StaffDecisions";
 
 type Key = keyof typeof MAT_LABEL;
 const keys: Key[] = ["api", "solvent", "eccipient", "vials"];
-const labels = { ...MAT_LABEL, api: "Materiali base" };
 type Props = {
   game: Game;
   jobs: Job[];
@@ -55,7 +52,7 @@ export function ContractMaterials({ game, jobs, turn, apply, onRoom, origin, onR
   function buy(key: Key, n: number) {
     const next = orderMat(game, key, n);
     if (next === game) return;
-    setReceipt(labels[key] + " +" + n + " · pagati " + exactPay(game.cash - next.cash));
+    setReceipt(MAT_LABEL[key] + " +" + (next[key] - game[key]) + " · pagati " + exactPay(game.cash - next.cash));
     apply(next);
   }
   function stockMessage() {
@@ -64,10 +61,10 @@ export function ContractMaterials({ game, jobs, turn, apply, onRoom, origin, onR
         ? "Questo lotto è uscito dall’elenco. Scegli un altro ordine."
         : "Nessun lotto da rifornire.";
     if (plan.reason === "cash")
-      return "Il riordino richiede " + exactPay(plan.cost) + " dopo le altre spese.";
+      return "Per comprare ciò che manca servono " + exactPay(plan.cost) + " dopo le altre spese. Controlla la cassa.";
     if (plan.reason) return plan.detail;
-    if (plan.cost) return "Riordino automatico previsto · " + exactPay(plan.cost);
-    return predicted ? "Materiali coperti per il prossimo turno." : "Materiali disponibili ora.";
+    if (plan.cost) return "Acquisto automatico previsto · " + exactPay(plan.cost);
+    return predicted ? "Ci sono abbastanza materiali per il prossimo lotto." : "Materiali disponibili ora.";
   }
   return (
     <div
@@ -83,12 +80,12 @@ export function ContractMaterials({ game, jobs, turn, apply, onRoom, origin, onR
           onClick={() => onReturn(original)}
         >
           <ArrowLeft size={19} />
-          Torna a {original.client} · sett. {original.due}
+          Torna a {original.client} · scadenza S{original.due}
         </button>
       )}
       {!!needs.length && (
         <label className="lot-choice">
-          Fabbisogno del lotto
+          Materiali per il lotto
           <select
             id="contract-material-job"
             value={selected?.id ?? ""}
@@ -99,7 +96,7 @@ export function ContractMaterials({ game, jobs, turn, apply, onRoom, origin, onR
           >
             {!selected && (
               <option value="" disabled>
-                Scegli una commessa
+                Scegli un ordine
               </option>
             )}
             {needs.map((j) => (
@@ -132,9 +129,10 @@ export function ContractMaterials({ game, jobs, turn, apply, onRoom, origin, onR
             data-testid={"material-inbound-" + r.id}
             onClick={() => onRoom(r.id, selected)}
           >
-            In arrivo · {labels[r.inbound!.key]} × {r.inbound!.units} · S{r.inbound!.due}
+            In arrivo · {MAT_LABEL[r.inbound!.key]} × {r.inbound!.units} · S{r.inbound!.due} · {exactPay(r.inbound!.cost)} alla consegna
           </button>
         ))}
+      <small>Gli acquisti qui sotto arrivano subito. Le scorte sono condivise tra gli ordini.</small>
       <div className="aurelia-material-grid">
         {keys.map((key) => {
           const need = plan?.shortages.find((s) => s.key === key);
@@ -159,7 +157,7 @@ export function ContractMaterials({ game, jobs, turn, apply, onRoom, origin, onR
         onClick={() => apply(setAutoBuy(game, !game.autoBuy))}
       >
         <span className="aurelia-toggle-led" aria-hidden="true" />
-        Riordino automatico per tutto il campus · {game.autoBuy ? "attivo" : "spento"}
+        Riordino automatico per tutto il campus · {game.autoBuy ? "attivo" : "disattivato"}
       </button>
       <div className="aurelia-dispatch-actions">
         {game.rooms
@@ -201,44 +199,36 @@ function MaterialCard({
   required: number;
 }) {
   const [desired, setDesired] = useState<number>();
-  const stock = game[key],
-    capacity = capOf(game, key),
-    space = Math.max(0, capacity - stock);
-  const inbound = game.rooms.reduce(
-    (sum, r) => sum + (r.inbound?.key === key ? r.inbound.units : 0),
-    0,
-  );
-  const safeSpace = Math.max(0, space - inbound);
-  const price = matPrice(game, key);
+  const {stock, capacity, space, inbound, safeSpace} = stockAvailability(game, key);
   const quantity = Math.min(space, desired ?? (key === "vials" ? 6 : 8));
   const ratio = capacity ? Math.min(100, Math.max(0, (stock / capacity) * 100)) : 0;
   function purchase(n: number, minimum: boolean) {
-    const cost = n * price,
-      clash = inbound > 0 && n > safeSpace && n <= space;
+    const {cost, cashAfter, blocked, conflict} = stockPurchase(game, key, n);
     return (
       <>
-        {clash && (
+        {conflict && (
           <small className="stock-risk" role="status">
-            Con +{n} mancherebbero {inbound + n - space} posti. Senza spazio lo scarico salta senza
-            spese.
+            Se compri {n} unità ora, rischi di perdere la consegna della settimana {conflict.due}. Senza spazio lo scarico salta e non paghi la consegna.
           </small>
         )}
         <button
           className="aurelia-dispatch-action"
           type="button"
+          aria-label={n > space || !n ? "Spazio insufficiente per " + MAT_LABEL[key] : "Compra " + n + " unità di " + MAT_LABEL[key] + " per " + exactPay(cost)}
           data-testid={(minimum ? "material-order-min-" : "material-order-") + key}
-          disabled={!n || n > space || game.cash < cost}
+          disabled={blocked}
           onClick={() => buy(key, n)}
         >
           {n > space || !n
             ? "Spazio insufficiente"
-            : (minimum ? "Compra " : "+") + n + " · " + exactPay(cost)}
+            : (minimum ? "Compra " : "Acquista ") + n + " · " + exactPay(cost)}
         </button>
-        {n > 0 && n <= space && (minimum || desired !== undefined) && (
+        {n > space && <small className="stock-risk">{key==="vials"?"Controlla il freezer e la corrente nella Cella frigo.":"Aggiungi uno scaffale in Magazzino."}</small>}
+        {n > 0 && n <= space && (minimum || desired !== undefined || blocked) && (
           <small>
-            {game.cash >= cost
-              ? "Restano " + exactPay(game.cash - cost)
-              : "Mancano " + exactPay(cost - game.cash)}
+            {cashAfter >= 0
+              ? "Restano in cassa " + exactPay(cashAfter)
+              : "Ti mancano " + exactPay(-cashAfter)}
           </small>
         )}
       </>
@@ -252,8 +242,9 @@ function MaterialCard({
     >
       <header>
         <AtelierIcon name={key === "vials" ? "quality" : "contracts"} />
-        <strong>{labels[key]}</strong>
+        <strong>{MAT_LABEL[key]}</strong>
       </header>
+      <small>Scorte / posti totali</small>
       <div className="aurelia-material-count">
         <strong>{stock}</strong>
         <span> / {capacity}</span>
@@ -261,7 +252,7 @@ function MaterialCard({
       <div
         className="aurelia-material-gauge aurelia-stock-meter"
         role="progressbar"
-        aria-label={"Scorte " + labels[key]}
+        aria-label={"Scorte " + MAT_LABEL[key]}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={Math.round(ratio)}
@@ -270,7 +261,7 @@ function MaterialCard({
       </div>
       {required > 0 && (
         <small>
-          {need > 0 ? "Da coprire per il lotto · " + need : "Per il lotto · " + required}
+          {need > 0 ? "Mancano per il lotto · " + need : "Servono per il lotto · " + required}
         </small>
       )}
       {inbound > 0 && (
@@ -278,15 +269,15 @@ function MaterialCard({
           In arrivo +{inbound} · {safeSpace} posti liberi dopo gli arrivi
         </small>
       )}
-      {units > need && <small>Per coprire anche gli altri ordini servono {units} unità.</small>}
+      {units > need && <small>Con gli ordini che partono prima, devi comprare {units} unità.</small>}
       {units > 0 && purchase(units, true)}
       {space > 0 ? (
         <details className="stock-extra">
-          <summary>Scegli quantità</summary>
+          <summary>Scegli la quantità</summary>
           <div className="stock-stepper">
             <button
               type="button"
-              aria-label={"Riduci " + labels[key]}
+              aria-label={"Riduci " + MAT_LABEL[key]}
               disabled={quantity <= 1}
               onClick={() => setDesired(quantity - 1)}
             >
@@ -295,7 +286,7 @@ function MaterialCard({
             <output>{quantity}</output>
             <button
               type="button"
-              aria-label={"Aumenta " + labels[key]}
+              aria-label={"Aumenta " + MAT_LABEL[key]}
               disabled={quantity >= space}
               onClick={() => setDesired(quantity + 1)}
             >
@@ -305,7 +296,7 @@ function MaterialCard({
           {purchase(quantity, false)}
         </details>
       ) : (
-        !units && <small>{capacity ? "Scorte al massimo" : "Nessun posto attivo"}</small>
+        !units && <small>{capacity ? "Scorte al massimo" : "Attiva il freezer nella Cella frigo"}</small>
       )}
     </article>
   );

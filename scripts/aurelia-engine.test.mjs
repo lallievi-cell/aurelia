@@ -618,6 +618,8 @@ test("C1.1 all existing catalog definitions pass reference and graph validation"
 test("C1.1 installed but unstaffed or halted QC gives no operational quality bonus",()=>{
   const {game:g}=simulator.setupPilot(model.newGame("Aurelia","sintesi"));
   const qc=g.rooms.find(r=>r.type==="qc"),qa=g.staff.find(s=>s.role==="qa");
+  // Measure the instrument separately from the active analyst's +1 trait.
+  qa.trait="preciso";
   const ready=model.coverage(g);
   assert.ok(model.gearOperational(g,qc.id,0));
   const unstaffed=model.assign(g,qa.id,null);
@@ -1599,6 +1601,29 @@ test("M2.3c preventive lounge recovery uses spare time, preserves work and reser
   assert.deepEqual(fullVisits,{});
 });
 
+test("UX8.4 · spare time helps below recovery energy, never at the target or on a full shift", () => {
+  const { buyCalibrationLounge } = load("src/tycoon/engine/starterCalibration.ts");
+  const { game } = simulator.setupPilot(model.newGame("Rest by choice", "sintesi"));
+  const campus = model.tick(model.tick(game));
+  campus.stats.batches = 1;
+  const lounge = buyCalibrationLounge(campus, "coffee");
+  const visitsFor = (target, busy = false) => {
+    const g = structuredClone(lounge), visits = {}, work = {};
+    for (const s of g.staff.filter(s => s.role === "operator" || s.role === "qa")) {
+      const travel = 1 - motion.staffWorkFraction(g, s.id);
+      work[s.id] = busy ? 1 - travel : 0.1;
+      const time = needs.staffWeekTime(work[s.id], travel);
+      s.energy = target - (needs.nextNeeds({ ...s, energy: 60 }, time).energy - 60);
+      assert.ok(Math.abs(needs.nextNeeds(s, time).energy - target) < 1e-8);
+    }
+    needs.planIdleLoungeVisits(g, model.loungeSeats(g), {}, visits, work);
+    return Object.keys(visits).length;
+  };
+  assert.ok(visitsFor(74) > 0);
+  assert.equal(visitsFor(75), 0);
+  assert.equal(visitsFor(74, true), 0);
+});
+
 test("M2.3 welfare canteen requires a powered counter and installed tables, with finite seats",()=>{
   assert.match(model.canPlace(model.newGame("Mensa","sintesi"),"canteen",0,0),/primo lotto/i);
   let {game:g,roomId}=loungeFixture("canteen");
@@ -1880,7 +1905,7 @@ test("scientific dossier previews decisions without mutating state or consuming 
  assert.equal(researchDossierModule.researchDossier({...g,science:0},p).pushBlock,"Servono 4 punti conoscenza.");
  const locked={...p,patented:true};
  assert.equal(researchDossierModule.researchDossier(g,locked).licensePayment,model.licenseValue(locked,g));
- assert.equal(researchDossierModule.researchDossier(g,locked).licenseBlock,model.hasTech(g,"licenze")?null:"Sblocca la tecnologia Licensing.");
+ assert.equal(researchDossierModule.researchDossier(g,locked).licenseBlock,model.hasTech(g,"licenze")?null:"Sblocca la tecnologia Licenze.");
  const clinical={...p,waiting:true,stage:"phase1",modality:"biologico"};
  const poor={...g,vials:0,autoBuy:false};
  assert.ok(researchDossierModule.researchDossier(poor,clinical).gate);
@@ -1899,7 +1924,7 @@ test("research strategy compares independent investment and licensing outcomes w
  assert.equal(row.advance.total,cost);assert.equal(row.advance.cashAfterSuccess,state.cash-cost);
  assert.equal(row.advance.risk,risk);assert.equal(row.advance.cashAfterFailure,state.cash-Math.round(cost*.35));
  assert.equal(row.license.cashAfter,state.cash+model.licenseValue(p,state));
- assert.equal(row.license.blocked,model.hasTech(state,"licenze")?null:"Sblocca la tecnologia Licensing.");
+ assert.equal(row.license.blocked,model.hasTech(state,"licenze")?null:"Sblocca la tecnologia Licenze.");
  assert.equal(view.projects.find(r=>r.program.id==="approved-fixture").launch,true);
  assert.equal(JSON.stringify(state),before);
  assert.equal(researchStrategyModule.researchStrategy({...state,pipeline:[]}).ready,0);
@@ -6777,6 +6802,9 @@ test("Lab queue · separate a fault, an absent scientist and a reserved idea tur
 test("UI5.4 · effective authority duration and locked FDA match submission",()=>{
  const g=studyFixture("dossier",true),p=g.pipeline[0];
  const lab=g.rooms.find(r=>r.type==="discovery");
+ // The reviewer and archive must belong to the regulatory office.
+ lab.type="regulatory";
+ lab.slots[0].item=null;
  lab.slots[1].item={defId:"dossier",level:2};
  g.staff.push({...g.staff[0],id:"advisor",role:"regulatory",roomId:lab.id});
  g.tech.push("affari");g.mastered=["affari"];

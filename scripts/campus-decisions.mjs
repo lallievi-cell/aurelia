@@ -57,7 +57,7 @@ try{
  await snap("rischio");
  await button("Opzione precedente");
  await event.getByText(choices[0].label,{exact:true}).waitFor();
- assert.equal(await item("confirm-event").innerText(),"Conferma A");
+ assert.equal(await item("confirm-event").innerText(),choices[0].label);
  assert.deepEqual(await read(),before);
  await tap("confirm-event");
  await event.waitFor({state:"detached"});

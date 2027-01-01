@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from "react";
 import { Check, ChevronRight, Clock3, Trophy, X } from "lucide-react";
+import { NEEDS } from "@/tycoon/engine/staffNeeds";
 import { euro } from "@/tycoon/model";
 import type { CampusGame } from "@/tycoon/engine/scenarioProgress";
 import {
@@ -14,8 +15,8 @@ import "./campaignProgress.css";
 type Destination = "deals" | "team" | "world" | "growth";
 const services = {
   deals: { title: "Apri contratti", icon: "contracts" },
-  team: { title: "Apri staff", icon: "staff" },
-  world: { title: "Apri finanze", icon: "finance" },
+  team: { title: "Apri squadra", icon: "staff" },
+  world: { title: "Apri bilancio", icon: "finance" },
   growth: { title: "Scegli una miglioria", icon: "tech" },
 } as const;
 
@@ -60,36 +61,43 @@ function advice(game: CampusGame, goals: Objective[], upgrading: boolean): { tex
   const missing = goals.filter(g => !g.met);
   const upgrade = missing.some(g => g.id === "officina.upgrade");
   if (upgrade && introUpgrades(game).length)
-    return { text: "Scegli il filtro per velocizzare la linea o la calibrazione per aiutare il controllo qualità.", to: "growth" };
+    return { text: "Il filtro accelera la linea. Calibrare la Bilancia rende i controlli più affidabili.", to: "growth" };
   const key = missing[0]?.id.split(".")[1].split("-")[0];
   switch (key) {
-    case "upgrade": return { text: "Installa un filtro nella sala pilota o potenzia una bilancia nel controllo qualità." };
-    case "cash": return { text: "Confronta le spese fisse con gli incassi previsti prima di espanderti.", to: "world" };
-    case "surplus": return { text: "Copri le spese con i ricavi operativi. I prestiti non contano.", to: "world" };
-    case "rest": return { text: "Avvicina la sala relax ai reparti. La pausa conta quando il dipendente recupera energia.", to: "team" };
-    case "training": return { text: "Iscrivi un collega in aula. Se lavora con un tutor, conta solo chi impara.", to: "team" };
-    case "morale": return { text: "Verifica chi è stanco e migliora il comfort nel suo reparto.", to: "team" };
-    case "lines":
-    case "pace": return { text: "Distribuisci gli ordini tra due linee. Entrambe devono arrivare alla consegna.", to: "deals" };
-    case "queue": return { text: "Controlla i lotti in attesa. Se si accumulano, assegna un analista in più al controllo qualità.", to: "deals" };
-    case "punctual": return { text: "Controlla le scadenze e dai la priorità agli ordini più urgenti.", to: "deals" };
+    case "upgrade": return { text: "Aggiungi il Filtro in linea nel Locale pilota oppure porta la Bilancia al livello 2 in laboratorio." };
+    case "cash": return { text: "Confronta gli incassi previsti con le spese. Per la stella la cassa deve superare zero a fine settimana.", to: "world" };
+    case "surplus": return { text: "In ciascuna coppia di settimane, i ricavi da ordini, vendite e licenze devono superare le spese. Prestiti e premi sono esclusi.", to: "world" };
+    case "rest": return { text: `Tieni un posto libero in Sala relax vicino al lavoro. Con energia prevista sotto ${NEEDS.breakEnd}, chi ha tempo può fare una pausa.`, to: "team" };
+    case "training": return { text: "Prepara l’Aula con la Postazione docente e la Lavagna didattica. Scegli chi può lasciare il reparto per seguire le lezioni.", to: "team" };
+    case "morale": return { text: "La media comprende anche chi aspetta un incarico. Controlla chi ha il morale basso e migliora il comfort del reparto.", to: "team" };
+    case "pace": return { text: "Controlla i lotti vicini alla consegna. Devono arrivare ai clienti nelle stesse quattro settimane.", to: "deals" };
+    case "lines": return { text: "Distribuisci gli ordini tra due linee. Ogni settimana le consegne di quattro settimane fa escono dal conteggio.", to: "deals" };
+    case "queue": return { text: "Controlla se mancano strumenti o analisti. Con due o più lotti in attesa, il conteggio delle settimane riparte da zero.", to: "deals" };
+    case "punctual": return { text: "Dai la precedenza agli ordini in scadenza. Anche un lotto consegnato nella settimana indicata è puntuale.", to: "deals" };
     case "deliveries": return {
-      text: upgrade ? "Completa un ordine per poter scegliere la prima miglioria." : "Accetta un ordine e completa i controlli. Conta ogni lotto consegnato a un cliente.",
+      text: upgrade && game.stats.batches === 0
+        ? "Dopo il primo lotto consegnato puoi scegliere la miglioria."
+        : "Conta ogni lotto consegnato a un cliente. I lotti per le tue scorte restano esclusi.",
       to: "deals",
     };
-    default: return { text: "Avanza di una settimana per verificare gli obiettivi." };
+    default: return { text: "Mantieni i risultati fino alla fine della settimana per ottenere la stella." };
   }
 }
 
 function Goal({ goal, pending }: { goal: Objective; pending: boolean }) {
   const { current, target, met } = goal;
-  const value = goal.id === "officina.cash" ? euro(current) : pending ? "In verifica" : `${current} / ${target}`;
+  const cash = goal.id === "officina.cash";
+  const above = !cash && current > target;
+  const value = cash ? euro(current) : pending ? "In verifica" : above ? current : `${current} / ${target}`;
   return (
     <li data-testid={"campaign-goal-" + goal.id} data-met={met} data-current={current} data-target={target}>
       <span className="campaign-mark" role="img" aria-label={met ? "Raggiunto" : pending ? "In verifica" : "Da completare"}>
         {met ? <Check /> : pending && <Clock3 />}
       </span>
-      <span>{goal.label}</span>
+      <div>
+        {goal.label}{above && ` (minimo ${target})`}
+        {goal.detail && <p className="campaign-hint">{goal.detail}</p>}
+      </div>
       <strong>{value}</strong>
     </li>
   );
@@ -163,7 +171,7 @@ export function CampaignProgress({ game, career, rewards = [], unsaved, onClose,
             <p>{next ? `Prossima stella · ${next}` : "Hai tutte e tre le stelle! Puoi continuare a gestire il campus."}</p>
           </section>
         ) : <>
-          {unsaved && <p role="status" className="campaign-unsaved">Salvataggio in sospeso. I progressi vanno ancora registrati.</p>}
+          {unsaved && <p role="status" className="campaign-unsaved">I progressi di questa partita non sono ancora salvati.</p>}
           {next && <>
             <div className="campaign-next">
               <p>{["Prima", "Seconda", "Terza"][stars]} stella</p>

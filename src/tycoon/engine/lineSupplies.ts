@@ -52,3 +52,29 @@ export function lotPurchaseUnits(game:Game,turn:LineTurn,job:Job,key:keyof typeo
  }
  return units;
 }
+
+// A booking is neither stock nor an expense until its delivery succeeds.
+export function stockAvailability(game: Game, key: StockRequest["key"]) {
+  const capacity = capOf(game, key);
+  const stock = game[key];
+  const space = Math.max(0, capacity - stock);
+  const arrivals = game.rooms.flatMap(({inbound}) => inbound?.key === key ? [inbound] : [])
+    .sort((a,b) => a.due - b.due);
+  const inbound = arrivals.reduce((sum, slot) => sum + slot.units, 0);
+  return {stock, capacity, space, arrivals, inbound, safeSpace: Math.max(0, space - inbound)};
+}
+
+/** A manual order arrives now. Warn if it leaves too little room for a scheduled delivery. */
+export function stockPurchase(game: Game, key: StockRequest["key"], units: number) {
+  const {space, arrivals} = stockAvailability(game, key);
+  const cost = units * matPrice(game, key);
+  const cashAfter = game.cash - cost;
+  const valid = Number.isSafeInteger(units) && units > 0;
+  const blocked = !valid || units > space || cashAfter < 0;
+  let free = space - units;
+  const conflict = blocked ? undefined : arrivals.find(slot => {
+    free -= slot.units;
+    return free < 0;
+  });
+  return {cost, cashAfter, blocked, conflict};
+}

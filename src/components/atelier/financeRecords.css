@@ -16,6 +16,14 @@
    & button.aurelia-finance-advanced{background:#356e90}
    & .aurelia-finance-advanced span{font-size:20px;line-height:16px}
  }
+ & [data-testid=finance-debt-planner]{
+   & .aurelia-finance-chart-detail{font:750 14px/1.3 var(--game-type);color:var(--sea)}
+   & dl>div{align-items:baseline}
+   & dd{text-align:right;font-weight:950}
+   & .debt-charge{border-top:1px solid #90b8cc;padding-top:6px;color:#07584a}
+   & #debt-error{color:#8b3715}
+   & small{font-size:13px;color:#375975}
+ }
  & .book-section{min-width:0}
  & .book-pages{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start}
  & .book-nav{

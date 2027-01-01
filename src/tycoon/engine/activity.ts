@@ -87,7 +87,7 @@ export function roomActivity(g:Game,room:Room):Activity|null{
     if(!crew.some(s=>g.staffMotion?.[s.id]?.state==="arrived"))return {...idle,kind:"waiting",label:"In attesa del personale"};
     const ids=room.slots.flatMap(({item},i)=>item&&gearOn(g,room.id,i)?[item.defId]:[]);
     if(first?(!ids.includes("pharmacy")||!ids.includes("letti")):!ids.includes("unitdose")){
-      return {...idle,kind:"blocked",label:first?"Servono farmacia e letti attivi":"Serve Unit dose attiva"};
+      return {...idle,kind:"blocked",label:first?"Servono farmacia e letti attivi":"Attiva il Dosatore"};
     }
     // A blocked phase III must not hide an independent phase II in the same unit.
     const plan=researchPlan(g);

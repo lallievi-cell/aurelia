@@ -111,9 +111,9 @@ function Priorities({ game, apply, v }: Action & { v: View }) {
     <>
       <div className="lab-strategy">
         <div className="lab-title">
-          <strong>Prossimo turno</strong>
+          <strong>Prossima settimana</strong>
           <span>
-            Lab attivi · {v.operational}/{v.rooms.length}
+            Laboratori attivi · {v.operational}/{v.rooms.length}
           </span>
         </div>
         <div className="lab-choice" role="group" aria-label="Priorità scientifica">
@@ -177,16 +177,16 @@ function Queue({ game, apply, onProject, v }: Controls & { v: View }) {
     kind === "active"
       ? "Lab " + (index + 1)
       : kind === "paused_by_priority"
-        ? "In pausa (priorità Conoscenza)"
+        ? "In pausa con Tecnologie"
         : kind === "ideation_turn"
           ? "In attesa (Lavagna idee)"
           : kind === "blocked_lab"
-            ? "Lab non operativo"
-            : "In coda automatica";
+            ? "Laboratorio fermo"
+            : "In coda";
   return (
     <section className="lab-queue" aria-label="Ordine dei progetti">
       <div className="lab-title">
-        <strong>Scoperta e lead</strong>
+        <strong>Progetti in laboratorio</strong>
         <span>{v.priority === "knowledge" ? `${v.studies.length} in pausa` : `${v.queued.length} in coda`}</span>
       </div>
       {v.preferred && (
@@ -248,7 +248,7 @@ function Queue({ game, apply, onProject, v }: Controls & { v: View }) {
             <p>
               {!v.operational && v.rooms.length === 1
                 ? "Lab 1 · " + labels[v.rooms[0].state]
-                : (reason ?? "+" + number(pace.speed) + " unità/sett. · " + v.rooms[index].scientist)}
+                : (reason ?? pace.text + " · " + v.rooms[index].scientist)}
             </p>
             {queueKind === "paused_by_priority" && (
               <button
@@ -404,7 +404,7 @@ function Rooms({
           </small>
         </>
       )}
-      <small>Gli studi preclinici e clinici usano risorse condivise. La precedenza vale solo per scoperta e lead.</small>
+      <small>Puoi dare la precedenza solo nelle prime due fasi. Dalla preclinica in poi i progetti condividono personale e strumenti.</small>
     </div>
   );
 }
@@ -477,10 +477,10 @@ export function ResearchOutcomeDeck({
             <ChevronRight size={19} />
           </button>
           {o.authority && (o.kind === "approved" || o.kind === "returned") && <b>{o.authority}</b>}
-          {o.kind === "returned" && <p>Rivedi il dossier per presentarlo di nuovo.</p>}
-          {o.kind === "approved" && <p>Apri il programma per verificare il lancio.</p>}
+          {o.kind === "returned" && <p>Puoi inviare di nuovo la domanda a pagamento.</p>}
+          {o.kind === "approved" && <p>Apri il progetto per mettere il farmaco in vendita.</p>}
           {o.kind === "failed" && <p>Lo sviluppo di questa molecola si è concluso.</p>}
-          {o.kind === "licensed" && <p>Diritti di sviluppo ceduti.</p>}
+          {o.kind === "licensed" && <p>Hai incassato la licenza. Il progetto prosegue in un’altra azienda.</p>}
           {o.product && (
             <p>
               Prezzo al lancio {euro(o.product.price)} · brevetto residuo {o.product.patentLeft} sett.
@@ -492,7 +492,7 @@ export function ResearchOutcomeDeck({
         <div className="lab-shell lab-empty">
           <ResearchArtwork stage="review" glyph="quality" />
           <strong>In attesa di risultati</strong>
-          <p>Qui vedrai le decisioni delle autorità, le interruzioni, le licenze e i lanci di questa sessione.</p>
+          <p>Qui trovi gli esiti delle domande, i progetti interrotti, le licenze e i lanci di questa sessione.</p>
         </div>
       )}
       <button type="button" className="lab-light" onClick={archive}>
@@ -525,7 +525,7 @@ export function ArchivedResearchProgram({
         {outcome ? (
           <small>Sett. {outcome.week} · {STAGE_LABEL[outcome.from]} → {STAGE_LABEL[outcome.to]}</small>
         ) : program.stage === "licensed" ? (
-          <p>Diritti di sviluppo ceduti.</p>
+          <p>Hai incassato la licenza. Il progetto prosegue in un’altra azienda.</p>
         ) : null}
       </div>
       {product&&<button className="lab-gold" data-testid={"visit-market-"+product.id} type="button" onClick={()=>market(product.id)}>

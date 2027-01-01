@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ChevronRight, Check, LockKeyhole } from "lucide-react";
-import { advanceProgram, STAGE_LABEL, type Game, type Program } from "@/tycoon/model";
+import { advanceProgram, hasGear, STAGE_LABEL, type Game, type Program } from "@/tycoon/model";
 import { researchDossier } from "@/tycoon/engine/researchDossier";
 import type { WorkReadiness } from "@/tycoon/engine/researchPath";
 import { PIPELINE_GROUPS, type researchOverview } from "@/tycoon/engine/researchOverview";
@@ -60,7 +60,7 @@ export function StudyRoute({ program: p, dossier: d }: Omit<Input, "game">) {
         {PIPELINE_GROUPS.map((g, i) => (
           <li key={g.id} aria-current={i === at ? "step" : undefined} data-done={i < at}>
             {i < at ? <Check size={14} aria-hidden="true" /> : null}
-            {["Ricerca", "Verifica", "Trial", "Esame", "Lancio"][i]}
+            {["Ricerca", "Verifica", "Clinica", "Esame", "Lancio"][i]}
           </li>
         ))}
       </ol>
@@ -116,13 +116,13 @@ export function StudyDecision({
       <div className="rd-next">
         <ResearchArtwork stage={d.step.stage} glyph="research" />
         <div>
-          <small>{submission ? "Invio del dossier" : "Prossima fase"}</small>
+          <small>{submission ? "Richiesta di approvazione" : "Prossima fase"}</small>
           <strong>{STAGE_LABEL[d.step.stage]}</strong>
           <b>{d.total ? exact(d.total) : "Nessun costo"}</b>
         </div>
         {d.risk > 0 && (
           <div className="rd-risk">
-            <small>Rischio</small>
+            <small>Rischio di fallimento</small>
             <strong>{(100 * d.risk).toLocaleString("it-IT", { maximumFractionDigits: 1 })}%</strong>
           </div>
         )}
@@ -148,10 +148,11 @@ export function StudyDecision({
       )}
       {!d.gate && d.total > 0 && <small>Saldi prima di eventuali premi.</small>}
       {d.risk > 0 && (
-        <p>Se il trial fallisce perdi il programma e paghi il 35% del passaggio{d.vialCost ? " oltre al riordino" : ""}.</p>
+        <p>Se lo studio fallisce, il progetto si chiude. Paghi il 35% del passaggio{d.vialCost ? " più i flaconi mancanti" : ""} e perdi {hasGear(game, "pv") ? 2 : 4} punti di reputazione.</p>
       )}
+      {submission && <p>Chi valuterà il farmaco? Se la domanda viene respinta, perdi 4 punti di reputazione e puoi ripresentarla a pagamento.</p>}
       {submission && (
-        <div className="rd-authorities" role="group" aria-label="Scegli l’autorità">
+        <div className="rd-authorities" role="group" aria-label="Scegli chi valuta il farmaco">
           {d.authorities.map((a) => (
             <button
               type="button"
@@ -176,15 +177,15 @@ export function StudyDecision({
       {!d.gate && workReady ? (
         <p className="rd-prepare" data-testid="rd-readiness" data-work-ready={workReady.ready}>
           {workReady.ready
-            ? `Puoi entrare · Puoi lavorare subito (${workReady.roomName} operativo).`
-            : `Puoi entrare ora, ma ${workReady.roomName} non potrà ancora lavorare (${readinessReasons.join(" · ")}). Puoi comunque pagare in anticipo.`}
+            ? `${workReady.roomName} · Il reparto è pronto per questa fase.`
+            : `Puoi pagare ora. ${workReady.delay ?? `Prima di iniziare, prepara il reparto ${workReady.roomName} (${readinessReasons.join(" · ")}).`}`}
         </p>
       ) : prepare && !d.gate ? (
         <p className="rd-prepare">Per lavorare nella prossima fase servirà il reparto {prepare} attrezzato.</p>
       ) : null}
       {!d.gate && (
         <button type="button" data-testid="rd-advance" className="rd-go" disabled={blocked} onClick={proceed}>
-          {submission ? (authority ? "Invia a " + authority.name : "Scegli l’autorità") : d.step.label}
+          {submission ? (authority ? "Invia a " + authority.name : "Scegli chi valuta il farmaco") : d.step.label}
           {!blocked && d.total > 0 ? " · " + exact(d.total) : ""}
         </button>
       )}

@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { BALANCE } from "@/tycoon/balance";
 import {
   PRODUCT_PROFILE_LABEL,
+  STAGE_LABEL,
   applyProductProfile,
   applyPrototypeChoice,
   cancelProductDev,
@@ -18,6 +19,11 @@ import {
   type Room,
 } from "@/tycoon/model";
 import { soundPrototype } from "@/tycoon/audio";
+
+const signed = (n: number) => `${n < 0 ? "−" : "+"}${Math.abs(n)}`;
+const change = (factor: number) => signed(Math.round((factor - 1) * 100)) + "%";
+const proto = BALANCE.prototyping;
+const profile = BALANCE.productDev;
 
 export function PrototypeLabPanel({
   game,
@@ -39,6 +45,7 @@ export function PrototypeLabPanel({
   if (room.type !== "proto") return null;
 
   const study = svc.study;
+  const mastery = hasMastery(game, "prototipi");
   const maxCost = study ? Math.max(...study.options.map((o) => o.estPhaseCost), 1) : 1;
   const maxWeeks = study ? Math.max(...study.options.map((o) => o.estWeeks), 1) : 1;
 
@@ -48,7 +55,7 @@ export function PrototypeLabPanel({
       data-testid="prototype-panel"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <strong className="text-base">Preventivi prototipo</strong>
+        <strong className="text-base">Confronta i prototipi</strong>
         <span
           className={
             "rounded-full px-2.5 py-0.5 text-xs font-bold " +
@@ -62,7 +69,7 @@ export function PrototypeLabPanel({
           }
         >
           {study?.done
-            ? "Preventivi pronti"
+            ? "Confronto pronto"
             : study
               ? "In analisi (1 sett.)"
               : svc.ready
@@ -98,7 +105,7 @@ export function PrototypeLabPanel({
               {study.programCode} · {study.indication}
             </strong>
             <span className="text-xs font-bold uppercase tracking-wide text-mist">
-              {study.done ? "Scegli opzione" : "1 settimana di lavoro"}
+              {study.done ? "Scegli un prototipo" : "1 settimana di lavoro"}
             </span>
           </div>
 
@@ -126,13 +133,13 @@ export function PrototypeLabPanel({
                       }
                     >
                       {isEco
-                        ? `Costi ${Math.round(opt.costMul * 100)}%`
-                        : `Velocità ${Math.round(opt.speedMul * 100)}%`}
+                        ? `Costi ${change(opt.costMul)}`
+                        : `Velocità ${change(opt.speedMul)}`}
                     </span>
                   </div>
                   <div className="grid gap-1">
                     <div className="flex items-baseline justify-between gap-2">
-                      <span className="text-mist">Costo fasi</span>
+                      <span className="text-mist">Costo stimato</span>
                       <strong className="whitespace-nowrap">{euro(opt.estPhaseCost)}</strong>
                     </div>
                     <div className="h-2 overflow-hidden rounded-full bg-[#e3ece8]">
@@ -142,7 +149,7 @@ export function PrototypeLabPanel({
                       />
                     </div>
                     <div className="flex items-baseline justify-between gap-2 pt-0.5">
-                      <span className="text-mist">Durata</span>
+                      <span className="text-mist">Durata stimata</span>
                       <strong className="whitespace-nowrap">{opt.estWeeks} sett.</strong>
                     </div>
                     <div className="h-2 overflow-hidden rounded-full bg-[#e3ece8]">
@@ -152,7 +159,9 @@ export function PrototypeLabPanel({
                       />
                     </div>
                   </div>
-                  <p className="text-mist">{opt.summary}</p>
+                  <p className="text-mist">
+                    {isEco ? `Avanzi più lentamente (${change(opt.speedMul)}).` : `Ogni passaggio costa di più (${change(opt.costMul)}).`}
+                  </p>
                   <button
                     type="button"
                     data-testid={"apply-prototype-" + opt.choice}
@@ -174,6 +183,7 @@ export function PrototypeLabPanel({
             })}
           </div>
 
+          <p className="text-xs text-mist">Stime per le fasi rimaste all’inizio del confronto. Il personale e le attese cambiano i tempi.</p>
           <button
             type="button"
             data-testid="discard-prototype-study"
@@ -190,7 +200,7 @@ export function PrototypeLabPanel({
           {candidates.length > 0 ? (
             <>
               <label className="grid gap-1 text-xs font-semibold">
-                <span>Progetto R&amp;S da confrontare</span>
+                <span>Progetto di ricerca</span>
                 <select
                   className="min-h-11 rounded-lg border border-line bg-white px-2.5 text-sm font-normal"
                   data-testid="prototype-program-select"
@@ -199,25 +209,17 @@ export function PrototypeLabPanel({
                 >
                   {candidates.map((p) => (
                     <option key={p.id} value={p.id}>
-                      {p.code} · {p.indication} ({p.stage})
+                      {p.code} · {p.indication} ({STAGE_LABEL[p.stage]})
                     </option>
                   ))}
                 </select>
               </label>
               <p className="text-xs text-mist">
-                In 1 settimana confronta <strong>Economico</strong> (costi al{" "}
-                {Math.round(
-                  (hasMastery(game, "prototipi")
-                    ? BALANCE.prototyping.economicoMasteryCostMul
-                    : BALANCE.prototyping.economicoCostMul) * 100,
-                )}
-                %, velocità 90%) e <strong>Rapido</strong> (velocità al{" "}
-                {Math.round(
-                  (hasMastery(game, "prototipi")
-                    ? BALANCE.prototyping.rapidoMasterySpeedMul
-                    : BALANCE.prototyping.rapidoSpeedMul) * 100,
-                )}
-                %, costi 112%). Puoi sempre procedere senza prototipo.
+                In una settimana confronti due prototipi. <strong>Economico</strong> riduce i costi delle fasi
+                ({change(mastery ? proto.economicoMasteryCostMul : proto.economicoCostMul)}) ma rallenta il lavoro
+                ({change(proto.economicoSpeedMul)}). <strong>Rapido</strong> accelera il lavoro
+                ({change(mastery ? proto.rapidoMasterySpeedMul : proto.rapidoSpeedMul)}) ma costa di più
+                ({change(proto.rapidoCostMul)}). Puoi anche continuare senza prototipo.
               </p>
               <button
                 type="button"
@@ -226,14 +228,14 @@ export function PrototypeLabPanel({
                 onClick={() => apply(startPrototypeStudy(game, room.id, selectedId))}
                 className="min-h-11 rounded-lg bg-[#1d6f5a] px-3 py-2 text-sm font-bold text-white disabled:cursor-not-allowed disabled:bg-[#a9b9b3]"
               >
-                {!svc.ready
-                  ? svc.reason
-                  : `Avvia confronto · ${euro(BALANCE.prototyping.studyCost)}`}
+                {game.cash < proto.studyCost
+                  ? `Mancano ${euro(proto.studyCost - game.cash)}`
+                  : `Avvia confronto · ${euro(proto.studyCost)}`}
               </button>
             </>
           ) : (
             <p className="text-xs text-mist">
-              Nessun progetto idoneo in scoperta, lead o preclinica senza prototipo assegnato.
+              Serve un progetto nelle prime tre fasi, fino alla preclinica, ancora senza prototipo.
             </p>
           )}
         </div>
@@ -263,12 +265,11 @@ export function ProductDevStudioPanel({
 
   const study = svc.study;
   const mastery = hasMastery(game, "sviluppo-prodotto");
-  const broadRevPct = Math.round(
-    (mastery ? BALANCE.productDev.broadMasteryRevenueMul : BALANCE.productDev.broadRevenueMul) * 100,
-  );
-  const nicheRiskPct = Math.round(
-    (mastery ? BALANCE.productDev.nicheMasteryRiskDelta : BALANCE.productDev.nicheRiskDelta) * 100,
-  );
+  const broadRevenue = change(mastery ? profile.broadMasteryRevenueMul : profile.broadRevenueMul);
+  const nicheRisk = mastery ? profile.nicheMasteryRiskDelta : profile.nicheRiskDelta;
+  const program = game.pipeline.find((p) => p.id === (study?.programId ?? selectedId));
+  const clinicalAhead = !!program && !["dossier", "review", "approved"].includes(program.stage);
+  const beforeApproval = !!program && program.stage !== "approved";
 
   return (
     <section
@@ -276,7 +277,7 @@ export function ProductDevStudioPanel({
       data-testid="devstudio-panel"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <strong className="text-base">Profilo commerciale prodotto</strong>
+        <strong className="text-base">A chi vendere il farmaco</strong>
         <span
           className={
             "rounded-full px-2.5 py-0.5 text-xs font-bold " +
@@ -326,18 +327,20 @@ export function ProductDevStudioPanel({
               {study.programCode} · {study.indication}
             </strong>
             <span className="text-xs font-bold uppercase tracking-wide text-mist">
-              {study.done ? "Scegli posizionamento" : "1 settimana di analisi"}
+              {study.done ? "Scegli il mercato" : "1 settimana di analisi"}
             </span>
           </div>
 
+          <p className="text-xs text-mist">Variazioni rispetto allo stesso farmaco senza profilo. I ricavi indicati presuppongono che tu copra tutta la domanda.</p>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <article className="grid gap-1.5 rounded-lg border border-[#6eb39f] bg-white p-2.5 text-xs">
               <strong className="text-sm">Mercato ampio</strong>
               <ul className="grid gap-0.5 text-mist">
-                <li>• Rischio clinico <strong className="whitespace-nowrap">−4 punti</strong></li>
-                <li>• Quota al lancio <strong className="whitespace-nowrap">+3 punti</strong></li>
-                <li>• Ricavi commercio <strong className="whitespace-nowrap">{broadRevPct}%</strong></li>
-                <li>• Licenza anticipata <strong className="whitespace-nowrap">92%</strong></li>
+                {clinicalAhead && <li>• Rischio di fallimento negli studi <strong>fino a {Math.abs(Math.round(profile.broadRiskDelta * 100))} punti in meno</strong></li>}
+                <li>• Quota di mercato al lancio <strong>fino a {signed(profile.broadShareBonus)} punti</strong></li>
+                <li>• Ricavi dalle vendite <strong>{broadRevenue}</strong></li>
+                <li>• Il mercato accetta un prezzo <strong>più basso di {Math.abs(profile.broadPriceToleranceDelta)} €</strong></li>
+                {beforeApproval && <li>• Se cedi la licenza, incassi <strong>{change(profile.broadLicenseMul)}</strong></li>}
               </ul>
               <button
                 type="button"
@@ -357,10 +360,10 @@ export function ProductDevStudioPanel({
             <article className="grid gap-1.5 rounded-lg border border-[#d8b45c] bg-white p-2.5 text-xs">
               <strong className="text-sm">Nicchia specialistica</strong>
               <ul className="grid gap-0.5 text-mist">
-                <li>• Rischio clinico <strong className="whitespace-nowrap">+{nicheRiskPct} punti</strong></li>
-                <li>• Tolleranza prezzo <strong className="whitespace-nowrap">+15</strong></li>
-                <li>• Ricavi commercio <strong className="whitespace-nowrap">134%</strong></li>
-                <li>• Licenza anticipata <strong className="whitespace-nowrap">122%</strong></li>
+                {clinicalAhead && <li>• Rischio di fallimento negli studi <strong>fino a {Math.round(nicheRisk * 100)} punti in più</strong></li>}
+                <li>• Ricavi dalle vendite <strong>{change(profile.nicheRevenueMul)}</strong></li>
+                <li>• Il mercato accetta un prezzo <strong>più alto di {profile.nichePriceToleranceDelta} €</strong></li>
+                {beforeApproval && <li>• Se cedi la licenza, incassi <strong>{change(profile.nicheLicenseMul)}</strong></li>}
               </ul>
               <button
                 type="button"
@@ -394,7 +397,7 @@ export function ProductDevStudioPanel({
           {candidates.length > 0 ? (
             <>
               <label className="grid gap-1 text-xs font-semibold">
-                <span>Molecola da profilare</span>
+                <span>Progetto da valutare</span>
                 <select
                   className="min-h-11 rounded-lg border border-line bg-white px-2.5 text-sm font-normal"
                   data-testid="devstudio-program-select"
@@ -403,14 +406,16 @@ export function ProductDevStudioPanel({
                 >
                   {candidates.map((p) => (
                     <option key={p.id} value={p.id}>
-                      {p.code} · {p.indication} ({p.stage})
+                      {p.code} · {p.indication} ({STAGE_LABEL[p.stage]})
                     </option>
                   ))}
                 </select>
               </label>
               <p className="text-xs text-mist">
-                In 1 settimana valuta <strong>Mercato ampio</strong> (più sicuro, +3 quota al lancio, ricavi {broadRevPct}%) contro{" "}
-                <strong>Nicchia specialistica</strong> (+{nicheRiskPct}% rischio clinico, ricavi 134%, licenza 122%). La via licenza resta sempre aperta.
+                In una settimana confronti due mercati. <strong>Mercato ampio</strong> aumenta la domanda e la quota al lancio,
+                con ricavi più bassi ({broadRevenue}). <strong>Nicchia specialistica</strong> riduce la domanda,
+                con ricavi più alti ({change(profile.nicheRevenueMul)}).
+                {clinicalAhead && " La nicchia aumenta anche il rischio di fallimento negli studi."}
               </p>
               <button
                 type="button"
@@ -419,14 +424,14 @@ export function ProductDevStudioPanel({
                 onClick={() => apply(startProductDev(game, room.id, selectedId))}
                 className="min-h-11 rounded-lg bg-[#24597c] px-3 py-2 text-sm font-bold text-white disabled:cursor-not-allowed disabled:bg-[#a9b9b3]"
               >
-                {!svc.ready
-                  ? svc.reason
-                  : `Prendi in carico · ${euro(BALANCE.productDev.studyCost)}`}
+                {game.cash < profile.studyCost
+                  ? `Mancano ${euro(profile.studyCost - game.cash)}`
+                  : `Avvia analisi · ${euro(profile.studyCost)}`}
               </button>
             </>
           ) : (
             <p className="text-xs text-mist">
-              Nessuna molecola idonea (dalla fase preclinica in avanti) senza profilo commerciale.
+              Serve un progetto senza profilo, dalla preclinica fino al lancio. Se è in revisione, aspetta il verdetto.
             </p>
           )}
         </div>

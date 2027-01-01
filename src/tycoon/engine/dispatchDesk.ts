@@ -1,4 +1,4 @@
-import {deskLines,orderedQueue,previewLineTurn,materialReadiness,productionQueuePlan,releaseReady,reservedRenewal,type Game,type Job} from "@/tycoon/model";
+import {contractForecast,latePenaltyFor,renewalQuote,deskLines,orderedQueue,previewLineTurn,materialReadiness,productionQueuePlan,releaseReady,reservedRenewal,type Game,type Job} from "@/tycoon/model";
 
 export function dispatchDesk(game:Game,turn=previewLineTurn(game)){
  const queue=orderedQueue(game);
@@ -27,9 +27,9 @@ export function dispatchDesk(game:Game,turn=previewLineTurn(game)){
    const ahead=!assigned&&line?.operational?(line.running??line.next):undefined;
    const material=turn.materials.get(job.id)??materialReadiness(game,job);
    const working=turn.working.has(job.id);
-   const priority=reservedRenewal(job)?"Rinnovo riservato":job.prefer?"Solo questa linea":"Automatica";
-   const reason=assigned?(!material.ready?material.detail:working?"Linea libera":"In attesa sulla linea"):
-     !line?"Nessuna linea compatibile":!line.operational?line.why:
+   const priority=reservedRenewal(job)?"Linea riservata al rinnovo":job.prefer?"Solo questa linea":"Scelta automatica";
+   const reason=assigned?(!material.ready?material.detail:working?"Parte questa settimana":"Linea assegnata, lavoro in attesa"):
+     !line?job.prefer?"La linea scelta non è adatta. Cambia linea.":"Prepara una linea adatta a questo ordine.":!line.operational?line.why:
      ahead?precedence(ahead,job):"Attende una linea libera";
    return {job,priority,assigned,line,reason,ahead,material,working};
  });
@@ -37,10 +37,10 @@ export function dispatchDesk(game:Game,turn=previewLineTurn(game)){
 }
 
 function precedence(first:Job,waiting:Job){
- if(first.status==="active")return first.client+" è in lavorazione";
- if(reservedRenewal(first)&&!reservedRenewal(waiting))return first.client+" ha un rinnovo riservato";
- if(first.prefer&&!waiting.prefer)return first.client+" ha la priorità di linea";
- return first.client+(first.due===waiting.due?" precede a parità di scadenza":" scade prima");
+ if(first.status==="active")return "La linea sta lavorando per "+first.client;
+ if(reservedRenewal(first)&&!reservedRenewal(waiting))return "Prima il rinnovo di "+first.client;
+ if(first.prefer&&!waiting.prefer)return "Hai dato la precedenza a "+first.client;
+ return first.due===waiting.due?"Stessa scadenza. Prima "+first.client:"L’ordine di "+first.client+" scade prima";
 }
 
 /** Show changes in work and resource availability even when assignments stay put. */
@@ -58,4 +58,16 @@ export function previewDispatch(game:Game,desk:ReturnType<typeof dispatchDesk>,i
    return [{job,from,to,willWork,material:after}];
  });
  return {assigned:turn.starts.get(id),effects};
+}
+
+// A renewal reserves the current line. Its own calendar already accounts for
+// the active lot and its priority over other queued orders.
+export function renewalPreview(game: Game, jobId: string) {
+ const quote = renewalQuote(game, jobId);
+ if (typeof quote === "string") return quote;
+ const {offer, lineId} = quote;
+ const line = deskLines(game, offer.tier).find(row => row.id === lineId);
+ const {expectedCost, profit, blockedReason} = contractForecast(game, offer, lineId);
+ return { ...quote, lineName: line?.name, expectedCost, profit, blockedReason,
+   latePenalty: latePenaltyFor(offer, game) };
 }

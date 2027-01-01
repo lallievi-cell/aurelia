@@ -14,10 +14,10 @@ export function ObjectiveProgress({mask,step,visible}:{mask:number;step:number;v
  const announcement=INTRO_OBJECTIVES.filter((_,i)=>gain&(1<<i)).map(o=>o.description).join(", ");
  return <>
   {visible&&<div className="aurelia-objective-rail" data-testid="objective-progress" data-mask={mask} data-count={count}
-    role="progressbar" aria-label="Requisiti attuali e traguardi del primo ciclo" aria-valuemin={0} aria-valuemax={8} aria-valuenow={count}
-    aria-valuetext={count+" di 8 soddisfatti"}>
+    role="progressbar" aria-label="Passi della guida iniziale" aria-valuemin={0} aria-valuemax={INTRO_OBJECTIVES.length} aria-valuenow={count}
+    aria-valuetext={count+" di "+INTRO_OBJECTIVES.length+" completati"}>
     {INTRO_OBJECTIVES.map((o,i)=><i key={o.label} data-complete={!!(mask&(1<<i))} data-current={step===i+1} data-earned={!!(gain&(1<<i))} aria-hidden="true"/>)}
   </div>}
-  <div className="sr-only" aria-live="polite" aria-atomic="true">{visible&&announcement?"Obiettivo soddisfatto: "+announcement:""}</div>
+  <div className="sr-only" aria-live="polite" aria-atomic="true">{visible&&announcement?"Guida · "+announcement:""}</div>
  </>;
 }

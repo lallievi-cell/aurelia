@@ -213,7 +213,7 @@ export function planIdleLoungeVisits(g:Game,seats:LoungeSeat[],rest:RestPlan,vis
     const idle=available-worked,priorTravel=1-available;
     const projected=nextNeeds(s,staffWeekTime(worked,priorTravel)).energy;
     return {s,available,worked,idle,priorTravel,projected};
-  }).filter(x=>x.projected<70&&x.idle>0);
+  }).filter(x=>x.projected<NEEDS.breakEnd&&x.idle>0);
   const paired=new Set<string>();
   const allSocial=freeSocialPairs(seats,new Set());
   if(info.length>=2&&allSocial.length){

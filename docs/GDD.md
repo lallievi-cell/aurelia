@@ -1,5 +1,11 @@
 # AURELIA — Master Game Design Document v3.1
 
+## Come spiegare una scelta · 1 gennaio 2027
+
+[UX8.4](implementation/UX8.4.md) mette in primo piano la domanda del giocatore. Prima della firma si leggono il compenso, il guadagno stimato, il tempo e il rischio. Un blocco indica cosa manca e dove intervenire. Il Glossario accetta frasi comuni, sigle e nomi precedenti. Conservare il nome esatto dei comandi fra consiglio e destinazione. I dettagli sul settore possono aspettare l’apertura della scheda.
+
+Le specializzazioni del personale richiedono un incarico valido e le condizioni indicate nella scheda. Due persone con lo stesso vantaggio non lo raddoppiano sullo stesso effetto. Nel tempo libero si valuta una pausa se l’energia prevista è sotto 75, con un posto libero, il tempo per il tragitto e un recupero sufficiente. Una stella conta solo le pause effettive. Gli accordi con prezzo e scadenza fissati li mantengono se cambia l’impianto. Un’anteprima non consuma risorse e non comunica premi futuri come già riscossi.
+
 ## Personale e turni · 1 gennaio 2027
 
 [UX8.3d.3](implementation/UX8.3d.3.md) chiarisce come incastrare un incarico stabile fra due turni. Deve esserci posto oggi e dopo il cambio. Un sostituto uscente e il collega che subentra possono usare la stessa postazione in settimane diverse. Una prenotazione che occupa l'ultimo posto impedisce di assegnare un'altra persona al reparto. Si può comunque assumere senza incarico se ci sono fondi e spazio in Direzione.

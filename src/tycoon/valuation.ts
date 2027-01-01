@@ -1,5 +1,5 @@
 import { BALANCE } from "@/tycoon/balance";
-import { campusParcels, ROOMS, GEAR, roomShellCost, type Game, type Program, type Room } from "@/tycoon/model";
+import { campusParcels, ROOMS, GEAR, roomShellCost, type Game } from "@/tycoon/model";
 
 export type CompanyRank = {
   id: string;
@@ -9,12 +9,12 @@ export type CompanyRank = {
 };
 
 export const RANKS: CompanyRank[] = [
-  { id: "startup", title: "Startup di Ricerca", minValuation: 0, perk: "Punto di partenza dell'azienda." },
-  { id: "cdmo_small", title: "Officina CDMO", minValuation: 5_000_000, perk: "Fiducia di base delle case farmaceutiche +5." },
-  { id: "cdmo_tier1", title: "CDMO Specializzata", minValuation: 18_000_000, perk: "Contratti pagati il 6% in più." },
-  { id: "biotech", title: "Biotech Emergente", minValuation: 50_000_000, perk: "Costo di deposito brevetti ridotto del 15%." },
-  { id: "mid_pharma", title: "Mid-Pharma Internazionale", minValuation: 140_000_000, perk: "Tempo di revisione autorità ridotto di 1 settimana." },
-  { id: "big_pharma", title: "Big Pharma Globale", minValuation: 350_000_000, perk: "Traguardo supremo raggiunto: dominanza sul mercato globale." },
+  { id: "startup", title: "Laboratorio di ricerca", minValuation: 0, perk: "Punto di partenza dell'azienda." },
+  { id: "cdmo_small", title: "Produttore per conto terzi", minValuation: 5_000_000, perk: "Valore raggiunto · 5 milioni di euro." },
+  { id: "cdmo_tier1", title: "Produttore specializzato", minValuation: 18_000_000, perk: "Valore raggiunto · 18 milioni di euro." },
+  { id: "biotech", title: "Impresa biotecnologica", minValuation: 50_000_000, perk: "Valore raggiunto · 50 milioni di euro." },
+  { id: "mid_pharma", title: "Gruppo farmaceutico internazionale", minValuation: 140_000_000, perk: "Valore raggiunto · 140 milioni di euro." },
+  { id: "big_pharma", title: "Leader mondiale", minValuation: 350_000_000, perk: "Hai raggiunto il livello massimo." },
 ];
 
 export function currentRank(val: number): CompanyRank {
@@ -87,7 +87,7 @@ export function calculateEnterpriseValuation(g: Game): {
     }
   }
 
-  // Commercial in-market drugs valuation: ~8x annualized run-rate revenue
+  // Commercial in-market drugs valuation: 3.5 times estimated annual revenue
   const annualDrugRev = g.products.length * Math.max(50_000, g.playerShare * 65_000 * 52);
   const commercialVal = Math.round(annualDrugRev * 3.5);
 

@@ -1,18 +1,26 @@
 import {useMemo} from "react";
-import {deskLines,euro,renewalQuote,reservedRenewal,roomDecorState,signRenewal,type Game,type Room,type Job} from "@/tycoon/model";
+import {renewalPreview} from "@/tycoon/engine/dispatchDesk";
+import {exactPay} from "./StaffDecisions";
+import {reservedRenewal,roomDecorState,signRenewal,type Game,type Room,type Job} from "@/tycoon/model";
 import "./classroom.css";
 
 export function RenewalPanel({game,job,apply}:{game:Game;job:Job;apply:(value:Game|string)=>void}){
-  const quote=useMemo(()=>game.tech.includes("rinnovi")&&!job.renewed?renewalQuote(game,job.id):null,[game,job]);
-  if(job.renewed)return <p className="mt-2 text-sm text-white">Rinnovo firmato · prossima finestra riservata</p>;
+  const quote=useMemo(()=>game.tech.includes("rinnovi")&&!job.renewed?renewalPreview(game,job.id):null,[game,job]);
+  if(job.renewed){
+    const renewal=game.jobs.find(j=>j.renewalOf===job.id);
+    return <p className="mt-2 text-sm text-white">Rinnovo firmato{renewal&&reservedRenewal(renewal)?" · linea riservata":""}</p>;
+  }
   if(!quote)return null;
   if(typeof quote==="string")return <p className="mt-2 text-sm text-white/80">Rinnovo · {quote}</p>;
-  const name=deskLines(game,job.tier).find(l=>l.id===quote.lineId)?.name;
   return <section data-testid="renewal-quote" className="campus-course mt-3 bg-card text-ink">
-    <strong>Rinnovo · {quote.offer.batches} lotti · {euro(quote.offer.pay)}</strong>
-    <p>{name} · avvio stimato sett. {quote.start} · consegna entro la {quote.due}</p>
-    <p>+{quote.premium}% sul listino. Incasso alla consegna. La firma impegna la prossima finestra, anche se arriva un’urgenza.</p>
-    <p data-testid="renewal-impact">{quote.affected.length?"Potrebbero slittare · "+quote.affected.join(", "):"Nessuna altra commessa prevista su questa linea."}</p>
+    <strong>Rinnovo · {quote.offer.batches} lotti · {exactPay(quote.offer.pay)}</strong>
+    <p>{quote.lineName} · inizio previsto S{quote.start} · consegna entro S{quote.due}</p>
+    <p>Il compenso include un premio del {quote.premium}%. Incassi alla consegna di ogni lotto.</p>
+    {quote.expectedCost!==null&&quote.profit!==null?
+      <p data-testid="renewal-estimate">Costi stimati {exactPay(quote.expectedCost)} · {quote.profit<0?"perdita prevista":"guadagno previsto"} {exactPay(Math.abs(quote.profit))}</p>:
+      <p>Costi da stimare. {quote.blockedReason}</p>}
+    <p>{quote.latePenalty?`In ritardo paghi ${exactPay(quote.latePenalty)}.`:"Nessuna penale per il ritardo."} Firmando dai la precedenza al rinnovo, anche sulle urgenze.</p>
+    <p data-testid="renewal-impact">{quote.affected.length?"Ordini che potrebbero slittare · "+quote.affected.join(", "):"Nessun altro ordine in coda su questa linea."}</p>
     <button className="course-enrol" type="button" data-testid="sign-renewal" onClick={()=>apply(signRenewal(game,job.id))}>Firma e riserva la linea</button>
   </section>;
 }
@@ -24,6 +32,6 @@ export function RenewalCalendar({game,room}:{game:Game;room:Room}){
     <strong>Agenda rinnovi · {jobs.length} in corso</strong>
     {calendar&&<p>{jobs.length?"Prossima scadenza · "+jobs[0].client+" · sett. "+jobs[0].due:"Calendario libero"}</p>}
     {jobs.map(j=><p key={j.id}>{j.client} · {reservedRenewal(j)?"Linea riservata":j.status==="active"?"In produzione":"In coda"} · sett. {j.due}</p>)}
-    <p>{room.slots.some(s=>s.item?.defId==="agenda")?"Apri una commessa in produzione in Contratti per proporre un rinnovo.":"Installa l’Agenda rinnovi accanto alla Sala contratti."}</p>
+    <p>{room.slots.some(s=>s.item?.defId==="agenda")?"In Contratti, apri un ordine in produzione per rinnovarlo.":"Installa Sala contratti e Agenda rinnovi in Direzione."}</p>
   </section>;
 }

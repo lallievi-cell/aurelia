@@ -410,10 +410,6 @@ dialog.campus-atlas {
     padding: 12px;
     border-radius: 16px;
   }
-  & .atlas-example {
-    border-left: 4px solid #12a692;
-    padding: 0 10px;
-  }
   & summary {
     list-style: none;
     padding-inline: 12px;
@@ -429,9 +425,10 @@ dialog.campus-atlas {
     padding: 10px 6px 0;
     font-size: 15px;
   }
-  & .atlas-aliases {
-    color: #396281;
-    font-size: 14px;
+  & details .atlas-example {
+    margin-top: 12px;
+    border-left: 4px solid #12a692;
+    padding: 0 10px;
   }
   & .atlas-related {
     display: grid;

@@ -61,7 +61,7 @@ export function QcQualityPanel({
       {showRapid && (
         <section className="campus-course" data-testid="qc-rapid-panel">
           <ServiceTitle symbol="rapid" title="Analisi rapida" status={rapidActive ? (room.rapidLane ? "Corsia rapida" : "Universale") : hasRapidGear ? "Ferma" : "Da installare"}/>
-          {!hasRapidGear && <p>Installa l’Analizzatore rapido in una postazione libera del QC.</p>}
+          {!hasRapidGear && <p>Installa l’Analizzatore rapido in una postazione libera del laboratorio.</p>}
           {hasRapidGear && !rapidActive && (
             <p className="course-warning">Verifica corrente, collegamento e analista assegnato.</p>
           )}
@@ -87,7 +87,7 @@ export function QcQualityPanel({
                 </button>
               ) : (
                 <p className="course-warning">
-                  Senza Bilancia o HPLC i contratti specialistici restano esclusi da questo QC.
+                  Per controllare gli ordini specialistici qui, installa Bilancia e pH o HPLC.
                 </p>
               )}
             </>

@@ -408,12 +408,18 @@ async function run(profile){
     await page.getByTestId("production-overview").getByText("Nessun ordine bloccato.",{exact:true}).waitFor({state:"visible"});
     result.steps.push("production-overview");
     await snap("02-order");
-    await page.getByTestId("simulation-speed").click();
-    await page.getByTestId("simulation-speed").click();
+    // On a slow software renderer, checking the scene while running at 4×
+    // can finish the lot before the test has even tried to pause it.
     await next();
-    await checkScene(page);
     await page.getByRole("button",{name:"Metti in pausa",exact:true}).click();
-    const pausedWeek=(await read(page)).week;
+    await checkScene(page);
+    const paused = await read(page);
+    const pausedWeek = paused.week;
+    assert.equal(paused.stats.batches,0,"pause the first order before delivery");
+    const speed = page.getByTestId("simulation-speed");
+    await speed.click();
+    await speed.click();
+    assert.equal(await speed.getAttribute("aria-label"),"Velocità 4×");
     await page.waitForTimeout(2800);
     assert.equal((await read(page)).week,pausedWeek,"paused clock cannot advance");
     result.steps.push("pause");
