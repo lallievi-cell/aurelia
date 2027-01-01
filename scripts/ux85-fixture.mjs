@@ -170,8 +170,10 @@ export function play(id, slot, focus, seed, replay = false, observe, options = {
       }
       for (const r of g.rooms) {
         if (!["pilot", "plant", "qc"].includes(r.type)) continue;
-        if (firstReady && g.cash > 1_000_000 && !m.canUpgradeGear(g, r.id, 0))
+        if (firstReady && g.cash > 1_000_000 && !m.canUpgradeGear(g, r.id, 0)) {
+          if (options.keepReserve && m.upgradeReserve(g, r.slots[0].item).short) continue;
           apply(m.upgradeGear(g, r.id, 0));
+        }
       }
     }
     if (

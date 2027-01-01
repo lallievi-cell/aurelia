@@ -184,6 +184,7 @@ import {
   tuneOffer,
   upgradeGear,
   upgradeGearCost,
+  upgradeReserve,
   canUpgradeGear,
   upgradeRoom,
   upgradeRoomCost,
@@ -260,6 +261,7 @@ import "./contractBoard.css";
 import "./atelier/clientPromise.css";
 import { ClientDirectory, type ClientVisit } from "./atelier/clientVisit";
 import { ClientName, ClientProfile, ClientTile } from "./atelier/ClientProfile";
+import { dealText, reactionText } from "@/tycoon/engine/clientOffers";
 import { clientIdentity } from "@/tycoon/engine/clientDirectory";
 import { CampusBadge } from "./atelier/CampusBadge";
 import "./atelier/campusHud.css";
@@ -2238,6 +2240,7 @@ function RoomPanel({
               const on = gearOn(game, id, index);
               const gearState=!online?"Scollegata":room.fault?"Guasto alla linea":room.halt>0?"In pausa":!on?"Senza corrente":gearOperational(game,id,index)?"Operativa":item.defId==="portacampioni"||item.defId==="smistatore"||item.defId==="autoverifica"?"Verifica strumenti e analisti":"In attesa di personale";
               const selected=pick===index,upgradeBlock=canUpgradeGear(game,id,index);
+              const reserve=!upgradeBlock&&game.stats.batches>0?upgradeReserve(game,item):null;
               const upgradeNote=item.level<spec.maxLevel?gearUpgradeNote(item,room):null;
               const kwValue=spec.supply>0?`+${spec.supply*item.level*(spec.id==="trasformatore"?room.level:1)} kW`:spec.kw>0?`${spec.id==="reattore"?2+item.level:spec.kw} kW`:"0 kW";
               const gearTitle=gearDisplayName(item.defId,item.level);
@@ -2276,9 +2279,12 @@ function RoomPanel({
                     {item.defId!=="scrivania"&&<div><span>Valore di vendita</span><strong>{euro(Math.round(spec.cost*item.level*.4))}</strong></div>}
                     {item.level<spec.maxLevel&&upgradeBlock&&<p>{upgradeBlock}</p>}
                   </div>}
+                  {reserve?.short&&<p id={"upgrade-reserve-"+id+"-"+index} data-testid="upgrade-reserve" className="rounded-lg bg-amber-50 p-2 text-xs font-semibold text-[#7b380a]">
+                    Dopo la spesa restano {exactPay(reserve.cashAfter)}. Non coprono {reserve.weeks} settimane di costi fissi. Puoi aspettare il prossimo incasso.
+                  </p>}
                   <div className="aurelia-gear-actions">
                     {item.level < spec.maxLevel ? (
-                      <button type="button" disabled={!!upgradeBlock} title={upgradeBlock??undefined} className="aurelia-game-btn is-upgrade flex-1" onClick={() => { apply(upgradeGear(game, id, index)); }}>
+                      <button type="button" disabled={!!upgradeBlock} aria-describedby={reserve?.short?"upgrade-reserve-"+id+"-"+index:undefined} title={upgradeBlock??undefined} className="aurelia-game-btn is-upgrade flex-1" onClick={() => { apply(upgradeGear(game, id, index)); }}>
                         <span>{item.defId==="bilancia"?"Calibra":"Potenzia"} · {euro(upgradeGearCost(item))}</span>
                       </button>
                     ) : (
@@ -2578,6 +2584,7 @@ function DeliveryPromise({result}:{result?:PromiseResult}){
   return <div className="promise-outcome" data-testid="delivery-promise" data-recovery={!!receipt.recovery}>
     <strong>{receipt.text}</strong>
     {receipt.recovery&&<span>{receipt.recovery}</span>}
+    {reactionText(result?.reaction)&&<span data-testid="client-response">{reactionText(result?.reaction)}</span>}
   </div>;
 }
 
@@ -3009,9 +3016,9 @@ function Letter({game,offer,estimate,open,apply,toggle,signed,onGlossary,onRoom}
     </div>
     {priority&&<p className="promise-quote" data-testid="offer-promise">
       {priority!=="service-v1"&&<strong>{"«"+clientIdentity(offer.clientId).quote+"»"} </strong>}
-      {promiseTerms(priority)}
+      {offer.clientDeal?<span data-testid="client-terms">{dealText(offer.clientDeal)}</span>:promiseTerms(priority)}
     </p>}
-    {(offer.intro||kind!=="routine")&&<p className="mt-2 text-sm">{offer.intro?"Consegna un lotto senza scarti casuali.":kind==="rush"?"Premio per la rapidità già incluso.":"Pagano di più e chiedono più qualità."}</p>}
+    {(offer.intro||(kind!=="routine"&&offer.clientDeal!=="urgent"))&&<p className="mt-2 text-sm">{offer.intro?"Consegna un lotto senza scarti casuali.":kind==="rush"?"Premio per la rapidità già incluso.":"Pagano di più e chiedono più qualità."}</p>}
     <div className="aurelia-offer-kpis mt-2 grid grid-cols-2 gap-2 text-sm">
       <div className="offer-forecast" data-loss={(estimate.profit??0)<0}><CampusBadge name="finance"/><span>Margine dopo i costi<strong>{estimate.margin===null?"Da stimare":Math.round(estimate.margin)+"%"}</strong></span><b>{estimate.profit===null?"—":exactPay(estimate.profit)}</b></div>
       <div className="aurelia-offer-kpi rounded-xl bg-paper p-2"><p className="text-xs text-mist">Entro</p><strong>{offer.dueWeeks} sett.</strong></div>

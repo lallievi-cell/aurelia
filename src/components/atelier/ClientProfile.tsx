@@ -1,6 +1,7 @@
 import { useContext, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { ChevronDown, ChevronRight, Clock3, PackageCheck, X } from "lucide-react";
 import { contractForecast, TIER_LABEL, type Client, type Game } from "@/tycoon/model";
+import { clientPolicy, reactionText } from "@/tycoon/engine/clientOffers";
 import { clientIdentity } from "@/tycoon/engine/clientDirectory";
 import { earlierDebt, type ClientClosure } from "@/tycoon/engine/clientMemory";
 import { promiseReceipt, trustText } from "@/tycoon/engine/clientPromise";
@@ -101,6 +102,9 @@ function Latest({ client }: { client: Client }) {
       {row && result ? (
         <>
           <strong>{result.text}</strong>
+          {reactionText(row.promise?.reaction) && (
+            <p data-testid="client-reaction">{reactionText(row.promise?.reaction)}</p>
+          )}
           {result.recovery ? (
             <p>{result.recovery}</p>
           ) : (
@@ -338,6 +342,11 @@ export function ClientProfile({
             <span>{trustLabel(client)}</span>
           </div>
           <blockquote>«{info.quote}»</blockquote>
+          {clientPolicy(client) && (
+            <p data-testid="client-policy" className="client-policy">
+              {clientPolicy(client)}
+            </p>
+          )}
           <Latest client={client} />
           <NextContact
             game={game}

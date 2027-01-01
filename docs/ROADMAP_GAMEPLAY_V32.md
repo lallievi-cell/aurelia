@@ -10,7 +10,7 @@ Questa è una storia che vogliamo rendere possibile. Si deve capire dal campus c
 
 Su `a654d8a` sono presenti 51 tecnologie, 31 stanze, 102 attrezzature, 37 dilemmi con 74 risposte, 93 testi radio, 10 clienti e 3 rivali. I primi tre scenari hanno obiettivi e nove stelle sulla mappa di fondazione. Sandbox ha progressione separata. [UX8.8](implementation/UX8.8.md) è pubblicata. ANIM.4 riguarda la scena. [WORLD.0](implementation/WORLD.0.md) misura il comportamento di questa versione.
 
-**Il prossimo lavoro di gioco è WORLD.1c, le scelte dei dieci clienti.** [WORLD.1a](implementation/WORLD.1a.md) ha introdotto le promesse per le nuove firme. [WORLD.1b](implementation/WORLD.1b.md) rende disponibile l’ultimo esito anche se la ricevuta è uscita dal Diario. Controllare lo [stato delle pubblicazioni](DEVELOPMENT_STATUS.md) prima di intervenire sul ramo successivo. Restano aperti il confronto con grafica sui ritratti e la prova con nuovi giocatori.
+**Il prossimo lavoro di gioco è WORLD.2a, i livelli della relazione.** [WORLD.1a](implementation/WORLD.1a.md) ha introdotto le promesse per le nuove firme, [WORLD.1b](implementation/WORLD.1b.md) conserva gli esiti e [WORLD.1c](implementation/WORLD.1c.md) lega le proposte alla capacità e alla storia del cliente. Controllare lo [stato delle pubblicazioni](DEVELOPMENT_STATUS.md) prima di intervenire sul ramo successivo. Restano aperti il confronto con grafica sui ritratti e la prova con nuovi giocatori.
 
 ### Ordine delle consegne
 
@@ -61,7 +61,7 @@ Una riga può richiedere più PR. Scomporla per esperienze complete, ciascuna ve
 ### WORLD.1b–d · Dal nome alla persona
 
 - **1b · Memoria.** Dal nome in offerta, ordine, consegna e Gestione si apre lo stesso profilo. Referente, iniziali, priorità, ultimo fatto e prossima occasione, con un dettaglio facoltativo. A ogni nuova firma dopo una promessa, [2.165 esiti ritrovati su 2.165](implementation/world1b/continuita.json) contro 1.399 nel solo Diario. La verifica umana riguarda come si interpreta un ritardo e se si riconosce dove intervenire. Per loghi, ritratti e reazioni illustrate usare gli ID concordati in [LORE](LORE.md) dopo l’allineamento con grafica.
-- **1c · Dieci comportamenti.** Applicare le [schede dei clienti](LORE.md) a offerte, rinnovi, accordi e reazioni. I vincoli inderogabili precedono le preferenze. Un cliente freddo può proporre una prova compatibile, senza pagare già come un partner. Verificare Nordlicht e Petra a fiducia 31 e 32, anche se tutti i clienti compatibili sono occupati.
+- **1c · [Dieci comportamenti](implementation/WORLD.1c.md).** Offerte, reazioni, rinnovi e accordi riflettono le [priorità](LORE.md). Sotto 32 di fiducia Petra e Nordlicht chiedono una prova nella Suite. Su 5.476 proposte senza Suite, i due clienti passano da 541 offerte a zero. Il primo incasso resta a S4. Sul telefono simulato Petra arriva a un accordo e Siena a una seconda offerta in tre turni. Far scegliere a una persona fra due offerte e chiederle quale cliente aspetterebbe di rivedere e perché.
 - **1d · Crescita del catalogo, rinviata a M8.** Dopo avere validato i dieci profili e L’officina, introdurre piccoli gruppi per scenario fino a **24–30 clienti** se ciascuno cambia una decisione. Tenere un gruppo locale riconoscibile. Per ogni nuovo cliente scrivere l’offerta che gli altri non farebbero, una reazione, un limite, una battuta, un’occasione di ritorno e il caso in cui non può comparire.
 
 ### WORLD.2 · Fedeltà, rischio e riconquista
@@ -78,6 +78,8 @@ La reputazione misura come il mercato vede l’azienda. La fiducia riguarda un c
 | Alleanza esclusiva | Scelta esplicita, scadenza e uscita visibili | Investimento o volume garantito in cambio della rinuncia a occasioni incompatibili |
 
 **2a.** Mostrare il prossimo requisito in parole. Usare soglie diverse per salita e discesa, con periodo di recupero. Calibrare soglie, durata e limiti sui percorsi reali prima di fissarli. Non togliere premi pregressi o annullare ordini validi. Evitare premi ripetibili con micro-ordini, annullamenti o ricariche.
+
+**Caso da riprodurre in 2a prima di premiare la fedeltà.** In Fabbrica, Sfida con terreno, Sintesi 6 arriva alla seconda linea a S110 e alla seconda stella a S115. Servono altre 64 settimane per la terza. Confrontare lo stesso portafoglio accettando subito o sfalsando le firme e intervenendo sui controlli. Misurare coda, lotti su quattro settimane, ritardi e cassa. Mostrare quando un altro impegno congestionerebbe i controlli. Conservare il confronto sulle [60 carriere](implementation/world1c/carriere.json).
 
 **2b.** Confrontare due strategie, pochi partner stabili oppure molti clienti. Mostrare prima della firma la quota di lavoro impegnata, gli ordini esclusi e il costo di uscita. Ritardi ripetuti possono sospendere le nuove richieste. Esporre un rimedio possibile, da una piccola consegna di prova al reclamo C9. Dar modo di riconquistare il cliente anche senza C9. Nessuna richiesta settimanale di manutenzione del rapporto.
 

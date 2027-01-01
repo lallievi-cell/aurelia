@@ -7,6 +7,9 @@ import { installStorage, play } from "./ux85-fixture.mjs";
 const { withoutFloating } = load("src/tycoon/floating.ts");
 const save = load("src/tycoon/save.ts");
 function compare(seed, cheapestOnly, considerRush = false) {
+  // Follow the in-game warning only on the advice route. --senza-riserva
+  // replays the original investment policy (including the seed 42 insolvency).
+  const keepReserve=considerRush && !process.argv.includes("--senza-riserva");
   const restore = installStorage();
   try {
     play("officina", "slot-1", "sintesi", seed);
@@ -30,13 +33,13 @@ function compare(seed, cheapestOnly, considerRush = false) {
           accepted.push([g.week, row.decision.choice, row.decision.detail]);
         }
       },
-      { cheapestOnly, considerRush, maxTurns: 220 },
+      { cheapestOnly, considerRush, keepReserve, maxTurns: 220 },
     );
     const final = save.activateSlot("slot-3");
     assert.equal(final.scenario.stars, 3);
     assert.deepEqual(save.getCareer(), { officina: 3, crescita: 3, fabbrica: 3 });
     assert.equal(final.finance.loan, 0);
-    return { seed, cheapestOnly, considerRush, accepted, ...metrics, cash: final.cash };
+    return { seed, cheapestOnly, considerRush, keepReserve, accepted, ...metrics, cash: final.cash };
   } finally {
     restore();
   }

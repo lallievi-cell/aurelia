@@ -1,8 +1,10 @@
+import { partnerText } from "@/tycoon/engine/clientOffers";
 import { promiseFor, promiseTerms } from "@/tycoon/engine/clientPromise";
 import {ServiceTitle} from "./ServiceTitle";
-import { useMemo, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   PARTNERSHIP_CLAUSE_LABEL,
+  TIER_LABEL,
   dismissPartnershipSummary,
   euro,
   gearDef,
@@ -58,6 +60,16 @@ export function PartnershipPanel({
     setClauses((prev) => (prev.includes(c) ? prev.filter((x) => x !== c) : [...prev, c]));
 
   const agreement = svc.active ?? svc.last;
+  const signedHere = useRef<string | undefined>(undefined);
+  const agreementCard = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    if (!agreement?.id || agreement.id !== signedHere.current) return;
+    signedHere.current = undefined;
+    // The form below disappears on signature. Keep the receipt in view
+    // without moving the panel again on a weekly update or a saved game.
+    agreementCard.current?.focus({ preventScroll: true });
+    agreementCard.current?.scrollIntoView({ block: "center", behavior: "instant" });
+  }, [agreement?.id]);
 
   if (room.type !== "meeting") return null;
 
@@ -108,6 +120,9 @@ export function PartnershipPanel({
                 : "border-[#dfaba4] bg-[#fbefed]")
           }
           data-testid="partnership-agreement-card"
+          ref={agreementCard}
+          tabIndex={-1}
+          aria-label={"Accordo con " + agreement.clientName}
           data-status={agreement.status}
         >
           <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -135,7 +150,7 @@ export function PartnershipPanel({
             <div>
               <span className="block text-mist">Progresso</span>
               <strong>
-                {agreement.delivered}/{agreement.targetBatches} lotti ({agreement.tier})
+                {agreement.delivered}/{agreement.targetBatches} lotti ({TIER_LABEL[agreement.tier]})
               </strong>
             </div>
             <div>
@@ -158,7 +173,7 @@ export function PartnershipPanel({
                   key={c}
                   className="rounded-full bg-white/80 px-2 py-0.5 text-[11px] font-semibold text-[#234d46]"
                 >
-                  {PARTNERSHIP_CLAUSE_LABEL[c]}
+                  {c==="fastTrack"&&agreement.clientId==="ilex"?"Consegna accelerata":PARTNERSHIP_CLAUSE_LABEL[c]}
                 </span>
               ))}
             </div>
@@ -176,6 +191,9 @@ export function PartnershipPanel({
         </article>
       )}
 
+      {!svc.active && !proposals.some(p=>p.tier==="sterile") && (
+        <p className="text-xs">Per incontrare Nordlicht e Petra Bio serve la Suite sterile con un bioreattore.</p>
+      )}
       {!svc.active && proposals.length > 0 && (
         <div className="grid gap-2.5">
           <label className="grid gap-1 text-xs font-semibold">
@@ -188,7 +206,7 @@ export function PartnershipPanel({
             >
               {proposals.map((p) => (
                 <option key={p.client.id} value={p.client.id}>
-                  {p.client.name} · fiducia {Math.round(p.client.trust)} · fascia {p.tier}
+                  {p.client.name} · fiducia {Math.round(p.client.trust)} · fascia {TIER_LABEL[p.tier]}
                 </option>
               ))}
             </select>
@@ -212,7 +230,7 @@ export function PartnershipPanel({
                       : "border-line bg-white text-ink")
                   }
                 >
-                  <strong className="block">{PARTNERSHIP_CLAUSE_LABEL[key]}</strong>
+                  <strong className="block">{key==="fastTrack"&&selectedClientId==="ilex"?"Consegna accelerata (−3 sett., +12%)":PARTNERSHIP_CLAUSE_LABEL[key]}</strong>
                   <span className="font-normal text-mist">{CLAUSE_DESC[key]}</span>
                 </button>
               );
@@ -241,6 +259,7 @@ export function PartnershipPanel({
                   <strong>{euro(quote.latePenalty)}</strong>
                 </div>
               </div>
+              <p data-testid="partner-policy">{partnerText(quote.client)}</p>
               <p>{promiseTerms(promiseFor({clientId:selectedClientId})!, true)}</p>
               <button
                 type="button"
@@ -248,10 +267,11 @@ export function PartnershipPanel({
                 disabled={!!quote.block}
                 onClick={() => {
                   const next = signPartnership(game, room.id, selectedClientId, clauses);
+                  if (typeof next !== "string") signedHere.current = next.partnership?.id;
                   apply(next);
                   if (typeof next !== "string") soundPartnership();
                 }}
-                className="min-h-11 rounded-lg bg-[#1d6f5a] px-3 py-2 text-sm font-bold text-white disabled:cursor-not-allowed disabled:bg-[#a9b9b3]"
+                className="min-h-11 rounded-lg bg-[#1d6f5a] px-3 py-2 text-sm font-bold text-white disabled:cursor-not-allowed disabled:bg-[#dce7e2] disabled:text-[#15384b]"
               >
                 {quote.block ? quote.block : `Firma accordo · ${euro(quote.meetingCost)}`}
               </button>

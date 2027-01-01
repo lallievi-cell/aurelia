@@ -318,3 +318,10 @@
     padding: 10px 14px;
   }
 }
+
+.client-profile .client-policy {
+  margin: -4px 0 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
