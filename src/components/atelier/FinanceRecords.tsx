@@ -179,7 +179,7 @@ export function ProfitabilityPanel({history,game,onOffer}:{history:WeekLedger[];
      <small>Stime dopo materiali, costi fissi e possibili penali.</small>
      {quotes.map(({offer,quote})=><button type="button" key={offer.id} data-testid="finance-offer" data-id={offer.id}
        onClick={()=>onOffer(offer.id)}>
-       <span>{offer.client}<small>{!quote.feasible?"Vedi cosa manca":quote.deadlineRisk?"Rischio di ritardo":quote.expectedCost===null?"Apri offerta":"Costo stimato "+euro(quote.expectedCost)}</small></span>
+       <span>{offer.client}<small>{!quote.feasible?"Vedi cosa manca":quote.deadlineRisk?"Rischio di ritardo":quote.tightDeadline?"Tempi stretti":quote.expectedCost===null?"Apri offerta":"Costo stimato "+euro(quote.expectedCost)}</small></span>
        <span>{quote.margin===null?"—":Math.round(quote.margin)+"%"}<small>{quote.profit===null?"Apri offerta":signed(quote.profit)}</small></span>
        <ChevronRight size={18}/></button>)}
    </div>}

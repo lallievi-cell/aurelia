@@ -155,6 +155,8 @@ Prima di creare un nuovo ID, indicare in una scheda di implementazione la scelta
 
 ## 8. Registro delle decisioni
 
+**1 gennaio 2027 · [WORLD.1b](implementation/WORLD.1b.md).** Il Diario perdeva la ricevuta precedente in 766 ritorni su 2.165. Conservare cinque chiusure per cliente e totali dal primo turno osservato. Un ingresso facoltativo dal nome lascia libera la firma immediata. Tenere separati incasso, valore consegnato e debito residuo. Prima dei livelli di fedeltà verificare in WORLD.1c chi può proporre cosa, anche quando tutti i candidati sono occupati.
+
 **1 gennaio 2027 · [WORLD.1a](implementation/WORLD.1a.md).** Dare un costo di relazione alla promessa mancata da Oster e togliere il recupero ordinario a Marrow dopo uno scarto. Evitare nuove penali economiche e proteggere le firme esistenti. Dopo le acquisizioni usare la stessa lista di rivali attivi per simulazione, anteprime ed eventi. Con una linea, le urgenze rendono più della routine in tutti i 20 confronti già prima della modifica. Conservare il confronto come riferimento per WORLD.2 e valutare allora premi, rischi e opportunità perse.
 
 **1 gennaio 2027 · v3.2 approvata da Luca.** Il comportamento dei clienti precede l’automazione. Senza una promessa riconoscibile è difficile capire chi valga la pena di servire per primo. La domanda per area viene prima delle previsioni, i rivali prima delle gare e gli esiti prima della Gazzetta. [WORLD.0](implementation/WORLD.0.md) registra l’impatto attuale. Restano i vincoli del primo ordine, del vecchio salvataggio, del confronto economico e del primo campus completo. L’espansione del numero di clienti è successiva alla validazione della varietà e della prima mappa.

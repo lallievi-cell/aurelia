@@ -3,6 +3,7 @@ import "./aurelia-scenarios.test.mjs";
 import "./aurelia-career.test.mjs";
 import "./world1a-promises.test.mjs";
 import "./world1a-rivals.test.mjs";
+import "./world1b-memory.test.mjs";
 import "./ux8-research.test.mjs";
 import "./ux8-reserve.test.mjs";
 import "./ux81-save.test.mjs";

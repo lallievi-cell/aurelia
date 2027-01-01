@@ -14,6 +14,7 @@ import { campusNavigation, doorRoute, corridorBridge, missingConnection, cellKey
 import { planCampusPower } from "@/tycoon/engine/campusPower";
 import { planMaintenanceTrip } from "@/tycoon/engine/coordinatedMaintenance";
 import { recordStaffRestTrip, STEPS_PER_WEEK, refreshStaffMotion as planStaffMotion, staffWorkFraction, type StaffMotion } from "@/tycoon/engine/staffMotion";
+import { newClientMemory, recordClientWeek, restoreClientMemory, type ClientMemory } from "@/tycoon/engine/clientMemory";
 import { attachAgreement, closingTrust, promiseFor, trustText, type ClientPromise, type PromiseResult } from "@/tycoon/engine/clientPromise";
 import { BALANCE, DIFFICULTY_PROFILES, baseLineSpeed, productionRisk, type Difficulty } from "@/tycoon/balance";
 import { DEFAULT_COMPANY_NAME } from "@/tycoon/brand";
@@ -292,7 +293,7 @@ export type Staff = {
   course?: { paid?:number; target?:Qualification; mode?:LessonMode; partner?:string; second?:boolean; home:string|null; modules:number; returning?:boolean };
   recovery?: { paid?:number; home:string|null; total:number; left:number; returning?:boolean; startedWeek?:number };
 };
-export type Client = { id: string; name: string; trust: number; taste: Tier; note: string; last: number };
+export type Client = { memory?: ClientMemory; id: string; name: string; trust: number; taste: Tier; note: string; last: number };
 export type ContractKind="routine"|"rush"|"specialist";
 export type Offer = {
   contractKind?:ContractKind;
@@ -992,7 +993,7 @@ export function newGame(name: string, focus: Focus, layoutVersion:CampusLayoutVe
     tech: focus === "biologici" ? ["gmp"] : [],
     mastered: [],
     autoBuy: true,
-    clients: clientBook(),
+    clients: clientBook().map(client=>({...client, memory:newClientMemory(client.id,1)})),
     offers: [],
     jobs: [],
     processes: [],
@@ -1054,6 +1055,7 @@ export function normalize(input: unknown): Game | null {
   g.jobs ??= [];
   g.offers ??= [];
   heal(g);
+  for (const client of g.clients) restoreClientMemory(client, g);
   for(const room of g.rooms){
     if(room.controlledAccess!==true||!canControlAccess(g,room))delete room.controlledAccess;
     sanitizeEquipmentPoses(room);
@@ -4047,7 +4049,7 @@ export type ContractForecast = {
   materialCost: number; overhead: number | null; expectedCost: number | null;
   profit: number | null; margin: number | null; contribution: number; risk: number;
   riskRoomId?: string;
-  deadlineRisk: boolean; expectedPenalty: number; recommendedPrice: number | null;
+  deadlineRisk: boolean; tightDeadline: boolean; expectedPenalty: number; recommendedPrice: number | null;
 };
 
 type ProductionLine=NonNullable<ReturnType<typeof lineOf>>;
@@ -4293,18 +4295,20 @@ export function contractForecast(g: Game, offer: Offer, reservedLineId?:string):
   const blockedReason=reservedLineId&&!usable.length?"La linea scelta non è compatibile con questo ordine.":!compatible.length?"Prepara una linea compatibile e un operatore.":qc<=0?(!rapidEligible(offer)&&qcCapacity(g)>0?"I contratti specialistici richiedono Bilancia o HPLC in QC.":"Prepara il controllo qualità e un analista."):!plan.ready?plan.detail:!best?"La linea non è operativa.":null;
   const expectedWeeks=feasible?Math.max(1,Math.ceil(best!.total)):null;
   const deadlineRisk=expectedWeeks===null||expectedWeeks>offer.dueWeeks;
+  // The estimate fits exactly. Warn about the lack of slack without pricing a missed deadline.
+  const tightDeadline=!offer.intro && expectedWeeks!==null && expectedWeeks===offer.dueWeeks;
   const expectedPenalty=offer.clauses.penalty?Math.round((deadlineRisk?latePenaltyFor(offer,g):0)+(!offer.contractKind?(1-Math.pow(1-risk,offer.batches))*offer.pay/offer.batches*BALANCE.production.scrapPenalty*difficultyProfile(g).penaltyMultiplier:0)):0;
   const overhead=feasible?Math.round(best!.processing*weeklyFixedCost(g).total/Math.max(1,compatible.length)):null;
   const expectedCost=overhead===null?null:materialCost+overhead+expectedPenalty;
   const profit=expectedCost===null?null:offer.pay-expectedCost;
   // Reuse the same winning line and estimated bottleneck as the quote.
-  const riskRoomId=deadlineRisk && feasible && best
+  const riskRoomId=(deadlineRisk||tightDeadline) && feasible && best
     ? (best.controls > best.processing+best.queue
       ? availableQcRoutes(g,best.line.room.id,offer)[0]?.lab.id ?? g.rooms.find(r=>qcRoomCapacity(g,r,offer)>0)?.id
       : best.line.room.id)
     : undefined;
   return {feasible,blockedReason,expectedWeeks,...(riskRoomId ? {riskRoomId} : {}),backlogWeeks:best?Math.ceil(best.queue):0,materialCost,overhead,expectedCost,profit,
-    margin:profit===null?null:100*profit/Math.max(1,offer.pay),contribution:offer.pay-materialCost-expectedPenalty,risk,deadlineRisk,expectedPenalty,
+    margin:profit===null?null:100*profit/Math.max(1,offer.pay),contribution:offer.pay-materialCost-expectedPenalty,risk,deadlineRisk,tightDeadline,expectedPenalty,
     recommendedPrice:expectedCost===null?null:Math.ceil(expectedCost/(1-BALANCE.finance.contractTargetMargin))};
 }
 
@@ -4394,7 +4398,7 @@ export type ProductionWork = {
 };
 export type ProductionReport = {
   week:number; qcCapacity:number; qcUsed:number; waitingQC:number;
-  deliveries:{jobId:string; lotId:string; lotNumber?:number; client:string; roomId:string; amount:number; paidNow:boolean; amountDue?:number; clientId?:string; onTime?:boolean; intro?:boolean; promise?:PromiseResult}[];
+  deliveries:{jobId:string; lotId:string; lotNumber?:number; client:string; roomId:string; amount:number; paidNow:boolean; amountDue?:number; clientId?:string; onTime?:boolean; intro?:boolean; promise?:PromiseResult; legacyTrustDelta?:number}[];
   scrapped:number;
   qcByRoom?:Record<string,number>;
   rapidByRoom?:Record<string,number>;
@@ -4946,6 +4950,8 @@ function produce(g: Game, preview?:LineTurn) {
                 repeated: job.scrap > 0, delta: client.trust - before,
                 ...(job.partnershipId ? {agreementId:job.partnershipId} : {}),
               };
+            } else {
+              report.deliveries[report.deliveries.length - 1]!.legacyTrustDelta = client.trust - before;
             }
             client.last = g.week;
           }
@@ -6487,6 +6493,7 @@ export function tick(g: Game) {
   const next = structuredClone(g) as Game;
   const openingCash=startProductionWeek(next);
   settlePartnershipDeadline(next);
+  recordClientWeek(g,next);
   updatePowerReserve(next);
   maintainLines(next);
   teachCourses(next);
