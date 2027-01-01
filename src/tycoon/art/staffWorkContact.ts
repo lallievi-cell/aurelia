@@ -21,6 +21,7 @@ const stations={
 type Kind=keyof typeof stations;
 export const WORK_CONTACT_IDS:readonly Kind[]=Object.freeze(Object.keys(stations) as Kind[]);
 type Contact={
+  carrying?:boolean;grasp?:number;
   id:Kind;weight:number;blend:number;sit:number;stride:number;left:T.Vector3;right:T.Vector3;lean:number;pitch:number;yaw:number;lift:number;
 };
 const supported=(id:string):id is Kind=>Object.hasOwn(stations,id);
@@ -48,6 +49,7 @@ function sample(rig:StaffRig,id:Kind,machine:T.Object3D,t:number,weight:number){
     c={id,weight,blend:weight,sit:0,stride:0,left:new V(),right:new V(),lean:0,pitch:0,yaw:0,lift:0};
     samples.set(rig,c);
   }
+  c.carrying=false;c.grasp=0;
   c.id=id;c.weight=weight;c.blend=weight;c.sit=0;c.stride=0;
   const {x,workZ}=stations[id];
   const phase=t+rig.seed*4;
@@ -194,19 +196,21 @@ function grip(frame:T.Object3D,a:T.Object3D,b:T.Object3D,h:T.Object3D,finger:T.V
   const outward=c.id==="reattore"||c.id==="hplc"||c.id==="accettazione"||
     c.id==="terminale-manutenzioni"||c.id==="portacampioni"||c.id==="ripartitore"||c.id==="console-rete";
   axis.set(side*(outward?.23:c.id==="scrivania"?-.42:-.1),pitch,1).normalize();
+  const w=c.grasp?1:c.blend;
+  if(c.grasp)axis.lerp(temp.set(-.48*side,.10,1).normalize(),c.grasp).normalize();
   aim.copy(side>0?c.left:c.right).divide(frame.scale)
     .addScaledVector(axis,-(finger?.length()??.048)).applyMatrix4(frame.matrixWorld);
   if(c.id==="console-rete")pole.set(side,.414,-.05);
   else if(c.id==="scrivania")pole.set(side,-.061,.012);
   else pole.set(side*.68,-1,-.38);
   pole.transformDirection(frame.matrixWorld);
-  bend(a,b,h,aim,pole,c.blend);
+  bend(a,b,h,aim,pole,w);
   // Keep the palm aligned with the keys or the transverse handle, regardless
   // of elbow flexion and jacket width. Do not scale or extend either arm bone.
   axis.transformDirection(frame.matrixWorld).transformDirection(matrix.copy(b.matrixWorld).invert());
   temp.copy(finger??down).normalize().applyQuaternion(h.quaternion);
   delta.setFromUnitVectors(temp,axis);
-  h.quaternion.premultiply(weighted.identity().slerp(delta,c.blend));
+  h.quaternion.premultiply(weighted.identity().slerp(delta,w));
 }
 
 function procedural(rig:StaffRig,c:Contact){
@@ -279,6 +283,32 @@ export function poseWorkContact(rig:StaffRig,group:T.Group,currentPos:T.Vector3,
   return true;
 }
 
+/** Keep the locomotion clip on the legs while both hands hold the parcel.
+ * At the bench the same grip dissolves into the reader and keypad contacts. */
+export function poseParcelGrip(rig:StaffRig,machine:T.Object3D,center:T.Vector3,grasp:number,step:number){
+  const data=rig.root.userData;
+  const c:Contact=data.workContact??sample(rig,"accettazione",machine,0,1);
+  c.carrying=!data.workContact;
+  c.grasp=grasp;
+  const s=machine.scale.x;
+  for(const sign of [-1,1]){
+    point.copy(center).add(temp.set(.217*sign,.093,-.159).multiplyScalar(s));
+    (sign>0?c.left:c.right).lerp(point,grasp);
+  }
+  data.workContact=c;
+  if(!c.carrying){
+    c.lean=T.MathUtils.lerp(c.lean,.07,grasp);
+    c.pitch=T.MathUtils.lerp(c.pitch,.34,grasp);
+    c.yaw*=1-grasp;
+    c.stride=step;
+    procedural(rig,c);
+  }else{
+    c.lean=0;
+    rig.root.updateWorldMatrix(true,true);
+    for(const arm of rig.arms)grip(rig.root,arm.pivot,arm.joint,arm.end,null,Math.sign(arm.pivot.position.x),c);
+  }
+}
+
 /** Post-mixer pose for the skinned actor. Restore each modified joint before
  * the next mixer sample, even on a paused or reduced-motion redraw. */
 export function workContactPerformance(clone:T.Group,skeleton:T.Skeleton){
@@ -302,6 +332,11 @@ export function workContactPerformance(clone:T.Group,skeleton:T.Skeleton){
     if(!c)return;
     for(const {b,q} of restore)q.copy(b.quaternion);
     origin.copy(hips.position);look.copy(gaze.position);active=true;
+    if(c.carrying){
+      clone.updateWorldMatrix(true,true);
+      for(const j of limbs)grip(clone,j.arm,j.elbow,j.hand,j.finger.position,j.sign,c);
+      return;
+    }
     const w=c.blend,seat=c.id==="scrivania";
     hips.position.lerp(point.set(0,seat?.46-.056*c.sit:.448,seat?0:.017).divide(clone.scale),w);
     hips.quaternion.slerp(weighted.identity(),w);

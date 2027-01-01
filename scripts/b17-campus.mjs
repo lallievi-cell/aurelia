@@ -52,6 +52,14 @@ try{
       c.update(games[to],null,null);
       if(all().length!==1)throw Error(to+": expected one guest");
       if(c.staffAgents.length!==games[to].staff.length)throw Error(to+": staff count");
+      if(to==="receiving"){
+        const [courier]=c.couriers;
+        if(!courier||c.activityMotions.some(m=>m.kind==="unload"&&m.object.userData.dock===courier.roomId)){
+          throw Error("A second pallet was dispatched for the courier's delivery");
+        }
+        const desk=c.stationModels.get(courier.roomId+":"+courier.slot);
+        if(desk.getObjectsByProperty("name","receiving-parcel").length!==1)throw Error("Missing or duplicate parcel");
+      }
       return all()[0];
     };
     const sample=g=>{
@@ -91,10 +99,23 @@ try{
         c.setPlayback(i>0,1);
         c.update(games[key],null,null);
         for(let f=0;f<12;f++)advance();
-        events.push(all().map(g=>g.id));
+        events.push(all().filter(g=>!g.departing).map(g=>g.id));
       }
+      for(let f=0;f<180&&all().some(g=>g.departing&&g.group.visible);f++)advance();
       c.setPlayback(false,1);
       return events;
+    };
+    window.endVisit=(from,to,blocked)=>{
+      const current=start(from,to);
+      for(let f=0;f<300&&current.rig.root.userData.seatBlend!==1;f++)advance();
+      const before=sample(current);
+      c.update(games[blocked],null,null);
+      const exit=all().find(g=>g.id===current.id&&g.departing);
+      if(!exit)throw Error(to+": interrupted seated visit disappeared");
+      const rows=[sample(exit)];
+      for(let f=0;f<180&&exit.group.visible;f++){advance();rows.push(sample(exit));}
+      c.setPlayback(false,1);
+      return {before,rows};
     };
     // These frames are presented by the production renderer. Only the
     // animation clock is stepped explicitly to make captures reproducible.
@@ -190,6 +211,16 @@ try{
   const events=await page.evaluate(paths=>paths.map(window.transition),paths);
   const expected=new Map(runs.map(r=>[r.to,r.id]));
   assert.deepEqual(events,paths.map(path=>path.map(k=>expected.has(k)?[expected.get(k)]:[])));
+  for(const path of paths.slice(-2)){
+    const {before,rows}=await page.evaluate(args=>window.endVisit(...args),path);
+    assert.equal(before.seat,1);
+    assert.deepEqual(rows[0].pos,before.pos);
+    assert.equal(rows[0].seat,before.seat);
+    assert.deepEqual([...new Set(rows.map(r=>r.phase))],["rise","leave","done"]);
+    assert.ok(rows.some(r=>r.seat>0&&r.seat<1));
+    assert.ok(rows.every(r=>!r.gesture&&r.visible===(r.phase!=="done")));
+    assert.ok(rows.every(r=>!r.visible||r.min>=STAFF_SEPARATION),path[1]+": host crossed the returning visitor");
+  }
   const still=async live=>{
     const fixed=await page.evaluate(({cases,live})=>cases.map(([a,b])=>window.run(a,b,1,live)),{cases,live});
     for(const {to,rows} of fixed){

@@ -4,8 +4,8 @@
 
 | Passaggio | Verifica visiva | Stato |
 | --- | --- | --- |
-| [ANIM.1](implementation/ANIM-1.md) | Accesso e uscita dalle sedute, presa di tazzina e pedina, sportelli e cassetti, cambio di incarico | Implementato e provato localmente |
-| ANIM.2 · Proposta | Seguire una consegna da porta a destinazione, osservare chi porta i colli e verificare l'uscita degli ospiti. Controllare le mani ai varchi e agli armadietti. | Da verificare |
+| [ANIM.1](implementation/ANIM-1.md) | Accesso e uscita dalle sedute, presa di tazzina e pedina, sportelli e cassetti, cambio di incarico | Integrata con [#349](https://github.com/lallievi-cell/aurelia/pull/349) |
+| [ANIM.2](implementation/ANIM-2.md) | Pacco nelle mani del corriere, lettore, passaggio dei carrelli, varco e armadietti, uscita di candidati e clienti con precedenza sugli addetti | Implementata e provata localmente |
 | ANIM.3 · Proposta | Ripetere le scene con corporature diverse, corridoi stretti, sovrapposizioni di turni e oggetti personali. Verificare su telefono a 1× e 4×, in pausa e al ritorno al campus. | Da verificare |
 
 ### Direzione

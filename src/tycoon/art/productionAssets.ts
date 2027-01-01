@@ -719,7 +719,8 @@ function palletJack(k:ProductionKit){
 function receiving(k:ProductionKit){
  k.base();
  k.baked("check-in",checkIn);
- k.baked("parcel",parcel).position.set(-.35,.807,.132);
+ const box=k.baked("parcel",parcel);
+ box.name="receiving-parcel";box.position.set(-.35,.807,.132);
  k.box(.422,.272,.02,.416,.976,.008,"screen");
  k.dockSignals("accettazione",0,.367,.494);
 }

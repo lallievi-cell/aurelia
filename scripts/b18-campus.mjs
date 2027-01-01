@@ -98,10 +98,16 @@ try{
       step(frame);
       const before=sample();
       c.update(games[key],null,null);
-      const after=sample();
-      step(60);
+      const after=sample(),rows=[after];
+      const chair=!!c.propsGroup.getObjectByName("aurelia-interview-seat");
+      for(let f=0;f<240&&c.visitors.some(g=>g.group.visible);f++){
+        advance();rows.push(sample());
+      }
+      const release=[pos(c.staffAgents.find(a=>a.id===host))];
+      for(let f=0;f<90;f++){advance();release.push(pos(c.staffAgents.find(a=>a.id===host)));}
+      c.update(structuredClone(games[key]),hr.id,null);
       c.setPlayback(false,1);
-      return {key,before,after,last:sample(),chair:!!c.propsGroup.getObjectByName("aurelia-interview-seat")};
+      return {key,before,after,rows,chair,release,last:sample()};
     };
     window.hire=(frame,i)=>{
       start();
@@ -270,9 +276,30 @@ try{
       assert.ok(!reply&&!pair.some(p=>p.gesture));
     }
   }
-  for(const {before,after,last,chair} of trials.interruptions){
+  for(const {key,before,after,last,rows,chair,release} of trials.interruptions){
     assert.equal(before.pair.length,2);
-    assert.deepEqual([after.pair,last.pair,chair],[[],[],false]);
+    const active=before.pair.filter(p=>p.visible);
+    assert.deepEqual(after.pair.map(p=>p.id),active.map(p=>p.id));
+    for(const [i,p] of active.entries()){
+      assert.ok(separation(p.pos,after.pair[i].pos)<1e-6);
+      assert.ok(Math.abs(p.seat-after.pair[i].seat)<1e-6);
+      if(p.kind==="poltrona"&&p.seat>0)assert.ok(chair);
+      const motion=rows.map(row=>row.pair.find(g=>g.id===p.id));
+      assert.ok(motion.some(g=>g?.phase==="leave"));
+      assert.ok(motion.every(g=>!g?.gesture));
+    }
+    for(const {pair,team} of rows){
+      const visible=pair.filter(g=>g.visible);
+      if(visible.length===2)assert.ok(separation(visible[0].pos,visible[1].pos)>=STAFF_SEPARATION,
+        key+": applicants crossed on the way out");
+      for(const guest of visible)for(const [id,x,z] of team){
+        assert.ok(separation(guest.pos,[x,z])>=STAFF_SEPARATION,key+": "+id+" crossed "+guest.id+" on the way out");
+      }
+    }
+    assert.ok(!rows.at(-1).pair.some(g=>g.visible));
+    assert.ok(!last.pair.some(g=>g.visible));
+    assert.ok(separation(release[0],release.at(-1))>.5,key+": recruiter remained at the table");
+    assert.ok(release.slice(1).every((p,i)=>separation(p,release[i])<.35),key+": recruiter snapped after departure");
   }
   for(const {before,selected,rebuilt,last} of trials.selected){
     const track=guests=>guests.map(g=>[g.identity,g.visible,g.phase,g.t,...g.pos]);

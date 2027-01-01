@@ -36,6 +36,8 @@ export function addCampusFittings(k:ProductionKit,id:string,n:number){
  const move=inbound?k.slide(head,0,0,.49):k.slide(head,.375,0,0);
  k.setMotion((state,t)=>{
   if(state!=="working")return;
+  // A replayed receipt drives the reader once, after the parcel lands.
+  if(inbound&&head.userData.receiptScan)return;
   // Ease through the turnaround without snapping to the end of the rail.
   move(.5-.5*Math.cos(t*(inbound?2.45:3.71)));
  });

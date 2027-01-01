@@ -2,6 +2,8 @@
 
 ## Consegna tra gameplay e grafica · 1 gennaio 2027
 
+**[ANIM.2 · passaggi e consegne](implementation/ANIM-2.md)** · Grafica lavora su `fix/anim2-passaggi-campus` dopo [Direzione #348](https://github.com/lallievi-cell/aurelia/pull/348) e [ANIM.1 #349](https://github.com/lallievi-cell/aurelia/pull/349). In carico a grafica `threeCampus.ts`, i moduli visivi di ospiti, magazzino, traffico e spogliatoio, le relative prove, lo stato e la roadmap grafica. Nessuna modifica alle regole, al modello, ai salvataggi o all’interfaccia. Prima di intervenire sulla scena, riallinearsi al risultato di queste PR.
+
 **[ANIM.1 · interazioni del campus](implementation/ANIM-1.md)** · Ramo `fix/campus-interazioni-anim1`, dipende dalla [Direzione #348](https://github.com/lallievi-cell/aurelia/pull/348) a `aeeb4bf`. Grafica prende in carico `threeCampus.ts`, le pose, alcuni modelli e prove B3–B19 e `DEVELOPMENT_STATUS.md`. Nessun cambio a catalogo, ingombri pubblicati, economia, turni dei dipendenti o salvataggi. Prima di intervenire sulla scena, integrare i due pacchetti in ordine e riallinearsi a main.
 
 **[Direzione · seduta](implementation/ANIM-HQ.md)** · Grafica riparte da [UX8.8 #347](https://github.com/lallievi-cell/aurelia/pull/347), `a4553bf` [pubblicata](https://github.com/lallievi-cell/aurelia/actions/runs/53143572987). Ramo `fix/hq-desk-seating`. Grafica prende in carico `threeCampus.ts`, `productionAssets.ts`, i moduli della scrivania e del contatto, il modello Blender, le prove B4/B12/B13 e questa voce in `DEVELOPMENT_STATUS.md`. Nessun intervento su `model.ts`, `AureliaGame.tsx`, salvataggi o regole degli eventi. Riallinearsi a main prima di toccare nuovamente i file condivisi.

@@ -5,15 +5,22 @@ import { SHELL_SIDES, type RoomSide } from "../engine/wallPlan.ts";
 
 // A command, a saved position and a queued employee all have a current cell.
 // Only a crossing during the last tick should open the changing-room gate.
-export function wardEntry(game:Pick<Game,"staffMotion"|"tiles">,room:Pick<Room,"id"|"type">){
-  return Object.values(game.staffMotion??{}).some(m=>{
-    if(room.type==="gown"&&(m.access?.stationId!==room.id||m.access.phase!=="cleared"))return false;
-    return m.traversed.some((cell,i)=>{
+export function wardEntrants(game:Pick<Game,"staffMotion"|"tiles">,room:Pick<Room,"id"|"type">){
+  const ids=new Set<string>();
+  for(const [id,m] of Object.entries(game.staffMotion??{})){
+    if(room.type==="gown"&&(m.access?.stationId!==room.id||m.access.phase!=="cleared"))continue;
+    if(room.type==="sterile"&&m.access&&(m.access.roomId!==room.id||m.access.phase!=="cleared"))continue;
+    if(m.traversed.some((cell,i)=>{
       if(!i||game.tiles[cell.r]?.[cell.c]?.roomId!==room.id)return false;
       const prev=m.traversed[i-1]!;
       return game.tiles[prev.r]?.[prev.c]?.roomId!==room.id;
-    });
-  });
+    }))ids.add(id);
+  }
+  return ids;
+}
+
+export function wardEntry(game:Pick<Game,"staffMotion"|"tiles">,room:Pick<Room,"id"|"type">){
+  return wardEntrants(game,room).size>0;
 }
 
 // Preserve the engine's active machine, and drive only the visual companions.
