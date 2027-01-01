@@ -6,6 +6,8 @@
 
 Ogni consegna conserva il valore lordo. Per un ordine con anticipo, il saldo iniziale è il valore del lotto meno la parte di anticipo applicata a quel lotto. Il riepilogo della settimana distingue incasso alla consegna e pagamento successivo. Un vecchio rapporto senza saldo non permette di ricostruire gli anticipi.
 
+Quando scattano più riordini automatici insieme, ha precedenza il farmaco che finirà prima. Il gioco confronta le unità in magazzino divise per la domanda stimata. A parità di autonomia usa un identificativo stabile. Restano valide le prenotazioni dei clienti, le assegnazioni manuali e le scadenze.
+
 Tutti i prodotti vendono sulla quota di apertura. Dopo le vendite, ogni brevetto scaduto riduce la quota di tre punti fino a zero. Si applicano poi variazioni per prezzi e mancate vendite. La quota è arrotondata ai centesimi di punto. A quota zero le scorte si conservano, i riordini automatici si fermano e le lavorazioni avviate terminano. Sotto il 90% del prezzo base si può recuperare quota per il turno seguente. Anche gli altri prezzi influiscono. Baia, registratore di spedizione e serializzazione concedono i vantaggi settimanali solo in servizio. La serializzazione richiede anche un operatore sul posto.
 
 ## Una settimana con più eventi · 1 gennaio 2027

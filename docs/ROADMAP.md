@@ -6,7 +6,7 @@
 
 **[UX8.6 · Una settimana nel campus](implementation/UX8.6.md)** · [#345](https://github.com/lallievi-cell/aurelia/pull/345) integrata in `e0d1cd5` dopo sei controlli. Una stella, l’incasso del cliente e una linea ferma si leggono insieme. Il diario conserva il riepilogo. La Sala incontri propone accordi adatti ai macchinari, una partenza durante un corso libera il collega e la Radio racconta chi ha davvero fatto qualcosa. Verifica delle due strategie di riparazione su due commesse e di una decisione simultanea su una terza.
 
-**[UX8.7 · collaudo del gioco](implementation/UX8.7.md)** · 60 carriere prima della correzione di Scoperta e 60 dopo, 180 ripristini nella replica, 23 decisioni di mercato e 10 confronti sul credito in Fabbrica. Correzioni a presenza, ricavi, scorte, anticipi e comandi del personale. [Registro P0 e P1 e risultati](implementation/UX8.7.md). Collaudo umano pendente.
+**[UX8.7 · collaudo del gioco](implementation/UX8.7.md)** · 60 carriere prima della correzione di Scoperta e 60 dopo, 180 ripristini nella replica, 23 decisioni di mercato e 10 confronti sul credito in Fabbrica. Correzioni a presenza, ricavi, scorte, anticipi e comandi del personale. I riordini simultanei danno precedenza al prodotto che finirà prima. [Registro P0 e P1 e risultati](implementation/UX8.7.md). Collaudo umano pendente.
 
 **Prossimo passaggio** · Verificare [Pages di UX8.6](https://github.com/lallievi-cell/aurelia/actions/runs/53127064157), controlli e pubblicazione di UX8.7. Poi M5b.2, prova manuale e automatica dalla stessa Fabbrica, con e senza prestito. Misurare interventi, attese, consegne, interessi e cassa al netto del debito. In parallelo [prove con nuovi giocatori](ROADMAP_INTERFACCIA.md).
 

@@ -21,18 +21,20 @@ Le due strategie arrivano a nove stelle. La latenza più alta è in Fabbrica a d
 | [Mercato](UX8.7-mercato.md) | 23 decisioni, quattro rami, 52 settimane ciascuno. A sei mesi la licenza vince 23/23. A un anno il primo lancio vince 11/12 con premi e 4/12 senza. Il secondo prevale 10/11 in entrambe le condizioni. | Una strategia di produzione interna. Il vantaggio della quota comune sul primo prodotto va distinto dal guadagno del secondo. Provare anche il terzista. |
 | [Personale](UX8.7-personale.md) | A 320 px il comando di espansione passa da 22 px di altezza, 18 a scheda ridotta, a 44 px. Su PC passiamo da 6 px di sovrapposizione con la barra a 10 px di separazione. | Chromium con tocco simulato. Manca una prova sul dispositivo con caratteri ingranditi. |
 
-## Quattro situazioni riproducibili
+## Cinque situazioni riproducibili
 
 1. **Chiara è in cammino.** Dopo il primo incasso si acquistano due terreni, si collega un laboratorio e si assegna Chiara a 32 passi. Alla settimana 5 restano otto passi. Prima la conoscenza passava da 1,4 a 2,55. Ora resta a 1,4. Dopo la riapertura, alla settimana 6 diventa 2,55. La previsione può riservare un banco raggiungibile nel prossimo turno. Lavoro, riduzioni del rischio e durata della domanda tengono conto della presenza. Il vantaggio dell’archivio rimane separato da quello del personale.
 2. **Il cliente ha anticipato denaro.** Una consegna di 133.383 € con anticipo di 15.000 € genera un saldo di 118.383 €. Alla consegna entrano 0 €. La ricevuta, la notizia e il bilancio riportano le cifre corrispondenti. Prove a 390 px, anticipo integrale a 320, rapporto storico senza saldo a 1280. Il salvataggio prima e dopo la navigazione è identico. Il campo facoltativo `amountDue` conserva la fotografia del saldo alla consegna. Per un vecchio rapporto senza saldo si rimanda ai crediti correnti.
 3. **La quota arriva a zero.** Dal salvataggio guadagnato alla settimana 159 si alza il prezzo al 160%. Alla 184, prima si passava da 46 a 44 unità senza ricavi. Ora rimangono 46. Un tocco riduce il prezzo all’85%. Il primo turno recupera quota, alla 186 si vendono due unità per 3.787 €. I lotti già in corso finiscono. Le sole prenotazioni automatiche superflue vengono rimosse. A parità di dati invertire i prodotti non cambia più il ricavo nella settimana della scadenza.
 4. **Spedizioni è ferma.** Con identici prezzo al 125%, quota iniziale del 9% e domanda 40, il fermo abbassa la soglia dal 130% al 120%, i ricavi da 495.000 € a 371.250 € e la quota successiva all’8,7%. Con prezzo base e baia attiva la serializzazione porta da 356.400 € a 396.000 € solo quando arriva l’operatore. Prove con stanze, corridoi e strumenti costruiti dal gioco su un campus con risorse preparate.
+5. **Una linea per due prodotti.** Nella prova con due nuovi riordini insieme, uno a zero e uno a 30 confezioni, si poteva rifornire prima il prodotto già coperto. Ora passa prima quello con meno autonomia rispetto alla domanda. A parità di autonomia l’ordine è stabile. Sono preservate prenotazioni, scadenze e commesse attive. Il controllo qualità e il piano del personale leggono lo stesso ordine per scadenza.
 
 | Prima schermata | Confronto |
 |---|---|
 | [Comando a 320 px](ux8/ux87-prima.webp) | [Comando da 44 px](ux8/ux87-personale.webp) |
 | [Chiara in viaggio, S5](ux8/ux87-arrivo.webp) | [Al lavoro, S6](ux8/ux87-lavoro.webp) |
 | [Rapporto consegne](ux8/ux87-ricevuta.webp) | [Stessi importi in Bilancio](ux8/ux87-bilancio.webp) |
+| [Riordino a vuoto, S160](ux8/ux87-priorita-prima.webp) | [Due vendite anche sul secondo prodotto](ux8/ux87-priorita-dopo.webp) |
 | [Vendite ferme, S184](ux8/ux87-quota.webp) | [Vendite riprese, S186](ux8/ux87-vendite.webp) |
 
 ## Registro delle priorità
@@ -64,7 +66,7 @@ Il [confronto di 63 viste](ux8/ux87-misure.csv) usa la build statica di UX8.6 (`
 - Nessuna delle 63 pagine deborda in orizzontale. Nelle viste misurate i comandi esposti sotto 44 px su almeno un asse scendono da due a zero. Il primo incasso richiede 12 azioni e la seconda firma 15 in tutte e tre le aperture, come prima.
 - Il test rileva i controlli il cui centro è visibile e il massimo rapporto fra contenuto e altezza utile dei pannelli scorrevoli. Non misura il numero di gesti necessari. A 320 px il valore è 7,3 in Bilancio, 6,5 in Staff e 6,1 in Tecnologie. Nel Registro a 390 px sale da 2,5 a 2,7. Prima di comprimere le scritte osservare se i giocatori raggiungono il dato senza attraversare tutto il pannello.
 - Eseguiti anche i sette percorsi di avvio e ripristino di UX8.1. In Chromium verificati ordini e scorte, ampliamento e percorso, interruzione e rientro del personale, storico del bilancio, chiusura, soccorso e Sandbox. Ripetuti i casi di guasto e stella di UX8.6 a 320, 390 e 1280 px, inclusi il diario con Radio disattivata, il pagamento dopo conferma e il ripristino gratuito.
-- 627 test del gruppo principale e 275 aggiuntivi, nessun errore. Verificati 102 tipi di attrezzatura e 139 varianti, nessun ingombro fuori limite. TypeScript, build di sviluppo, produzione e Pages riuscite. Nessuna nuova segnalazione ESLint sui file modificati rispetto alla base. Ripetute le 18 prove UX8.7 e il percorso del laboratorio dopo la condivisione della partita iniziale fra motore e browser.
+- 630 test del gruppo principale e 275 aggiuntivi, nessun errore. Verificati 102 tipi di attrezzatura e 139 varianti, nessun ingombro fuori limite. TypeScript, build di sviluppo, produzione e Pages riuscite. Nessuna nuova segnalazione ESLint sui file modificati rispetto alla base. Le 21 prove UX8.7 sono comprese nel gruppo principale. La prova estesa separata verifica 18.818 combinazioni di vendite, 216 piani di pagamento e 288 coppie di partite con tre prodotti in ordine inverso.
 
 Per replicare usare il [flusso del motore](../../.github/workflows/aurelia-engine.yml) e le istruzioni nei tre rapporti. Le prove browser richiedono la build statica in anteprima e `AURELIA_TEST_URL` con il percorso `/aurelia/`. Si usano profili isolati.
 
@@ -80,6 +82,7 @@ node scripts/ux87-receipts.mjs "$out/incassi"
 node scripts/ux87-lab.mjs "$out/arrivo"
 node scripts/ux87-staff.mjs "$out/personale"
 node scripts/ux85-paired.mjs --quick --saves "$out/saves"
+node scripts/ux87-stress.mjs "$out/saves/stock.json"
 node scripts/ux87-market-browser.mjs "$out/vendite" "$out/saves" 390
 node scripts/ux86-browser.mjs "$out/riparazioni"
 ```

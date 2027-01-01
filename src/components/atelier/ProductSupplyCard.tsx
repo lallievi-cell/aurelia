@@ -294,7 +294,9 @@ export function ProductSupplyCard({
       <p className="text-[11px] leading-snug text-mist" data-testid={"product-supply-rule-" + product.id}>
         {info.mode === "outsource"
           ? `Vendi prima le tue scorte a ricavo pieno. Un’altra azienda copre il resto senza usare le tue linee. Su quelle vendite incassi il ${externalPercent}% del ricavo.`
-          : `Vendi le tue scorte a ricavo pieno e paghi i costi di produzione. Se un’altra azienda copre la domanda in più, su quelle vendite incassi il ${externalPercent}%.`}
+          : `Produci a tue spese e incassi il prezzo pieno. Sulle unità fornite dal terzista incassi il ${externalPercent}%.`}
+        {info.mode === "inhouse" && game.products.some(p => p.id !== product.id && p.productionMode !== "outsource") &&
+          " Se più scorte vanno rifornite insieme, inizi dal farmaco che si esaurirà prima."}
         {info.mode === "inhouse" && info.inQueue && " Se passi al terzista, annulli il rifornimento in coda."}
         {info.inProduction && " Il lotto già in produzione verrà completato."}
       </p>

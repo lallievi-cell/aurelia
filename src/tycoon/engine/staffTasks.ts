@@ -1,5 +1,5 @@
 import { campusNavigation, doorRoute, type Cell } from "@/tycoon/engine/navigation";
-import { gearOn, productionStationIndex, productionStatus, qcRoomCapacity, rapidEligible, type Game, type Job, type Room, type Staff } from "@/tycoon/model";
+import { compareJobDeadline, gearOn, productionStationIndex, productionStatus, qcRoomCapacity, rapidEligible, type Game, type Room, type Staff } from "@/tycoon/model";
 
 /**
  * M2.2a — deterministic task INTENT snapshot, not an additional work budget.
@@ -20,7 +20,6 @@ export type StaffTask = {
 };
 const lineTypes = new Set(["pilot", "plant", "sterile"]);
 const byId = <T extends {id:string}>(a:T,b:T) => a.id.localeCompare(b.id);
-const byDue = (a:Job,b:Job) => a.due-b.due || byId(a,b);
 function stationIndices(g:Game,room:Room,ids:readonly string[]) {
   return room.slots.flatMap((s,i)=>s.item && ids.includes(s.item.defId) && gearOn(g,room.id,i) ? [i] : []);
 }
@@ -42,7 +41,7 @@ export function staffTaskPlan(g:Game): StaffTask[] {
   for(const room of rooms.filter(r=>lineTypes.has(r.type)&&nav.rooms.has(r.id)&&r.halt<=0)) {
     const crew=inRoom(room,"operator");
     if(!crew.length)continue;
-    const job=g.jobs.filter(j=>j.status==="active"&&j.roomId===room.id).sort(byDue)[0];
+    const job=g.jobs.filter(j=>j.status==="active"&&j.roomId===room.id).sort(compareJobDeadline)[0];
     if(!job){for(const s of crew)set(s,"idle","no-job");continue;}
     const status=productionStatus(g,job);
     if(status.blocked){for(const s of crew)set(s,"blocked","line-blocked",null,job.id);continue;}
@@ -63,7 +62,7 @@ export function staffTaskPlan(g:Game): StaffTask[] {
     for(const s of crew)set(s,"wait","no-job");
     crew.slice(0,stations.length).forEach((staff,i)=>available.push({room,staff,index:stations[i]!}));
   }
-  const queue=g.jobs.filter(j=>j.status==="active"&&j.step==="rilascio"&&j.roomId&&!productionStatus(g,j).blocked).sort(byDue);
+  const queue=g.jobs.filter(j=>j.status==="active"&&j.step==="rilascio"&&j.roomId&&!productionStatus(g,j).blocked).sort(compareJobDeadline);
   const reservedJobs=new Set<string>();
   for(const job of queue){
     if(reservedJobs.has(job.id))continue;

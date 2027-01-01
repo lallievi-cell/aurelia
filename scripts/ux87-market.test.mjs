@@ -212,3 +212,63 @@ test("UX8.7 · rapporto misto fra consegne storiche, acconti, saldo, magazzino e
   });
   assert.equal(customerReceipt(g).terms, 60000);
 });
+
+test("UX8.7 · con una sola linea si rifornisce prima il prodotto con minore autonomia", () => {
+  for (const sequence of [98, 150, 998]) {
+    const g = setup(2);
+    g.seq = sequence;
+    g.playerShare = 7;
+    const [covered, empty] = g.products;
+    covered.stock = 30;
+    empty.stock = 0;
+    covered.targetStock = empty.targetStock = 32;
+    const reversed = structuredClone(g);
+    reversed.products.reverse();
+    for (const state of [g, reversed]) {
+      const after = m.tick(reopen(state));
+      const job = after.jobs.find((j) => j.status === "active");
+      assert.equal(job.ownProductId, empty.id);
+      assert.equal(after.jobs.find((j) => j.status === "queued").ownProductId, covered.id);
+      assert.equal(after.lastWeekSummary.cashFlow.reconciliation, 0);
+    }
+    const pinned = m.acceptOffer(g, g.offers[0].id);
+    const reserved = m.pinJob(
+      pinned,
+      pinned.jobs[0].id,
+      g.rooms.find((r) => r.type === "pilot").id,
+    );
+    const client = reserved.jobs[0];
+    client.due = g.week + 7;
+    client.renewalOf = "previous-contract";
+    client.reservedLine = client.prefer;
+    const next = m.tick(reserved);
+    assert.equal(next.jobs.find((j) => j.status === "active").id, client.id);
+    assert.deepEqual(
+      m.orderedQueue(next).map((j) => j.ownProductId),
+      [empty.id, covered.id],
+    );
+  }
+});
+
+test("UX8.7 · riordini simultanei a pari autonomia hanno un ordine stabile anche dopo il ripristino", () => {
+  const g = setup(2);
+  g.products.forEach((p) => {
+    p.stock = 0;
+  });
+  const a = m.tick(reopen(g));
+  g.products.reverse();
+  const b = m.tick(reopen(g));
+  assert.deepEqual(a.jobs, b.jobs);
+  assert.deepEqual(a.products, b.products.toReversed());
+});
+
+test("UX8.7 · l’autonomia tiene conto del ritmo delle vendite, non solo dei pezzi rimasti", () => {
+  const g = setup(2);
+  g.playerShare = 25;
+  const [slow, fast] = g.products;
+  Object.assign(slow, { price: 160, stock: 8, targetStock: 32 });
+  Object.assign(fast, { price: 85, profile: "broad", stock: 10, targetStock: 32 });
+  const cover = (p) => p.stock / m.productDemandAt(g, p, p.price);
+  assert.ok(cover(slow) > cover(fast));
+  assert.equal(m.tick(g).jobs.find((j) => j.status === "active").ownProductId, fast.id);
+});

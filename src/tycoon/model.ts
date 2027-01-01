@@ -4195,9 +4195,17 @@ function remainingLineWeeks(g:Game,job:Job,line:ProductionLine,afterQueue=false)
   return Math.max(0,total*lots/(1-riskForLine(g,job,line))-spent-prepared-credit);
 }
  
+// Keep the initial order of simultaneous restocks even when IDs cross own99 → own100.
+const restockIds = new Intl.Collator("en", { numeric: true });
+export function compareJobDeadline(a:Job,b:Job) {
+  return a.due-b.due || (a.ownProductId && b.ownProductId
+    ? restockIds.compare(a.id,b.id)
+    : a.id.localeCompare(b.id));
+}
+
 /** Reserved renewals, then pinned orders, then earliest deadline. */
 export function orderedQueue(g:Game){
-  return g.jobs.filter(j=>j.status==="queued").slice().sort((a,b)=>Number(reservedRenewal(b))-Number(reservedRenewal(a))||Number(!!b.prefer)-Number(!!a.prefer)||a.due-b.due||a.id.localeCompare(b.id));
+  return g.jobs.filter(j=>j.status==="queued").slice().sort((a,b)=>Number(reservedRenewal(b))-Number(reservedRenewal(a))||Number(!!b.prefer)-Number(!!a.prefer)||compareJobDeadline(a,b));
 }
 function selectLine(g:Game,job:Offer,lines:ProductionLine[],loads:Map<string,number>,prefer?:string|null){
   return lines.filter(l=>(!prefer||l.room.id===prefer)&&fitsTier(job.tier,l.kind,l.m))
@@ -4649,7 +4657,7 @@ function produce(g: Game, preview?:LineTurn) {
   const blister = operationalLevel(g, "blister");
   const commercial = sellerOn(g);
   // Give existing QC work priority; then earlier deadlines, stable order.
-  const ordered=[...g.jobs].sort((a,b)=>Number(b.step==="rilascio")-Number(a.step==="rilascio")||a.due-b.due||a.id.localeCompare(b.id));
+  const ordered=[...g.jobs].sort((a,b)=>Number(b.step==="rilascio")-Number(a.step==="rilascio")||compareJobDeadline(a,b));
   // Rapid lane policy: when enabled on a QC with an active rapid analyzer, serve standard lots ahead of specialist lots.
   for(const lab of labs){
     if(!lab.preferRapid||lab.rapidCapacity<=0)continue;
@@ -5842,9 +5850,16 @@ function enqueueOwnProductLots(g: Game) {
   }
   const lines = g.rooms.map((r) => lineOf(g, r)).filter((l): l is ProductionLine => l !== null);
   const b = BALANCE.ownProduct;
-  for (const prod of g.products) {
-    const hasLot = g.jobs.some((j) => j.ownProductId === prod.id);
-    if (!needsReplenishment(prod, hasLot)) continue;
+  // Rank only NEW automatic requests, never rearrange the player's products or active lots.
+  const pending = new Set(g.jobs.map(j=>j.ownProductId));
+  const requests = g.products
+    .filter(p=>needsReplenishment(p,pending.has(p.id)))
+    .map(product=>({
+      product,
+      cover:(product.stock ?? 0) / Math.max(1,productDemandAt(g,product,product.price)),
+    }))
+    .sort((a,b)=>a.cover-b.cover || restockIds.compare(a.product.id,b.product.id));
+  for (const {product:prod} of requests) {
     const isBio = (prod.modality ?? "chimica") === "biologico";
     const tier: Tier | null = isBio && lines.some((l) => l.kind === "sterile")
       ? "sterile"

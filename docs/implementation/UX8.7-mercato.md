@@ -47,7 +47,7 @@ Differenza mediana a 52 settimane di +6.981.131 € in entrambe le prove. In qua
 
 | Azienda | Brevetto | Lancio | Δ 26 | Δ 52 | Δ premi | Δ 52 senza premi | Δ lotti | Δ clienti | Vendite nuove | Δ primo |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| S42 | 192 | 223 | -3.291.789 | 5.774.792 | 0 | 5.774.792 | -4 | -1.413.668 | 6.343.920 | 4.175.820 |
+| S42 | 192 | 223 | -3.291.789 | 6.367.018 | 0 | 6.367.018 | -4 | -1.543.902 | 6.860.700 | 4.365.900 |
 | B42 | 192 | Fallito | -2.863.470 | -1.844.069 | 0 | -1.844.069 | 1 | 775.231 | 0 | 0 |
 | S79 | 206 | 236 | -2.980.112 | 7.503.340 | 0 | 7.503.340 | -4 | -895.170 | 7.187.400 | 4.573.800 |
 | S116 | 191 | 222 | -3.397.308 | 6.883.787 | 0 | 6.883.787 | -4 | -1.049.903 | 6.860.700 | 4.365.900 |
@@ -85,3 +85,15 @@ node scripts/ux85-paired.mjs --quick --saves test-results/ux85/saves
 node scripts/ux87-market-browser.mjs test-results/ux87-market test-results/ux85/saves 390
 node scripts/campus-news.mjs test-results/ux87-terms 390 terms
 ```
+
+## Riordini simultanei sulla stessa linea
+
+Il controllo dell'ordine dei prodotti è stato esteso alla produzione interna. Il prezzo e le scadenze dei brevetti erano già separati dall'ordine dell'elenco, ma due richieste automatiche nella stessa settimana prendevano il numero di coda nell'ordine della lista. Inoltre `own100` precedeva `own99` nel confronto alfabetico.
+
+Nella [prova estesa](../../scripts/ux87-stress.mjs) si prepara una variante del salvataggio S159 con due prodotti, a prezzo base e quota 7%. AUR-140 ha 30 unità, AUR-169 ne ha zero. Il riordino per entrambi scatta sotto 32. Con una sola linea e il primo prodotto in testa, alla S160 il campus incassava 207.900 € e scendeva al 6,6%. Invertendo i prodotti incassava 415.800 € e conservava il 7%.
+
+Ora i nuovi riordini simultanei seguono l'autonomia stimata. Le scorte sono divise per la domanda, così anche il prodotto con più confezioni può avere la necessità più urgente. A parità di autonomia decide l'identificativo stabile del prodotto. I numeri dei lotti interni dello stesso turno seguono l'ordine numerico anche per il controllo qualità. Restano valide le prenotazioni dei clienti, le assegnazioni manuali e le scadenze. A 320 e 390 px, nella variante controllata, si vendono due unità di ciascun prodotto, restano 28 e 30 unità e si incassano 415.800 €. [Prima](ux8/ux87-priorita-prima.webp) e [dopo](ux8/ux87-priorita-dopo.webp) a 390 px.
+
+Ripetendo i 23 confronti annuali cambia la seconda decisione di Sintesi 42. A parità di scelta di lancio, la cassa finale sale da 34.202.441 € a 34.794.667 €, mentre gli ordini dei clienti rendono 130.234 € in meno. La tabella riporta i valori aggiornati. La mediana e il numero di vittorie di ogni strategia restano invariati.
+
+Per ripetere dopo avere generato i salvataggi indicati sopra, eseguire `node scripts/ux87-stress.mjs test-results/ux85/saves/stock.json`. La prova copre anche 18.818 combinazioni di domanda, scorte e modalità produttiva, 216 piani di pagamento da uno a dodici lotti e 288 confronti a tre prodotti, con riapertura dello stesso stato in ordine inverso.
