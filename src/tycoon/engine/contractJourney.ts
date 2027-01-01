@@ -7,6 +7,21 @@ type Delivery=ProductionReport["deliveries"][number];
 export function deliveryKind(lot:Delivery){
  return lot.paidNow?"paid":lot.amount===0?"stock":"terms";
 }
+/** Old reports only retained face value. Never treat a missing balance as a promise to pay. */
+export function paymentBreakdown(lots:Delivery[]){
+ let advance=0,due=0,unknown=0;
+ for(const lot of lots){
+  if(deliveryKind(lot)!=="terms")continue;
+  const balance=lot.amountDue;
+  if(typeof balance!=="number"||!Number.isSafeInteger(balance)||balance<0||balance>lot.amount){
+   unknown+=lot.amount;
+   continue;
+  }
+  due+=balance;
+  advance+=lot.amount-balance;
+ }
+ return {advance,due,unknown};
+}
 export function deliverySummary(game:Game,jobId?:string){
  const report=game.productionReport;
  const lots=(report?.deliveries??[]).filter(l=>jobId===undefined||l.jobId===jobId);

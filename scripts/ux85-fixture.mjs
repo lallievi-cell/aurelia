@@ -38,12 +38,12 @@ export function installStorage() {
 
 // Match the historical scenario benchmark's expanded map, staffing and order policy.
 // Only the random seed is set directly. No free technology, plots, cash or awards.
-export function begin(id, focus, seed) {
+export function begin(id, focus, seed, difficulty = "standard") {
   const initial = m.newGame(
     "Aurelia benchmark",
     focus,
     2,
-    id === "sandbox" ? "sandbox" : "standard",
+    id === "sandbox" ? "sandbox" : difficulty,
   );
   initial.rngState = seedFromString(String(seed));
   return startCampus(initial, id, save.getCareer());
@@ -58,8 +58,8 @@ export function resolve(game) {
   return m.resolveDecision(game, choice.id);
 }
 
-export function play(id, slot, focus, seed, replay = false, observe) {
-  const campus = begin(id, focus, seed);
+export function play(id, slot, focus, seed, replay = false, observe, options = {}) {
+  const campus = begin(id, focus, seed, options.difficulty);
   assert.ok(campus);
   assert.equal(campus.scenario.stars, 0);
   const setup = setupPilot(campus);
@@ -71,7 +71,8 @@ export function play(id, slot, focus, seed, replay = false, observe) {
   const awards = [],
     lounge = [],
     recent = [];
-  const maxTurns = id === "fabbrica" ? 140 : id === "crescita" ? 96 : 80;
+  const maxTurns =
+    options.maxTurns ?? (id === "fabbrica" ? 140 : id === "crescita" ? 96 : 80);
   const target = replay ? 1 : 3;
   const apply = (value) => {
     if (typeof value === "string")
@@ -101,13 +102,20 @@ export function play(id, slot, focus, seed, replay = false, observe) {
       apply(buyIntroUpgrade(g, improvement));
     if (
       id === "crescita" &&
+      options.earlyLounge &&
+      g.stats.batches &&
+      !g.rooms.some((r) => r.type === "lounge")
+    )
+      apply(buyCalibrationLounge(g, "sofa"));
+    if (
+      id === "crescita" &&
       g.stats.batches &&
       !m.hasTech(g, "formazione") &&
       !m.techGate(g, "formazione")
     ) {
       apply(m.buyTech(g, "formazione"));
       put("classroom", 0, 5, ["docente", "lavagna-aula"]);
-      apply(buyCalibrationLounge(g, "sofa"));
+      if (!options.earlyLounge) apply(buyCalibrationLounge(g, "sofa"));
     }
     if (id === "fabbrica") {
       if (g.stats.batches >= 10 && !m.hasTech(g, "scoperta")) {
@@ -124,18 +132,26 @@ export function play(id, slot, focus, seed, replay = false, observe) {
         if (m.techGate(g, t)) break;
         apply(m.buyTech(g, t));
       }
-      if (
+      const canExpand =
+        !firstReady &&
         m.hasTech(g, "utilities") &&
         m.hasTech(g, "classeC") &&
-        !g.owned.includes("produzione") &&
-        g.cash > 1_680_000 &&
-        g.candidates.some((s) => s.role === "operator")
-      ) {
-        apply(m.buyParcel(g, "produzione"));
-        for (let r = 6; r <= 9; r++)
-          if (!g.tiles[r][3].corridor) apply(m.placeCorridor(g, 3, r));
+        g.candidates.some((s) => s.role === "operator");
+      // Preserve the same reserve after expansion with or without the new plot.
+      const threshold =
+        1_680_000 - (canExpand && options.compact ? m.parcelPurchaseQuote(g, "produzione").cost : 0);
+      if (canExpand && options.financePlant) apply(options.financePlant(g, threshold));
+      if (canExpand && g.cash > threshold) {
+        if (!options.compact) {
+          apply(m.buyParcel(g, "produzione"));
+          for (let r = 6; r <= 9; r++)
+            if (!g.tiles[r][3].corridor) apply(m.placeCorridor(g, 3, r));
+        }
         put("gown", 4, 5, ["armadietti"]);
-        const plant = put("plant", 4, 8, ["reattore-gmp", "filtro"]);
+        const plant = put("plant", options.compact ? 0 : 4, options.compact ? 7 : 8, [
+          "reattore-gmp",
+          "filtro",
+        ]);
         const op = g.candidates.find((s) => s.role === "operator");
         apply(m.hire(g, op.id));
         apply(m.assign(g, op.id, plant));

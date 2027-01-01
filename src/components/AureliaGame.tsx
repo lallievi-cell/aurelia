@@ -161,8 +161,9 @@ import {
   seatsFor,
   scienceRate,
   researchPlan,
+  researchArrival,
   setAutoBuy,
-  setPrice,
+  productSupplyOverview,
   SHAPE_LABEL,
   slotsFor,
   staffIn,
@@ -260,7 +261,7 @@ import "./atelier/contractJourney.css";
 import "./atelier/dispatchDesk.css";
 import {ContractMaterials} from "./atelier/ContractMaterials";
 import {dispatchDesk,previewDispatch} from "@/tycoon/engine/dispatchDesk";
-import {deliverySummary,deliveryKind,jobStation,orderFocus} from "@/tycoon/engine/contractJourney";
+import {deliverySummary,paymentBreakdown,deliveryKind,jobStation,orderFocus} from "@/tycoon/engine/contractJourney";
 import { researchDossier } from "@/tycoon/engine/researchDossier";
 import { researchStrategy } from "@/tycoon/engine/researchStrategy";
 import { technologyAtlasFacts } from "@/tycoon/engine/technologyAtlasFacts";
@@ -1563,7 +1564,10 @@ function Sheet({
 function scienceHint(game: Game) {
   const rate = scienceRate(game);
   const pace = rate.toFixed(1).replace(".", ",");
-  if (rate > 0) return `I laboratori producono circa ${pace} punti conoscenza a settimana.`;
+  if (rate > 0) return `La prossima settimana puoi ottenere circa ${pace} punti conoscenza.`;
+  const arrival = game.rooms.filter(r => r.type === "discovery").map(r => researchArrival(game, r)).find(Boolean);
+  if (arrival) return arrival.detail;
+  if (researchPlan(game).labs.length) return "I laboratori sono impegnati. Per accumulare conoscenza scegli la priorità Tecnologie.";
   return "Assegna uno scienziato al Banco chimico. Con la priorità Tecnologie, i laboratori liberi producono conoscenza.";
 }
 
@@ -1756,7 +1760,7 @@ function RoomServiceContext({game,room,apply}:{apply:(next:Game|string)=>void;ga
         <p>Se i laboratori sono occupati, qui può aspettare un lotto.</p>}
       {!!recovered&&<p>Tempo di linea recuperato · {fmt(100*recovered)}% di una settimana.</p>}
     </div>}{(()=>{const qcB=qcServiceBudget(game,room);const roomNote=qcB.capacity!==qcB.universalCapacity?"Standard · specialistici "+fmt(qcB.universalCapacity):"lotti equivalenti / sett.";return metrics([{label:"Questa stanza",value:fmt(qcB.capacity),note:roomNote},{label:"Campus",value:fmt(qcCapacity(game)),note:"lotti equivalenti / sett."},{label:"Coda campus",value:game.jobs.filter(j=>j.status==="active"&&j.step==="rilascio").length,note:"lotti in rilascio"}]);})()}<p className="text-xs text-mist">Conta il limite più basso tra strumenti e analisti.</p></>,"qc-service");}
- case "discovery":{const lab=researchPlan(game).labs.find(l=>l.roomId===room.id),p=game.pipeline.find(p=>p.id===lab?.projectId);const idea=ideaBoard(room)?.idea;return service("Attività di ricerca",<>{idea&&<p className="text-sm"><strong>Lavagna · {idea.indication}</strong> · {idea.credit?"Pronta in Ricerca → Nuovo progetto":lab?"Ideazione in corso":"In attesa del laboratorio"}</p>}{lab?.ideating?<p>Un turno dedicato alla proposta.</p>:lab?<>{metrics([{label:p?"Progetto":"Conoscenza",value:p?p.code:fmt(lab.science),note:p?"programma in corso":"punti / sett."},...(p?[{label:"Lavoro di ricerca",value:fmt(lab.projectWork),note:"unità / sett."}]:[])])}</>:<p className="text-sm text-mist">Prepara il banco e assegna uno scienziato.</p>}</>,"research-room-service");}
+ case "discovery":{const arrival=researchArrival(game,room);if(arrival)return service(arrival.title,<p>{arrival.detail}</p>,"research-room-service");const lab=researchPlan(game).labs.find(l=>l.roomId===room.id),p=game.pipeline.find(p=>p.id===lab?.projectId);const idea=ideaBoard(room)?.idea;return service("Attività di ricerca",<>{idea&&<p className="text-sm"><strong>Lavagna · {idea.indication}</strong> · {idea.credit?"Pronta in Ricerca → Nuovo progetto":lab?"Ideazione in corso":"In attesa del laboratorio"}</p>}{lab?.ideating?<p>Un turno dedicato alla proposta.</p>:lab?<>{metrics([{label:p?"Progetto":"Conoscenza",value:p?p.code:fmt(lab.science),note:p?"programma in corso":"punti / sett."},...(p?[{label:"Lavoro di ricerca",value:fmt(lab.projectWork),note:"unità / sett."}]:[])])}</>:<p className="text-sm text-mist">Prepara il banco e assegna uno scienziato.</p>}</>,"research-room-service");}
  case "warehouse":case "cold":return service(room.type==="cold"?"Catena del freddo":"Scorte e logistica",<><p className="text-xs text-mist">Scorte complessive del campus</p>{metrics((room.type==="cold"?["vials"] as const:["api","solvent","eccipient"] as const).map(key=>({label:MAT_LABEL[key],value:game[key]+"/"+capOf(game,key),note:game[key]>capOf(game,key)?"Oltre capacità · riordino limitato":"Disponibili / capacità"})))}{metrics(room.type==="cold"?[asset("freezer"),asset("allarme")]:[asset("transpallet"),asset("accettazione")])}</>);
  case "power":{const power=powerReport(game);return service("Energia del campus",<>{metrics([{label:"Disponibile",value:power.supply+" kW"},{label:"Richiesta",value:power.demand+" kW"},{label:"Carichi spenti",value:power.off.length},...(power.reserveUsed?[{label:"Da riserva",value:power.reserveUsed+" kW"}]:[])])}{metrics([asset("trasformatore"),asset("generatore"),...(room.slots.some(s=>s.item?.defId==="accumulatore")?[asset("accumulatore")]:[])])}</>);}
  case "energycenter":{
@@ -1781,7 +1785,7 @@ function RoomServiceContext({game,room,apply}:{apply:(next:Game|string)=>void;ga
  case "water":return service("Acqua di processo",metrics([asset("pw"),asset("wfi")]));
  case "gown":return service("Accessi e vestizione",metrics([asset("armadietti"),asset("badge")]));
  case "quarantine":return service("Controllo dei materiali",metrics([asset("gabbia"),asset("registro")]));
- case "shipping":{const totalStock=game.products.reduce((s,p)=>s+(p.stock??0),0),lowCount=game.products.filter(p=>(p.productionMode??"inhouse")==="inhouse"&&(p.stock??0)<(p.weeklyDemand??1)*2).length;return service("Spedizione dei prodotti",<>{metrics([{label:"Prodotti lanciati nel campus",value:game.products.length},{label:"Scorte proprie disponibili",value:`${totalStock} u`},{label:"In scorta bassa / esauriti",value:lowCount}])}<p className="text-sm text-mist">{roomDef(room.type).blurb}</p></>);}
+ case "shipping":{const totalStock=game.products.reduce((s,p)=>s+(p.stock??0),0),lowCount=game.products.filter(p=>productSupplyOverview(game,p.id).lowStock).length;return service("Spedizione dei prodotti",<>{metrics([{label:"Prodotti lanciati nel campus",value:game.products.length},{label:"Scorte proprie disponibili",value:`${totalStock} u`},{label:"Prodotti con scorte basse",value:lowCount}])}<p className="text-sm text-mist">{roomDef(room.type).blurb}</p></>);}
  case "pack":return service("Confezionamento",metrics([asset("blister"),asset("astuccio"),asset("serial")]));
  case "stability":return service("Stabilità e conservazione",<>{metrics([asset("climatica"),asset("archivio-stab")])}<p className="text-sm text-mist">{roomDef(room.type).blurb}</p></>);
  case "preclinical":return service("Sviluppo preclinico",programs(["preclinical"]));
@@ -2560,22 +2564,25 @@ function ContractDispatch({game,turn,apply,onRoom,onResolve,initialJob,onStock}:
 
 function ContractDeliveries({game,onRoom,onFinance,jobId}:{game:Game;onRoom:(id:string)=>void;onFinance:()=>void;jobId?:string}){
  const {lots,paid,terms,stock,week}=deliverySummary(game,jobId);
+ const balance=paymentBreakdown(lots);
  return <div className="aurelia-dispatch aurelia-delivery-deck" data-testid="contract-deliveries">
   <div className="receipt-head"><CampusBadge name="finance"/><div><small>{week?"Rapporto · S"+week:"Consegne"}</small>
    <strong>{jobId&&lots.length?lots[0].client:lots.length===1?"1 lotto rilasciato":lots.length+" lotti rilasciati"}</strong></div></div>
   {lots.length>0&&<div className="order-path" aria-label="Consegna completata">{["Produzione","Controllo","Consegna"].map(label=><span key={label} data-state="done">✓ {label}</span>)}</div>}
   <div className="receipt-totals">
    <div><small>Incassato alla consegna</small><strong data-testid="delivery-cash" data-amount={paid}>{paid?"+":""}{exactPay(paid)}</strong></div>
-   <div hidden={!terms}><small>Valore con termini di pagamento</small><strong data-testid="delivery-terms" data-amount={terms}>{exactPay(terms)}</strong></div>
+   <div hidden={!terms}><small>{paid?"Valore degli altri lotti":"Valore consegnato"}</small><strong data-testid="delivery-terms" data-amount={terms}>{exactPay(terms)}</strong></div>
    {stock>0&&<div><small>Lotti a magazzino</small><strong>{stock}</strong></div>}
    {!jobId&&<div><small>Lotti scartati</small><strong data-testid="delivery-scrap">{game.productionReport?.scrapped??0}</strong></div>}
   </div>
-  {terms>0&&<p>Per le vecchie commesse il valore consegnato può includere anticipi. Controlla i crediti in Bilancio.</p>}
+  {balance.advance>0&&<p data-testid="delivery-advance">Già ricevuti in anticipo · {exactPay(balance.advance)}</p>}
+  {balance.due>0&&<p data-testid="delivery-outstanding">Ancora da incassare · {exactPay(balance.due)}</p>}
+  {balance.unknown>0&&<p>Per le vecchie commesse il valore consegnato può includere anticipi. Controlla i crediti in Bilancio.</p>}
   {!lots.length&&<p>Nessun lotto consegnato nell’ultimo turno. Qui vedrai i lotti che superano il controllo qualità.</p>}
   <button type="button" className="journey-action" data-testid="delivery-finance" onClick={onFinance}>Apri bilancio <span>{euro(game.cash)} ›</span></button>
   {lots.map((lot,index)=><article className="aurelia-delivery-ticket" key={lot.lotId} data-testid="delivery-ticket" data-lot-id={lot.lotId}>
     <div className="aurelia-delivery-seal"><AtelierIcon name="quality"/></div>
-    <div className="aurelia-delivery-ticket-copy"><strong>{lot.client}</strong><small>Lotto {index+1} · {deliveryKind(lot)==="stock"?"In magazzino":lot.paidNow?"Incassato":"Pagamento a termini"}</small>{lot.amount>0&&<b>{lot.paidNow?"+":""}{exactPay(lot.amount)}</b>}</div>
+    <div className="aurelia-delivery-ticket-copy"><strong>{lot.client}</strong><small>Lotto {index+1} · {deliveryKind(lot)==="stock"?"In magazzino":lot.paidNow?"Incassato":lot.amountDue===0?"Già pagato":"Valore del lotto"}</small>{lot.amount>0&&<b>{lot.paidNow?"+":""}{exactPay(lot.amount)}</b>}</div>
     {game.rooms.some(r=>r.id===lot.roomId)&&<button type="button" className="aurelia-dispatch-secondary" onClick={()=>onRoom(lot.roomId)}>Vai alla linea</button>}
   </article>)}
   <small>Il rapporto si aggiorna ogni settimana.</small>
@@ -2806,7 +2813,7 @@ function Deals({ game, apply, onRoom, onGlossary, ...links }: JourneyLinks & { g
       <ContractDispatch turn={turn} onStock={openStock} key={target?.revision} initialJob={target?.id} game={game} apply={apply} onRoom={onRoom} onResolve={links.onResolve}/>
       <section id="contract-jobs" data-testid="contract-jobs" className="aurelia-deals-section grid gap-2">
         <div className="aurelia-deals-section-head"><h3>Commesse</h3><span>{activeCount} attive · {jobs.length-activeCount} in coda</span></div>
-        {game.productionReport?.deliveries.map(lot=><div key={lot.lotId} className="dispatch-delivery">{lot.client} · {deliveryKind(lot)==="stock"?"In magazzino":(lot.paidNow?"Incassato ":"Fatturato ")+euro(lot.amount)}</div>)}
+        {game.productionReport?.deliveries.map(lot=><div key={lot.lotId} className="dispatch-delivery">{lot.client} · {deliveryKind(lot)==="stock"?"In magazzino":lot.paidNow?"Incassato "+euro(lot.amount):lot.amountDue===0?"Già pagato":lot.amountDue!==undefined?"Da incassare "+euro(lot.amountDue):"Valore "+euro(lot.amount)}</div>)}
         {jobs.length ? jobs.map(job=>{
           const card=<JobCard turn={turn} onStock={openStock} onDispatch={()=>setTarget(old=>({id:job.id,revision:(old?.revision??0)+1}))} game={game} job={job} apply={apply} onRoom={id=>links.onResolve(job,id)} onFinance={links.onFinance}/>;
           return job.status==="active"?<div key={job.id}>{card}</div>:<details key={job.id}><summary>{job.client} · {dueLabel(game,job)}</summary>{card}</details>;

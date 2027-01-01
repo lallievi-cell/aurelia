@@ -656,12 +656,12 @@ export const ROOMS: RoomDef[] = [
   { type: "warehouse", name: "Magazzino", blurb: "Tieni qui le scorte di materiali base, solventi ed eccipienti. Aggiungi scaffali se non hai abbastanza spazio.", w: 3, h: 2, anchors: 3, anchorsExpanded: 5, shell: 70_000, upkeep: 5_000, parcels: ["fondazione", "logistica"], tech: null, max: 2, role: null, roleLabel: "", expand: "s", need: { 2: "accettazione" } },
   { type: "quarantine", name: "Quarantena", blurb: "Tieni separati i lotti in attesa. La Gabbia evita di perdere 4 punti di copertura dei controlli. Il Registro ne aggiunge 2.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 55_000, upkeep: 3_000, parcels: ["logistica"], tech: "analitica", max: 1, role: null, roleLabel: "", need: {} },
   { type: "cold", name: "Cella frigo", blurb: "Conserva i flaconi al freddo. Con un Allarme temperatura eviti di perderne il 20% se la temperatura cambia.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 80_000, upkeep: 4_000, parcels: ["logistica"], tech: "freddo", max: 1, role: null, roleLabel: "", need: { 2: "allarme" } },
-  { type: "shipping", name: "Spedizioni", blurb: "Da qui spedisci i tuoi farmaci. Se manca la Baia di carico incassi il 25% in meno dalle vendite.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 60_000, upkeep: 3_000, parcels: ["logistica"], tech: "packaging", max: 1, role: null, roleLabel: "", need: {} },
+  { type: "shipping", name: "Spedizioni", blurb: "Da qui spedisci i tuoi farmaci. Senza una Baia di carico attiva incassi il 25% in meno dalle vendite.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 60_000, upkeep: 3_000, parcels: ["logistica"], tech: "packaging", max: 1, role: null, roleLabel: "", need: {} },
   { type: "pilot", name: "Locale pilota", blurb: "Qui produci i primi lotti. Servono un Reattore da banco e un operatore. Al livello 2 del reattore puoi accettare ordini Standard.", w: 3, h: 2, anchors: 3, anchorsExpanded: 3, shell: 90_000, upkeep: 6_000, parcels: ["fondazione"], tech: null, max: 1, role: "operator", roleLabel: "Operatori", need: { 2: "cappa" } },
   { type: "plant", name: "Impianto GMP", blurb: "È la linea industriale. Con il Reattore GMP al livello 2 puoi produrre anche gli ordini Scala.", w: 4, h: 3, anchors: 6, anchorsExpanded: 6, shell: 220_000, upkeep: 16_000, parcels: ["produzione"], tech: "classeC", max: 2, role: "operator", roleLabel: "Operatori", need: { 2: "cip", 3: "hvac" } },
   { type: "pack", name: "Confezionamento", blurb: "Prepara le confezioni dei farmaci. Un operatore alla Blisteratrice o all’Astucciatrice migliora le nuove offerte Standard e Scala.", w: 3, h: 2, anchors: 3, anchorsExpanded: 3, shell: 100_000, upkeep: 6_000, parcels: ["logistica", "produzione"], tech: "packaging", max: 1, role: "operator", roleLabel: "Operatori", need: {} },
   { type: "sterile", name: "Suite sterile", blurb: "Produce i lotti sterili. Servono un operatore, un Bioreattore, lo Spogliatoio e l’acqua purificata.", w: 4, h: 3, anchors: 6, anchorsExpanded: 6, shell: 260_000, upkeep: 22_000, parcels: ["produzione"], tech: "asettico", max: 1, role: "operator", roleLabel: "Operatori", need: { 2: "hvacb", 3: "wfi-ready" } },
-  { type: "qc", name: "Laboratorio QC", blurb: "Qui un analista controlla ogni lotto prima della consegna. Per iniziare installa Bilancia e pH.", w: 2, h: 2, anchors: 2, anchorsExpanded: 3, shell: 45_000, upkeep: 3_000, parcels: ["fondazione", "scienza"], tech: null, max: 2, role: "qa", roleLabel: "Analisti", expand: "e", need: {} },
+  { type: "qc", name: "Laboratorio QC", blurb: "Qui un analista controlla ogni lotto prima della consegna. Per iniziare basta una postazione «Bilancia e pH».", w: 2, h: 2, anchors: 2, anchorsExpanded: 3, shell: 45_000, upkeep: 3_000, parcels: ["fondazione", "scienza"], tech: null, max: 2, role: "qa", roleLabel: "Analisti", expand: "e", need: {} },
   { type: "stability", name: "Stabilità", blurb: "Con un analista e la Camera climatica alzi la qualità obiettivo di 5 punti e la copertura dei controlli di 6.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 75_000, upkeep: 4_000, parcels: ["scienza"], tech: "stabilita", max: 1, role: "qa", roleLabel: "Analisti", need: {} },
   { type: "discovery", name: "Laboratorio di ricerca", blurb: "Assegna uno scienziato al Banco chimico. Può produrre punti conoscenza per le tecnologie o seguire un progetto.", w: 3, h: 2, anchors: 3, anchorsExpanded: 3, shell: 110_000, upkeep: 8_000, parcels: ["fondazione","logistica","scienza"], tech: "scoperta", max: 1, role: "scientist", roleLabel: "Scienziati", need: {} },
   { type: "proto", name: "Laboratorio di prototipazione", blurb: "Qui confronti due versioni del progetto. Scegli se risparmiare sulle prossime fasi o terminarle prima.", w: 3, h: 2, anchors: 2, anchorsExpanded: 2, shell: 55_000, upkeep: 1_100, parcels: ["fondazione","logistica","scienza"], tech: "prototipi", max: 1, role: "scientist", roleLabel: "Scienziati", need: {} },
@@ -1131,7 +1131,7 @@ export function normalize(input: unknown): Game | null {
       BALANCE.ownProduct.maxTargetStock,
     );
     prod.productionMode=prod.productionMode==="outsource"?"outsource":"inhouse";
-    prod.weeklyDemand=Math.max(1,Math.round(Number.isFinite(prod.weeklyDemand)?prod.weeklyDemand!:estDemand));
+    prod.weeklyDemand=Math.max(0,Math.round(Number.isFinite(prod.weeklyDemand)?prod.weeklyDemand!:estDemand));
     prod.lastSold=Math.max(0,Math.round(Number.isFinite(prod.lastSold)?prod.lastSold!:0));
     prod.stockoutWeeks=Math.max(0,Math.round(Number.isFinite(prod.stockoutWeeks)?prod.stockoutWeeks!:0));
     prod.modality=prod.modality==="biologico"?"biologico":"chimica";
@@ -1509,7 +1509,7 @@ export function gearOperational(g:Game,roomId:string,index:number){
   const item=room.slots[index]?.item;
   if(!item)return false;
   if(room.type==="energycenter")return !!networkTechnician(g,room);
-  if(item.defId==="terminale-manutenzioni")return staffIn(g,room.id,"operator").some(s=>!s.course&&!s.recovery&&g.staffMotion?.[s.id]?.state==="arrived");
+  if(item.defId==="terminale-manutenzioni"||item.defId==="serial")return staffIn(g,room.id,"operator").some(s=>!s.course&&!s.recovery&&g.staffMotion?.[s.id]?.state==="arrived");
   if(item.defId==="scrivania"||item.defId==="tabellone-turni")return true;
   if(item.defId==="portacampioni"||item.defId==="smistatore"||item.defId==="autoverifica")return qcRoomCapacity(g,room)>0;
   const role=roomDef(room.type).role;
@@ -2260,7 +2260,7 @@ export function installGear(g: Game, roomId: string, index: number, defId: strin
   room.slots[index]!.item = { defId, level: 1, mat: def.mats ? mat : undefined,...(pose?{floorPose:{...pose}}:{}) };
   if(defId==="armadietti")refreshStaffMotion(next);
   if(defId==="filtro-pilota"&&next.stats.batches>0&&!next.firstImprovement)next.firstImprovement="speed";
-  pushLog(next, `${def.name} installata in ${roomDef(room.type).name}.`, "good");
+  pushLog(next, `${roomDef(room.type).name} · Installazione completata · ${def.name}.`, "good");
   markGoals(next);
   return next;
 }
@@ -3169,13 +3169,15 @@ export function dutyOf(g: Game, member: Staff) {
   const room = g.rooms.find((item) => item.id === member.roomId);
   if (!room) return "In panchina.";
   const name = campusRoomName(g, room);
-  if((member.role==="operator"||member.role==="qa")&&(!roomOnline(g,room)||room.halt>0))return "Fermo: ripristina il collegamento o il funzionamento della stanza.";
+  if(!roomOnline(g,room))return "Collega il reparto alla Direzione con un corridoio.";
+  if(room.halt>0)return "Reparto in pausa. Riparte tra "+(room.halt===1?"1 settimana.":room.halt+" settimane.");
   const motion=g.staffMotion?.[member.id];
   if(motion?.access?.phase==="queue")return "In coda allo spogliatoio. Entrerà al prossimo posto libero.";
   if(motion?.access?.phase==="approach")return "Verso lo spogliatoio prima di entrare in "+name+".";
   if(room.controlledAccess&&!changingStation(g))return "Ripristina gli armadietti e il collegamento dello spogliatoio.";
-  if((member.role==="operator"||member.role==="qa")&&motion?.state==="walking")return "In cammino verso "+name+". Lavorerà dopo l’arrivo.";
-  if((member.role==="operator"||member.role==="qa")&&motion?.state==="blocked")return "Percorso interrotto: collega la stanza e libera il passaggio.";
+  if(motion?.state==="walking")return "In cammino verso "+name+". Lavorerà dopo l’arrivo.";
+  if(motion?.state==="blocked")return "Percorso interrotto. Collega la stanza e libera il passaggio.";
+  if(room.fault)return "Linea ferma per guasto. Puoi aspettare la riparazione gratuita.";
   const rest=g.productionReport?.week===g.week?g.productionReport.staffRestTime?.[member.id]??0:0;
   const visit=g.productionReport?.week===g.week?g.productionReport.staffLoungeVisits?.[member.id]:undefined;
   if(room.type==="hr")return room.vacancy?"Selezione · "+ROLE_LABEL[room.vacancy]:"Ufficio personale · colloqui";
@@ -3201,9 +3203,14 @@ export function dutyOf(g: Game, member: Staff) {
     if (only && job) return `Tiene ${name}. Se esce, il lotto di ${job.client} si ferma.`;
     return `Tiene ${name}. L'abilità muove i lotti: al 3 è normale, al 6 è più svelta.`;
   }
-  if (member.role === "scientist") return room.type === "discovery" || room.type === "preclinical" ? `Lavora in ${name}. Più è abile, più la pagina avanza.` : `È in ${name}, ma qui la ricerca non cammina.`;
+  if(member.role==="scientist"){
+    if(room.type==="proto")return "Confronta i prototipi quando avvii una prova.";
+    if(room.type==="devstudio")return "Studia a chi vendere il prodotto quando avvii una valutazione.";
+    return "Lavora in "+name+". Con più esperienza fa avanzare prima i progetti.";
+  }
   if (member.role === "qa") return room.type === "qc" || room.type === "stability" ? `In ${name}. L’analista più esperto aiuta a mantenere alta la qualità.` : `È in ${name}.`;
-  if (member.role === "commercial") return hasGear(g, "sala") ? "In sala. L’abilità migliora le offerte future." : "In direzione, ma manca la sala contratti.";
+  if(member.role==="commercial"&&room.type==="meeting")return "In Sala incontri. Puoi negoziare un accordo con un cliente.";
+  if(member.role==="commercial")return hasGear(g,"sala")?"In Direzione. L’abilità migliora le offerte future.":"In Direzione. Manca la Sala contratti.";
   if (member.role === "clinical") return `In ${name}. L'abilità accorcia la fase.`;
   return `In ${name}. Aiuta il dossier e la lettura dell'autorità.`;
 }
@@ -3356,7 +3363,8 @@ export function veteranStatus(g: Game, s: Staff) {
   if (!perk) return null;
   const room = g.rooms.find(r => r.id === s.roomId);
   function ready(r:Room) {
-    if (s.course || s.recovery || r.halt > 0 || r.fault || !roomOnline(g,r)) return false;
+    if (s.course || s.recovery || s.leave || r.halt > 0 || r.fault || !roomOnline(g,r)) return false;
+    if (["scientist","clinical","regulatory"].includes(s.role) && !researchAvailable(g,s,"now")) return false;
     const on = (id:string) => operationalLevel(g,id,r.id) > 0;
     switch(s.role) {
       case "operator": return (r.type==="pilot" && on("reattore"))
@@ -4346,7 +4354,7 @@ export type ProductionWork = {
 };
 export type ProductionReport = {
   week:number; qcCapacity:number; qcUsed:number; waitingQC:number;
-  deliveries:{jobId:string; lotId:string; client:string; roomId:string; amount:number; paidNow:boolean}[];
+  deliveries:{jobId:string; lotId:string; client:string; roomId:string; amount:number; paidNow:boolean; amountDue?:number}[];
   scrapped:number;
   qcByRoom?:Record<string,number>;
   rapidByRoom?:Record<string,number>;
@@ -4865,11 +4873,12 @@ function produce(g: Game, preview?:LineTurn) {
           if (commercial) slice = Math.round(slice * sellerCut(g,false));
           if (line.kind === "plant" && !line.fill) slice = Math.round(slice * BALANCE.production.unfilledGmpMultiplier);
         }
-        if(job.payment) deliverMilestone(g,job.payment,job.id+":"+job.done,job.client,slice,job.batches-job.done+1);
-        else postCash(g, "batches", slice); // Standard: immediate, satisfying payout
-        report.deliveries.push({jobId:job.id,lotId:completedLotId,client:job.client,roomId:room.id,amount:slice,paidNow:!job.payment});
+        const invoice=job.payment ? deliverMilestone(g,job.payment,job.id+":"+job.done,job.client,slice,job.batches-job.done+1) : null;
+        if(!invoice)postCash(g,"batches",slice);
+        report.deliveries.push({jobId:job.id,lotId:completedLotId,client:job.client,roomId:room.id,
+          amount:slice,paidNow:!invoice,...(invoice?{amountDue:invoice.amount}:{})});
         g.stats.revenue += slice;
-        addFloating(job.payment?`Fattura ${euro(slice)}`:`+${euro(slice)}`, "good", room.c, room.r);
+        addFloating(invoice?(invoice.amount?"Da incassare "+euro(invoice.amount):"Già pagato"):"+"+euro(slice), "good", room.c, room.r);
 
         for (const op of staffIn(g, room.id, "operator")) {
           const res = grantStaffWorkXP(op, true);
@@ -4943,10 +4952,31 @@ function produce(g: Game, preview?:LineTurn) {
   }
 }
 
-function staffSkill(g: Game, role: Role, type: RoomType) {
-  const list = g.staff.filter(s => s.role===role && !s.course && !s.recovery && g.rooms.some(r=>r.id===s.roomId&&r.type===type));
-  if (!list.length) return 0;
-  return list.reduce((sum, s) => sum + s.skill, 0) / list.length;
+// A reservation can be forecast for next week. Only an arrival can earn work this week.
+type ResearchTiming = "next" | "now";
+function researchAvailable(g:Game, member:Staff, timing:ResearchTiming) {
+  if(member.course || member.recovery || member.leave || !member.roomId)return false;
+  const motion=g.staffMotion?.[member.id];
+  if(timing==="now")return motion?.state==="arrived";
+  return motion?.state!=="blocked" && (motion?.remaining.length??0)<=STEPS_PER_WEEK;
+}
+export function researchArrival(g:Game,room:Room) {
+  if(!["discovery","preclinical","phase1","phase23","regulatory"].includes(room.type))return;
+  const people=staffIn(g,room.id,roomDef(room.type).role??undefined).filter(s=>!s.course&&!s.recovery&&!s.leave);
+  if(!people.length || people.some(s=>researchAvailable(g,s,"now")))return;
+  const enRoute=people.filter(s=>g.staffMotion?.[s.id]?.state==="walking")
+    .sort((a,b)=>g.staffMotion![a.id]!.remaining.length-g.staffMotion![b.id]!.remaining.length)[0];
+  if(enRoute) {
+    const steps=g.staffMotion![enRoute.id]!.remaining.length;
+    return {blocked:false,title:"Personale in arrivo",detail:enRoute.name+" · "+steps+(steps===1?" passo":" passi")+" per raggiungere il reparto."};
+  }
+  if(people.every(s=>g.staffMotion?.[s.id]?.state==="blocked"))
+    return {blocked:true,title:"Percorso bloccato",detail:"Controlla il corridoio verso il reparto."};
+}
+function staffSkill(g:Game,role:Role,type:RoomType,timing:ResearchTiming) {
+  const list=g.staff.filter(s=>s.role===role && researchAvailable(g,s,timing) && g.rooms.some(r=>r.id===s.roomId&&r.type===type));
+  if(!list.length)return 0;
+  return list.reduce((sum,s)=>sum+s.skill,0)/list.length;
 }
 export type ResearchLab={roomId:string;ideating?:boolean;scientistId:string;science:number;archiveBonus:number;projectId:string|null;projectWork:number};
 export type ResearchPlan={labs:ResearchLab[];science:number;projects:Record<string,{roomId:string;speed:number}>};
@@ -4968,7 +4998,7 @@ export function setStudyPreference(g:Game,id:string|null):Game|string{
   return next;
 }
 
-export function researchPlan(g:Game):ResearchPlan{
+export function researchPlan(g:Game,timing:ResearchTiming="next"):ResearchPlan{
   const b=BALANCE.research;
   const labs:ResearchLab[]=[];
   const projects:ResearchPlan["projects"]={};
@@ -4976,7 +5006,8 @@ export function researchPlan(g:Game):ResearchPlan{
   for(const room of g.rooms.filter(r=>r.type==="discovery")){
     if(!operationalLevel(g,"banco",room.id))continue;
     const score=(s:Staff)=>s.skill*(1+qualificationBonus(g,s,room));
-    const staff=staffIn(g,room.id,"scientist").slice().sort((a,b)=>score(b)-score(a)||a.id.localeCompare(b.id))[0];
+    const team=staffIn(g,room.id,"scientist").filter(s=>researchAvailable(g,s,timing));
+    const staff=team.sort((a,b)=>score(b)-score(a)||a.id.localeCompare(b.id))[0];
     if(!staff)continue;
     if(ideaBoard(room)?.idea?.credit===0&&operationalLevel(g,"lavagna-idee",room.id)){
       labs.push({roomId:room.id,scientistId:staff.id,ideating:true,science:0,archiveBonus:0,projectId:null,projectWork:0});
@@ -4987,7 +5018,7 @@ export function researchPlan(g:Game):ResearchPlan{
     let science=(b.baseScience+b.analyzerSciencePerLevel*level)*(score(staff)/3)*(staff.trait==="curioso"?b.curiousScience:1);
     if(hasMastery(g,"scoperta"))science*=b.discoveryMastery;
     if(hasMastery(g,"piattaforma"))science+=b.platformScience;
-    if(!program&&hasVeteran(g,"sci_breakthrough",staffIn(g,room.id,"scientist")))science*=1.10;
+    if(!program&&hasVeteran(g,"sci_breakthrough",team))science*=1.10;
     let projectWork=0;
     if(program){
       projectWork=b.baseProjectWork*(0.7+b.analyzerProjectPerLevel*level)*(score(staff)/3);
@@ -5028,7 +5059,8 @@ export function trialRisk(g: Game, program: Program) {
   if (hasGear(g, "biostat")) chance -= 0.06;
   if ((program.heat ?? 0) >= 3) chance += 0.04;
   if (hasMastery(g, "clinica3")) chance -= 0.03;
-  if (g.staff.some((member) => member.role === "clinical" && member.trait === "calmo" && !member.course && member.roomId)) chance -= 0.015;
+  if(g.staff.some(member=>member.role==="clinical" && member.trait==="calmo" && researchAvailable(g,member,"now") &&
+    g.rooms.some(r=>r.id===member.roomId && (r.type==="phase1"||r.type==="phase23") && roomOnline(g,r) && !r.halt && !r.fault)))chance-=0.015;
   if (program.productProfile === "broad") chance += BALANCE.productDev.broadRiskDelta;
   else if (program.productProfile === "niche") chance += program.productProfileMastery ? BALANCE.productDev.nicheMasteryRiskDelta : BALANCE.productDev.nicheRiskDelta;
   if (clinicalVeteran(g,program.stage,"clin_patient_care")) chance -= 0.02;
@@ -5099,7 +5131,7 @@ function clinicalSupply(g:Game) {
   const eligible=g.pipeline.filter(p=>!p.waiting&&(p.stage==="phase2"||(p.stage==="phase3"&&itemOn(g,"tmf"))));
   return new Set(eligible.slice(0,g.api).map(p=>p.id));
 }
-export function labPace(g: Game, program: Program, plan=researchPlan(g), allocation?:ReadonlySet<string>): { speed: number; need: number; text: string; usesSupply?:boolean } {
+export function labPace(g: Game, program: Program, plan=researchPlan(g), allocation?:ReadonlySet<string>, timing:ResearchTiming="next"): { speed: number; need: number; text: string; usesSupply?:boolean } {
   const need = STAGE_NEED[program.stage] ?? 4;
   if (program.stage === "review") return { speed: 0, need: Math.max(program.reviewLeft, 0), text: program.authority ? `${program.authority} sta leggendo.` : "In lettura." };
   if (program.stage === "patent") return { speed: 0, need: 1, text: "Deposita il brevetto per passare alla fase I." };
@@ -5113,41 +5145,46 @@ export function labPace(g: Game, program: Program, plan=researchPlan(g), allocat
     else if(g.researchPriority==="knowledge")block="È attiva la priorità Tecnologie. Scegli Progetti per riprendere il lavoro.";
     else if(!speed)block=plan.labs.every(l=>l.ideating)?"In coda per questo turno. I laboratori preparano idee.":"In coda. I laboratori disponibili lavorano su altri progetti.";
   } else if (program.stage === "preclinical") {
-    const s = staffSkill(g, "scientist", "preclinical");
+    const s = staffSkill(g, "scientist", "preclinical", timing);
     if (!g.rooms.some((r) => r.type === "preclinical")) block = "Manca la preclinica.";
     else if (!s) block = "Metti uno scienziato in preclinica.";
     else if (!itemOn(g, "saggi")) block = "Attiva la Piattaforma saggi nel Lab preclinico.";
     else speed = 0.4 * (0.6 + 0.2 * itemLevel(g, "saggi")) * (itemOn(g, "toss") ? 1.25 : 0.8) * (s / 3);
-    if (speed > 0 && g.staff.some((member) => member.trait === "curioso" && member.role === "scientist" && g.rooms.find((r) => r.id === member.roomId)?.type === "preclinical")) speed *= 1.08;
+    if (speed > 0 && g.staff.some((member) => member.trait === "curioso" && member.role === "scientist" && researchAvailable(g,member,timing) && g.rooms.find((r) => r.id === member.roomId)?.type === "preclinical")) speed *= 1.08;
     if (speed > 0 && hasMastery(g, "preclinica")) speed *= 1.12;
   } else if (program.stage === "phase1") {
     const home = g.rooms.find((r) => r.type === "phase1");
-    const s = staffSkill(g, "clinical", "phase1");
+    const s = staffSkill(g, "clinical", "phase1", timing);
     if (!home) block = "Manca l'unità di fase I.";
     else if (!s) block = "Metti un clinico in fase I.";
     else if (!itemOn(g, "pharmacy") || !itemOn(g, "letti")) block = "Attiva la Farmacia clinica e l’Unità letti.";
     else speed = (0.5 + 0.15 * itemLevel(g, "monitor-1") + 0.1 * home.level) * (s / 4);
-    if (speed > 0 && g.staff.some((member) => member.trait === "chiaro" && member.role === "clinical" && g.rooms.find((r) => r.id === member.roomId)?.type === "phase1")) speed *= 1.06;
+    if (speed > 0 && g.staff.some((member) => member.trait === "chiaro" && member.role === "clinical" && researchAvailable(g,member,timing) && g.rooms.find((r) => r.id === member.roomId)?.type === "phase1")) speed *= 1.06;
     if (speed > 0 && hasMastery(g, "clinica1")) speed *= 1.12;
   } else if (program.stage === "phase2" || program.stage === "phase3") {
     const home = g.rooms.find((r) => r.type === "phase23");
-    const s = staffSkill(g, "clinical", "phase23");
+    const s = staffSkill(g, "clinical", "phase23", timing);
     if (!home) block = "Manca l'unità di fase II e III.";
     else if (!s) block = "Metti un clinico nell'unità clinica.";
     else if (!itemOn(g, "unitdose")) block = "Attiva il Dosatore nell’Unità fase II/III.";
     else if (program.stage === "phase3" && !itemOn(g, "tmf")) block = "Attiva l’Archivio TMF per la fase III.";
     else speed = (0.5 + 0.15 * itemLevel(g, "monitor-2") + 0.1 * home.level) * (s / 4);
-    if (speed > 0 && program.stage === "phase2" && g.staff.some((member) => member.trait === "chiaro" && member.role === "clinical" && g.rooms.find((r) => r.id === member.roomId)?.type === "phase23")) speed *= 1.06;
+    if (speed > 0 && program.stage === "phase2" && g.staff.some((member) => member.trait === "chiaro" && member.role === "clinical" && researchAvailable(g,member,timing) && g.rooms.find((r) => r.id === member.roomId)?.type === "phase23")) speed *= 1.06;
     if (speed > 0 && program.stage === "phase2" && hasMastery(g, "clinica2")) speed *= 1.1;
   } else if (program.stage === "dossier") {
-    const s = staffSkill(g, "regulatory", "regulatory");
+    const s = staffSkill(g, "regulatory", "regulatory", timing);
     if (!g.rooms.some((r) => r.type === "regulatory")) block = "Mancano gli affari regolatori.";
     else if (!s) block = "Assegna una persona ad Affari regolatori.";
     else if (!itemOn(g, "dossier")) block = "Attiva l’Archivio dossier in Affari regolatori.";
     else speed = 0.7 * (s / 3) * (itemOn(g, "archivio-stab") ? 1.1 : 1);
-    if (speed > 0 && g.staff.some((member) => member.trait === "chiaro" && member.role === "regulatory" && g.rooms.find((r) => r.id === member.roomId)?.type === "regulatory")) speed *= 1.1;
+    if (speed > 0 && g.staff.some((member) => member.trait === "chiaro" && member.role === "regulatory" && researchAvailable(g,member,timing) && g.rooms.find((r) => r.id === member.roomId)?.type === "regulatory")) speed *= 1.1;
   }
-  if (speed <= 0) return { speed: 0, need, text: block };
+  if (speed <= 0) {
+    const type=usesDiscoveryLab(program)?"discovery":program.stage==="phase2"||program.stage==="phase3"?"phase23":program.stage==="dossier"?"regulatory":program.stage;
+    const arrival=g.rooms.filter(r=>r.type===type).map(r=>researchArrival(g,r)).find(a=>a);
+    if(arrival && (type!=="discovery"||!plan.labs.length))block=arrival.detail;
+    return { speed: 0, need, text: block };
+  }
   if(clinicalVeteran(g,program.stage,"clin_fast_track"))speed*=1.10;
   if(program.stage==="dossier"&&hasVeteran(g,"reg_ironclad"))speed*=1.12;
   if (program.prototypeSpeedMul && program.prototypeSpeedMul !== 1) speed *= program.prototypeSpeedMul;
@@ -5163,7 +5200,7 @@ export function labPace(g: Game, program: Program, plan=researchPlan(g), allocat
 function research(g: Game) {
   updatePrototypeStudies(g);
   updateProductDev(g);
-  const plan=researchPlan(g);
+  const plan=researchPlan(g,"now");
   const allocation=clinicalSupply(g);
   g.science+=plan.science;
   for(const lab of plan.labs){
@@ -5180,8 +5217,8 @@ function research(g: Game) {
       program.reviewLeft -= 1;
       if (program.reviewLeft <= 0) {
         const authority = AUTHORITIES.find((a) => a.name === program.authority) ?? AUTHORITIES[0]!;
-        const preciso = g.staff.some((member) => member.role === "regulatory" && member.trait === "preciso" && g.rooms.find((r) => r.id === member.roomId)?.type === "regulatory");
-        const bonus = (staffSkill(g, "regulatory", "regulatory") ? 0.1 : 0) + g.quality / 320 + (hasGear(g, "dossier") ? 0.06 : 0) + (preciso ? 0.03 : 0);
+        const preciso = g.staff.some((member) => member.role === "regulatory" && member.trait === "preciso" && researchAvailable(g,member,"now") && g.rooms.find((r) => r.id === member.roomId)?.type === "regulatory");
+        const bonus = (staffSkill(g, "regulatory", "regulatory","now") ? 0.1 : 0) + g.quality / 320 + (hasGear(g, "dossier") ? 0.06 : 0) + (preciso ? 0.03 : 0);
         if (nextRandom(g, g.seq) > authority.strict - bonus) {
           program.stage = "approved";
           g.stats.approvals += 1;
@@ -5209,7 +5246,7 @@ function research(g: Game) {
         pushLog(g, program.heat >= 3 ? `${name} pubblica un analogo di ${program.code}.` : `${name} stringe su ${program.code}.`, program.heat >= 3 ? "bad" : "info");
       }
     }
-    const pace = labPace(g, program,plan,allocation);
+    const pace = labPace(g, program,plan,allocation,"now");
     if (pace.speed <= 0) continue;
     if (pace.usesSupply) g.api -= 1;
     program.progress += pace.speed;
@@ -5543,7 +5580,10 @@ function updateProductDev(g: Game) {
   }
 }
 export function startProgram(g: Game, indication: string, modality: Modality = "chimica") {
-  if (!researchPlan(g).labs.length) return "Metti uno scienziato nel lab con il banco chimico.";
+  if(!researchPlan(g).labs.length){
+    const arrival=g.rooms.filter(r=>r.type==="discovery").map(r=>researchArrival(g,r)).find(a=>a);
+    return arrival?.detail??"Assegna uno scienziato a un laboratorio con il Banco chimico attivo.";
+  }
   const active = g.pipeline.filter((p) => !["failed", "launched", "licensed"].includes(p.stage)).length;
   const slots = 1 + (hasTech(g, "piattaforma") ? 1 : 0);
   if (active >= slots) return "Hai raggiunto il limite di progetti in corso.";
@@ -5575,9 +5615,11 @@ export function startProgram(g: Game, indication: string, modality: Modality = "
 }
 
 export function reviewDuration(g:Game,baseWeeks:number){
-    const staffed = g.staff.some(s=>s.role==="regulatory" && !s.course && !s.recovery && g.rooms.some(r=>r.id===s.roomId&&r.type==="regulatory"&&roomOnline(g,r)&&!r.halt&&!r.fault));
+    const team=g.staff.filter(s=>s.role==="regulatory"&&researchAvailable(g,s,"now")&&
+      g.rooms.some(r=>r.id===s.roomId&&r.type==="regulatory"&&roomOnline(g,r)&&!r.halt&&!r.fault));
+    const staffed=team.length>0;
     const cut = (staffed ? 2 : 0) + (itemLevel(g, "dossier") >= 2 ? 2 : 0) + (hasMastery(g, "affari") ? 1 : 0)
-      + (hasVeteran(g,"reg_direct_line") ? 1 : 0);
+      + (hasVeteran(g,"reg_direct_line",team) ? 1 : 0);
     return Math.max(3, baseWeeks - cut);
 }
 
@@ -5793,6 +5835,11 @@ function ensureHouseProcess(g: Game, product: Product, tier: Tier) {
 }
 function enqueueOwnProductLots(g: Game) {
   if (!g.products.length) return;
+  if (g.playerShare < 0.005) {
+    // Cancel automatic requests only. A lot already using materials can still finish.
+    g.jobs = g.jobs.filter(j => !j.ownProductId || j.status !== "queued");
+    return;
+  }
   const lines = g.rooms.map((r) => lineOf(g, r)).filter((l): l is ProductionLine => l !== null);
   const b = BALANCE.ownProduct;
   for (const prod of g.products) {
@@ -5853,15 +5900,20 @@ function enqueueOwnProductLots(g: Game) {
   }
 }
 
+export function productPriceLimit(g:Game,product:Product){
+  const base = operationalLevel(g, "gdp") ? 130 : 120;
+  return base + (product.profile === "broad" ? BALANCE.productDev.broadPriceToleranceDelta
+    : product.profile === "niche" ? BALANCE.productDev.nichePriceToleranceDelta : 0);
+}
 function commerce(g: Game) {
   if (!g.products.length) return;
   const cap = shareCap(g);
-  const ship = (hasGear(g, "baia") ? 1 : 0.75) * (hasMastery(g, "packaging") ? 1.05 : 1);
-  const serialOk = hasGear(g, "serial") ? 1 : 0.9;
+  const ship = (operationalLevel(g, "baia") ? 1 : 0.75) * (hasMastery(g, "packaging") ? 1.05 : 1);
+  const serialOk = operationalLevel(g, "serial") ? 1 : 0.9;
   let drift = 0;
+  let expired = 0;
   for (const product of g.products) {
-    const baseTol = hasGear(g, "gdp") ? 130 : 120;
-    const tol = baseTol + (product.profile === "broad" ? BALANCE.productDev.broadPriceToleranceDelta : product.profile === "niche" ? BALANCE.productDev.nichePriceToleranceDelta : 0);
+    const tol = productPriceLimit(g,product);
     if (product.price > tol) drift -= 0.3;
     else if (product.price < 90) drift += 0.15;
     const isPandemic = !!g.mod?.label.includes("Pandemia") && product.indication === "Respiratorio";
@@ -5892,7 +5944,7 @@ function commerce(g: Game) {
       }
     } else {
       product.stockoutWeeks = 0;
-      postCash(g, "commerce", sale.revenue);
+      if(sale.revenue>0)postCash(g, "commerce", sale.revenue);
       g.stats.revenue += sale.revenue;
       const hq = g.rooms.find((r) => r.type === "hq") || g.rooms[0];
       if (hq && sale.revenue > 0 && g.week % 3 === 0) {
@@ -5902,12 +5954,19 @@ function commerce(g: Game) {
     if (product.patentLeft > 0) {
       product.patentLeft -= 1;
       if (product.patentLeft === 0) {
-        g.playerShare = clamp(g.playerShare - 3, 0, cap);
+        expired++;
         pushLog(g, `Il brevetto di ${product.code} scade: arrivano i generici sul mercato.`, "bad");
       }
     }
   }
-  g.playerShare = clamp(g.playerShare + drift, 0, cap);
+  // All products trade against the same share. Apply expiries once sales close,
+  // before price and shortage changes. Hundredths avoid phantom near-zero demand.
+  const share = Math.max(0, g.playerShare - expired * 3);
+  const closing = clamp(Math.round((share + drift) * 100) / 100, 0, cap);
+  if (closing===0 && g.playerShare>0) {
+    pushLog(g,"La quota di mercato è scesa a zero. Riduci il prezzo sotto il 90% per ritrovare clienti.","bad");
+  }
+  g.playerShare = closing;
 }
 
 export function weeklyFixedCost(g: Game) {
@@ -6691,14 +6750,14 @@ export function gearNote(id: string) {
     tmf: "Conserva i documenti dello studio. Serve per entrare in fase III e proseguire.",
     "brevetti-desk": "Riduce del 25% il costo di deposito brevetto (0 kW).",
     gabbia: "Separa i lotti in attesa. Evita una perdita di 4 punti di copertura dei controlli e aggiunge 3 punti alla qualità obiettivo.",
-    baia: "Spedisce i farmaci proprietari a prezzo pieno (1 kW): senza Baia di carico i ricavi commerciali calano del 25%.",
-    serial: "Traccia le confezioni. Serve per chiedere l’approvazione negli Stati Uniti ed evita di perdere il 10% dei ricavi sui tuoi farmaci.",
+    baia: "Con 1 kW spedisci i tuoi farmaci. Se la baia è ferma, i ricavi sulle vendite calano del 25%.",
+    serial: "Serve per chiedere l’approvazione negli Stati Uniti. Con un operatore e 1 kW eviti di perdere il 10% dei ricavi sui tuoi farmaci.",
     scrivania: "Postazione base del direttore e dei commerciali in Direzione (0 kW).",
     agenda: "Consente di prenotare un rinnovo cliente sulla stessa linea: +5% sul compenso (+10% con padronanza; 0 kW).",
     pianificatore: "Prenota scarichi programmati in Magazzino: −8% aspettando 1 settimana o −15% con 2 settimane (−12% / −19% con padronanza; 0 kW).",
     registro: "Traccia i lotti in quarantena: +2 punti di copertura qualità del campus (0 kW).",
     allarme: "Protegge i flaconi da sbalzi termici (evita perdite del 20%) e abilita il livello 2 della Cella frigo (1 kW).",
-    gdp: "Registra le spedizioni. Puoi alzare il prezzo di altri 10 punti prima di perdere quota di mercato. Per il profilo base il limite passa dal 120% al 130%.",
+    gdp: "Con 1 kW registra le spedizioni. Puoi alzare il prezzo di altri 10 punti prima di perdere quota di mercato. Per il profilo base il limite passa dal 120% al 130%.",
     cappa: "Aspirazione di sicurezza del Locale pilota (1 kW). Richiesta per portare la stanza al livello 2.",
     colloqui: "Postazione per colloqui in Ufficio personale (0 kW). Con Terminale candidature e un commerciale seleziona 2 candidati mirati.",
     candidature: "Terminale di ricerca in Ufficio personale (1 kW). Con Banco colloqui e un commerciale avvia selezioni mirate da 8.000 € (5.000 € con padronanza).",

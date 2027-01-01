@@ -329,7 +329,7 @@ function Rooms({
               {v.rooms.map((r, i) => (
                 <button type="button" key={r.id} aria-pressed={lab.id === r.id} onClick={() => select(r.id)}>
                   Lab {i + 1}
-                  <small>{r.project?.code ?? labels[r.state]}</small>
+                  <small>{r.arrival?.title ?? r.project?.code ?? labels[r.state]}</small>
                 </button>
               ))}
             </div>
@@ -339,7 +339,7 @@ function Rooms({
               <strong>
                 Lab {v.rooms.indexOf(lab) + 1} · Liv. {lab.level}
               </strong>
-              <span>{lab.project?.code ?? labels[lab.state]}</span>
+              <span>{lab.arrival?.title ?? lab.project?.code ?? labels[lab.state]}</span>
             </div>
             <div className="lab-team" data-testid={"research-lab-" + lab.id}>
               <div>
@@ -374,9 +374,10 @@ function Rooms({
                   ))
                 : "Nessuna attrezzatura"}
             </div>
+            {lab.arrival && <p>{lab.arrival.detail}{lab.project && " Prossimo progetto · " + lab.project.code}</p>}
             {lab.state === "knowledge" && (
               <p>
-                +{number(lab.science)} conoscenza/sett.
+                {lab.arrival && "All’arrivo · "}+{number(lab.science)} conoscenza/sett.
                 {lab.archiveBonus > 0 && " di cui " + number(lab.archiveBonus) + " dall’archivio"}
               </p>
             )}

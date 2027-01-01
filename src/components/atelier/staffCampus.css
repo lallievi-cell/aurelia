@@ -222,3 +222,27 @@
  .campus-hud .staff-lineup footer{padding:4px 4px 6px}
  .campus-hud .staff-lineup footer button{font-size:13px}
 }
+
+/* Keep the resize target beside the title so assignment, hiring and
+   the camera still fit on short portrait screens, even when collapsed. */
+@media (orientation:portrait) and (max-width:767px){
+ .campus-hud .aurelia-stage [data-testid=campus-inspector]:has(.aurelia-room-panel[data-quick=true],[data-testid=staff-inspector]){
+   & .aurelia-sheet-header{min-height:56px;padding:5px 5px 5px 76px;gap:4px}
+   & .campus-sheet-title :is(h2,p){white-space:normal;overflow-wrap:anywhere;line-height:1.12}
+   & .campus-sheet-title p{letter-spacing:-.02em}
+   & .aurelia-sheet-grip-bar{
+     position:absolute;top:5px;left:5px;width:66px;min-height:44px;flex-direction:column;gap:6px;padding:4px;
+     border:1px solid #74d9f9;border-radius:14px;background:linear-gradient(#327ea1,#164974);
+     box-shadow:inset 0 -3px #153d66,0 1px #0e3750
+   }
+   & .aurelia-sheet-grip-bar::after{content:none}
+   & .aurelia-sheet-grip-label{display:block;font-size:12px;text-transform:none;letter-spacing:0;color:white;opacity:1}
+ }
+}
+
+/* Fit the quick offer or staff profile below the map tools. */
+@media (min-width:768px) and (min-height:601px){
+ .campus-hud .aurelia-stage [data-collapsed=false]:has(>.aurelia-sheet-body :is(.aurelia-room-panel[data-quick=true],[data-testid=staff-inspector])){
+   top:72px;bottom:auto;max-height:calc(100% - 80px)
+ }
+}

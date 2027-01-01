@@ -71,11 +71,14 @@ function NewsDialog({title,testId,close,children}:{title:string;testId:string;cl
 
 const money=(n:number)=>Math.round(n).toLocaleString("it-IT")+" €";
 function Receipt({data}:{data:FirstDeliveryMilestone}){
+ const unknown=data.advance===undefined?data.deferred:data.unknown;
  return <div className="news-receipt">
   <strong data-testid="first-delivery-client">Settimana {data.week} · {data.clients.join(", ")}</strong>
   <div className="aurelia-feedback-detail">
    {data.paid>0&&<b data-paid={data.paid}><Coins/><span>Incassati <em>+{money(data.paid)}</em></span></b>}
-   {data.deferred>0&&<b data-due={data.deferred}><Clock3/><span>Da incassare <em>{money(data.deferred)}</em></span></b>}
+   {!!data.advance&&<b data-advance={data.advance}><Coins/><span>Già ricevuti <em>{money(data.advance)}</em></span></b>}
+   {!!unknown&&<b><Clock3/><span>Valore della consegna a termini <em>{money(unknown)}</em></span></b>}
+   {data.advance!==undefined&&data.deferred>0&&<b data-due={data.deferred}><Clock3/><span>Da incassare <em>{money(data.deferred)}</em></span></b>}
   </div>
  </div>;
 }

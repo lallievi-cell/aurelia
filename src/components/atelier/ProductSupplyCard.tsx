@@ -5,6 +5,7 @@ import {
   formulationPrice,
   listPrice,
   productDemandAt,
+  productPriceLimit,
   euro,
   productSupplyOverview,
   setPrice,
@@ -35,9 +36,14 @@ export function ProductSupplyCard({
 }) {
   const program = showPricing ? game.pipeline.find((p) => p.code === product.code && p.stage === "launched") : null;
   const info = productSupplyOverview(game, product.id);
+  const stalled = info.weeklyDemand === 0;
+  const priceLimit = showPricing ? productPriceLimit(game, product) : null;
+  const otherHigh = stalled && showPricing && game.products.find(
+    (other) => other.id !== product.id && other.price > productPriceLimit(game, other),
+  );
   const pct = info.targetStock > 0 ? Math.min(100, Math.round((info.stock / info.targetStock) * 100)) : 0;
   const statusTone =
-    info.stock === 0 && info.mode === "inhouse"
+    stalled || (info.stock === 0 && info.mode === "inhouse")
       ? "bg-[#fae1dc] text-[#922c1d]"
       : info.inProduction
         ? "bg-[#d8efe5] text-[#145946]"
@@ -48,7 +54,7 @@ export function ProductSupplyCard({
             : info.lowStock
               ? "bg-[#fbf0d7] text-[#7a4d11]"
               : "bg-[#e8f0ec] text-[#284f48]";
-  const statusLabel =
+  const statusLabel = stalled ? "Nessuna domanda" :
     info.stock === 0 && info.mode === "inhouse"
       ? "Scorte esaurite"
       : info.inProduction
@@ -122,7 +128,28 @@ export function ProductSupplyCard({
               );
             })}
           </div>
-          <p>Il 100% è il prezzo base. Sotto ogni prezzo vedi quante unità potresti vendere a settimana.</p>
+          {stalled ? (
+            <div className="grid gap-1.5 rounded-xl border border-amber/40 bg-[#fff4d5] p-2 text-xs text-[#72381a]" data-testid={"recover-market-" + product.id}>
+              <strong>Quota di mercato a zero</strong>
+              <p>{product.price < 90
+                ? "Prezzo sotto il 90%. Puoi recuperare clienti a fine settimana."
+                : "Sotto il 90% puoi ritrovare clienti. Ora le vendite sono ferme."}
+                {otherHigh && " Anche il prezzo alto di " + otherHigh.code + " frena la ripresa."}</p>
+              {product.price >= 90 && (
+                <button type="button" className="min-h-11 rounded-xl bg-[#19576d] px-3 text-sm font-bold text-white"
+                  data-testid={"recover-price-" + product.id}
+                  onClick={() => { soundClick(); apply(setPrice(game, product.id, 85)); }}>
+                  Riduci all’85%
+                </button>
+              )}
+            </div>
+          ) : priceLimit !== null && product.price > priceLimit ? (
+            <p data-testid={"price-warning-" + product.id}>
+              Sopra il {priceLimit}% rischi di perdere clienti{game.products.length > 1 ? " anche per gli altri farmaci" : ""}.
+            </p>
+          ) : (
+            <p>Il 100% è il prezzo base. Sotto ogni prezzo vedi quante unità potresti vendere a settimana.</p>
+          )}
           <details key={product.patentLeft + "-" + product.price} className="rd-license">
             <summary>Prolunga il brevetto di {FORMULATION.weeks} sett.</summary>
             <p>
@@ -216,7 +243,7 @@ export function ProductSupplyCard({
           </div>
           <div className="rounded-lg bg-white/80 px-2 py-1">
             <small className="block text-[10px] uppercase tracking-wide text-mist">Autonomia</small>
-            <strong className="whitespace-nowrap">{`${info.weeksCover} sett.`}</strong>
+            <strong className="whitespace-nowrap">{stalled ? "—" : `${info.weeksCover} sett.`}</strong>
           </div>
         </div>
       </div>
@@ -288,7 +315,7 @@ export function ProductSupplyCard({
 
       {info.mode === "inhouse" && (
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-          <span className="text-mist">Riordino automatico sotto</span>
+          <span className="text-mist">{stalled ? "Riordino in pausa" : "Riordino automatico sotto"}</span>
           <div className="flex items-center gap-1">
             {TARGET_STOCK_PRESETS.map((preset) => (
               <button

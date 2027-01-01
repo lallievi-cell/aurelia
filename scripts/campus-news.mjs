@@ -62,7 +62,12 @@ try{
    assert.ok(await award.evaluate(d=>d.matches(":modal")&&d.contains(document.activeElement)));
    assert.ok((await id("first-delivery-client").innerText()).includes(delivery.client));
    const attr=delivery.paidNow?"data-paid":"data-due";
-   assert.equal(Number(await award.locator("["+attr+"]").getAttribute(attr)),delivery.amount);
+   const expected=delivery.amount-(mode==="terms"?15000:0);
+   assert.equal(Number(await award.locator("["+attr+"]").getAttribute(attr)),expected);
+   if(mode==="terms"){
+     assert.equal(delivery.amountDue,expected);
+     assert.equal(Number(await award.locator("[data-advance]").getAttribute("data-advance")),15000);
+   }
    if(mode==="terms")assert.equal(await award.locator("[data-paid]").count(),0);
    else assert.ok((await award.locator(".aurelia-feedback-detail").innerText()).includes("Incassati +"));
    await snap(mode==="terms"?"terms":"award");

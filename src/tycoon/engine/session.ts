@@ -1,4 +1,4 @@
-import { deliveryKind, deliverySummary } from "@/tycoon/engine/contractJourney";
+import { deliveryKind, deliverySummary, paymentBreakdown } from "@/tycoon/engine/contractJourney";
 import { BALANCE } from "@/tycoon/balance";
 import type { CampusGame } from "@/tycoon/engine/scenarioProgress";
 import { observedUpgrade } from "@/tycoon/engine/scenarios";
@@ -51,12 +51,16 @@ export function buyIntroUpgrade(g:Game,id:IntroUpgrade["id"]):Game|string{
 }
 
 /** A presentation receipt for a genuinely observed first delivery. Never replay a loaded save. */
-export type FirstDeliveryMilestone={week:number;lots:number;clients:string[];paid:number;deferred:number};
+export type FirstDeliveryMilestone={week:number;lots:number;clients:string[];paid:number;deferred:number;advance?:number;unknown?:number};
 export function firstDeliveryMilestone(previous:{week:number;batches:number}|null,g:Game):FirstDeliveryMilestone|null{
  const report=g.productionReport;
  if(!previous||previous.batches!==0||g.stats.batches<=0||g.week<=previous.week||g.guideHidden||report?.week!==g.week||!report.deliveries.length)return null;
  const {lots,paid,terms}=deliverySummary(g);
  const orders=lots.filter(l=>deliveryKind(l)!=="stock");
  if(!orders.length)return null;
- return {week:report.week,lots:orders.length,clients:[...new Set(orders.map(d=>d.client))],paid,deferred:terms};
+ // Preserve the historic face value for old certificates. Only classify the
+ // balance as due when the engine recorded the amount already advanced.
+ const {advance,due,unknown}=paymentBreakdown(orders);
+ const split=terms>unknown ? {deferred:due,advance,...(unknown?{unknown}:{})} : {deferred:terms};
+ return {week:report.week,lots:orders.length,clients:[...new Set(orders.map(d=>d.client))],paid,...split};
 }
