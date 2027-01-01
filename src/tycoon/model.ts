@@ -14,6 +14,7 @@ import { campusNavigation, doorRoute, corridorBridge, missingConnection, cellKey
 import { planCampusPower } from "@/tycoon/engine/campusPower";
 import { planMaintenanceTrip } from "@/tycoon/engine/coordinatedMaintenance";
 import { recordStaffRestTrip, STEPS_PER_WEEK, refreshStaffMotion as planStaffMotion, staffWorkFraction, type StaffMotion } from "@/tycoon/engine/staffMotion";
+import { attachAgreement, closingTrust, promiseFor, trustText, type ClientPromise, type PromiseResult } from "@/tycoon/engine/clientPromise";
 import { BALANCE, DIFFICULTY_PROFILES, baseLineSpeed, productionRisk, type Difficulty } from "@/tycoon/balance";
 import { DEFAULT_COMPANY_NAME } from "@/tycoon/brand";
 import {
@@ -36,6 +37,7 @@ import { postCash, summarizeCash, operationalRevenue, type CashEntry } from "@/t
 import { DECOR_CATALOG, MAX_ROOM_DECOR, decorDef, decorQualityBonus, decorZoneBlock, roomComfort, roomDecorRefund, type RoomDecorId } from "@/tycoon/engine/roomComfort";
 import { addFloating, withoutFloating } from "@/tycoon/floating";
 import { type FinanceState, type InvestmentRound, initialFinanceState, investmentCopy, calculateCreditRating, roundEquityPercent, dilutedFounderOwnership } from "@/tycoon/finance";
+import { activeRival, activeRivals, clearRetiredCompetition, competitiveHeat, leadingRival } from "@/tycoon/engine/activeRivals";
 import { decisionReceipt } from "@/tycoon/engine/decisionReceipt";
 import { decisionContext, decisionRelevant, equippedLine } from "@/tycoon/engine/decisionContext";
 import { type DecisionEvent, DECISION_EVENTS, decisionStory } from "@/tycoon/events";
@@ -321,6 +323,8 @@ export type Offer = {
 };
 export type Step = "reazione" | "filtro" | "rilascio";
 export type Job = Offer & {
+  /** Absent on previously signed orders and the protected tutorial. */
+  promise?:ClientPromise;
   renewalOf?:string;
   reservedLine?:string;
   renewed?:boolean;
@@ -384,7 +388,7 @@ export type Product = {
   salesWeek?: number;
   stockoutWeeks?: number;
 };
-export type Rival = { id: string; name: string; share: number; note: string };
+export type Rival = { id: string; name: string; share: number; note: string; acquired?: boolean };
 export type LogItem = {
   week: number; text: string; tone: Tone;
   decision?: { title:string; choice:string; detail:string };
@@ -798,7 +802,7 @@ export const BRANCH_LABEL: Record<Branch, string> = { casa: "Casa", impianto: "I
 export const INDICATION_BOOK: { name: string; risk: number; pull: number; note: string }[] = [
   { name: "Infezioni", risk: 0.08, pull: 1.05, note: "Domanda buona e rischio contenuto negli studi clinici." },
   { name: "Oncologia", risk: 0.16, pull: 1.28, note: "Grande mercato e forte pressione: si cade più spesso." },
-  { name: "Metabolico", risk: 0.1, pull: 1.08, note: "Domanda costante, ma i rivali come Helix Nord restano vicini." },
+  { name: "Metabolico", risk: 0.1, pull: 1.08, note: "Domanda costante. Verifica i margini prima del lancio." },
   { name: "Malattie rare", risk: 0.06, pull: 0.86, note: "Rischio più basso, ma anche domanda più bassa." },
   { name: "Immunologia", risk: 0.12, pull: 1.16, note: "Buona domanda e rischio intermedio negli studi clinici." },
   { name: "Cardiologia", risk: 0.14, pull: 1.12, note: "Domanda sopra la media, con un rischio maggiore per gli studi." },
@@ -3497,6 +3501,7 @@ function patchOffer(g: Game, o: Offer) {
 }
 function patchJob(g: Game, j: Job) {
   patchOffer(g, j);
+  if (j.ownProductId || j.promise !== promiseFor(j)) delete j.promise;
   j.due ??= g.week + j.dueWeeks;
   j.scrap ??= 0;
   j.prefer ??= null;
@@ -3550,6 +3555,8 @@ function heal(g: Game) {
     program.heat ??= 0;
     program.rivalId ??= null;
   }
+  g.rivals ??= [];
+  clearRetiredCompetition(g);
   g.ledger ??= [];
   g.finance ??= initialFinanceState();
   g.achievements ??= [];
@@ -3584,7 +3591,7 @@ function trustMul(trust: number) {
   return 0.94 + trust / 500;
 }
 export function deskMood(g: Game) {
-  const rival = g.rivals.length ? Math.max(...g.rivals.map((item) => item.share)) : 20;
+  const rival = leadingRival(g)?.share ?? 20;
   const rep = 0.92 + g.reputation / 550;
   const press = 1 - clamp((rival - 24) / 450, 0, 0.07);
   const qual = g.quality >= 62 ? 1.04 : g.quality < 34 ? 0.93 : 1;
@@ -3595,12 +3602,17 @@ export function siteRead(g: Game) {
   const money = Math.abs(pay) < 2 ? "le buste pagano il prezzo pieno" : pay > 0 ? `le buste pagano il ${pay}% in più` : `le buste pagano il ${-pay}% in meno`;
   const qa = g.staff.some((member) => member.role === "qa" && g.rooms.find((room) => room.id === member.roomId)?.type === "qc");
   const watch = qa ? "Il QC tiene la qualità." : "Senza un analista in QC la qualità scende, e le buste peggiorano.";
-  return `Reputazione e rivali: ${money}. Un lotto pulito genera conoscenza e toglie quota a un rivale. ${watch}`;
+  const pressure = activeRivals(g).some((r) => r.share > 8) ? " e può togliere quota a un rivale" : "";
+  return `Oggi ${money}. Un lotto pulito genera conoscenza${pressure}. ${watch}`;
 }
 function nudgeRival(g: Game, delta: number) {
-  if (!g.rivals.length) return;
-  const rival = g.rivals[Math.floor(roll(g.week * 5 + g.seq) * g.rivals.length)]!;
-  rival.share = clamp(rival.share + delta, 8, 46);
+  const rivals = activeRivals(g);
+  if (!rivals.length) return false;
+  const rival = rivals[Math.floor(roll(g.week * 5 + g.seq) * rivals.length)]!;
+  const before = rival.share;
+  rival.share = delta > 0 ? Math.max(before, Math.min(before + delta, 46))
+    : Math.min(before, Math.max(before + delta, 8));
+  return rival.share !== before;
 }
 function pickClient(g: Game, tier: Tier) {
   const busy = new Set([...g.offers.map((o) => o.clientId), ...g.jobs.map((j) => j.clientId)]);
@@ -3687,7 +3699,7 @@ function pushOffer(g: Game, fixed?: { client: Client; tier: Tier; shape: Shape; 
   return true;
 }
 function followOn(g: Game, job: Job) {
-  if (job.renewed || job.shape !== "fornitura" || job.scrap > 0) return;
+  if ((job.promise && g.week > job.due) || job.renewed || job.shape !== "fornitura" || job.scrap > 0) return;
   if (g.offers.length >= deskCap(g)) return;
   const client = g.clients.find((c) => c.id === job.clientId);
   if (!client || client.trust < 36) return;
@@ -3729,7 +3741,8 @@ export function workingCapital(g: Game) {
 }
 
 function newOrder(g:Game,offer:Offer):Job{
-  return { ...offer,
+  const promise=promiseFor(offer);
+  return { ...offer, ...(promise ? {promise} : {}),
     ...(usesQcRouting(g,offer)?{qcRouting:1 as const}:{}),
     ...(usesSupplyRoutes(g,offer)?{supplyRouting:1 as const}:{}),
     status: "queued", done: 0, roomId: null, progress: 0, due: g.week + offer.dueWeeks, scrap: 0, prefer: null, lateHit: false, penalScrap: false, step: "reazione" };
@@ -3927,7 +3940,9 @@ function settlePartnershipDeadline(g:Game){
     postCash(g,"batches",bonus);
     g.stats.revenue+=bonus;
     const client=g.clients.find(c=>c.id===p.clientId);
-    if(client)client.trust=clamp(client.trust+(hasMastery(g,"partnership")?BALANCE.partnership.masteryTrustGain:BALANCE.partnership.trustGain),0,100);
+    const before = client?.trust ?? 0;
+    if(client)client.trust=clamp(before+(hasMastery(g,"partnership")?BALANCE.partnership.masteryTrustGain:BALANCE.partnership.trustGain),0,100);
+    if(client)attachAgreement(g.productionReport,p.id,client.trust-before);
     p.status="completed";
     p.completedWeek=g.week;
     g.partnershipsCompleted=(g.partnershipsCompleted??0)+1;
@@ -3938,11 +3953,13 @@ function settlePartnershipDeadline(g:Game){
   if(g.week>p.dueWeek){
     postCash(g,"penalties",-p.latePenalty);
     const client=g.clients.find(c=>c.id===p.clientId);
-    if(client)client.trust=clamp(client.trust-BALANCE.partnership.trustLoss,0,100);
+    const before = client?.trust ?? 0;
+    if(client)client.trust=clamp(before-BALANCE.partnership.trustLoss,0,100);
+    if(client)attachAgreement(g.productionReport,p.id,client.trust-before);
     p.status="failed";
     p.completedWeek=g.week;
     if(room)addFloating(`Scadenza partnership`,"bad",room.c,room.r);
-    pushLog(g,`Partnership con ${p.clientName} scaduta: penale ${euro(p.latePenalty)}.`,"bad");
+    pushLog(g,`Partnership con ${p.clientName} scaduta: penale ${euro(p.latePenalty)}.` + (client ? " " + trustText(client.trust-before) + "." : ""),"bad");
   }
 }
 
@@ -4029,6 +4046,7 @@ export type ContractForecast = {
   feasible: boolean; blockedReason:string|null; expectedWeeks: number | null; backlogWeeks: number;
   materialCost: number; overhead: number | null; expectedCost: number | null;
   profit: number | null; margin: number | null; contribution: number; risk: number;
+  riskRoomId?: string;
   deadlineRisk: boolean; expectedPenalty: number; recommendedPrice: number | null;
 };
 
@@ -4265,7 +4283,8 @@ export function contractForecast(g: Game, offer: Offer, reservedLineId?:string):
     const queue=schedule.loads.get(line.room.id)??0;
     const processing=orderWeeks(g,offer,line,queue);
     const qcQueue=g.jobs.reduce((sum,j)=>sum+Math.max(0,(j.batches-j.done)/(1-riskForLine(g,j))- (j.status==="active"&&j.step==="rilascio"?clamp(j.progress,0,1):0)),0);
-    return {risk,processing,queue,total:Math.max(processing+queue,(qcQueue+attempts)/qc)};
+    const controls=(qcQueue+attempts)/qc;
+    return {risk,processing,queue,line,controls,total:Math.max(processing+queue,controls)};
   }).filter(c=>Number.isFinite(c.total)).sort((a,b)=>a.total-b.total):[];
   const best=candidates[0],risk=best?.risk??riskForLine(g,offer);
   const attempts=offer.batches/(1-risk);
@@ -4278,7 +4297,13 @@ export function contractForecast(g: Game, offer: Offer, reservedLineId?:string):
   const overhead=feasible?Math.round(best!.processing*weeklyFixedCost(g).total/Math.max(1,compatible.length)):null;
   const expectedCost=overhead===null?null:materialCost+overhead+expectedPenalty;
   const profit=expectedCost===null?null:offer.pay-expectedCost;
-  return {feasible,blockedReason,expectedWeeks,backlogWeeks:best?Math.ceil(best.queue):0,materialCost,overhead,expectedCost,profit,
+  // Reuse the same winning line and estimated bottleneck as the quote.
+  const riskRoomId=deadlineRisk && feasible && best
+    ? (best.controls > best.processing+best.queue
+      ? availableQcRoutes(g,best.line.room.id,offer)[0]?.lab.id ?? g.rooms.find(r=>qcRoomCapacity(g,r,offer)>0)?.id
+      : best.line.room.id)
+    : undefined;
+  return {feasible,blockedReason,expectedWeeks,...(riskRoomId ? {riskRoomId} : {}),backlogWeeks:best?Math.ceil(best.queue):0,materialCost,overhead,expectedCost,profit,
     margin:profit===null?null:100*profit/Math.max(1,offer.pay),contribution:offer.pay-materialCost-expectedPenalty,risk,deadlineRisk,expectedPenalty,
     recommendedPrice:expectedCost===null?null:Math.ceil(expectedCost/(1-BALANCE.finance.contractTargetMargin))};
 }
@@ -4369,7 +4394,7 @@ export type ProductionWork = {
 };
 export type ProductionReport = {
   week:number; qcCapacity:number; qcUsed:number; waitingQC:number;
-  deliveries:{jobId:string; lotId:string; client:string; roomId:string; amount:number; paidNow:boolean; amountDue?:number; clientId?:string; onTime?:boolean; intro?:boolean}[];
+  deliveries:{jobId:string; lotId:string; lotNumber?:number; client:string; roomId:string; amount:number; paidNow:boolean; amountDue?:number; clientId?:string; onTime?:boolean; intro?:boolean; promise?:PromiseResult}[];
   scrapped:number;
   qcByRoom?:Record<string,number>;
   rapidByRoom?:Record<string,number>;
@@ -4728,8 +4753,8 @@ function produce(g: Game, preview?:LineTurn) {
       const mul = stepMul(g, room, line.kind, job.step ?? "reazione");
       if (mul <= 0) {
         if (g.week % 2 === 0) {
-          nudgeRival(g, 0.35);
-          pushLog(g, `${job.client} è in quarantena. Un rivale prende quota.`, "bad");
+          const gain = nudgeRival(g, 0.35);
+          pushLog(g, `Lotto per ${job.client} in quarantena.${gain ? " Un rivale prende quota." : ""}`, "bad");
         }
         break;
       }
@@ -4839,15 +4864,17 @@ function produce(g: Game, preview?:LineTurn) {
           g.quality = clamp(g.quality - 2, 0, 100);
           g.reputation = clamp(g.reputation - 2, 0, 100);
           const client = g.clients.find((c) => c.id === job.clientId);
-          if (client) client.trust = clamp(client.trust - 2, 0, 100);
+          const beforeScrap = client?.trust;
+          if (client) client.trust = clamp(client.trust - BALANCE.clientTrust.scrapLoss, 0, 100);
+          const effect = job.promise && client && beforeScrap !== undefined ? " " + trustText(client.trust - beforeScrap) + "." : "";
           nudgeRival(g, 0.5);
           addFloating("Scarto!", "bad", room.c, room.r);
           if (!job.contractKind && job.clauses.penalty && !job.penalScrap) {
             const hit = Math.round((job.pay / job.batches) * BALANCE.production.scrapPenalty * difficultyProfile(g).penaltyMultiplier);
             postCash(g, "penalties", -(hit));
             job.penalScrap = true;
-            pushLog(g, `${job.client}: scarto con penale ${euro(hit)}.`, "bad");
-          } else pushLog(g, `${job.client} · Lotto scartato ai controlli. Va rifatto.`, "bad");
+            pushLog(g, `${job.client}: scarto con penale ${euro(hit)}.` + effect, "bad");
+          } else pushLog(g, `${job.client} · Lotto scartato ai controlli. Va rifatto.` + effect, "bad");
         }
       } else if (job.ownProductId) {
         job.done += 1;
@@ -4891,7 +4918,7 @@ function produce(g: Game, preview?:LineTurn) {
         const invoice=job.payment ? deliverMilestone(g,job.payment,job.id+":"+job.done,job.client,slice,job.batches-job.done+1) : null;
         if(!invoice)postCash(g,"batches",slice);
         report.deliveries.push({jobId:job.id,lotId:completedLotId,client:job.client,roomId:room.id,
-          clientId:job.clientId,onTime:g.week<=job.due,intro:job.intro,amount:slice,paidNow:!invoice,...(invoice?{amountDue:invoice.amount}:{})});
+          clientId:job.clientId,lotNumber:job.done,onTime:g.week<=job.due,intro:job.intro,amount:slice,paidNow:!invoice,...(invoice?{amountDue:invoice.amount}:{})});
         g.stats.revenue += slice;
         addFloating(invoice?(invoice.amount?"Da incassare "+euro(invoice.amount):"Già pagato"):"+"+euro(slice), "good", room.c, room.r);
 
@@ -4911,7 +4938,15 @@ function produce(g: Game, preview?:LineTurn) {
           if (client) {
             const warm = job.scrap === 0 && g.staff.some((member) => member.trait === "negoziatore" && member.role === "commercial" && !member.course && member.roomId);
             const explained = job.scrap > 0 && g.staff.some(s=>s.role==="commercial"&&s.trait==="chiaro"&&!s.course&&!s.recovery&&!!s.roomId&&operationalLevel(g,"sala",s.roomId)>0);
-            client.trust = clamp(client.trust + (job.scrap > 0 ? 2 : 8) + (warm || explained ? 1 : 0), 0, 100);
+            const before = client.trust;
+            client.trust = clamp(before + closingTrust(job, g.week, warm || explained), 0, 100);
+            if (job.promise) {
+              report.deliveries[report.deliveries.length - 1]!.promise = {
+                priority: job.promise, weeksLate: Math.max(0, g.week - job.due),
+                repeated: job.scrap > 0, delta: client.trust - before,
+                ...(job.partnershipId ? {agreementId:job.partnershipId} : {}),
+              };
+            }
             client.last = g.week;
           }
           if (job.science > 0) {
@@ -5072,7 +5107,7 @@ export function trialRisk(g: Game, program: Program) {
   if (!base) return 0;
   let chance = base + indicationOf(program.indication).risk * 0.45 - g.quality / 500;
   if (hasGear(g, "biostat")) chance -= 0.06;
-  if ((program.heat ?? 0) >= 3) chance += 0.04;
+  if (competitiveHeat(program, g) >= 3) chance += 0.04;
   if (hasMastery(g, "clinica3")) chance -= 0.03;
   if(g.staff.some(member=>member.role==="clinical" && member.trait==="calmo" && researchAvailable(g,member,"now") &&
     g.rooms.some(r=>r.id===member.roomId && (r.type==="phase1"||r.type==="phase23") && roomOnline(g,r) && !r.halt && !r.fault)))chance-=0.015;
@@ -5087,7 +5122,7 @@ export function licenseValue(program: Program, g?: Game) {
   const bonus = ["phase3", "dossier", "review"].includes(program.stage) ? 700_000 : program.stage === "phase2" ? 380_000 : program.stage === "phase1" ? 180_000 : 0;
   const rare = program.indication === "Malattie rare" ? 1.2 : 1;
   const bio = (program.modality ?? "chimica") === "biologico" ? 1.12 : 1;
-  const heat = 1 - 0.08 * (program.heat ?? 0);
+  const heat = 1 - 0.08 * competitiveHeat(program, g);
   const deep = g && hasMastery(g, "licenze") ? 1.08 : 1;
   const profileMul = program.productProfile === "broad" ? BALANCE.productDev.broadLicenseMul : program.productProfile === "niche" ? BALANCE.productDev.nicheLicenseMul : 1;
   return Math.round((420_000 + bonus) * marketMul(program) * rare * bio * heat * deep * profileMul);
@@ -5254,11 +5289,11 @@ function research(g: Game) {
       if (program.stage === "patent") program.waiting = true;
       continue;
     }
-    if (program.rivalId && (program.heat ?? 0) < 3 && ["discovery", "lead", "preclinical"].includes(program.stage)) {
+    const rival = activeRival(g, program.rivalId);
+    if (rival && (program.heat ?? 0) < 3 && ["discovery", "lead", "preclinical"].includes(program.stage)) {
       if (roll(g.week * 19 + (program.heat ?? 0) * 3 + g.seq) < 0.04) {
         program.heat = (program.heat ?? 0) + 1;
-        const rival = g.rivals.find((item) => item.id === program.rivalId);
-        const name = rival?.name ?? "Un rivale";
+        const name = rival.name;
         pushLog(g, program.heat >= 3 ? `${name} pubblica un analogo di ${program.code}.` : `${name} stringe su ${program.code}.`, program.heat >= 3 ? "bad" : "info");
       }
     }
@@ -5611,7 +5646,8 @@ export function startProgram(g: Game, indication: string, modality: Modality = "
   heal(next);
   postCash(next, "research", -(70_000));
   const code = `AUR-${140 + next.pipeline.length}`;
-  const rival = roll(next.seq + next.week) > 0.62 ? next.rivals[Math.floor(roll(next.seq * 5 + next.week) * next.rivals.length)] : null;
+  const rivals = activeRivals(next);
+  const rival = rivals.length && roll(next.seq + next.week) > 0.62 ? rivals[Math.floor(roll(next.seq * 5 + next.week) * rivals.length)] : null;
   next.pipeline.push({
     id: nid(next, "r"),
     code,
@@ -6137,9 +6173,11 @@ function worldEvent(g: Game) {
     g.candidates.push(person(g, "operator", 4, g.week + 4));
     pushLog(g, "Un operatore bussa.", "good");
   } else if (n === 5) {
-    if(!g.rivals.length)return;
-    const rival = g.rivals[Math.floor(roll(g.week) * g.rivals.length)]!;
-    rival.share = Math.min(rival.share,clamp(rival.share - 4, 4, 48));
+    const rivals = activeRivals(g);
+    if (!rivals.length) return;
+    const rival = rivals[Math.floor(roll(g.week) * rivals.length)]!;
+    if (rival.share <= 4) return;
+    rival.share = Math.max(4, rival.share - 4);
     pushLog(g, `Scandalo in ${rival.name}.`, "good");
   } else {
     const before=g.reputation;
@@ -6232,18 +6270,20 @@ function updateDistress(g: Game) {
 }
 
 function rivalPress(g: Game) {
-  if (g.week % 7 !== 0 || !g.rivals.length) return;
-  const top = [...g.rivals].sort((a, b) => b.share - a.share)[0]!;
+  if (g.week % 7 !== 0) return;
+  const top = leadingRival(g);
+  if (!top) return;
   if (top.share > g.reputation * 0.65) {
     const client = [...g.clients].sort((a, b) => b.trust - a.trust)[0];
     if (client && client.trust > 36) {
-      client.trust = clamp(client.trust - 2, 0, 100);
-      pushLog(g, `${top.name} parla con ${client.name}. La casa si raffredda.`, "bad");
+      const before = client.trust;
+      client.trust = clamp(before - 2, 0, 100);
+      pushLog(g, `${top.name} parla con ${client.name}. ${trustText(client.trust - before)}.`, "bad");
     }
     return;
   }
-  if (g.reputation >= 62 && g.stats.batches >= 4) {
-    top.share = clamp(top.share - 1, 8, 46);
+  if (g.reputation >= 62 && g.stats.batches >= 4 && top.share > 8) {
+    top.share = Math.max(top.share - 1, 8);
     pushLog(g, `${top.name} perde un pezzo di mercato.`, "good");
   }
 }
@@ -6546,8 +6586,8 @@ export function resolveDecision(g: Game, choiceId: string): Game {
   const choice = currentDecisionChoices(g).find((c) => c.id === choiceId);
   if (!choice) return g;
 
-  const gClean = { ...g, pendingDecision: null };
-  const next = structuredClone(gClean) as Game;
+  // Keep the original target through apply, even if the market leader changed.
+  const next = structuredClone(g) as Game;
   if (choice.cost && next.cash < choice.cost) return g;
 
   const res = choice.apply(next);
@@ -6639,7 +6679,7 @@ export function acquireRival(g: Game, rivalId: string): Game | string {
   heal(next);
   const rival = next.rivals.find((r) => r.id === rivalId);
   if (!rival) return "Concorrente non trovato.";
-  if ((rival as any).acquired) return "Azienda concorrente già acquisita.";
+  if (rival.acquired) return "Azienda concorrente già acquisita.";
 
   const estVal = Math.round(rival.share * 1_500_000);
   const cost = Math.round(estVal * 0.45);
@@ -6653,24 +6693,24 @@ export function acquireRival(g: Game, rivalId: string): Game | string {
   }
 
   postCash(next, "capex", -(cost));
-  (rival as any).acquired = true;
+  rival.acquired = true;
+  clearRetiredCompetition(next);
   const absorbedShare = Math.round(rival.share * 0.75);
   rival.share = Math.max(0, rival.share - absorbedShare);
   const cap = shareCap(next);
   const beforeShare = next.playerShare;
   const beforeRep = next.reputation;
-  next.playerShare = clamp(next.playerShare + absorbedShare, 0, cap);
+  next.playerShare = Math.max(beforeShare, clamp(beforeShare + absorbedShare, 0, cap));
   next.reputation = clamp(next.reputation + 8, 0, 100);
   const actualGain = Math.max(0, Math.round((next.playerShare - beforeShare) * 10) / 10);
   const repGain = next.reputation - beforeRep;
 
-  if (actualGain > 0) {
-    pushLog(next, `Acquisizione completata: ${next.name} ha rilevato ${rival.name}. Quota di mercato +${actualGain}% (tetto attuale ${cap}%), reputazione +${repGain}.`, "good");
-    addFloating(`Acquisizione: +${actualGain}% quota`, "gold", 1, 1);
-  } else {
-    pushLog(next, `Acquisizione completata: ${next.name} ha rilevato ${rival.name}. Quota già al tetto del campus (${cap}%), reputazione +${repGain}.`, "good");
-    addFloating(`Acquisizione: +${repGain} reputazione`, "gold", 1, 1);
-  }
+  const share = actualGain > 0 ? `Quota di mercato +${actualGain}% (tetto attuale ${cap}%)`
+    : beforeShare >= cap ? `Quota già al tetto del campus (${cap}%)` : "Quota invariata";
+  const reputation = repGain > 0 ? `reputazione +${repGain}` : "reputazione invariata";
+  pushLog(next, `Acquisizione completata: ${next.name} ha rilevato ${rival.name}. ${share}, ${reputation}.`, "good");
+  if (actualGain > 0) addFloating(`Acquisizione: +${actualGain}% quota`, "gold", 1, 1);
+  else if (repGain > 0) addFloating(`Acquisizione: +${repGain} reputazione`, "gold", 1, 1);
   return next;
 }
 

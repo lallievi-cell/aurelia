@@ -8,7 +8,7 @@ import { SERVICE, type LogItem, type Game } from "@/tycoon/model";
 import "./campusNews.css";
 
 export type CampusEventKind="star"|"fault"|"decision"|"general"|"warning"|"construction"|"personnel"|"equipment"|"delivery"|"research"|"radio";
-export type CampusEvent={id:number;roomId?:string;week:number;message:string;tone:"success"|"warning"|"info";kind:CampusEventKind;detail?:string;decision?:LogItem["decision"];milestone?:FirstDeliveryMilestone};
+export type CampusEvent={id:number;roomId?:string;week:number;message:string;tone:"success"|"warning"|"info";kind:CampusEventKind;detail?:string;brief?:string;decision?:LogItem["decision"];milestone?:FirstDeliveryMilestone};
 const channels:Record<CampusEventKind,{label:string;glyph:AtelierGlyph}>={
  star:{label:"Stella ottenuta",glyph:"quality"},fault:{label:"Guasto",glyph:"warning"},
  decision:{label:"Esito decisione",glyph:"quality"},
@@ -214,7 +214,7 @@ export function CampusFeedback({event,onDismiss,onGrowth,onOrders,onNews}:{event
   <div role="status" aria-atomic="true" className="aurelia-feedback-message">
    <span className="aurelia-feedback-label">{channel.label}{event.tone==="warning"&&event.kind!=="warning"?" · Attenzione":""}</span>
    <p>{event.message}</p>
-   {event.detail&&<small className="aurelia-feedback-detail">{event.detail}</small>}
+   {event.detail&&<small className="aurelia-feedback-detail">{event.brief??event.detail}</small>}
   </div>
   <button type="button" aria-label="Chiudi notifica" onClick={onDismiss}><AtelierIcon name="close"/></button>
  </aside>;

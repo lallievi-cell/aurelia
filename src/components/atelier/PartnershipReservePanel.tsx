@@ -1,3 +1,4 @@
+import { promiseFor, promiseTerms } from "@/tycoon/engine/clientPromise";
 import {ServiceTitle} from "./ServiceTitle";
 import { useMemo, useState } from "react";
 import {
@@ -240,6 +241,7 @@ export function PartnershipPanel({
                   <strong>{euro(quote.latePenalty)}</strong>
                 </div>
               </div>
+              <p>{promiseTerms(promiseFor({clientId:selectedClientId})!, true)}</p>
               <button
                 type="button"
                 data-testid="sign-partnership"

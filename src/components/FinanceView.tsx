@@ -36,6 +36,7 @@ import {
 } from "@/tycoon/valuation";
 import { ACHIEVEMENTS_LIST, type Achievement } from "@/tycoon/achievements";
 import { financeOverview,financeDashboard } from "@/tycoon/engine/financeOverview";
+import { leadingRival } from "@/tycoon/engine/activeRivals";
 import { acquireRivalPreview,debtPreview,equityPreview } from "@/tycoon/engine/financeCapital";
 import { useCampusConfirm } from "./atelier/CampusConfirm";
 
@@ -530,7 +531,9 @@ export function FinanceView({ game, apply, productId,onStudy,reset, onDeliveries
               </span>
             </div>
             <p className="text-xs text-mist mb-3">
-              Per acquistare un rivale, la tua azienda deve valere almeno il 50% in più. Oggi vale {exactEuro(valInfo.total)}.
+              {leadingRival(game)
+                ? <>Per acquistare un rivale, la tua azienda deve valere almeno il 50% in più. Oggi vale {exactEuro(valInfo.total)}.</>
+                : "Nessun concorrente attivo."}
             </p>
 
             <div className="space-y-2.5">
@@ -538,7 +541,16 @@ export function FinanceView({ game, apply, productId,onStudy,reset, onDeliveries
                 const acq = acquireRivalPreview(game, rival.id);
                 if (!acq) return null;
                 const { estVal, cost, acquired: isAcquired, shareAfter, capped, shareCap: cap, repGain, cashAfter, gate } = acq;
-                const canAcquire = !isAcquired && !gate;
+                if (isAcquired) return (
+                  <div key={rival.id} className="book-round rounded-xl border border-line bg-paper/50 p-3" data-testid={"rival-history-" + rival.id}>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-semibold text-sm text-ink">{rival.name}</span>
+                      <span className="rounded-full bg-teal/15 px-2 py-0.5 text-[10px] font-bold text-teal">Acquisita</span>
+                    </div>
+                    <p className="text-xs text-mist mt-1">Fa parte di {game.name}. {rival.note}</p>
+                  </div>
+                );
+                const canAcquire = !gate;
 
                 return (
                   <div key={rival.id} className="book-round rounded-xl border border-line bg-paper/50 p-3">
@@ -549,11 +561,6 @@ export function FinanceView({ game, apply, productId,onStudy,reset, onDeliveries
                           <span className="text-xs font-display text-mist">
                             Quota di mercato · {percent(rival.share)}
                           </span>
-                          {isAcquired && (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-teal/15 px-2 py-0.5 text-[10px] font-bold text-teal">
-                              Acquisita
-                            </span>
-                          )}
                         </div>
                         <p className="text-xs text-mist mt-0.5">{rival.note}</p>
                       </div>
@@ -570,51 +577,42 @@ export function FinanceView({ game, apply, productId,onStudy,reset, onDeliveries
                       />
                     </div>
 
-                    {!isAcquired && (
-                      <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-mist" data-testid={"rival-preview-" + rival.id}>
-                        <span>La tua quota dopo l’acquisto <strong className="text-ink">{percent(shareAfter)}</strong>{capped ? ` (limite ${percent(cap)})` : ""}</span>
-                        <span>Reputazione <strong className="text-ink">{repGain>0?"+"+repGain:"invariata"}</strong></span>
-                        {cashAfter>=0&&<span>Cassa dopo l’acquisto <strong className="text-ink">{exactEuro(cashAfter)}</strong></span>}
-                      </div>
-                    )}
+                    <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-mist" data-testid={"rival-preview-" + rival.id}>
+                      <span>La tua quota dopo l’acquisto <strong className="text-ink">{percent(shareAfter)}</strong>{capped ? ` (limite ${percent(cap)})` : ""}</span>
+                      <span>Reputazione <strong className="text-ink">{repGain>0?"+"+repGain:"invariata"}</strong></span>
+                      {cashAfter>=0&&<span>Cassa dopo l’acquisto <strong className="text-ink">{exactEuro(cashAfter)}</strong></span>}
+                    </div>
 
                     <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs pt-2 border-t border-line/40">
-                      <span className="text-mist">
-                        {isAcquired
-                          ? `Fa parte di ${game.name}`
-                          : gate ?? "Puoi procedere"}
-                      </span>
-
-                      {!isAcquired && (
-                        <button
-                          type="button"
-                          data-testid={"acquire-rival-" + rival.id}
-                          disabled={!canAcquire}
-                          onClick={() => {
-                            confirm({
-                              icon: "finance",
-                              title: `Acquisire ${rival.name}?`,
-                              amount: cost,
-                              balance: cashAfter,
-                              purchase: true,
-                              action: "Acquisisci",
-                              detail: `Quota di mercato · ${percent(game.playerShare)} → ${percent(shareAfter)}${capped ? " (limite del campus)" : ""}. Reputazione · ${game.reputation} → ${acq.repAfter}. Stanze e impianti restano gli stessi.`,
-                              commit: () => {
-                                soundSuccess();
-                                fireConfetti();
-                                apply(acquireRival(game, rival.id));
-                              },
-                            });
-                          }}
-                          className={`min-h-11 px-3.5 py-1 rounded-full text-xs font-semibold transition-all ${
-                            canAcquire
-                              ? "bg-amber text-ink hover:opacity-90 cursor-pointer shadow-sm active:scale-95"
-                              : "bg-line/60 text-mist cursor-not-allowed"
-                          }`}
-                        >
-                          Acquista ({exactEuro(cost)})
-                        </button>
-                      )}
+                      <span className="text-mist">{gate ?? "Puoi procedere"}</span>
+                      <button
+                        type="button"
+                        data-testid={"acquire-rival-" + rival.id}
+                        disabled={!canAcquire}
+                        onClick={() => {
+                          confirm({
+                            icon: "finance",
+                            title: `Acquisire ${rival.name}?`,
+                            amount: cost,
+                            balance: cashAfter,
+                            purchase: true,
+                            action: "Acquisisci",
+                            detail: `Quota di mercato · ${percent(game.playerShare)} → ${percent(shareAfter)}${capped ? " (limite del campus)" : ""}. Reputazione · ${game.reputation} → ${acq.repAfter}. Stanze e impianti restano gli stessi.`,
+                            commit: () => {
+                              soundSuccess();
+                              fireConfetti();
+                              apply(acquireRival(game, rival.id));
+                            },
+                          });
+                        }}
+                        className={`min-h-11 px-3.5 py-1 rounded-full text-xs font-semibold transition-all ${
+                          canAcquire
+                            ? "bg-amber text-ink hover:opacity-90 cursor-pointer shadow-sm active:scale-95"
+                            : "bg-line/60 text-mist cursor-not-allowed"
+                        }`}
+                      >
+                        Acquista ({exactEuro(cost)})
+                      </button>
                     </div>
                   </div>
                 );

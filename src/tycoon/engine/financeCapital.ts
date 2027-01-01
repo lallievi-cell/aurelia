@@ -39,18 +39,18 @@ export function equityPreview(g:Game,round:InvestmentRound){
 export function acquireRivalPreview(g:Game,rivalId:string){
  const rival=g.rivals.find(r=>r.id===rivalId);
  if(!rival)return null;
- const acquired=Boolean((rival as {acquired?:boolean}).acquired);
- const estVal=Math.round(rival.share*1_500_000);
+ const acquired=Boolean(rival.acquired);
+ const estVal=acquired?0:Math.round(rival.share*1_500_000);
  const cost=Math.round(estVal*0.45);
  const minValuation=Math.round(estVal*1.5);
  const myVal=calculateEnterpriseValuation(g).total;
  const cap=shareCap(g);
- const theoreticalShareGain=Math.round(rival.share*0.75);
- const shareAfter=Math.min(cap,Math.max(0,g.playerShare+theoreticalShareGain));
+ const theoreticalShareGain=acquired?0:Math.round(rival.share*0.75);
+ const shareAfter=Math.max(g.playerShare,Math.min(cap,g.playerShare+theoreticalShareGain));
  const actualShareGain=Math.max(0,Math.round((shareAfter-g.playerShare)*10)/10);
  const capped=actualShareGain<theoreticalShareGain;
  const repBefore=g.reputation;
- const repAfter=Math.min(100,g.reputation+8);
+ const repAfter=acquired?repBefore:Math.min(100,g.reputation+8);
  const repGain=repAfter-repBefore;
  const cashAfter=g.cash-cost;
  const gate=acquired?"Già acquisita":myVal<minValuation?`La tua azienda deve valere almeno ${minValuation.toLocaleString("it-IT")} €.`:g.cash<cost?`Ti mancano ${(cost-g.cash).toLocaleString("it-IT")} € per l’acquisto.`:null;

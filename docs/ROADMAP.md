@@ -12,7 +12,9 @@
 
 **[UX8.8 · Eventi e Radio Campus](implementation/UX8.8.md)** · Prima di M5b.2. Guasti legati al lotto esatto, acquisti entro capienza, ospedale con prelievo reale, 37 eventi con 74 risposte e 93 testi radio. [42 confronti](implementation/UX8.8-prove.md) e [60 carriere](implementation/ux8/ux88-carriere.csv). In Fabbrica le urgenze convenienti e fattibili compaiono nel consiglio esistente.
 
-**Prossimo passaggio · WORLD.1a.** Confrontare lo stesso ordine di Oster & Vale puntuale e tardivo, far vedere la ragione del saldo sulla ricevuta e impedire interferenze di concorrenti già acquisiti. Seguire la [specifica v3.2](ROADMAP_GAMEPLAY_V32.md) e conservare la [prova iniziale](implementation/WORLD.0.md). Per M5b.2 resta il confronto manuale e automatico dalla stessa Fabbrica, con e senza prestito, a parità di ordini. Misurare interventi, attese, interessi e cassa al netto del debito. [Prove con nuovi giocatori](ROADMAP_INTERFACCIA.md) in parallelo.
+**[WORLD.1a · Promesse](implementation/WORLD.1a.md)** · Oster valuta la data, Marrow ricorda gli scarti. La scheda apre la stanza a rischio. La ricevuta spiega il cambiamento di fiducia e il Diario conserva l’esito. Una società acquisita resta nello storico.
+
+**Prossimo passaggio · WORLD.1b.** Collegare lo stesso profilo a offerta, consegna e Gestione. Partire da Oster e Marrow, dall’ultimo fatto registrato e dalla prossima occasione. Prima di ampliare il catalogo misurare se chi gioca sa ricostruire il risultato senza spiegazioni esterne. Seguire la [specifica v3.2](ROADMAP_GAMEPLAY_V32.md).
 
 **Catalogo attivo** · [51 tecnologie, 31 stanze, 102 attrezzature](CONTENT_INVENTORY.md), tre scenari da tre stelle e Sandbox. Il test tecnico a 75 nodi misura la capacità dell’albero. I 24 sblocchi e le 7 stanze restanti sono ancora da sviluppare.
 

@@ -9,6 +9,7 @@ import {
 } from "@/tycoon/model";
 import type { CampusGame } from "@/tycoon/engine/scenarioProgress";
 import { deliveryKind, deliverySummary, paymentBreakdown } from "@/tycoon/engine/contractJourney";
+import { promiseReceipt, trustText } from "@/tycoon/engine/clientPromise";
 import { SCENARIOS } from "@/tycoon/engine/scenarios";
 
 const money = (n: number) => n.toLocaleString("it-IT") + " €";
@@ -26,7 +27,7 @@ export function customerReceipt(g: Game) {
     " a " +
     who;
   const { advance, due, unknown } = paymentBreakdown(lots);
-  const detail = [
+  const payments = [
     paid ? "Incassati +" + money(paid) : null,
     advance ? "Già ricevuti " + money(advance) : null,
     due ? "Da incassare " + money(due) : null,
@@ -34,7 +35,21 @@ export function customerReceipt(g: Game) {
   ]
     .filter(Boolean)
     .join(" · ");
-  return { message, detail, paid, terms, who };
+  const effects = lots.flatMap((lot) => {
+    if (deliveryKind(lot) === "stock") return [];
+    const result = promiseReceipt(lot.promise);
+    if (!result) return [];
+    const name = clients.length > 1 ? lot.client + " · " : "";
+    return [name + result.text + (result.recovery ? ". " + result.recovery : "")];
+  });
+  const detail = [payments, ...effects].filter(Boolean).join("\n");
+  // The transient banner shares space with the close button on small screens.
+  // Keep the reason and recovery in the ticket and saved journal.
+  const only = lots.length === 1 ? lots[0]?.promise : undefined;
+  const brief = !effects.length
+    ? undefined
+    : payments + " · " + (only ? trustText(only.delta) : "Esiti nel Diario");
+  return { message, detail, paid, terms, who, brief };
 }
 
 /** Give the earliest customer deadline precedence over an idle or stock line. */

@@ -2,13 +2,13 @@
 
 ## WORLD · Le promesse dei dieci clienti
 
-[Roadmap v3.2](ROADMAP_GAMEPLAY_V32.md) · [Confronti prima delle modifiche](implementation/WORLD.0.md). I nomi e le note di partenza esistono. Quelli che seguono sono comportamenti da implementare. Il profilo vive nei contratti e nel campus. Tenere la battuta breve per lasciare visibili cifra, data e rischio.
+[Roadmap v3.2](ROADMAP_GAMEPLAY_V32.md) · [Confronti prima delle modifiche](implementation/WORLD.0.md). I nomi e le note di partenza esistono. [WORLD.1a](implementation/WORLD.1a.md) applica le priorità di Oster e Marrow. Per gli altri clienti valgono ancora le regole comuni, salvo le protezioni della guida. Le proposte successive riguardano WORLD.1b–d. Il profilo vive nei contratti e nel campus. Tenere la battuta breve per lasciare visibili cifra, data e rischio.
 
 | Cliente | Frase proposta | Scelta per chi dirige | Reazione da provare |
 |---|---|---|---|
 | Lumen | «Cominciamo con poco. Se funziona, ci risentiamo.» | Imparare il ciclo con il primo ordine protetto | Un primo errore lascia accessibile una prova. Nessuna ritorsione durante la guida |
-| Oster & Vale | «La data è già sul nostro calendario.» | Difendere la scadenza invece di inseguire un’urgenza | Il ritardo pesa, la data rinegoziata è rispettata se mantenuta |
-| Marrow | «Preferiamo aspettare un giorno che rifare tutto.» | Dare più spazio ai controlli | Uno scarto pesa più che per Lumen. Un recupero pulito ricostruisce il rapporto |
+| Oster & Vale | «Per noi conta la data.» | Difendere la scadenza invece di inseguire un’urgenza | Il ritardo pesa, la data rinegoziata è rispettata se mantenuta |
+| Marrow | «Niente scarti, per favore.» | Dare più spazio ai controlli | Uno scarto pesa più che per Lumen. Un recupero pulito ricostruisce il rapporto |
 | Siena Labs | «Possiamo tenere quel posto anche il mese prossimo?» | Riservare una linea oppure restare liberi | Rinnovo prevedibile se c’è capacità. Un rifiuto onesto non equivale a un mancato impegno |
 | Quill | «Abbiamo pochi soldi e un quaderno pieno di idee.» | Scegliere tra commessa e apprendimento | Se la proposta include conoscenza, il risultato mostra quanto è arrivato una sola volta |
 | Nordlicht | «Prima di fissare la data, ci fate vedere la Suite?» | Investire nella linea idonea | Nessun accordo pilota sostitutivo. Primo contatto possibile anche a fiducia bassa |
