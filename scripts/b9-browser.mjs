@@ -117,16 +117,31 @@ try{
       cam.setPlayback(true,1);
       for(let frame=0;frame<frames;frame++){
         window.step();
-        for(const {agent,id,root,x,z,yaw,kind} of tracked){
+        for(const {agent,id,root,x,z,yaw,kind,seat} of tracked){
           const u=agent.rig.root.userData;
           if(u.pose==="walking")walking.add(id);
           if(agent.seatApproach&&!agent.seatApproach.route)throw Error("Blocked approach "+id+" "+kind);
           if(!(u.seatBlend>=.999))continue;
           if(kind!==u.seatKind||!u.seatedActivity)throw Error("Unexpected activity "+kind+" "+id);
           const local=root.worldToLocal(agent.group.getWorldPosition(cam.camTarget.clone()));
-          if(Math.hypot(local.x-x,local.z-z)>.015||Math.cos(agent.group.rotation.y-root.rotation.y-yaw)<.99){
+          let actualZ=z;
+          if(kind==="tavolo-mensa"){
+            // During the final slide the hips already carry full weight.
+            // Compare against the actual rendered instance, then require
+            // the actor and chair to return to the table before counting it.
+            const chairs=root.children.find(c=>c.isInstancedMesh&&c.count===4);
+            if(!chairs||!Number.isInteger(seat))throw Error("Missing dining chair "+id);
+            const matrix=root.matrix.clone();
+            chairs.getMatrixAt(seat,matrix);
+            actualZ=matrix.elements[14];
+            if(Math.abs(matrix.elements[12]-x)>.001||Math.sign(actualZ)!==Math.sign(z)||
+               Math.abs(actualZ)<Math.abs(z)-.001||Math.abs(actualZ)>Math.abs(z)+.321)
+              throw Error("Dining chair outside rail "+id);
+          }
+          if(Math.hypot(local.x-x,local.z-actualZ)>.015||Math.cos(agent.group.rotation.y-root.rotation.y-yaw)<.99){
             throw Error("Seat alignment "+kind+" "+id+" "+local.toArray());
           }
+          if(Math.abs(actualZ-z)>.001)continue;
           const clone=cam.staffGlb.instances.get(id).clone;
           const prop=({drink:"cup",eat:"snack",study:"pencil",read:"book"})[u.seatedActivity];
           if(prop){
@@ -165,7 +180,7 @@ try{
     const seen=new Set(),walking=new Set();
     // Different departments have different travel times. Pause each view
     // during the overlap of its real reservations, never reposition a person.
-    for(const [frames,types] of [[36,["lounge"]],[14,["canteen","classroom"]],[66,[]]]){
+    for(const [frames,types] of [[36,["lounge"]],[18,["canteen"]],[12,["classroom"]],[50,[]]]){
       const result=await replay(frames,targets);
       for(const id of result.seen)seen.add(id);
       for(const id of result.walking)walking.add(id);

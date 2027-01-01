@@ -114,7 +114,12 @@ test("B15 · all 13 leisure sockets match rotated furniture, with a clear approa
     assert.ok(leisureClear(seat,box,room,[box],[]));
     for(const blend of [0,.5,1]){
      poseLeisure(rig,actor,seat,blend,2,.5);
-     close(actor.position.distanceTo(seat.approach.clone().lerp(target,blend)),0);
+     if(blend===.5 && s.y){
+      // The middle of the access path is an upright step, not a half-seated slide.
+      const distance=seat.approach.distanceTo(target);
+      assert.ok(actor.position.distanceTo(target)<distance&&actor.position.distanceTo(seat.approach)<distance);
+      assert.ok(rig.root.userData.seatBlend<.1);
+     }else close(actor.position.distanceTo(seat.approach.clone().lerp(target,blend)),0);
     }
     const data=rig.root.userData;
     assert.equal(data.subject,id);

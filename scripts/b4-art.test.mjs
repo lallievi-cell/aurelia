@@ -60,11 +60,12 @@ const models=[
   ["archivio-stab","stability-catalogue","archive-drawer"]
 ];
 for(const [id,body,mechanism] of models)for(let level=1;level<=(id==="blister"?3:1);level++){
-  test("B4 · "+id+" L"+level+" stays in bounds, freezes, signals and resumes",()=>{
+  test("B4 · "+id+" L"+level+" respects its bounds, manual parts and power states",()=>{
     const {asset}=batchEquipment(createProductionAsset(id,level));
     const find=name=>asset.root.getObjectByName(name);
     try{
       assert.ok(find(body)?.geometry.getAttribute("color"));
+      const manual=id==="archivio-stab";
       const moving=find(mechanism);
       assert.ok(moving?.isGroup&&moving.userData.slide,mechanism);
       asset.root.scale.setScalar(EQUIPMENT_WORLD_SCALE);
@@ -75,7 +76,7 @@ for(const [id,body,mechanism] of models)for(let level=1;level<=(id==="blister"?3
         bounds.expandByObject(asset.root);
         positions.add(moving.position.toArray().join(","));
       }
-      assert.ok(positions.size>8,mechanism);
+      assert.ok(manual?positions.size===1:positions.size>8,mechanism);
       // The offline catalogue pads each physical edge by 25 mm and rounds up.
       const extent=axis=>Math.max(-bounds.min[axis],bounds.max[axis]);
       const ceil=n=>Math.ceil(n*100)/100;
@@ -98,7 +99,8 @@ for(const [id,body,mechanism] of models)for(let level=1;level<=(id==="blister"?3
           if(activity===state){
             asset.pose(state,2.1);
             assert.deepEqual(moving.position,stop);
-          }else assert.ok(moving.position.distanceTo(stop)>.001);
+          }else if(manual)assert.deepEqual(moving.position,stop);
+          else assert.ok(moving.position.distanceTo(stop)>.001);
         }
       }
       const start=moving.position.clone();

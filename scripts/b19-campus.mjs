@@ -44,6 +44,8 @@ try{
       orders:c.cafeVisits.map(v=>({
         guest:v.guest.id,host:v.host.id,quick:v.quick,phase:v.phase,progress:v.progress,
         cup:v.cup.visible?v.cup.position.toArray():null,holder:v.cup.visible?v.cup.userData.holder:null,
+        press:v.machine.root.getObjectByName("espresso-head").position.y,
+        tray:v.counter.root.getObjectByName("quick-tray").position.z,
       })),
     });
     const advance=()=>c.updateAnimations(dt,c.workTime+dt);
@@ -154,7 +156,7 @@ try{
   }),{
     interrupt:[[quick,"closed","handoff"],[quick,"unassigned","sip"],[quick,"off","brew"],[free,"freeClosed","carry"]]
       .map(([r,key,phase])=>[r.from,r.to,moment(r,phase),key]),
-    select:[quick,free].flatMap(r=>["handoff","sip"].map(p=>[r.from,r.to,moment(r,p)])),
+    select:[quick,free].flatMap(r=>["brew","handoff","sip"].map(p=>[r.from,r.to,moment(r,p)])),
   });
   await page.emulateMedia({reducedMotion:"reduce"});
   const reduced=await page.evaluate(cases=>cases.map(args=>window.run(...args)),cases.slice(0,2));
@@ -217,6 +219,9 @@ try{
     for(const [i,v] of run.routes.entries()){
       const orders=run.rows.map(r=>r.orders[i]);
       assert.ok(v.chair&&v.exchange);
+      assert.ok(orders.every(o=>o.tray===-.013),"walked handoff must leave the tray parked");
+      assert.ok(orders.some(o=>o.phase==="brew"&&o.press<1.12),"the press must engage during brewing");
+      assert.ok(orders.every(o=>o.phase==="brew"||o.press===1.132),"the press must return after brewing");
       assert.equal(orders[300/run.speed].phase,"done");
       if(v.quick){
         const rest=games[run.to].productionReport.staffLoungeVisits[v.guest].rest;
@@ -248,6 +253,7 @@ try{
   }
   for(const {rows,routes} of reduced){
     assert.ok(rows.every(r=>r.people.every(p=>!p.cue)&&r.orders.every(o=>!o.cup)));
+    assert.ok(rows.every(r=>r.orders.every(o=>o.tray===-.013&&o.press===1.132)));
     assert.ok(rows.some(r=>r.people.find(p=>p.id===routes[0].guest).seat===1));
   }
   assert.deepEqual(errors,[]);

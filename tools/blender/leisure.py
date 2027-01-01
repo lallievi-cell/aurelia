@@ -197,8 +197,9 @@ def dining():
                     (.668,1.4,.66,.086,"orange"),(.698,1.4,.66,.086,"gold")])
     for s in (-1,1):
         x=s*.502
-        box("teal",.087,.565,.318,x,.322,0,.032)
-        box("rust",.185,.08,.53,x,.043,0,.031)
+        box("teal",.087,.565,.26,x,.322,0,.032)
+        # Leave space for the toes of the two opposite diners.
+        box("rust",.185,.08,.274,x,.043,0,.031)
         box("gold",.107,.046,.338,x,.16,0,.014)
     # Hand-painted corner checks, opposite the places for elbows.
     for sx in (-1,1):
@@ -214,12 +215,13 @@ def dining():
             (.03,.156,"teal" if i>0 else "red"),(.017,.168,"gold"),(.017,.209,"gold"),
             (.023,.219,"rust"),(.019,.243,"gold")],10)
     bake("canteenTable")
-    contour(0,0,0,[(.211,.401,.332,.091,"orange"),(.248,.463,.377,.092,"gold"),
-                   (.268,.457,.372,.093,"teal"),(.281,.456,.369,.094,"cream"),
-                   (.304,.449,.36,.096,"teal"),(.32,.411,.321,.091,"mint")])
+    # Recess the padded lip and front legs behind the diner's shins.
+    contour(0,0,.022,[(.211,.401,.272,.091,"orange"),(.248,.463,.304,.092,"gold"),
+                       (.268,.457,.301,.093,"teal"),(.281,.456,.299,.094,"cream"),
+                       (.304,.449,.293,.096,"teal"),(.32,.411,.272,.091,"mint")])
     for sx in (-1,1):
         for sz in (-1,1):
-            leg=turn(.154*sx,.002,.125*sz,[(.021,0,"rust"),(.025,.051,"gold"),(.034,.225,"teal")],8)
+            leg=turn(.154*sx,.002,.022+.096*sz,[(.021,0,"rust"),(.025,.051,"gold"),(.034,.225,"teal")],8)
             leg.rotation_euler.y=-sx*.095
         box("orange",.04,.351,.044,.159*sx,.407,.157,.013)
     contour(0,0,.171,[(.422,.382,.063,.029,"petrol"),(.579,.455,.069,.032,"teal"),

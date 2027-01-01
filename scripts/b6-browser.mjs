@@ -79,7 +79,7 @@ try{
       return {staff,states:entries.map(p=>p.state),moving:entries.filter(p=>p.distance>.001).map(p=>p.id)};
     },{game,parts,types});
     assert.deepEqual(result.states,ids.map(id=>off?"offline":working.includes(id)?"working":"idle"),name);
-    assert.deepEqual(result.moving,working,name+" motion");
+    assert.deepEqual(result.moving,working.filter(id=>id!=="pharmacy"&&id!=="tmf"),name+" motion");
     console.log("B6",name,result.states);
     return result.staff;
   }

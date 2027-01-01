@@ -65,7 +65,7 @@ const models=[
 ];
 
 for(const [id,body,...mechanisms] of models)for(let level=1;level<=EQUIPMENT_FOOTPRINTS[id].length;level++){
-  test("B5 · "+id+" L"+level+" stays in bounds, freezes, signals and resumes",()=>{
+  test("B5 · "+id+" L"+level+" respects its bounds, manual parts and power states",()=>{
     const {asset}=batchEquipment(createProductionAsset(id,level));
     const find=name=>asset.root.getObjectByName(name);
     try{
@@ -74,6 +74,7 @@ for(const [id,body,...mechanisms] of models)for(let level=1;level<=EQUIPMENT_FOO
         assert.equal(!!find("assay-crown"),level>1);
         assert.equal(!!find("assay-optics"),level>2);
       }
+      const manual=id==="freezer-campioni";
       const moving=mechanisms.map(name=>find(name));
       for(const [i,part] of moving.entries())assert.ok(part?.isGroup&&part.userData.slide,mechanisms[i]);
       asset.root.scale.setScalar(EQUIPMENT_WORLD_SCALE);
@@ -90,7 +91,7 @@ for(const [id,body,...mechanisms] of models)for(let level=1;level<=EQUIPMENT_FOO
           assert.ok(Math.abs(lift[0]+lift[1]-moving[0].userData.slide.delta[1])<1e-6);
         }
       }
-      positions.forEach((seen,i)=>assert.ok(seen.size>8,mechanisms[i]));
+      positions.forEach((seen,i)=>assert.ok(manual?seen.size===1:seen.size>8,mechanisms[i]));
       // The offline catalogue pads each physical edge by 25 mm and rounds up.
       const extent=axis=>Math.max(-bounds.min[axis],bounds.max[axis]);
       const ceil=n=>Math.ceil(n*100)/100;
@@ -113,7 +114,8 @@ for(const [id,body,...mechanisms] of models)for(let level=1;level<=EQUIPMENT_FOO
           if(activity===state){
             asset.pose(state,2.1);
             assert.deepEqual(pose(),stop);
-          }else pose().forEach((position,i)=>assert.ok(position.distanceTo(stop[i])>.001,mechanisms[i]));
+          }else if(manual)assert.deepEqual(pose(),stop);
+          else pose().forEach((position,i)=>assert.ok(position.distanceTo(stop[i])>.001,mechanisms[i]));
         }
       }
       const start=pose();

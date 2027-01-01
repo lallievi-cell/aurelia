@@ -34,10 +34,8 @@ function slider(k:ProductionKit,name:string,data:typeof interviewCard,x:number,y
 export function interviewDesk(k:ProductionKit){
   pedestal(k,false);
   k.baked("interview-body",interviewBody).name="interview-body";
-  const lift=k.slide(slider(k,"interview-card",interviewCard,.555,.921,0),0,.124,0);
-  k.setMotion((state,t)=>{
-    if(state==="working")lift(.5-.5*Math.cos(t*2.85));
-  });
+  // The folder rests on the organiser instead of bobbing above it.
+  k.slide(slider(k,"interview-card",interviewCard,.555,.893,0),0,.124,0);
 }
 
 export function candidateTerminal(k:ProductionKit){
@@ -52,10 +50,10 @@ export function candidateTerminal(k:ProductionKit){
 export function negotiationTable(k:ProductionKit){
   pedestal(k,true);
   k.baked("negotiation-body",negotiationBody).name="negotiation-body";
-  const sign=k.slide(slider(k,"negotiation-pen",negotiationPen,.451,.775,.112),.155,0,-.049);
-  k.setMotion((state,t)=>{
-    if(state==="working")sign(.5-.397*Math.cos(t*2.6)-.101*Math.cos(t*13));
-  });
+  // Lay the pen along the left edge of the folio, clear of the seal.
+  // Undo the baked 0.37 rad tilt, then turn the shaft onto the paper.
+  const pen=slider(k,"negotiation-pen",negotiationPen,.469,.806,-.178);
+  pen.rotation.set(Math.PI/2,0,.37);
 }
 
 export function agreementsTerminal(k:ProductionKit){

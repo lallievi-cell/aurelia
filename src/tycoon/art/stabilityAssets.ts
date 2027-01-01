@@ -36,17 +36,11 @@ export function stabilityArchive(k: ProductionKit) {
     }
   }
 
-  // Pull the drawer forward, pause on the tabs and ease back inside.
   const drawer = new Group();
   drawer.name = "archive-drawer";
   drawer.position.set(-.351, .797, .207);
   k.baked("date-drawer", dateDrawer, drawer);
   k.root.add(drawer);
-  const pull = k.slide(drawer, 0, 0, .287);
-  k.setMotion((state, t) => {
-    if (state !== "working") return;
-    const time = t % 3.2;
-    const f = Math.max(0, Math.min(1, (time-.15)/.74, (2.54-time)/.74));
-    pull(f * f * (3 - 2 * f));
-  });
+  // Keep the full manual travel in placement checks. Room activity is not a hand contact.
+  k.slide(drawer, 0, 0, .287);
 }

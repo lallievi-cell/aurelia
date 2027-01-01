@@ -184,3 +184,29 @@ test("B17 · a candidate keeps their hair, palette, silhouette and gait when hir
   assert.deepEqual(a.walkStyle,b.walkStyle);
   assert.deepEqual(a.pickMeshes[0].geometry.attributes.position.array,b.pickMeshes[0].geometry.attributes.position.array);
 });
+
+test("B17 · visitors clear the tabletop and padded back through the whole sit and rise",async t=>{
+  const p=new Vector3();
+  for(const [kind,id,angle,x,z] of [["interview","p26",Math.PI/2,.62,.51],["meeting","partner",Math.PI,-.62,.43]]){
+    const desk=deskAt(angle),guest=createOfficeGuest(desk,kind,"commercial",id,"Ada",id);
+    const {frame,group}=await stage(t,guest.rig,true);
+    group.rotation.y=angle+Math.PI;
+    const mount=desk.localToWorld(new Vector3(x,0,z));
+    const hr=kind==="interview";
+    for(let i=0;i<=125;i++){
+      const u=Math.min(1,i/60/(hr?.63:.82),(125-i)/60/.63);
+      guest.serve(group,mount,i/60,false,u*u*(3-2*u));
+      const inst=frame(null,1/60);
+      const mesh=inst.clone.getObjectByName("Staff_Body");
+      const local=desk.matrixWorld.clone().invert().multiply(mesh.matrixWorld);
+      // Back pad and tabletop interiors in conversations.py, excluding bevels.
+      for(let k=0;k<mesh.geometry.attributes.position.count;k++){
+        const v=mesh.getVertexPosition(k,p).applyMatrix4(local);
+        if(Math.abs(v.x)<.19&&v.y>.415&&v.y<.665&&v.z>(hr?.585:.592)&&v.z<.615)
+          assert.fail(kind+" back pad at frame "+i);
+        if(Math.abs(v.x)<.775&&v.y>.63&&v.y<.73&&Math.abs(v.z)<.23)
+          assert.fail(kind+" tabletop at frame "+i);
+      }
+    }
+  }
+});

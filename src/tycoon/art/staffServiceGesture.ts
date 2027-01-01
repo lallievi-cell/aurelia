@@ -24,14 +24,15 @@ const inverse=new Matrix4(),delta=new Quaternion(),weight=new Quaternion();
 /** Both rigs face +Z. Work in the actor frame so quarter-turn furniture
  * and the body proportions of the GLB never affect the tabletop targets. */
 function reach(frame:Object3D,arm:Arm,sign:number,t:number,greet:boolean,seat=0){
-  const w=seat?smooth(seat,.25,.96):beat(t,.09,.34,.64,.97);
+  const w=seat?smooth(seat,.25,.365):beat(t,.09,.34,.64,.97);
   if(!w)return;
   const {pivot,joint,end,finger}=arm;
   pivot.updateWorldMatrix(true,false);
   if(seat){
-    // Interview and negotiation tables share the anchor (0, .14, .49).
-    // The ordinary Sit clip places both palms in the guest’s lap.
-    goal.set(sign*.181,.701,.325).multiplyScalar(EQUIPMENT_WORLD_SCALE).divide(frame.scale);
+    // Keep the hands close to the chest until they clear the lip of the
+    // desk, then reach across it. Reverse on the way out.
+    const extend=smooth(seat,.65,.965);
+    goal.set(sign*.181,.72+.125*(1-extend),.042+.256*extend).multiplyScalar(EQUIPMENT_WORLD_SCALE).divide(frame.scale);
     palm.set(-sign*.18,-.21,1);
   }else{
     inverse.copy(frame.matrixWorld).invert();

@@ -26,12 +26,7 @@ export function dossierArchive(k:ProductionKit,level:number){
   k.baked("dossier-body",dossierBody).name="dossier-body";
   if(level>1)k.baked("dossier-tray",dossierTray).name="dossier-tray";
   if(level>2)k.baked("dossier-crown",dossierCrown).name="dossier-crown";
-  const drawer=k.slide(glide(k,"dossier-drawer",dossierDrawer,.304,.607,.327),0,0,.155);
-  k.setMotion((state,t)=>{
-    if(state!=="working")return;
-    const u=.5-.5*Math.cos(t*2.7);
-    drawer(u*u*(3-2*u));
-  });
+  k.slide(glide(k,"dossier-drawer",dossierDrawer,.304,.607,.327),0,0,.155);
 }
 
 export function patentDesk(k:ProductionKit){
