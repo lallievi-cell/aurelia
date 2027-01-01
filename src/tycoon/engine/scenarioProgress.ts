@@ -1,3 +1,4 @@
+import { recordTurn } from "@/tycoon/engine/turnNews";
 import { gameDifficulty, tick, type Game } from "@/tycoon/model";
 import {
   advanceScenario, CAMPUSES, readCareer, readScenario, startScenario,
@@ -50,7 +51,8 @@ export function readCampus(game: CampusGame, career: Career, pending = false): S
 /** The timer and manual button can share this step. No storage or UI side effects here. */
 export function stepCampus(game: CampusGame, career: Career): CampusGame {
   const next = tick(game);
-  if (!game.scenario || game.scenario.id === "sandbox" || next === game) return next;
+  if (next === game) return next;
+  if (!game.scenario || game.scenario.id === "sandbox") return recordTurn(game,next);
   const result = advanceScenario(game.scenario, career, game, next);
-  return { ...next, scenario: result.run };
+  return recordTurn(game,{ ...next, scenario: result.run });
 }

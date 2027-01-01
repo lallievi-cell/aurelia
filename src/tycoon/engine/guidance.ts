@@ -1,3 +1,4 @@
+import { stoppedLine } from "@/tycoon/engine/turnNews";
 import { campusNavigation } from "@/tycoon/engine/navigation";
 import { introUpgrades } from "@/tycoon/engine/session";
 import { bookedRoomNotice } from "@/tycoon/engine/staffVacancies";
@@ -187,6 +188,8 @@ export function campusHint(g:Game,playing=false):CampusHint{
     return {...hint(playing?phase:"Consegna il primo lotto",playing?
       job.client+" · Scadenza S"+job.due:phase+" · Avvia il tempo per proseguire.",playing?"Segui":"Avvia","map",7,"good"),intent:"play",jobId:job.id};
   }
+  const fault=stoppedLine(g);
+  if(fault)return hint(fault.name+" · Guasto",fault.client?fault.client+" · Scadenza S"+fault.due:"Riparte tra "+fault.time+".","Apri linea","map",0,"warning",fault.roomId);
   const blocked=g.jobs.map(job=>({job,status:productionStatus(g,job)})).find(x=>x.status.blocked);
   if(blocked)return productionBlock(blocked.status);
   const late=g.jobs.find(j=>g.week>j.due);

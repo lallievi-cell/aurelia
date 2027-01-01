@@ -82,6 +82,8 @@
 .campus-hud.aurelia-shell dialog.campus-alert-card[data-testid=campus-event]{
  touch-action:pan-y pinch-zoom;scroll-padding-bottom:72px;
  & header{padding:10px 12px}
+ & header .aurelia-personnel-emblem{width:60px;height:60px;min-height:0;align-self:center;flex:none;border-radius:50%}
+ & .decision-person{color:#ffeb9b;margin-top:4px;font-size:13px;font-weight:850}
  & header small{display:flex;align-items:center;gap:4px;color:#c5f8ff}
  & header small svg{margin-left:5px;color:#ffde72}
  & .alert-content{padding:11px;gap:9px}

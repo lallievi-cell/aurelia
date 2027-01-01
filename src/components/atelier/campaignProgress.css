@@ -193,3 +193,39 @@
   & .campaign-evidence b{font-weight:1000}
   & .campaign-next-step{border-left:4px solid #eead37;padding-left:9px}
 }
+
+/* A single end-of-week panel, with the urgent action kept above the fold. */
+.campus-hud.aurelia-shell .campaign-progress {
+  & .turn-story {
+    display:grid;grid-template-columns:38px minmax(0,1fr);align-items:center;gap:10px;
+    background:linear-gradient(150deg,#fff3d4,#ffdfb4);color:#773417;
+    padding:12px;border:1px solid #d78940;border-radius:17px;
+    box-shadow:inset 0 2px #fff9eb,0 2px #ac582b42;
+    & i {width:38px;height:38px;display:grid;place-items:center;background:linear-gradient(#c85522,#913716);
+      color:#fff9d8;border:1px solid #943b19;border-radius:13px;box-shadow:inset 0 2px #ff9951,0 2px #79310f}
+    & svg {width:22px;height:22px;stroke-width:2.6}
+    & strong,& b {display:block;line-height:1.15;font-size:16px;font-weight:1000}
+    & b {margin-top:4px;font-size:14px}
+    & p {margin-top:6px;line-height:1.32;font-size:13px;font-weight:780}
+    &[data-kind=delivery],&[data-kind=rest] {
+      color:#0a544d;background:linear-gradient(#e9fff0,#c6f2da);border-color:#68b99a;
+      box-shadow:inset 0 2px white,0 2px #10755e30;
+      & i {background:linear-gradient(#008677,#0b6960);border-color:#0b6960;box-shadow:inset 0 2px #46cdac,0 2px #05584c}
+      & b {font-size:16px}
+    }
+  }
+  &[data-priority] .campaign-prize {
+    padding-top:11px;border-top:2px dashed #d6bd82;text-align:left;display:grid;
+    grid-template-columns:48px minmax(0,1fr);align-items:center;gap:2px 12px;
+    &>svg {margin:0;grid-row:1/3;width:48px;height:48px;padding:8px}
+    &>h3 {font-size:22px;margin-top:1px}
+    &>p:last-child {margin-top:8px}
+    &>p:not(:first-of-type) {grid-column:1/-1;font-size:13px}
+  }
+  @media(max-height:540px),(max-width:350px) {
+    & .turn-story {padding:8px;grid-template-columns:31px minmax(0,1fr);gap:8px}
+    & .turn-story i {width:31px;height:31px}
+    & .turn-story strong,& .turn-story[data-kind=delivery] b {font-size:14px}
+    &[data-priority] .campaign-prize>h3 {font-size:18px}
+  }
+}

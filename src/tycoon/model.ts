@@ -37,7 +37,7 @@ import { DECOR_CATALOG, MAX_ROOM_DECOR, decorDef, decorQualityBonus, decorZoneBl
 import { addFloating, withoutFloating } from "@/tycoon/floating";
 import { type FinanceState, type InvestmentRound, initialFinanceState, investmentCopy, calculateCreditRating, roundEquityPercent, dilutedFounderOwnership } from "@/tycoon/finance";
 import { decisionReceipt } from "@/tycoon/engine/decisionReceipt";
-import { type DecisionEvent, DECISION_EVENTS } from "@/tycoon/events";
+import { type DecisionEvent, DECISION_EVENTS, decisionStory } from "@/tycoon/events";
 import { pickCampusAnnouncement } from "@/tycoon/engine/campusAnnouncements";
 import { energyOf, moraleOf, NEEDS, ESPRESSO_RECOVERY, welfareCapacity, normalizeNeeds, updateStaffNeeds, arrivedWorkTime, planStaffRest, planIdleLoungeVisits, serviceTime, serviceEfficiency, type RestPlan, type LoungeSeat, type LoungeVisit } from "@/tycoon/engine/staffNeeds";
 import { type VeteranPerk, type VeteranId, veteranPerk, grantStaffWorkXP, xpForSkill } from "@/tycoon/staff_xp";
@@ -382,6 +382,7 @@ export type Rival = { id: string; name: string; share: number; note: string };
 export type LogItem = {
   week: number; text: string; tone: Tone;
   decision?: { title:string; choice:string; detail:string };
+  news?: { kind:"fault"|"delivery"|"star"|"radio"; detail?:string; roomId?:string };
 };
 export type MarketMod = { label: string; apiMul: number; demandAdd: number; until: number } | null;
 
@@ -2656,16 +2657,20 @@ export function hire(g: Game, id: string) {
   refreshStaffMotion(next);
   return next;
 }
+// Shared by resignation and dismissal. The caller owns the cloned game and any severance.
+export function removeStaffMember(g:Game, member:Staff) {
+  const partner=lessonPartner(g,member);
+  if(partner?.course)partner.course.returning=true;
+  g.staff = g.staff.filter(s=>s.id!==member.id);
+  refreshStaffMotion(g);
+}
 export function dismiss(g: Game, id: string) {
   const next = structuredClone(g) as Game;
   const gone = next.staff.find((s) => s.id === id);
   if (!gone) return g;
-  const partner=lessonPartner(next,gone);
-  if(partner?.course)partner.course.returning=true;
-  next.staff = next.staff.filter((s) => s.id !== id);
+  removeStaffMember(next,gone);
   postCash(next, "staff", -(gone.salary * 2));
   pushLog(next, `${gone.name} esce. Liquidazione ${euro(gone.salary * 2)}.`, "info");
-  refreshStaffMotion(next);
   return next;
 }
 export function assign(g: Game, staffId: string, roomId: string | null) {
@@ -3771,7 +3776,7 @@ export const PARTNERSHIP_CLAUSE_LABEL:Record<PartnershipClause,string>={
 function partnershipTierFor(g:Game,taste:Tier):Tier{
   const order:Tier[]=[taste,"premium","standard","pilota"];
   for(const tier of order){
-    if(tier==="pilota"||deskLines(g,tier).length>0)return tier;
+    if(deskLines(g,tier).some(line=>line.fit))return tier;
   }
   return "pilota";
 }
@@ -3841,7 +3846,9 @@ export function quotePartnership(g:Game,roomId:string,clientId:string,rawClauses
     +(clauses.includes("volume")?b.volumeBonusPct:0);
   const milestoneBonus=Math.round(baseOrderPay*(bonusPct/100));
   const latePenalty=clauses.includes("fastTrack")?b.fastTrackLatePenalty:b.baseLatePenalty;
-  const block=!svc.ready?svc.reason:svc.active?"C’è già un accordo di partnership attivo.":g.cash<b.meetingCost?"Liquidità insufficiente per avviare l’incontro.":null;
+  const block=!svc.ready?svc.reason:svc.active?"C’è già un accordo di partnership attivo.":
+    !deskLines(g,tier).some(line=>line.fit)?"Installa un reattore nel Locale pilota o nell’Impianto GMP per accettare questo lavoro.":
+    g.cash<b.meetingCost?"Liquidità insufficiente per avviare l’incontro.":null;
   return {
     client, tier, targetBatches, dueWeeks, dueWeek:g.week+dueWeeks,
     baseOrderPay, milestoneBonus, latePenalty, meetingCost:b.meetingCost,
@@ -6009,6 +6016,7 @@ function worldEvent(g: Game) {
     g.campusTicker = { week: g.week, text: announcement.text, tone: announcement.tone };
     g.lastAnnouncementWeek = g.week;
     pushLog(g, announcement.text, announcement.tone);
+    g.log[0]!.news={kind:"radio"};
   }
 
   if (g.week < g.nextEvent) return;
@@ -6208,7 +6216,7 @@ export function externalService(g:Game,id:string):Game|string{
   if(next.cash<SERVICE.external)return "Fondi insufficienti.";
   postCash(next,"upkeep",-SERVICE.external);
   delete room.fault;delete room.wear;
-  pushLog(next,roomDef(room.type).name+" · riparazione esterna completata.","good");
+  pushLog(next,campusRoomName(next,room)+" · Riparazione completata per "+SERVICE.external.toLocaleString("it-IT")+" €.","good");
   return next;
 }
 export function toggleMaintenance(g:Game,id:string):Game|string{
@@ -6269,13 +6277,14 @@ function maintainLines(g:Game){
   const busy=new Set(report.work?.filter(w=>w.amount>0).map(w=>w.roomId));
   for(const r of g.rooms.filter(isLine)){
     if(r.fault){
-      if(--r.fault<=0){delete r.fault;delete r.wear;pushLog(g,roomDef(r.type).name+" · ripristino gratuito completato.","good");}
+      if(--r.fault<=0){delete r.fault;delete r.wear;pushLog(g,campusRoomName(g,r)+" · ripristino gratuito completato.","good");}
     }else if(g.stats.batches>=SERVICE.start&&busy.has(r.id)){
       r.wear=(r.wear??0)+1;
       if(r.wear===SERVICE.prevent)pushLog(g,roomDef(r.type).name+" · restano 4 turni di lavoro prima del fermo. Puoi intervenire in Officina.","info");
       if(r.wear>=SERVICE.limit){
         r.fault=SERVICE.delay;
-        pushLog(g,roomDef(r.type).name+" · guasto. Apri la linea per la riparazione esterna o attendi 3 settimane.","bad");
+        pushLog(g,campusRoomName(g,r)+" · Guasto dopo "+SERVICE.limit+" turni di lavoro.","bad");
+        g.log[0]!.news={kind:"fault",roomId:r.id,detail:"Fermo previsto di "+SERVICE.delay+" settimane senza intervento."};
         addFloating("Guasto","gold",r.c,r.r);
       }
     }
@@ -6421,7 +6430,7 @@ export function deferUnavailableDecision(g:Game):Game{
   next.eventHistory=next.eventHistory?.filter(id=>id!==g.pendingDecision!.id)??[];
   next.pendingDecision=null;
   next.lastEventWeek=g.week;
-  pushLog(next,"Decisione rinviata · "+g.pendingDecision.title,"info");
+  pushLog(next,"Decisione rinviata · "+decisionStory(g.pendingDecision).title,"info");
   return next;
 }
 

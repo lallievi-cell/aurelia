@@ -1,150 +1,211 @@
-import { powerReport, type Game } from "@/tycoon/model";
+import {
+  devStudioService,
+  gearOn,
+  powerReport,
+  prototypeService,
+  receiptBlock,
+  serviceBlock,
+  wellnessService,
+  type Game,
+  type Room,
+} from "@/tycoon/model";
 
-export type CampusAnnouncement = {
+type Broadcast = { text: string; tone: "info" | "good" | "bad" };
+type Story = (g: Game) => string | undefined;
+export type CampusAnnouncement = Broadcast & {
   id: string;
-  text: string;
-  tone: "info" | "good" | "bad";
   when?: (g: Game) => boolean;
+  story?: Story;
 };
 
-/**
- * Brevi annunci stile "radio di campus" (Two Point), non modali e in tono
- * italiano caldo e ironico. Nessun riferimento al vecchio brand Aurelia.
- */
+// Keep stable catalogue IDs and predicates. A missing fact excludes the entire
+// story, including the punchline. The picker evaluates each story just once.
+function news(id: string, text: string, tone: Broadcast["tone"], story: Story): CampusAnnouncement {
+  return { id, text, tone, story, when: (g) => Boolean(story(g)) };
+}
+
+function report(g: Game) {
+  return g.productionReport?.week === g.week ? g.productionReport : undefined;
+}
+
+function powered(g: Game, room: Room, id: string) {
+  return room.slots.some((slot, i) => slot.item?.defId === id && gearOn(g, room.id, i));
+}
+
+function firstName(name: string | undefined) {
+  return typeof name === "string" ? name.trim().split(/\s+/)[0] : undefined;
+}
+
 export const CAMPUS_ANNOUNCEMENTS: readonly CampusAnnouncement[] = [
-  // Contestuali ai sistemi M4–M5.3
-  {
-    id: "ctx_partnership_active",
-    text: "Altoparlante: in Sala incontri è scattato il caffè d’onore per la partnership attiva. Puntualità e lotti puliti!",
-    tone: "good",
-    when: (g) => g.partnership?.status === "active",
-  },
-  {
-    id: "ctx_arcade",
-    text: "Radio campus: nuovo record al cabinato della Sala giochi. Il reparto QC chiede la rivincita in pausa pranzo.",
-    tone: "good",
-    when: (g) => g.rooms.some((r) => r.type === "arcade"),
-  },
-  {
-    id: "ctx_cafe",
-    text: "Avviso olfattivo: profumo di espresso appena macinato in Caffetteria. Code previste tra le 10:00 e le 10:15.",
-    tone: "info",
-    when: (g) => g.rooms.some((r) => r.type === "cafe"),
-  },
-  {
-    id: "ctx_wellness",
-    text: "Centro benessere: una seduta prenotata oggi vale due pause improvvisate domani. Schiene felici, lotti precisi.",
-    tone: "good",
-    when: (g) => g.rooms.some((r) => r.type === "wellness"),
-  },
-  {
-    id: "ctx_proto",
-    text: "Dal Laboratorio di prototipazione: due modellini a confronto sulla scrivania e zero litigi. Per ora.",
-    tone: "info",
-    when: (g) => g.rooms.some((r) => r.type === "proto"),
-  },
-  {
-    id: "ctx_devstudio",
-    text: "Studio sviluppo prodotti: i grafici di mercato oggi puntano in alto. Ottimismo moderato e caffè lungo.",
-    tone: "good",
-    when: (g) => g.rooms.some((r) => r.type === "devstudio"),
-  },
-  {
-    id: "ctx_product_stockout",
-    text: "Allerta scaffali: un farmaco proprio è rimasto a secco! Controlla Produzione interna o attiva il terzista.",
-    tone: "bad",
-    when: (g) => g.products.some((p) => (p.stockoutWeeks ?? 0) >= 1 && (p.stock ?? 0) === 0),
-  },
-  {
-    id: "ctx_product_live",
-    text: "Bollettino commerciale: le nostre scatole col marchio del campus girano bene in farmacia. Scorte sotto controllo!",
-    tone: "good",
-    when: (g) => g.products.length > 0 && g.products.every((p) => (p.stock ?? 0) > 0),
-  },
-  {
-    id: "ctx_workshop",
-    text: "Officina manutenzione: chiavi inglesi lucidate e guarnizioni di scorta in ordine. Le linee ringraziano.",
-    tone: "info",
-    when: (g) => g.rooms.some((r) => r.type === "workshop"),
-  },
-  {
-    id: "ctx_qc_rapid",
-    text: "Controllo qualità: la corsia rapida fila liscia sugli ordini standard. Ricorda gli specialistici sulle bilance!",
-    tone: "info",
-    when: (g) =>
-      g.rooms.some(
-        (r) =>
-          r.type === "qc" &&
-          r.slots.some((s) => s.item?.defId === "analizzatore-rapido" || s.item?.defId === "autoverifica"),
-      ),
-  },
+  news("ctx_partnership_active", "Il traguardo si avvicina.", "good", (g) => {
+    const pact = g.partnership;
+    if (
+      pact?.status !== "active" ||
+      !pact.clientName ||
+      pact.delivered < 1 ||
+      pact.delivered >= pact.targetBatches
+    )
+      return;
+    const order = g.jobs.find((job) => job.partnershipId === pact.id);
+    if (!order || !report(g)?.deliveries.some((d) => d.jobId === order.id && d.amount > 0)) return;
+    return `Accordo con ${pact.clientName} · ${pact.delivered} ${pact.delivered === 1 ? "lotto" : "lotti"} su ${pact.targetBatches}.`;
+  }),
+  news("ctx_arcade", "Chi chiede la rivincita?", "good", (g) => {
+    for (const room of g.rooms) {
+      if (room.type !== "arcade") continue;
+      const match = room.gameLog?.find((m) => m.week === g.week && powered(g, room, m.gear));
+      if (!match?.names) continue;
+      const [a, b] = match.names.map(firstName);
+      if (a && b)
+        return `Partita in Sala giochi per ${a === b ? match.names.join(" e ") : a + " e " + b}.`;
+    }
+  }),
+  news("ctx_cafe", "Qualcuno ha visto lo zucchero?", "info", (g) => {
+    const visits = report(g)?.staffLoungeVisits;
+    if (!visits) return;
+    for (const [id, v] of Object.entries(visits)) {
+      if (!v.quick || v.rest <= 0) continue;
+      const room = g.rooms.find((r) => r.id === v.roomId && r.type === "cafe");
+      const guest = firstName(g.staff.find((s) => s.id === id)?.name);
+      if (guest && room?.coffeeWeek === g.week && !serviceBlock(g, room))
+        return `Pausa caffè per ${guest}.`;
+    }
+  }),
+  news("ctx_wellness", "Ripartiamo con calma!", "good", (g) => {
+    for (const room of g.rooms) {
+      if (room.type !== "wellness") continue;
+      const name = firstName(room.recoveryLog?.find((r) => r.week === g.week)?.staffName);
+      if (name && !wellnessService(g, room).block) return `${name} ha finito il recupero.`;
+    }
+  }),
+  news("ctx_proto", "Meglio spendere meno o finire prima?", "info", (g) => {
+    const room = g.rooms.find(
+      (r) => r.type === "proto" && r.prototypeStudy?.done && prototypeService(g, r).ready,
+    );
+    if (room?.prototypeStudy)
+      return `Prototipi a confronto per ${room.prototypeStudy.programCode}.`;
+  }),
+  news("ctx_devstudio", "A chi vuoi venderlo?", "info", (g) => {
+    const room = g.rooms.find(
+      (r) => r.type === "devstudio" && r.devStudy?.done && devStudioService(g, r).ready,
+    );
+    if (room?.devStudy) return `Analisi di mercato pronta per ${room.devStudy.programCode}.`;
+  }),
+  news("ctx_product_stockout", "Controlla la produzione o cerca un fornitore.", "bad", (g) => {
+    const product = g.products.find(
+      (p) =>
+        p.productionMode !== "outsource" &&
+        (p.stockoutWeeks ?? 0) > 0 &&
+        p.stock === 0 &&
+        p.lastSold === 0,
+    );
+    if (product) return `Scorte esaurite per ${product.code}.`;
+  }),
+  news("ctx_product_live", "Un applauso alla squadra!", "good", (g) => {
+    if (g.products.some((p) => (p.stockoutWeeks ?? 0) > 0)) return;
+    const product = g.products.find((p) => (p.lastSold ?? 0) > 0);
+    if (product)
+      return `${product.code} · ${product.lastSold} unità ${product.lastSold === 1 ? "venduta" : "vendute"}.`;
+  }),
+  news("ctx_workshop", "Grazie, Officina!", "good", (g) => {
+    const shop = g.rooms.find((r) => r.type === "workshop" && r.serviceLog?.week === g.week);
+    if (!shop?.serviceLog || !powered(g, shop, "banco-riparazioni")) return;
+    const name = firstName(g.staff.find((s) => s.id === shop.serviceLog?.worker)?.name);
+    if (name)
+      return shop.serviceLog.secondTarget
+        ? `${name} ha seguito due linee in un giro.`
+        : `${name} ha completato la manutenzione.`;
+  }),
+  news("ctx_qc_rapid", "Meno tempo ai controlli!", "info", (g) => {
+    const production = report(g);
+    const rapid = production?.rapidByRoom;
+    if (!rapid) return;
+    const lab = g.rooms.find(
+      (r) => r.type === "qc" && rapid[r.id] > 0 && powered(g, r, "analizzatore-rapido"),
+    );
+    if (!lab) return;
+    const task = production.work?.find(
+      (w) =>
+        w.roomId === lab.id &&
+        w.phase === "rilascio" &&
+        lab.slots[w.stationIndex]?.item?.defId === "analizzatore-rapido",
+    );
+    const name = firstName(g.staff.find((s) => s.id === task?.staffId)?.name);
+    return name ? `${name} ha usato l’analizzatore rapido.` : "Analizzatore rapido in azione.";
+  }),
   {
     id: "ctx_power_tight",
-    text: "Centralina elettrica: i contatori fischiano allegramente. Valuta un generatore o l’accumulatore di riserva.",
+    text: "Corrente al limite. Controlla i consumi prima di ampliare il campus.",
     tone: "bad",
     when: (g) => {
       const pr = powerReport(g);
       return pr.demand > 0 && pr.supply - pr.demand <= 1;
     },
   },
-  {
-    id: "ctx_warehouse_dock",
-    text: "Magazzino: finestre di scarico ordinate e bancali allineati al millimetro. Un piccolo capolavoro logistico.",
-    tone: "good",
-    when: (g) =>
-      g.rooms.some(
-        (r) => r.type === "warehouse" && r.slots.some((s) => s.item?.defId === "pianificatore"),
-      ),
-  },
-  // Annunci generali del campus
+  news("ctx_warehouse_dock", "Grazie a chi ha scaricato!", "good", (g) => {
+    const arrival = g.rooms.find(
+      (r) =>
+        r.type === "warehouse" &&
+        r.receipt?.week === g.week &&
+        !r.receipt.issue &&
+        !receiptBlock(g, r),
+    )?.receipt;
+    if (arrival)
+      return `Magazzino · ${arrival.units} unità ${arrival.units === 1 ? "arrivata" : "arrivate"} come da programma.`;
+  }),
+  news("gen_clean_batch", "Grazie a chi ha seguito l’ordine!", "good", (g) => {
+    // An active multi-lot delivery gets its progress story, not two entries in the draw.
+    const pact = g.partnership;
+    const ongoing =
+      pact?.status === "active" ? g.jobs.find((job) => job.partnershipId === pact.id) : undefined;
+    const order = report(g)?.deliveries.find(
+      (d) => d.amount > 0 && d.client && d.jobId !== ongoing?.id,
+    );
+    if (order) return `Lotto consegnato a ${order.client}.`;
+  }),
   {
     id: "gen_badges",
-    text: "Ricorda: i badge vanno portati al collo, non sul cruscotto del transpallet. Grazie dalla direzione.",
+    text: "Se cerchi il tesserino, prima di tutto guarda se ce l’hai al collo.",
     tone: "info",
   },
   {
     id: "gen_plants",
-    text: "Ringraziamento del giorno: chi ha innaffiato le piante in corridoio merita un applauso (e zero scarti).",
+    text: "Un grazie a chi si ricorda di dare da bere anche alle piante.",
     tone: "good",
   },
   {
     id: "gen_clipboard",
-    text: "Oggetti smarriti: trovata una cartellina blu con tre diagrammi misteriosi e il disegno di un gatto in camice.",
+    text: "Oggetti smarriti. Di chi è il quaderno col gatto in camice?",
     tone: "info",
   },
   {
     id: "gen_gloves",
-    text: "Consiglio pratico: i guanti blu non sono guanti da giardino. Anche se il parco fuori è davvero invitante.",
+    text: "I guanti blu stanno bene con tutto. Anche con il pollice verde.",
     tone: "info",
   },
   {
-    id: "gen_clean_batch",
-    text: "Un lotto pulito fa felice il cliente, il laboratorio e perfino il foglio di calcolo del bilancio.",
-    tone: "good",
-  },
-  {
     id: "gen_pipette",
-    text: "Avviso scientifico: chi sostiene di aver inventato la pipetta silenziosa si presenti pure con la documentazione.",
+    text: "Idee brillanti cercasi. Vanno bene anche su un tovagliolo.",
     tone: "info",
   },
   {
     id: "gen_corridor_flow",
-    text: "Viabilità interna: corridoi sgombri fanno correre campioni, tecnici e ottimismo alla stessa velocità.",
+    text: "In corridoio tenete la destra. E salutate chi viene dall’altra parte!",
     tone: "info",
   },
   {
     id: "gen_rain",
-    text: "Meteo sul campus: sole limpido sul piazzale. Ottima giornata per espandere un reparto o rifinire una stanza.",
-    tone: "good",
+    text: "Se piove, pranzo al coperto. Se esce il sole, tutti fuori!",
+    tone: "info",
   },
   {
     id: "gen_cookies",
-    text: "Promemoria dalla Direzione: i biscotti delle riunioni commerciali non contano come materie prime a magazzino.",
+    text: "La Direzione ricorda che i biscotti non fanno parte delle scorte.",
     tone: "info",
   },
   {
     id: "gen_labels",
-    text: "Controllo etichette: scrivere «provami dopo» sul frigo della mensa è lecito; in Cella frigo un po’ meno.",
+    text: "Un’etichetta col nome sul pranzo evita molte riunioni.",
     tone: "info",
   },
 ];
@@ -153,20 +214,19 @@ export function pickCampusAnnouncement(
   g: Game,
   rollValue: number,
   previousText?: string,
-): { text: string; tone: "info" | "good" | "bad" } {
+): Broadcast {
   const safeRoll = Number.isFinite(rollValue) ? Math.max(0, Math.min(0.999999, rollValue)) : 0;
-  const contextual = CAMPUS_ANNOUNCEMENTS.filter((a) => typeof a.when === "function" && a.when(g));
-  const general = CAMPUS_ANNOUNCEMENTS.filter((a) => typeof a.when !== "function");
-
-  let pool: readonly CampusAnnouncement[] = contextual.length > 0 ? contextual : general;
-  if (previousText) {
-    const filtered = pool.filter((a) => a.text !== previousText);
-    if (filtered.length > 0) pool = filtered;
-    else if (contextual.length > 0) {
-      const alt = general.filter((a) => a.text !== previousText);
-      if (alt.length > 0) pool = alt;
-    }
+  const contextual: Broadcast[] = [],
+    general: Broadcast[] = [];
+  for (const item of CAMPUS_ANNOUNCEMENTS) {
+    const { tone, story, when } = item;
+    const fact = story?.(g);
+    if (story && !fact) continue;
+    if (!story && when && !when(g)) continue;
+    const text = fact ? fact + " " + item.text : item.text;
+    if (text === previousText) continue;
+    (when ? contextual : general).push({ text, tone });
   }
-  const picked = pool[Math.floor(safeRoll * pool.length)] ?? CAMPUS_ANNOUNCEMENTS[0]!;
-  return { text: picked.text, tone: picked.tone };
+  const pool = contextual.length ? contextual : general;
+  return pool[Math.floor(safeRoll * pool.length)]!;
 }

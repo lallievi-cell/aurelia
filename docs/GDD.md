@@ -1,5 +1,13 @@
 # AURELIA — Master Game Design Document v3.1
 
+## Una settimana con più eventi · 1 gennaio 2027
+
+[UX8.6](implementation/UX8.6.md) dà la precedenza a una decisione obbligatoria. Il premio aspetta la risposta. Quando si guadagna una stella, l’eventuale richiesta di scelta di un progetto, la cassa in rosso, una linea guasta o un ordine in ritardo indicano l’azione utile. Il riquadro di consegna distingue denaro ricevuto, valore a scadenza e produzione per il proprio magazzino. Quest’ultima non conta come incasso. La prima consegna guidata conserva la sua ricevuta.
+
+Un nuovo guasto mette in pausa lo scorrimento. Il giocatore può riavviarlo e attendere gratis. Aprire il reparto non comporta spese. Tra più linee ferme viene prima quella dell’ordine attivo con la scadenza più vicina. Il diario mantiene fino a 40 voci per partita. Gli avvisi e gli esiti di Ricerca mostrano ciascuno fino a 20 voci della sessione. Il comando della Radio vale sul dispositivo e lascia le battute nel diario.
+
+La Sala incontri può adattare il livello al macchinario disponibile e ricalcola il compenso di conseguenza. Non promette una consegna puntuale. La partenza spontanea di una persona interrompe l’eventuale lezione di coppia e libera il collega senza spese di licenziamento.
+
 ## Come arrivare alla decisione successiva · 1 gennaio 2027
 
 [UX8.5](implementation/UX8.5.md) permette di comprare il primo Locale pilota con il reattore e il primo laboratorio di controllo con la bilancia. La scelta vale per la proposta iniziale prima del primo incasso. Comprare insieme costa quanto fare i due acquisti separati. La persona che occupa la postazione si sceglie dopo. L’esempio di arredo nel catalogo rimane illustrativo.

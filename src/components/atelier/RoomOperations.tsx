@@ -2,7 +2,7 @@ import {lotRequirements,type StockRequest} from "@/tycoon/engine/lineSupplies";
 import {useState} from "react";
 import {Boxes, Droplets, FlaskConical, Snowflake, ChevronRight, Minus, Plus, ArrowUp, Users, ScrollText} from "lucide-react";
 import {
- gridCoverage,campusRoomName,capOf, MAT_LABEL, matPrice, orderMat, setAutoBuy, headroom, payroll, roomDef, gearDef,
+ gridCoverage,campusRoomName,capOf, MAT_LABEL, matPrice, orderMat, setAutoBuy, headroom, payroll, gearDef,
  researchPlan, setResearchPriority, powerReport, supplyOrder, prioritizeRoom, roomDecorState,
  SERVICE, workshopPlan, externalService, roomOnline, type Game, type Room
 } from "@/tycoon/model";
@@ -157,12 +157,12 @@ function LineCare({game,room,apply,visit}:Props){
  return <section className="campus-course ops-module" data-testid="line-service">
   <ServiceTitle symbol="repair" title={room.fault?"Guasto":"Usura linea"} status={wear+"/"+SERVICE.limit+" turni"}/>
   <meter aria-label="Usura linea" max={SERVICE.limit} value={wear} high={SERVICE.prevent} optimum={0}/>
-  {room.fault?<><p className="course-warning">Ripristino gratuito fra {room.fault} sett. Le ispezioni restano in vigore.</p>
+  {room.fault?<><p className="course-warning">Riparazione gratuita tra {room.fault===1?"1 settimana":room.fault+" settimane"}.{room.halt>0?" L’ispezione continua anche dopo la riparazione.":""}</p>
    {!!stop&&trip&&plan?<small data-testid="service-planned-stop">Prossimo giro dell’Officina · tappa {stop} di 2 · {money(plan.cost)} (−{trip.savedSteps} passi)</small>
     :trip&&trip.target.id===room.id&&plan?<small data-testid="service-planned-internal">Officina interna al prossimo turno · {money(plan.cost)} ({trip.path.length} passi A/R)</small>
     :shop&&plan?<small data-testid="service-workshop-status">Officina: {plan.status}</small>:null}
    <button type="button" className="course-enrol" data-testid="external-repair" disabled={game.cash<SERVICE.external||!online}
-    onClick={()=>confirm({title:"Riparare subito?",detail:roomDef(room.type).name+" · L’intervento esterno azzera usura e guasto.",purchase:true,icon:"campus",amount:SERVICE.external,balance:game.cash-SERVICE.external,action:"Ripara",commit:()=>apply(externalService(game,room.id))})}>Ripara subito · {money(SERVICE.external)}</button>
+    onClick={()=>confirm({title:"Riparare subito?",detail:campusRoomName(game,room)+" · Elimini subito il guasto e azzeri l’usura.",purchase:true,icon:"campus",amount:SERVICE.external,balance:game.cash-SERVICE.external,action:"Ripara",commit:()=>apply(externalService(game,room.id))})}>Ripara subito · {money(SERVICE.external)}</button>
    {!online?<small>Ricollega la linea per ricevere assistenza.</small>:game.cash<SERVICE.external&&<small>Mancano {money(SERVICE.external-game.cash)}.</small>}</>
    :wear>=SERVICE.prevent&&<p className="course-warning">Guasto vicino. Assegna un operatore in Officina.</p>}
   {shop&&<button type="button" className="course-back" onClick={()=>visit(shop.id)}>Apri Officina →</button>}

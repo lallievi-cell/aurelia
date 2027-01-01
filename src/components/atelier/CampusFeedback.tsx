@@ -3,12 +3,14 @@ import { ArrowRight, BellRing, Clock3, Coins, Radio, Trophy, Wrench, X } from "l
 import { AtelierIcon, type AtelierGlyph } from "./Atelier";
 import { CampusBadge } from "./CampusBadge";
 import type { FirstDeliveryMilestone } from "@/tycoon/engine/session";
-import type { LogItem } from "@/tycoon/model";
+import { readTurnNote, shouldReplace } from "@/tycoon/engine/turnNews";
+import { SERVICE, type LogItem, type Game } from "@/tycoon/model";
 import "./campusNews.css";
 
-export type CampusEventKind="decision"|"general"|"warning"|"construction"|"personnel"|"equipment"|"delivery"|"research"|"radio";
-export type CampusEvent={id:number;week:number;message:string;tone:"success"|"warning"|"info";kind:CampusEventKind;detail?:string;decision?:LogItem["decision"];milestone?:FirstDeliveryMilestone};
+export type CampusEventKind="star"|"fault"|"decision"|"general"|"warning"|"construction"|"personnel"|"equipment"|"delivery"|"research"|"radio";
+export type CampusEvent={id:number;roomId?:string;week:number;message:string;tone:"success"|"warning"|"info";kind:CampusEventKind;detail?:string;decision?:LogItem["decision"];milestone?:FirstDeliveryMilestone};
 const channels:Record<CampusEventKind,{label:string;glyph:AtelierGlyph}>={
+ star:{label:"Stella ottenuta",glyph:"quality"},fault:{label:"Guasto",glyph:"warning"},
  decision:{label:"Esito decisione",glyph:"quality"},
  general:{label:"Campus",glyph:"info"},warning:{label:"Attenzione",glyph:"warning"},
  construction:{label:"Costruzione",glyph:"build"},personnel:{label:"Personale",glyph:"staff"},
@@ -20,26 +22,35 @@ const channels:Record<CampusEventKind,{label:string;glyph:AtelierGlyph}>={
 // is still readable in the inbox, without playing a backlog over the map.
 type Feed={items:CampusEvent[];notice?:CampusEvent;certificate?:CampusEvent;readThrough:number};
 const empty:Feed={items:[],readThrough:0};
+const RADIO_KEY="pharma-campus-radio-popups";
 export function useCampusFeed(){
+ const [radio,setRadio]=useState(()=>{
+  try{return localStorage.getItem(RADIO_KEY)!=="off";}catch{return true;}
+ });
+ function toggleRadio(){
+  try{localStorage.setItem(RADIO_KEY,radio?"off":"on");}catch{ /* Available for this session. */ }
+  setRadio(!radio);
+ }
  const [feed,set]=useState<Feed>(empty);
  const [open,setOpen]=useState(false);
  const sequence=useRef(0);
- function post(data:Omit<CampusEvent,"id">){
+ function clearNotice(){set(prev=>prev.notice?{...prev,notice:undefined}:prev);}
+ function post(data:Omit<CampusEvent,"id">,quiet=false){
   const item={...data,id:++sequence.current};
   set(prev=>{
    const items=[item,...prev.items].slice(0,20);
    if(item.milestone)return {...prev,items,certificate:item,notice:undefined};
-   // Keep the award in front. Show the decision result once on return to play.
-   if(item.kind==="decision")return {...prev,items,notice:item};
-   if(prev.certificate||(prev.notice&&(item.kind==="radio"||prev.notice.kind==="delivery"&&item.tone!=="warning")))return {...prev,items};
+   if(quiet || (item.kind==="radio"&&!radio))return {...prev,items};
+   // The protected first receipt may coexist with a pending decision result.
+   if((prev.certificate&&item.kind!=="decision")||!shouldReplace(prev.notice,item))return {...prev,items};
    return {...prev,items,notice:item};
   });
  }
  function dismiss(id:number){
   set(prev=>prev.certificate?.id===id?{...prev,certificate:undefined}:prev.notice?.id===id?{...prev,notice:undefined}:prev);
  }
- return {post,dismiss,open,items:feed.items,notice:feed.certificate??feed.notice,
-  unread:feed.items.filter(item=>item.id>feed.readThrough).length,
+ return {post,dismiss,open,radio,toggleRadio,clearNotice,items:feed.items,notice:feed.certificate??feed.notice,
+  unread:feed.items.filter(item=>item.id>feed.readThrough&&(radio||item.kind!=="radio")).length,
   reset:()=>{set(empty);setOpen(false);},
   show:()=>{set(prev=>({...prev,notice:undefined,readThrough:prev.items[0]?.id??0}));setOpen(true);},
   close:()=>setOpen(false)};
@@ -69,7 +80,11 @@ function Receipt({data}:{data:FirstDeliveryMilestone}){
  </div>;
 }
 
-export function CampusNews({items,log,close,onGrowth,resumeSpeed}:{resumeSpeed:number|null;items:CampusEvent[];log:LogItem[];close:()=>void;onGrowth?:()=>void}){
+export function CampusNews({items,game,close,onGrowth,resumeSpeed,radio,toggleRadio,onRepair}:{
+ resumeSpeed:number|null;items:CampusEvent[];game:Game;close:()=>void;onGrowth?:()=>void;
+ radio:boolean;toggleRadio:()=>void;onRepair?:(id:string)=>void;
+}){
+ const log=game.log;
  const [journal,setJournal]=useState(!items.length);
  const scroll=useRef<HTMLDivElement>(null);
  const [onlyDecisions,filterDecisions]=useState(false);
@@ -85,10 +100,17 @@ export function CampusNews({items,log,close,onGrowth,resumeSpeed}:{resumeSpeed:n
    setJournal(next);
  }
  const decisions=log.filter(entry=>entry.decision);
- const messages:CampusEvent[]=journal?(onlyDecisions?decisions:log).map((entry,i)=>({
-   id:i,week:entry.week,message:entry.text,kind:entry.decision?"decision":"general",
-   decision:entry.decision,detail:entry.decision?.detail,
-   tone:entry.tone==="bad"?"warning":entry.tone==="good"?"success":"info"})):items;
+ const messages:CampusEvent[]=journal?(onlyDecisions?decisions:log).map((entry,i)=>{
+   const note=readTurnNote(entry);
+   return {
+     id:i,week:entry.week,message:entry.text,kind:entry.decision?"decision":note?.kind??"general",
+     decision:entry.decision,detail:entry.decision?.detail??note?.detail,roomId:note?.roomId,
+     tone:entry.tone==="bad"?"warning":entry.tone==="good"?"success":"info"};
+ }):items;
+ // No link on stale reports, including a previous breakdown of the same line.
+ const fault=messages.find(item=>item.kind==="fault"&&item.roomId&&game.rooms.some(room=>
+    room.id===item.roomId&&room.fault&&item.week===game.week-SERVICE.delay+room.fault&&
+    game.log.find(e=>e.news?.kind==="fault"&&e.news.roomId===room.id)?.week===item.week));
  return <NewsDialog testId="campus-news" title="Radio campus" close={close}>
   <header><Radio/><h2>Radio campus</h2><button aria-label="Chiudi notizie" onClick={close}><X/></button></header>
   <div className="news-switch" role="group" aria-label="Notizie da mostrare">
@@ -96,6 +118,9 @@ export function CampusNews({items,log,close,onGrowth,resumeSpeed}:{resumeSpeed:n
    <button aria-pressed={journal} onClick={()=>switchPage(true)}>Diario · {log.length}</button>
   </div>
   <p>{resumeSpeed?`In pausa · Alla chiusura riprendi a ${resumeSpeed}×`:journal?"Dal salvataggio della tua azienda":"Ultimi avvisi di questa sessione"}</p>
+  {!journal&&<button type="button" className="news-radio" data-testid="radio-toggle" aria-pressed={radio} onClick={toggleRadio}>
+    <Radio aria-hidden="true"/><span>Battute sullo schermo</span><strong>{radio?"Sì":"No"}</strong>
+  </button>}
   {journal&&decisions.length>0&&<button type="button" className="news-choices" data-testid="journal-decisions"
     aria-pressed={onlyDecisions} onClick={()=>{
       offsets.current[view]=scroll.current!.scrollTop;
@@ -118,12 +143,13 @@ export function CampusNews({items,log,close,onGrowth,resumeSpeed}:{resumeSpeed:n
    }}>
    {!messages.length&&<p>Ancora tutto tranquillo nel campus.</p>}
    {messages.map(item=><article key={item.id} data-tone={item.tone} data-kind={item.kind}>
-    <i>{item.milestone?<Trophy/>:item.kind==="radio"?<Radio/>:<AtelierIcon name={item.tone==="warning"?"warning":channels[item.kind].glyph}/>}</i>
+    <i>{item.kind==="fault"?<Wrench/>:item.kind==="star"||item.milestone?<Trophy/>:item.kind==="radio"?<Radio/>:<AtelierIcon name={item.tone==="warning"?"warning":channels[item.kind].glyph}/>}</i>
     <div><small>{item.milestone?"Prima consegna":channels[item.kind].label} · S{item.week}</small>
      {item.decision?<><h3>{item.decision.title}</h3><b className="news-choice">{item.decision.choice}</b>
        <div className="news-outcome">{item.message}</div></>:<h3>{item.message}</h3>}
      {item.milestone?<Receipt data={item.milestone}/>:item.detail&&<p>{item.detail}</p>}
     </div>
+    {item===fault&&onRepair&&<button type="button" data-testid="news-line" className="news-growth" onClick={()=>onRepair(item.roomId!)}>Apri linea <ArrowRight/></button>}
     {item.milestone&&onGrowth&&<button className="news-growth" onClick={onGrowth}>Valuta i miglioramenti <ArrowRight/></button>}
    </article>)}
   </div>
@@ -135,13 +161,19 @@ export function CampusFeedback({event,onDismiss,onGrowth,onOrders,onNews}:{event
  const [reading,setReading]=useState(false);
  const start=useRef<{x:number;y:number}|null>(null);
  const close=useRef(onDismiss);close.current=onDismiss;
+ const [hidden,setHidden]=useState(()=>document.hidden);
+ useEffect(()=>{
+   const update=()=>setHidden(document.hidden);
+   document.addEventListener("visibilitychange",update);
+   return ()=>document.removeEventListener("visibilitychange",update);
+ },[]);
  const duration=event.tone==="warning"?7000:event.kind==="decision"?7500:event.kind==="delivery"?5600:3600;
  const channel=channels[event.kind];
  useEffect(()=>{
-  if(focused||reading||event.milestone)return;
+  if(hidden||focused||reading||event.milestone)return;
   const timer=window.setTimeout(()=>close.current(),duration);
   return ()=>window.clearTimeout(timer);
- },[focused,reading,duration,event.milestone]);
+ },[hidden,focused,reading,duration,event.milestone]);
  if(event.milestone)return <NewsDialog title="Prima consegna" testId="campus-award" close={onDismiss}>
   <section className="news-award" data-testid="campus-feedback" data-tone={event.tone} data-kind="delivery" data-milestone="first-delivery">
    <header><span>Prima consegna</span><button aria-label="Chiudi notifica" onClick={onDismiss}><X/></button></header>
@@ -160,7 +192,7 @@ export function CampusFeedback({event,onDismiss,onGrowth,onOrders,onNews}:{event
   </section>
  </NewsDialog>;
  return <aside data-testid="campus-feedback" data-tone={event.tone} data-kind={event.kind}
-  data-paused={focused||reading} className="aurelia-feedback absolute z-40"
+  data-paused={hidden||focused||reading} className="aurelia-feedback absolute z-40"
   onTouchStart={e=>{
     const point=e.touches[0];
     start.current=point&&e.touches.length===1?{x:point.clientX,y:point.clientY}:null;

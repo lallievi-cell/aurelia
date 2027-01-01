@@ -1,3 +1,4 @@
+import { deliveryKind, deliverySummary } from "@/tycoon/engine/contractJourney";
 import { BALANCE } from "@/tycoon/balance";
 import type { CampusGame } from "@/tycoon/engine/scenarioProgress";
 import { observedUpgrade } from "@/tycoon/engine/scenarios";
@@ -54,7 +55,8 @@ export type FirstDeliveryMilestone={week:number;lots:number;clients:string[];pai
 export function firstDeliveryMilestone(previous:{week:number;batches:number}|null,g:Game):FirstDeliveryMilestone|null{
  const report=g.productionReport;
  if(!previous||previous.batches!==0||g.stats.batches<=0||g.week<=previous.week||g.guideHidden||report?.week!==g.week||!report.deliveries.length)return null;
- return {week:report.week,lots:report.deliveries.length,clients:[...new Set(report.deliveries.map(d=>d.client))],
-  paid:report.deliveries.filter(d=>d.paidNow).reduce((n,d)=>n+d.amount,0),
-  deferred:report.deliveries.filter(d=>!d.paidNow).reduce((n,d)=>n+d.amount,0)};
+ const {lots,paid,terms}=deliverySummary(g);
+ const orders=lots.filter(l=>deliveryKind(l)!=="stock");
+ if(!orders.length)return null;
+ return {week:report.week,lots:orders.length,clients:[...new Set(orders.map(d=>d.client))],paid,deferred:terms};
 }

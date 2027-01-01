@@ -1,10 +1,11 @@
 import {type ReactNode,useLayoutEffect,useMemo,useRef,useState} from "react";
 import {ArrowLeft,ChevronLeft,ChevronRight,Coins,LockKeyhole,Pause,TriangleAlert,Trophy} from "lucide-react";
-import {currentDecisionChoices,decisionAffordable,type Game,type PendingDecisionState} from "@/tycoon/model";
+import {currentDecisionChoices,decisionAffordable,lessonPartner,type Game,type PendingDecisionState} from "@/tycoon/model";
 import {decisionStory} from "@/tycoon/events";
 import {decisionPreview} from "@/tycoon/engine/decisionPreview";
 import {signed} from "@/tycoon/engine/decisionReceipt";
 import {CampusBadge} from "./atelier/CampusBadge";
+import {PersonnelPortrait} from "./atelier/PersonnelPortrait";
 import "./atelier/campusAlerts.css";
 
 const categories={
@@ -41,11 +42,14 @@ function Effects({plan}:{plan:Forecast}){
  </span>;
 }
 
-function Summary({plan}:{plan:Forecast}){
+function Summary({plan,compare=false}:{plan:Forecast;compare?:boolean}){
  return <span className="decision-money">
    {!!plan.cost&&plan.transfer>0&&<span>Anticipi {cash(plan.cost)}</span>}
    <strong data-net={Math.sign(plan.net)}>{plan.net?(plan.transfer&&plan.cost?"Guadagno netto ":"")+signed(plan.net)+" €":plan.risk?.loss?"Nessun anticipo":"Nessuna spesa"}</strong>
    {plan.missing>0&&<span className="decision-short"><LockKeyhole size={14}/>Mancano {cash(plan.missing)}</span>}
+   {compare&&!plan.missing&&plan.minimum<0&&<span className="decision-short">
+     <TriangleAlert size={14}/>{plan.balance<0?"Cassa in rosso":"Rischio di andare in rosso"}
+   </span>}
  </span>;
 }
 
@@ -82,6 +86,13 @@ export function DecisionModal({game,decision,onSelect,onDefer,deliveryWaiting,re
  const trigger=useRef<{id:string;top:number}|null>(null);
  const start=useRef<{x:number;y:number}|null>(null);
  const story=decisionStory(decision);
+ const member=decision.id==="poach_attempt"
+   ? game.staff.find(s=>s.role==="scientist"&&s.skill>=4)
+   : undefined;
+ const partner=member?.course&&!member.course.returning?lessonPartner(game,member):undefined;
+ const auditor=decision.id==="aifa_audit"&&game.quality<55
+   ? game.staff.find(s=>s.role==="qa"&&s.skill>=4)
+   : undefined;
  const choices=currentDecisionChoices(game);
  const plans=useMemo(()=>choices.map(c=>decisionPreview(game,c)),[game,choices]);
  const choice=selection===null?undefined:choices[selection];
@@ -126,8 +137,11 @@ export function DecisionModal({game,decision,onSelect,onDefer,deliveryWaiting,re
      const dx=p.clientX-origin.x;
      if(Math.abs(dx)>=50&&Math.abs(dx)>Math.abs(p.clientY-origin.y)*1.6)turn(dx<0?1:-1);
    }}>
-   <header><CampusBadge name={badge}/><div><small>{category} · Sett. {game.week} <Pause size={12} fill="currentColor"/> In pausa</small>
-    <h2 id="decision-title" tabIndex={-1}>{story.title}</h2></div></header>
+   <header>{member?<PersonnelPortrait member={member} game={game}/>:<CampusBadge name={badge}/>}
+    <div><small>{category} · Sett. {game.week} <Pause size={12} fill="currentColor"/> In pausa</small>
+    <h2 id="decision-title" tabIndex={-1}>{story.title}</h2>
+    {member&&<div className="decision-person" data-testid="decision-person">{member.name} · {cash(member.salary)} a settimana</div>}
+    </div></header>
    <div className="alert-content">
      {recovery}
      {deliveryWaiting&&<div className="alert-next"><Trophy size={17}/> A seguire · Prima consegna</div>}
@@ -138,16 +152,19 @@ export function DecisionModal({game,decision,onSelect,onDefer,deliveryWaiting,re
          <OptionArrow disabled={selection===choices.length-1} turn={turn}/>
        </div>
        <Summary plan={plan}/>
-       {choice.id==="trust_team"&&<p>{plan.transfer<0?"Paghi la multa. La qualità è sotto 55 e manca un analista di livello 4 o più.":"Nessuna multa. Basta qualità 55 o un analista di livello 4 o più."}</p>}
+       {choice.id==="let_go"&&partner&&<p>Se {member?.name} se ne va, {partner.name} rientra dal corso. Perdi la quota già pagata.</p>}
+       {choice.id==="trust_team"&&<p>{plan.transfer<0?"Paghi la multa. La qualità è sotto 55 e manca un analista di livello 4 o più.":auditor
+         ? "Con "+auditor.name+" eviti la multa. Basta un analista di livello 4 o più."
+         : "Eviti la multa perché la qualità ha raggiunto 55."}</p>}
        <Settlement plan={plan} game={game}/>
      </div>:<>
-       <p className="decision-story">{story.description}</p>
+       <p className="decision-story">{member?"Un rivale offre il doppio dello stipendio. E il caffè gratis. Fai una controproposta?":story.description}</p>
        <div className="alert-context"><span>Confronta le opzioni</span><strong><Coins size={16}/> {cash(game.cash)}</strong></div>
        {choices.map((c,i)=>{
          const forecast=plans[i]!;
          return <button type="button" className="event-option" key={c.id} data-testid="event-choice" data-choice-id={c.id} disabled={forecast.missing>0}
            onClick={()=>{trigger.current={id:c.id,top:ref.current!.scrollTop};select(i);}}>
-           <Summary plan={forecast}/>
+           <Summary plan={forecast} compare/>
            <span className="decision-option-title"><i>{String.fromCharCode(65+i)}</i><strong>{c.label}</strong>{forecast.missing?<LockKeyhole size={18}/>:<ChevronRight size={20}/>}</span>
            <Effects plan={forecast}/>
            {forecast.risk&&<small><TriangleAlert size={16}/> {forecast.risk.odds}% · {forecast.risk.downside}</small>}
