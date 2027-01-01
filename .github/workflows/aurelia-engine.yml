@@ -19,7 +19,7 @@ jobs:
         run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
       - run: npm ci --no-audit --no-fund
       - name: Engine regression tests
-        run: node --test scripts/aurelia-engine.test.mjs scripts/aurelia-campus-layout.test.mjs scripts/tech-atlas-facts.test.mjs scripts/tech-links.test.mjs scripts/tech-trail.test.mjs scripts/tech-offer.test.mjs scripts/tech-celebration.test.mjs scripts/tech-scale-save.test.mjs scripts/ux83a-staff-lines.test.mjs scripts/ux83b-ops-research.test.mjs scripts/ux83c-campus-layout.test.mjs
+        run: node --test scripts/aurelia-engine.test.mjs scripts/aurelia-campus-layout.test.mjs scripts/tech-atlas-facts.test.mjs scripts/tech-links.test.mjs scripts/tech-trail.test.mjs scripts/tech-offer.test.mjs scripts/tech-celebration.test.mjs scripts/tech-scale-save.test.mjs scripts/ux83a-staff-lines.test.mjs scripts/ux83b-ops-research.test.mjs scripts/ux83c-campus-layout.test.mjs scripts/ux83d1-orders.test.mjs
       - name: TypeScript validation
         run: npm run typecheck
       - name: Frontend build without database migration
@@ -98,6 +98,7 @@ jobs:
             sleep 2
           done
           curl -fsS "$AURELIA_TEST_URL" >/dev/null
+          node scripts/ux83d1-orders.mjs test-results/aurelia-expanded-browser/ux83d1 390
           node scripts/aurelia-browser-smoke.mjs
       - uses: actions/upload-artifact@v4
         if: always()

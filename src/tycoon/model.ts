@@ -4097,7 +4097,7 @@ function remainingLineWeeks(g:Game,job:Job,line:ProductionLine,afterQueue=false)
 }
  
 /** Reserved renewals, then pinned orders, then earliest deadline. */
-function orderedQueue(g:Game){
+export function orderedQueue(g:Game){
   return g.jobs.filter(j=>j.status==="queued").slice().sort((a,b)=>Number(reservedRenewal(b))-Number(reservedRenewal(a))||Number(!!b.prefer)-Number(!!a.prefer)||a.due-b.due||a.id.localeCompare(b.id));
 }
 function selectLine(g:Game,job:Offer,lines:ProductionLine[],loads:Map<string,number>,prefer?:string|null){
@@ -4219,9 +4219,25 @@ export function materialReadiness(g:Game,job:Offer){
   return {shortages,cost,missing,reason,detail,ready:reason===null};
 }
 const materialPlan=materialReadiness;
-function reserveLotMaterials(g:Game,job:Job){
+function reserveLotMaterials(g:Game,job:Job,preview?:LineTurn){
   if(job.materialsReserved)return true;
   const plan=materialPlan(g,job);
+  // A fast line may reach a second batch. Only show the current lot on its ticket.
+  if(preview&&!preview.materials.has(job.id)){
+    const missing=plan.missing;
+    if(missing&&plan.reason==="manual"){
+      const usedBy=[...preview.materials].filter(([,prior])=>prior.ready&&prior.shortages.some(s=>s.key===missing.key&&s.required>s.need));
+      const first=usedBy.length===1?g.jobs.find(j=>j.id===usedBy[0]![0]):undefined;
+      const label=missing.key==="api"?"Materiali base":MAT_LABEL[missing.key];
+      const shortage=missing.need===1?"manca 1 unità":"mancano "+missing.need+" unità";
+      const other=first&&first.client!==job.client?first.client:"gli altri ordini";
+      const item=label.toLocaleLowerCase("it");
+      plan.detail=usedBy.length?
+        "Dopo "+other+" "+shortage+" di "+item+" per "+job.client+".":
+        "Per questo lotto "+shortage+" di "+item+".";
+    }
+    preview.materials.set(job.id,plan);
+  }
   if(!plan.ready)return false;
   if(plan.cost>0)postCash(g,"materials",-plan.cost);
   for(const {key,need} of plan.shortages)add(g,key,need-job[key]);
@@ -4393,11 +4409,11 @@ export function qcCapacity(g:Game,order?:Pick<Offer,"contractKind"|"clauses">){r
 export function releaseReady(g:Game){return qcCapacity(g)>0;}
 
 export type ProductionIssue="line"|"storage"|"manual"|"cash"|"qc"|"queue"|null;
-export function productionStatus(g:Game,job:Job):{label:string;detail:string;blocked:boolean;roomId:string|null;progress:number;issue:ProductionIssue}{
+export function productionStatus(g:Game,job:Job,turn?:LineTurn):{label:string;detail:string;blocked:boolean;roomId:string|null;progress:number;issue:ProductionIssue}{
   const progress=lotProgress(job);
   const room=g.rooms.find(r=>r.id===job.roomId);
   const result=(label:string,detail:string,blocked=false,roomId:string|null=room?.id??null,issue:ProductionIssue=null)=>({label,detail,blocked,roomId,progress,issue});
-  const material=()=>{const p=materialReadiness(g,job);if(p.ready)return null;const target=p.reason==="storage"?g.rooms.find(r=>r.type===(p.missing?.key==="vials"?"cold":"warehouse"))?.id:null;return result(p.reason==="cash"?"Cassa insufficiente":p.reason==="storage"?(p.missing?.key==="vials"?"Cella frigo insufficiente":"Magazzino insufficiente"):"Mancano materiali",p.detail,true,target??null,p.reason);};
+  const material=()=>{const p=turn?.materials.get(job.id)??materialReadiness(g,job);if(p.ready)return null;const target=p.reason==="storage"?g.rooms.find(r=>r.type===(p.missing?.key==="vials"?"cold":"warehouse"))?.id:null;return result(p.reason==="cash"?"Cassa insufficiente":p.reason==="storage"?(p.missing?.key==="vials"?"Cella frigo insufficiente":"Magazzino insufficiente"):"Mancano materiali",p.detail,true,target??null,p.reason);};
   if(job.status!=="active"){
     const lines=deskLines(g,job.tier).filter(l=>!job.prefer||l.id===job.prefer);
     const live=lines.filter(l=>l.operational);
@@ -4431,8 +4447,8 @@ export function productionStatus(g:Game,job:Job):{label:string;detail:string;blo
   }
   return result("Produzione",job.step==="filtro"&&!filterOn(g,room,lineOf(g,room)!.kind)?"Filtrazione lenta: un filtro in linea riduce l’attesa.":"Il lotto è in lavorazione.");
 }
-export function productionOverview(g:Game){
-  const statuses=g.jobs.map(job=>({job,status:productionStatus(g,job)}));
+export function productionOverview(g:Game,turn?:LineTurn){
+  const statuses=g.jobs.map(job=>({job,status:productionStatus(g,job,turn)}));
   const capacity=qcCapacity(g);
   return {active:g.jobs.filter(j=>j.status==="active").length,queued:g.jobs.filter(j=>j.status==="queued").length,waitingQC:g.jobs.filter(j=>j.status==="active"&&j.step==="rilascio").length,capacity,blocked:statuses.filter(x=>x.status.blocked),busy:g.rooms.filter(r=>g.jobs.some(j=>j.status==="active"&&j.roomId===r.id)).length,lines:g.rooms.filter(r=>lineOf(g,r)!==null).length};
 }
@@ -4458,7 +4474,7 @@ export function chainNote(g: Game, job: Job) {
   return releaseReady(g) ? "In rilascio. Il QC sta firmando." : "In quarantena. Serve il QC collegato, con un analista.";
 }
 
-function produce(g: Game) {
+function produce(g: Game, preview?:LineTurn) {
   heal(g);
   const needsEnabled=g.stats.batches>0;
   const staffLoungeVisits:Record<string,LoungeVisit>={};
@@ -4523,6 +4539,7 @@ function produce(g: Game) {
     } else if (g.week === job.due + 1) pushLog(g, `${job.client} è oltre la data.`, "bad");
   }
   const dispatch=dispatchQueue(g);
+  if(preview)preview.starts=dispatch.starts;
   for(const job of dispatch.queue){
     const roomId=dispatch.starts.get(job.id);
     if(roomId){job.roomId=roomId;job.status="active";}
@@ -4581,7 +4598,7 @@ function produce(g: Game) {
     let warned = false;
     while (remaining > 1e-9 && job.done < job.batches) {
       if(job.step==="reazione"&&!job.materialsReserved){
-        if(!reserveLotMaterials(g,job)){
+        if(!reserveLotMaterials(g,job,preview)){
           if(!warned&&g.week%3===0)pushLog(g,`${job.client}: ${materialReadiness(g,job).detail}`,"bad");
           warned=true;
           break;
@@ -6146,9 +6163,9 @@ function maintainLines(g:Game){
   }
 }
 
-export function tick(g: Game) {
-  if(g.distress?.bankrupt) return g;
-  const next = structuredClone(g) as Game;
+// Shared by the real turn and the read-only line forecast. Keep receipts, shifts,
+// production costs and reservations in exactly the same order in both paths.
+function startProductionWeek(next:Game,preview?:LineTurn) {
   heal(next);
   next.week += 1;
   const openingCash = next.ledger?.at(-1)?.cashFlow ? next.ledger.at(-1)!.cashEnd : next.cash - (next.pendingCash ?? []).reduce((sum, entry) => sum + entry.amount, 0);
@@ -6169,7 +6186,43 @@ export function tick(g: Game) {
     const allocation=powerReport(next);
     if(allocation.sharing)turnSupply.set(next,allocation);
   }
-  produce(next);
+  produce(next,preview);
+  return openingCash;
+}
+
+export type LineTurn = {
+  starts: Map<string,string>;
+  materials: Map<string,ReturnType<typeof materialReadiness>>;
+  working: Set<string>;
+};
+
+/** Simulate only through production on an isolated copy. No calendar, notification
+ * or random state escapes. Run on demand in Contracts, never on a render frame. */
+export function previewLineTurn(game:Game):LineTurn{
+  const result:LineTurn={starts:new Map(),materials:new Map(),working:new Set()};
+  if(!game.jobs.length||game.distress?.bankrupt)return result;
+  return withoutFloating(()=>{
+    // Older ledgers are only used during end-of-week accounting. The production
+    // phase reads the last closing balance, even in a long-running campaign.
+    const draft=structuredClone({...game,ledger:game.ledger?.slice(-1)});
+    try {
+      startProductionWeek(draft,result);
+      for(const work of draft.productionReport?.work??[]){
+        if(work.amount>0)result.working.add(work.jobId);
+      }
+      for(const job of game.jobs){
+        // A later withdrawal on a job already in progress belongs to the next lot.
+        if(job.materialsReserved||(job.step&&job.step!=="reazione"))result.materials.delete(job.id);
+      }
+      return result;
+    } finally { turnSupply.delete(draft); }
+  });
+}
+
+export function tick(g: Game) {
+  if(g.distress?.bankrupt) return g;
+  const next = structuredClone(g) as Game;
+  const openingCash=startProductionWeek(next);
   settlePartnershipDeadline(next);
   updatePowerReserve(next);
   maintainLines(next);

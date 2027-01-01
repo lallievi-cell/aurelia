@@ -13,7 +13,7 @@
     & strong{font:1000 16px/1.2 var(--game-type)}
     & [data-late=true]{color:#a9351a}
     &>div{margin-top:3px;background:#fff0d9;color:#864116;border-radius:11px;display:grid;gap:3px;padding:6px 3px;align-content:start}
-    &[data-start=true]>div{background:#d6f7ec;color:#0b5b54}
+    &[data-working=true]>div{background:#d6f7ec;color:#0b5b54}
     &>div strong,& b{font:1000 13px/1.15 var(--game-type)}
  }
  & .dispatch-choice{display:grid;gap:6px}
@@ -87,4 +87,37 @@
  & .dispatch-select select{position:absolute;inset:0;opacity:0;height:100%;margin:0;cursor:pointer}
  & .dispatch-select:focus-within strong{outline:3px solid #1583be}
  & .dispatch-preview b{display:block;font:1000 13px var(--game-type);color:#07527d;margin-bottom:2px}
+}
+
+/* A free machine doesn't guarantee the crew can start the batch. */
+.campus-hud.aurelia-shell {
+ & .dispatch-desk .dispatch-ticket {
+   &[data-start=true][data-working=false]>div{background:#ffead6;color:#863716}
+   & .ticket-stock{min-height:44px;background:var(--button);border-radius:11px;font:950 14px/1.1 var(--game-type);color:#542b06;box-shadow:0 2px #b96c21;margin:3px}
+ }
+ & .job-supplies [data-testid=restore-auto-buy], & .stock-back {
+   display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;width:100%;padding:5px 8px;
+   background:linear-gradient(white,#dbf1ff);border:1px solid #78afce;color:var(--sea);border-radius:13px;
+   box-shadow:0 2px #19577b55;font:900 14px/1.14 var(--game-type)
+ }
+ & .aurelia-material-deck {
+   font:850 14px/1.2 var(--game-type);color:var(--sea);gap:8px;
+   & .stock-back{justify-content:flex-start;font-size:16px}
+   & .lot-choice{display:grid;min-width:0;gap:4px}
+   & .lot-choice select{min-width:0;text-overflow:ellipsis}
+   & .supply-result{display:grid;gap:4px;padding:9px 11px;background:#ffe5cb;color:#7a3512;border-radius:12px}
+   & .supply-result[data-ok=true]{background:#cef8e9;color:#125b4d}
+   & .supply-result strong{display:flex;align-items:center;gap:5px}
+   & .aurelia-material-grid{align-items:start}
+   & .aurelia-material-card{min-width:0;gap:6px;grid-template-columns:minmax(0,1fr);padding:9px}
+   & .aurelia-material-card header{color:var(--sea);font-size:14px;overflow-wrap:anywhere}
+   & .aurelia-material-card small{font:800 12px/1.24 var(--game-type);color:var(--sea)}
+   & .aurelia-material-card .stock-risk{color:#8e3211}
+   & .aurelia-material-card .aurelia-dispatch-action{width:100%;min-height:45px;padding:5px;font-size:14px}
+   & [data-warning=true] .aurelia-dispatch-action:not(:disabled){background:var(--button);color:#562d06;border-color:#dea135;box-shadow:0 2px #ad5b13}
+   & .stock-extra summary{min-height:44px;line-height:1.15;padding:12px 0 6px;cursor:pointer;font-size:13px;color:#175779}
+   & .stock-stepper{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+   & .stock-stepper button{display:grid;place-items:center;min-height:44px;width:44px;border-radius:12px;background:#d3edff}
+   & .stock-stepper button:disabled{opacity:.5}
+ }
 }

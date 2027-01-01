@@ -1,7 +1,8 @@
-import {deskLines,dispatchQueue,materialReadiness,productionQueuePlan,releaseReady,reservedRenewal,type Game,type Job} from "@/tycoon/model";
+import {deskLines,orderedQueue,previewLineTurn,materialReadiness,productionQueuePlan,releaseReady,reservedRenewal,type Game,type Job} from "@/tycoon/model";
 
-export function dispatchDesk(game:Game){
- const {queue,starts}=dispatchQueue(game);
+export function dispatchDesk(game:Game,turn=previewLineTurn(game)){
+ const queue=orderedQueue(game);
+ const {starts}=turn;
  const plan=productionQueuePlan(game),qc=releaseReady(game);
  const active=game.jobs.filter(j=>j.status==="active");
  const types=(["pilota","standard","premium","sterile"] as const).map(tier=>({tier,options:deskLines(game,tier)}));
@@ -24,14 +25,15 @@ export function dispatchDesk(game:Game){
    const options=lines.filter(l=>l.tiers.includes(job.tier)&&(!job.prefer||job.prefer===l.id));
    const line=options.find(l=>l.id===target)??options.find(l=>l.operational)??options[0];
    const ahead=!assigned&&line?.operational?(line.running??line.next):undefined;
-   const material=materialReadiness(game,job);
+   const material=turn.materials.get(job.id)??materialReadiness(game,job);
+   const working=turn.working.has(job.id);
    const priority=reservedRenewal(job)?"Rinnovo riservato":job.prefer?"Solo questa linea":"Automatica";
-   const reason=assigned?(!material.ready?material.detail:"Linea libera"):
+   const reason=assigned?(!material.ready?material.detail:working?"Linea libera":"In attesa sulla linea"):
      !line?"Nessuna linea compatibile":!line.operational?line.why:
      ahead?precedence(ahead,job):"Attende una linea libera";
-   return {job,priority,assigned,line,reason,ahead,material};
+   return {job,priority,assigned,line,reason,ahead,material,working};
  });
- return {lines,cards,starts,qc};
+ return {lines,cards,starts,qc,turn};
 }
 
 function precedence(first:Job,waiting:Job){
@@ -41,16 +43,19 @@ function precedence(first:Job,waiting:Job){
  return first.client+(first.due===waiting.due?" precede a parità di scadenza":" scade prima");
 }
 
-/** Preview only a legal preference. No healing, cloning the campus or advancing the clock. */
+/** Show changes in work and resource availability even when assignments stay put. */
 export function previewDispatch(game:Game,desk:ReturnType<typeof dispatchDesk>,id:string,roomId:string|null){
  const chosen=desk.cards.find(c=>c.job.id===id);
  if(!chosen||reservedRenewal(chosen.job))return null;
  if(roomId&&!desk.lines.some(l=>l.id===roomId&&l.tiers.includes(chosen.job.tier)))return null;
  const jobs=game.jobs.map(j=>j.id===id?{...j,prefer:roomId}:j);
- const {starts}=dispatchQueue({...game,jobs});
- const effects=desk.cards.flatMap(({job})=>{
-   const from=desk.starts.get(job.id),to=starts.get(job.id);
-   return from===to?[]:[{job,from,to}];
+ const turn=previewLineTurn({...game,jobs});
+ const effects=desk.cards.flatMap(({job,working})=>{
+   const from=desk.starts.get(job.id),to=turn.starts.get(job.id);
+   const before=desk.turn.materials.get(job.id),after=turn.materials.get(job.id);
+   const willWork=turn.working.has(job.id);
+   if(from===to&&working===willWork&&before?.reason===after?.reason&&before?.cost===after?.cost)return [];
+   return [{job,from,to,willWork,material:after}];
  });
- return {assigned:starts.get(id),effects};
+ return {assigned:turn.starts.get(id),effects};
 }

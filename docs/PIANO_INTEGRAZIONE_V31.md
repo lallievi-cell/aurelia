@@ -4,7 +4,7 @@
 
 **Base verificata** · [`8bcd01e` pubblicata](https://github.com/lallievi-cell/aurelia/actions/runs/53015805258). Include [TECH.8 #329](https://github.com/lallievi-cell/aurelia/pull/329), [G3.6 #335](https://github.com/lallievi-cell/aurelia/pull/335) e [UX8.3a–c](implementation/UX8.3-verifica.md). Restano da provare le prestazioni su GPU fisica. Il catalogo in gioco è a 51 tecnologie e 31 stanze.
 
-**Prossima consegna** · UX8.3d parte da E03, E02 ed E05. Preparare il confronto sulle scorte in `dispatchDesk.ts` e la prova con pilota e impianto GMP. Prima di collegarlo a `AureliaGame.tsx` controllare PR, rami e base di lavoro. Un solo responsabile alla volta per ciascun file esclusivo della sezione 4, incluso lo stato di sviluppo. Per il Catalogo (R3) coordinare la navigazione con chi segue TECH. Rami grafici disgiunti possono procedere in parallelo. Ricontrollare `main` prima di integrare.
+**Gameplay** · [Audit #339](https://github.com/lallievi-cell/aurelia/pull/339) integrato in `7a34c58`. [UX8.3d.1](implementation/UX8.3d.1.md) sul ramo `fix/ux83d1-ordini-scorte` interviene su Contratti, Scorte e previsione del turno. Verificare CI, integrazione e Pages prima di passare a **UX8.3d.2** (C04–05) su un ramo separato. Per dimensioni, posti e corridoi ricontrollare PR, rami e base prima di toccare `AureliaGame.tsx`, `model.ts` e la pianificazione sulla mappa. Un solo responsabile alla volta per ciascun file esclusivo della sezione 4, incluso lo stato di sviluppo. Per il Catalogo (R3) coordinare la navigazione con chi segue TECH. Rami grafici disgiunti possono procedere in parallelo. Ricontrollare `main` prima di integrare.
 
 ### Storico delle consegne pubblicate
 
