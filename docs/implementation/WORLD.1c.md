@@ -52,6 +52,10 @@ Confronto con [WORLD.1b](https://github.com/lallievi-cell/aurelia/commit/0232f8e
 
 Il [caso Sintesi 6](world1c/coda.json) in Sfida con acquisto del terreno raggiunge la seconda linea a S110 e le stelle a S113, S115, S179. In tutti i 64 turni tra la seconda e la terza stella manca la serie di quattro settimane con al massimo un lotto in attesa di controllo. In 47 è l’unico ostacolo. La cassa non scende sotto 336.800 € nel periodo. Provare le stesse scelte sfalsando le firme e confrontare con l’investimento in capacità prima di dare premi per la frequenza degli ordini. Conservare soglie e caso di riferimento.
 
+### Conviene scegliere il lavoro più piccolo?
+
+[Dopo la seconda stella su dieci percorsi](world1c/ordini.json), a parità di strategia fino a quel momento, ordinare le proposte per lotti crescenti anziché decrescenti porta la terza stella da S143 a S127 in mediana. L’attesa mediana tra seconda e terza scende da 21,5 a 6 settimane. È una prova esplorativa su Sintesi, Sfida e terreno. I primi due traguardi coincidono in ogni coppia. Il risultato migliora in sette casi, resta uguale in uno e peggiora in due. Il seme 6 passa da S179 a S120, il 222 da S149 a S165. In WORLD.2a va mostrato il rischio di coda nella scelta della commessa. Dare sempre priorità agli ordini piccoli sarebbe un cattivo consiglio in alcuni campus.
+
 ## Come ripetere le verifiche
 
 - `node --test scripts/world1c-clients.test.mjs` per gli undici casi di contratto e contabilità, inclusi anche nel test generale. `node scripts/world0-audit.mjs --verify` ripete le sonde.

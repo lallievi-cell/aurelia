@@ -7,20 +7,23 @@ import { load } from "./aurelia-test-loader.mjs";
 import { installStorage, play } from "./ux85-fixture.mjs";
 
 const m = load("src/tycoon/model.ts");
-const { factoryOpportunity } = load("src/tycoon/engine/campaignAdvice.ts");
+const { campaignTip, factoryOpportunity } = load(
+  "src/tycoon/engine/campaignAdvice.ts",
+);
+const { scenarioObjectives } = load("src/tycoon/engine/scenarios.ts");
 const storage = load("src/tycoon/save.ts");
 const { withoutFloating } = load("src/tycoon/floating.ts");
 const folder = process.argv[2] || "test-results/ux85-goals";
 const url = process.env.AURELIA_TEST_URL || "http://127.0.0.1:8080/aurelia/";
 const cases = [
-  ["officina", 45, "officina-periodi", "world"],
+  ["officina", 52, "officina-periodi", "world"],
   ["crescita", 27, "crescita-pausa", "team"],
-  ["fabbrica", 119, "fabbrica-linee", "deals"],
+  ["fabbrica", 82, "fabbrica-linee", "deals"],
   ["fabbrica", 15, "fabbrica-urgenza", "deals"],
   ["fabbrica", 16, "fabbrica-ricerca", "tech"],
   ["crescita", 25, "crescita-sala", "room"],
-  ["crescita", 42, "crescita-distanza", "map"],
-  ["fabbrica", 121, "fabbrica-controlli", "deals"],
+  ["crescita", 43, "crescita-distanza", "map"],
+  ["fabbrica", 91, "fabbrica-controlli", "deals"],
 ];
 
 function snapshots() {
@@ -29,9 +32,8 @@ function snapshots() {
   try {
     for (const [index, id] of ["officina", "crescita", "fabbrica"].entries()) {
       const slot = "slot-" + (index + 1);
-      // Seed 79 reaches the final Officina objective with a loss after a surplus.
-      // Seed 42 now wins outright, before the player can inspect that situation.
-      const seed = id === "officina" ? 79 : 42;
+      // WORLD.1c reaches all eight situations on the same real campaign.
+      const seed = 42;
       play(id, slot, "sintesi", seed, false, (game) => {
         const example = cases.find(
           ([campus, week]) => campus === id && game.week === week,
@@ -55,6 +57,10 @@ function snapshots() {
           }
           assert.equal(m.loungeSeats(game).length, 2);
         }
+        const run = game.scenario;
+        const goals = scenarioObjectives(run, game)[run.stars];
+        const tip = campaignTip(game, goals, false);
+        assert.equal(tip.link?.to, example[3], example[2] + " · " + tip.text);
         assert.ok(storage.saveSlot(slot, game));
         result.set(example[2], {
           index: localStorage.getItem(storage.SLOTS_STORAGE_KEY),
@@ -67,6 +73,8 @@ function snapshots() {
     restore();
   }
   assert.ok(result.has("fabbrica-urgenza"));
+  for (const [, week, name] of cases)
+    assert.ok(result.has(name), name + " missing at S" + week);
   assert.equal(result.size, cases.length);
   return result;
 }
@@ -147,8 +155,8 @@ async function check([campus, week, name, target]) {
     if (campus === "officina") {
       const periods = id("campaign-periods");
       const labels = (await periods.innerText()).replaceAll(/\s/g, "");
-      assert.match(labels, /42–43\+138\.119€/);
-      assert.match(labels, /44–45-15\.363€/);
+      assert.match(labels, /49–50\+72\.617€/);
+      assert.match(labels, /51–52-1\.?518€/);
       assert.equal(await periods.locator('[data-good="true"]').count(), 1);
     } else if (target === "team") {
       assert.equal(

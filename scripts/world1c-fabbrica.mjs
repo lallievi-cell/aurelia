@@ -14,6 +14,7 @@ const missing = {},
 let minCash = null,
   turns = 0;
 const options = { difficulty: "sfida", maxTurns: 220, earlyLounge: false, compact: false };
+if (process.argv.includes("--piccoli")) options.smallerFirst = true;
 function inspect(g) {
   if (g.scenario.stars !== 2) return;
   const unmet = scenarioObjectives(g.scenario, g)[2].filter((q) => !q.met);
