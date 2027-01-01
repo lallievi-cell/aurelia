@@ -72,9 +72,18 @@ async function run(width,height){
   await press(btn("Demolisci"));
   await snap("demolish","campus-tools");
   if(width===390){
-    // QC floor inside this fixed mobile scene after recentering.
+    // Project the QC floor with the actual camera. The home framing changes with the campus.
     await page.waitForFunction(()=>JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas').dataset.renderStats).camera.moving===false);
-    await page.touchscreen.tap(198,487);
+    const canvas=id("campus-scene").locator("canvas");
+    const {camera,campus}=await canvas.evaluate(el=>JSON.parse(el.dataset.renderStats));
+    const {ROOM_TILE_SIZE}=load("src/tycoon/engine/interiorGeometry.ts");
+    const {CAMERA_ELEVATION}=load("src/tycoon/art/cameraMath.ts");
+    const room=game.rooms.find(r=>r.id===qc),box=await canvas.boundingBox();
+    const x=(room.c+room.w/2-campus.cols/2)*ROOM_TILE_SIZE-camera.x;
+    const z=(room.r+room.h/2-campus.rows/2)*ROOM_TILE_SIZE-camera.z;
+    const scale=box.height/camera.zoom,s=Math.sin(camera.angle),c=Math.cos(camera.angle);
+    const dx=x*c-z*s,dy=(x*s+z*c)*Math.sin(CAMERA_ELEVATION)+camera.y*Math.cos(CAMERA_ELEVATION);
+    await page.touchscreen.tap(box.x+box.width/2+dx*scale,box.y+box.height/2+dy*scale);
     await id("campus-confirm").waitFor({timeout:8000});
     assert.match(await id("campus-confirm").innerText(),/Laboratorio QC/);
     await press(btn("Annulla"));

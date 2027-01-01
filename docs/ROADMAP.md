@@ -2,7 +2,7 @@
 
 ## Stato del gioco · 1 gennaio 2027
 
-**[UX8.3d.1 · due ordini, una sola scorta](implementation/UX8.3d.1.md)** verificata in locale. Il confronto indica chi parte, permette di comprare il materiale mancante e riapre la commessa. Dopo l’integrazione, **UX8.3d.2** allinea il preventivo di ampliamento alle dimensioni e ai posti effettivi. Verificare anche i corridoi che attraversano tratti già pagati. [Casi da ripetere](implementation/UX8.3-verifica.md).
+**[UX8.3d.2 · ampliamenti e corridoi](implementation/UX8.3d.2.md)** verificata in locale. Ora la pianta evidenzia lo spazio nuovo, la scheda indica se aumentano le postazioni e il pianificatore conteggia le sole caselle da costruire. Dopo l’integrazione passare a **UX8.3d.3**. Verificare chi occupa l’ultimo posto e quale reparto rimane scoperto dopo un congedo. [Casi da ripetere](implementation/UX8.3-verifica.md).
 
 **Catalogo attivo** · [51 tecnologie, 31 stanze, 102 attrezzature](CONTENT_INVENTORY.md), tre scenari da tre stelle e Sandbox. Il test tecnico a 75 nodi misura la capacità dell’albero. I 24 sblocchi e le 7 stanze restanti sono ancora da sviluppare.
 
@@ -22,7 +22,7 @@ Il primo tratto punta a ridurre lettura e tocchi. Le verifiche successive riguar
 | [UX8.1](implementation/UX8.1.md) e G2.3 | [#311](https://github.com/lallievi-cell/aurelia/pull/311) integrata in [030c7b2](https://github.com/lallievi-cell/aurelia/commit/030c7b22cc6b1da0cd93c39f84a5dbe6d25f4368) · [Pages UX8.1](https://github.com/lallievi-cell/aurelia/actions/runs/52803481124). [#312](https://github.com/lallievi-cell/aurelia/pull/312) porta le nuove stanze in [5c51cd3](https://github.com/lallievi-cell/aurelia/commit/5c51cd3e13c72bfeebddd0215ea557ad1b6291a1) · [Pages cumulativo](https://github.com/lallievi-cell/aurelia/actions/runs/52804406729). |
 | [UX8.2](implementation/UX8.2.md) pubblicata | [#313](https://github.com/lallievi-cell/aurelia/pull/313) in `47878bb`. Dal terreno al primo incasso, allestimento e personale nella stanza. |
 | UX8.3a–c pubblicate | [Squadra e linee](implementation/UX8.3a.md) → [scorte, bilancio e ricerca](implementation/UX8.3b.md) → [costruzione e touch](implementation/UX8.3c.md). [Eccezioni riprodotte e prove mancanti](implementation/UX8.3-verifica.md). |
-| Prima di UX8.4 | [UX8.3d.1](implementation/UX8.3d.1.md) ordine e materiali condivisi → **UX8.3d.2** ampliamenti e corridoi → **UX8.3d.3** posti, assunzione e congedo. Una PR per percorso. |
+| Prima di UX8.4 | [UX8.3d.1](implementation/UX8.3d.1.md) ordini e scorte → [UX8.3d.2](implementation/UX8.3d.2.md) ampliamenti e corridoi → **UX8.3d.3** posti, assunzione e congedo. Una PR per percorso. |
 | Poi | UX8.4 attendibilità di costi, ricerca e testi → UX8.5 progressione e scelte → UX8.6 ritmo e personalità → UX8.7 collaudo umano e tecnico. [Criteri di uscita](ROADMAP_INTERFACCIA.md). |
 | Dopo UX8 | M5b.2 Automazione e Linee flessibili → M5b.3–4 → M5c → completare L’officina (M6.1–3) → M6a/M6b. [Passaggi fino a 75 tecnologie e 38 stanze](CAMPAGNA_75.md) e [politiche v3.1](PIANO_INTEGRAZIONE_V31.md). |
 | Fino al rilascio | M7 accompagna sviluppo e accessibilità. Dopo la prima mappa completa, M8 caratterizza i campus 2 e 3 ed estende la campagna ai campus 4–6. M9 verifica bilanciamento, prestazioni, migrazioni e pubblicazione. [Criteri per i sei campus](AUDIT_GAMEPLAY.md). |

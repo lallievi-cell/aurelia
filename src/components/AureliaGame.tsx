@@ -93,7 +93,7 @@ import {
   corridorCost,
   placeCorridor,
   previewParcel,
-  canExpand,
+  roomExpansionQuote,
   canInstall, canAcquireGear, qcCapacityQuote, enableQcCapacity,
   canMoveRoom,
   roomBuildGate,
@@ -1864,6 +1864,7 @@ function RoomPanel({
   const confirm=useCampusConfirm();
   const [manual,setManual]=useState(false);
   const [activeTab,setActiveTab]=useState<RoomTabId>(initialTab??"ops");
+  const expansion=useMemo(()=>activeTab==="dev"?roomExpansionQuote(game,id):null,[activeTab,game,id]);
   useLayoutEffect(()=>{if(openService)setActiveTab("ops");},[openService]);
   const panelRef=useRef<HTMLDivElement>(null);
 
@@ -1914,7 +1915,6 @@ function RoomPanel({
   const removalBlock=activeTab==="layout"?roomRemovalBlock(game,room):null;
   const connection=online?null:connectionPlan(game,room);
   const installed=room.slots.filter(s=>s.item).length;
-  const expansionBlock=def.expand&&!room.expanded?canExpand(game,id):null;
   const qcCapacity=room.type==="qc"&&game.layoutVersion===2?qcCapacityQuote(game,id):null;
   const qcBudget=qcCapacity?qcServiceBudget(game,room):null;
   const stationCapacity=qcBudget?.stations.reduce((sum,s)=>sum+s.left,0)??0;
@@ -2095,7 +2095,7 @@ function RoomPanel({
 
       {activeTab==="ops" && (
         <div className="aurelia-tab-panel grid gap-2.5" role="tabpanel" aria-label="Operativa">
-          {!online&&<div data-testid="room-connection" className="aurelia-room-subcard grid gap-2 text-sm">{connection?.length?<><p>Servono {connection.length} tratti di corridoio per raggiungere la direzione (<strong>{euro(connection.length*corridorCost)}</strong> totali).</p>{connection.length>1&&game.cash<connection.length*corridorCost&&<small className="text-xs text-mist">Cassa sufficiente per {Math.floor(game.cash/corridorCost)} su {connection.length} tratti; puoi costruirli un tratto alla volta.</small>}<button data-testid="connect-room" type="button" disabled={game.cash<corridorCost} className="aurelia-game-btn is-upgrade w-full" onClick={()=>{const p=connection[0]!;apply(placeCorridor(game,p.c,p.r));}}>Costruisci prossimo tratto · {euro(corridorCost)}</button>{onPlanConnection&&<button data-testid="plan-room-connection" type="button" className="aurelia-game-btn is-secondary min-h-11 w-full" onClick={()=>onPlanConnection(connection)}>Pianifica l’intero percorso</button>}</>:<p>Non c’è un percorso libero nel lotto. Ricolloca la stanza oppure libera spazio.</p>}</div>}
+          {!online&&<div data-testid="room-connection" className="aurelia-room-subcard grid gap-2 text-sm">{connection?.length?<><p>Per collegarti alla Direzione · <strong>{connection.length} {connection.length===1?"tratto nuovo":"tratti nuovi"} · {exactPay(connection.length*corridorCost)}</strong></p>{connection.length>1&&game.cash<connection.length*corridorCost&&<small className="text-xs text-mist">Cassa sufficiente per {Math.floor(game.cash/corridorCost)} su {connection.length} tratti; puoi costruirli un tratto alla volta.</small>}<button data-testid="connect-room" type="button" disabled={game.cash<corridorCost} className="aurelia-game-btn is-upgrade w-full" onClick={()=>{const p=connection[0]!;apply(placeCorridor(game,p.c,p.r));}}>Costruisci prossimo tratto · {exactPay(corridorCost)}</button>{onPlanConnection&&<button data-testid="plan-room-connection" type="button" className="aurelia-game-btn is-secondary min-h-11 w-full" onClick={()=>onPlanConnection(connection)}>Pianifica l’intero percorso</button>}</>:<p>Non c’è un percorso libero nel lotto. Ricolloca la stanza oppure libera spazio.</p>}</div>}
           {onShowRoutes&&<AtelierCommand data-testid="show-line-routes" glyph="campus" className="min-h-11" onClick={()=>onShowRoutes("ops")}>Percorsi sulla mappa</AtelierCommand>}
           {room.type==="classroom"&&<Classroom key={id} game={game} room={room} apply={apply}/>}
           <RoomAccessPanel key={id+"-access"} game={game} room={room} apply={apply} visit={roomId=>onDiagnosticNavigate({kind:"room",roomId,label:"Apri stanza"})}/>
@@ -2286,15 +2286,33 @@ function RoomPanel({
             )}
           </div>
           )}
-          {def.expand && !room.expanded ? (
-            <div className="aurelia-room-subcard grid gap-2">
-              <strong className="text-sm text-ink">Ampliamento rapido · {room.w}×{room.h} → {room.w+(def.expand==="e"?1:0)}×{room.h+(def.expand==="s"?1:0)}</strong>
-              <p className="text-xs text-mist">Porta le postazioni da {def.anchors} a {def.anchorsExpanded} mantenendo i macchinari già installati.</p>
-              <button type="button" data-testid="expand-furnished-room" disabled={!!expansionBlock} className="aurelia-game-btn is-secondary w-full" onClick={() => { const result=expandRoom(game,id);apply(result);if(typeof result!=="string")soundClick(); }}>
-                Allarga · {euro(Math.round(def.shell * 0.7))}{expansionBlock ? ` · ${expansionBlock}` : ""}
-              </button>
+          {expansion&&(
+            <div className="aurelia-room-subcard expansion-offer" data-testid="room-expansion-quote">
+              <div className="expansion-plan" aria-hidden="true" style={{gridTemplateColumns:"repeat("+expansion.w+",1fr)",width:Math.min(74,66*expansion.w/expansion.h),aspectRatio:expansion.w+"/"+expansion.h}}>
+                {Array.from({length:expansion.w*expansion.h},(_,i)=>
+                  <i key={i} data-new={i%expansion.w>=room.w||Math.floor(i/expansion.w)>=room.h}/>)}
+              </div>
+              <div className="expansion-sizes">
+                <strong>Ampliamento rapido</strong>
+                <span data-testid="expansion-size">{room.w}×{room.h} → {expansion.w}×{expansion.h}</span>
+                <span data-testid="expansion-stations" data-same={room.slots.length===expansion.stations}>
+                  {room.slots.length===expansion.stations
+                    ?"Più spazio, sempre "+expansion.stations+" postazioni"
+                    :"Postazioni "+room.slots.length+" → "+expansion.stations}
+                </span>
+              </div>
+              <small role="status" data-blocked={!!expansion.block}>
+                {expansion.block==="Cassa insufficiente."?"Mancano "+exactPay(-expansion.cashAfter):
+                  expansion.block??"Restano "+exactPay(expansion.cashAfter)}
+              </small>
+              <button type="button" data-testid="expand-furnished-room" disabled={!!expansion.block}
+                className="aurelia-game-btn is-secondary w-full" onClick={()=>{
+                  const result=expandRoom(game,id);
+                  apply(result);
+                  if(typeof result!=="string")soundClick();
+                }}>Allarga · {exactPay(expansion.cost)}</button>
             </div>
-          ) : null}
+          )}
           {room.type === "qc" && qcRoomCapacity(game,room)>0 ? (
             <div className="aurelia-room-subcard grid gap-2">
               <strong className="text-sm text-ink">Audit qualità</strong>

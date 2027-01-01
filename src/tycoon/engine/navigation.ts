@@ -79,6 +79,18 @@ export function doorRoute(nav:Navigation,fromId:string,toId:string):Cell[]{
   if(!from||!to||!nav.rooms.has(fromId)||!nav.rooms.has(toId))return [];
   const start=cellKey(from),end=cellKey(to);
   if(!nav.reachable.has(start)||!nav.reachable.has(end))return [];
+  return shortestPath(from,to,p=>nav.reachable.has(cellKey(p)));
+}
+
+/** Both endpoints are proposed tiles. Intermediate tiles must already be roads. */
+export function corridorBridge(g:TopologyGame,from:Cell,to:Cell):Cell[]|null{
+  if(cellKey(from)===cellKey(to))return null;
+  const path=shortestPath(from,to,p=>cellKey(p)===cellKey(to)||validCorridor(g,p));
+  return path.length?path.slice(1,-1):null;
+}
+
+function shortestPath(from:Cell,to:Cell,allowed:(p:Cell)=>boolean):Cell[]{
+  const start=cellKey(from),end=cellKey(to);
   const queue=[from],parent=new Map<string,string|null>([[start,null]]);
   const cells=new Map<string,Cell>([[start,from]]);
   for(let i=0;i<queue.length;i++){
@@ -91,7 +103,7 @@ export function doorRoute(nav:Navigation,fromId:string,toId:string):Cell[]{
     }
     for(const n of neighbors(current)){
       const nk=cellKey(n);
-      if(!nav.reachable.has(nk)||parent.has(nk))continue;
+      if(parent.has(nk)||!allowed(n))continue;
       parent.set(nk,k);cells.set(nk,n);queue.push(n);
     }
   }
