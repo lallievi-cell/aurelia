@@ -15,3 +15,7 @@
 - La penale per ritardo inizia la settimana dopo la scadenza. La prova confronta la previsione con l’addebito a fine turno in Classica, Sfida e Sandbox. Il premio di rinnovo è già incluso nel prezzo e la firma non genera incassi.
 
 Prove ripetibili con `node --test scripts/ux84-orders.test.mjs scripts/ux84-economy.test.mjs` e `node scripts/ux83d1-orders.mjs test-results/ux84/ordini 390` con il gioco in esecuzione. [Misure del percorso](ux8/misure-ux84.csv).
+
+## Verifica della ricevuta dopo la prima consegna
+
+Nella [prima prova su entrambe le mappe](https://github.com/lallievi-cell/aurelia/actions/runs/53116827176) il collaudo a 390 px cercava il comando nella barra nascosta. In questa vista deve esserci una sola ricevuta utilizzabile. Aprire il rapporto dalla ricevuta in fondo alle offerte su telefono e dal pulsante in alto su desktop. Verificare che il numero di lotti, l’incasso e l’importo differito coincidano con la partita, poi chiudere il rapporto e controllare il ritorno al comando usato. Nessuna modifica alle regole o ai salvataggi.

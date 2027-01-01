@@ -1,3 +1,8 @@
+## 2027-01-01 — UX8.4 · Ricevuta della prima consegna
+
+- [PR #343](https://github.com/lallievi-cell/aurelia/pull/343), commit `af1941e` · [Interfaccia](https://github.com/lallievi-cell/aurelia/actions/runs/53116827077) e calibrazione riuscite. Le [due prove del primo ordine](https://github.com/lallievi-cell/aurelia/actions/runs/53116827176) cercavano il comando duplicato nascosto a 390 px.
+- `scripts/aurelia-browser-smoke.mjs` apre la ricevuta visibile su telefono e il pulsante in alto su desktop. [Verifica mirata](implementation/UX8.4-ordini.md) superata sulla mappa attuale e precedente a 390 px e sull’attuale a 1366 px, compresi incasso, pagamento differito e ritorno al comando. Nessuna modifica al gioco. Prima dell’integrazione controllare il nuovo commit e poi Pages.
+
 ## 2027-01-01 — UX8.4 · Capire ogni scelta
 
 - **Pubblicato** · [UX8.3d.3 #342](https://github.com/lallievi-cell/aurelia/pull/342), [motore](https://github.com/lallievi-cell/aurelia/actions/runs/53110007969) e [interfaccia](https://github.com/lallievi-cell/aurelia/actions/runs/53110007989) superati. [Pages su `87e54e8`](https://github.com/lallievi-cell/aurelia/actions/runs/53112797355) riuscita.
