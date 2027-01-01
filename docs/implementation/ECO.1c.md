@@ -85,3 +85,9 @@ La prova separata delle pose a 30 Hz confronta 17 turni su tre partite per quatt
 - [Sei prove di regressione](../../scripts/eco1c.test.mjs) con `node --test scripts/eco1c.test.mjs`. Comprese nella suite principale.
 - [Browser](../../scripts/eco1c-browser.mjs) con la build Pages locale indicata in [ritmo.json](eco1c/ritmo.json). Eseguire `AURELIA_TEST_URL=http://127.0.0.1:4782/aurelia/ node scripts/eco1c-browser.mjs test-results/eco1c`. Controlla scelta dell’ordine, premio, salvataggio, ricerca, coda e dimensioni delle schede.
 - [Stelle](../../scripts/eco1c-stelle.mjs) e [investimenti](../../scripts/eco1c-investimenti.mjs) riportano in apertura i comandi per riprodurre dati e aggregati a partire dal riferimento e dal ramo. I salvataggi intermedi restano fuori dal repository.
+
+### Verifica grafica successiva alla PR
+
+Il [controllo iniziale G2.2](https://github.com/lallievi-cell/aurelia/actions/runs/53217706906) cercava il campo di velocità 5,76 anche con la settimana da 12 secondi. A parità di 24 passi per settimana e 2,4 unità per passo, la scena restituisce rispettivamente 4,8, 9,6 e 19,2 alle tre velocità. `node --experimental-strip-types --test scripts/g22-*.test.mjs` controlla le dodici corporature a 60 Hz ai ritmi attivi **e** ai riferimenti storici 5,76, 11,52 e 23,04. Restano le soglie su numero di appoggi, altezza e scivolamento. Tutte e 14 le prove superate in locale. La verifica aggiuntiva si attiva solo con `--reference-10s`.
+
+Nella prova di ripresa con calendario controllato, la decisione a S118 mantiene il gioco fermo e il rinvio lo fa ripartire. Dopo la riapertura un passo manuale e un turno a 4× portano a S120 su entrambi i formati. Due decisioni consecutive su 320 × 640 tengono il gioco fermo finché resta una scelta da fare. Con visibilità simulata la pagina nascosta resta in pausa anche al ritorno.
