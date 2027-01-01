@@ -5,13 +5,14 @@ import { poseServiceGesture, type ServiceGesture } from "./staffServiceGesture.t
 import { joinTraffic, sampleTraffic, type LiveCrossing, type TrafficTrip } from "./staffTraffic.ts";
 import { admission, timeToCall, poseInterviewWait, CALL, ANSWER, RISE, type InterviewPlace } from "./interviewTurn.ts";
 import type { InterviewRoute } from "./interviewRoute.ts";
-import type { createOfficeGuest } from "./officeGuest.ts";
+import { createOfficeGuest } from "./officeGuest.ts";
+import { poseInterviewSeat } from "./interviewSeat.ts";
 import type { receiptVisitor } from "./receiptVisitor.ts";
 import type { planGuestRoute } from "./guestRoute.ts";
 
 type Actor=ReturnType<typeof createOfficeGuest>|NonNullable<ReturnType<typeof receiptVisitor>>;
 type Floor=NonNullable<ReturnType<typeof planGuestRoute>>;
-type Phase="arrive"|"wait"|"queue"|"called"|"approach"|"service"|"leave"|"done";
+type Phase="arrive"|"wait"|"queue"|"called"|"approach"|"service"|"rise"|"leave"|"done";
 type Host={rig:StaffRig;group:Group};
 const smooth=MathUtils.smoothstep;
 const side=(a:Group,b:Group)=>MathUtils.clamp(((b.position.x-a.position.x)*Math.cos(a.rotation.y)
@@ -33,7 +34,9 @@ export class GuestVisit {
   readonly place?:InterviewPlace;
   readonly waiting?:InterviewRoute;
   private readonly approach:TrafficTrip;
-  private readonly exit:TrafficTrip;
+  private exit:TrafficTrip;
+  private readonly deskPose:string;
+  private withdrawal?:{age:number;weight:number;duration:number;waiting:boolean};
   private readonly signature:string;
   private readonly seatTime:number;
   private cycle=0;
@@ -61,6 +64,7 @@ export class GuestVisit {
     this.group.name=actor.kind==="delivery"?"aurelia-receipt-courier":"aurelia-office-guest";
     this.group.add(this.rig.root);
     this.facing=Math.atan2(desk.matrixWorld.elements[8]!,desk.matrixWorld.elements[10]!)+Math.PI;
+    this.deskPose=JSON.stringify(desk.matrixWorld.elements);
     this.seatTime=actor.kind==="delivery" ? .46 : place ? .63 : .82;
     const {path,stand,wait,waitIndex,mount}=floor;
     const lane=[...street.map(({x,z})=>({x,z})),{x:path[0]!.x,z:path[0]!.z,room:roomId}];
@@ -88,7 +92,7 @@ export class GuestVisit {
         // Moving the table invalidates floor coordinates but not the
         // appointment. Re-anchor the current pose without replaying it.
         const old=previous?.key===this.key?previous:undefined;
-        if(old?.phase==="leave"&&place==="first")this.resumeExit(old,live);
+        if(old?.phase==="leave"&&actor.kind!=="delivery")this.resumeExit(old,live);
         else if(old?.phase==="done"||old?.phase==="leave")this.phase="done";
         else if(place==="second"&&old?.phase!=="service"&&old?.phase!=="approach"){
           if(waiting){
@@ -101,10 +105,51 @@ export class GuestVisit {
           this.phase="service";this.pending=false;
           this.group.rotation.y=this.facing;
           this.hold=old?.hold??4.9;
-          this.elapsed=old?.phase==="service"?old.elapsed:this.seatTime;
+          this.elapsed=old?.phase==="service"?old.elapsed:actor.kind==="delivery"?actor.settledTime:this.seatTime;
         }
       }
     }
+  }
+
+  /** An appointment can end mid-frame, even halfway onto a chair. Rebuild
+   * the visible guest with a fresh rig, never keep the disposed scene alive.
+   * Only retrace the verified route while the desk is still in place. */
+  departure(desk:Object3D,live:LiveCrossing[]):GuestVisit|undefined{
+    const {kind}=this.actor;
+    if(kind==="delivery"||this.pending||!this.group.visible||this.phase==="done")return;
+    desk.updateWorldMatrix(true,false);
+    if(JSON.stringify(desk.matrixWorld.elements)!==this.deskPose)return;
+    const data=this.rig.root.userData;
+    const actor=createOfficeGuest(desk,kind,this.role,data.visitorIdentity,this.name!,this.key);
+    if(kind==="interview")actor.rig.root.userData.interview=data.interview;
+    else actor.rig.root.userData.partner=data.partner;
+    const street=this.entry.path.slice(0,-1).map(p=>new Vector3(p.x,this.floor.path[0]!.y,p.z));
+    const guest=new GuestVisit(this.roomId,this.slot,actor,desk,this.floor,street,live,false,this,this.place,this.waiting);
+    if(this.withdrawal){
+      guest.withdrawal=this.withdrawal;
+      guest.exit=this.exit;
+      return guest;
+    }
+    const waiting=this.phase==="queue"||this.phase==="called"||this.phase==="arrive"&&!!this.waiting;
+    const weight=waiting||this.phase==="service"?data.seatBlend??0:0;
+    guest.withdrawal={age:this.elapsed,weight,duration:RISE*Math.sqrt(weight),waiting};
+    if(this.phase==="leave")return guest;
+    if(this.phase!=="service"){
+      // Outside, finish the reserved crossing before turning around.
+      // Inside, backtrack only as far as the guest has already walked.
+      const {wait,waitIndex,path,stand}=this.floor;
+      const {clock,plan}=this.crossing;
+      const approach=path.slice(1,wait?waitIndex:-1).reverse();
+      guest.exit={...this.exit,start:wait??stand,approach};
+      if(this.phase==="arrive")return guest;
+      if(this.phase==="approach"){
+        const walked=plan.knots.filter(k=>k.t<clock).reverse();
+        guest.exit={...this.exit,start:this.group.position.clone(),approach:[...walked,...approach]};
+      }
+    }
+    if(weight||waiting)guest.next("rise",[],0);
+    else guest.next("leave",live,0);
+    return guest;
   }
 
   /** A moved desk changes only the indoor leg. Keep a guest already
@@ -126,7 +171,9 @@ export class GuestVisit {
     this.crossing={plan:joinTraffic({...this.exit,start,approach},live),clock:0};
   }
 
+  get departing(){return !!this.withdrawal;}
   get inConversation(){
+    if(this.departing)return false;
     return this.phase==="wait"||this.phase==="called"||this.phase==="approach"||
       (this.phase==="service"&&(this.elapsed-this.seatTime)%5.2<3.48);
   }
@@ -145,17 +192,18 @@ export class GuestVisit {
   update(dt:number,stepsPerSecond:number,reduced:boolean,host:Host|undefined,traffic:()=>LiveCrossing[],peer?:GuestVisit){
     const {rig,group,actor,floor}=this;
     const delivery=actor.kind==="delivery";
+    if(this.departing)host=undefined;
     poseServiceGesture(rig,null);
     const first=this.place==="first",next=this.place==="second";
     const span=this.place ? .94 : 1.28;
     const until=first?this.seatTime+ANSWER+RISE:this.seatTime+this.hold;
     if(reduced&&this.phase!=="done"){
-      if(first&&this.phase==="leave")this.phase="done";
+      if(this.departing||first&&this.phase==="leave")this.phase="done";
       else if(next&&peer&&peer.phase!=="done"){
         if(!this.waiting){group.visible=false;return;}
         this.phase="queue";this.elapsed=1;this.pending=false;
       }else{
-        this.phase="service";this.elapsed=this.seatTime;this.pending=false;
+        this.phase="service";this.elapsed=actor.kind==="delivery"?actor.settledTime:this.seatTime;this.pending=false;
       }
     }
     if(this.pending){
@@ -187,6 +235,14 @@ export class GuestVisit {
         if(first&&peer?.waiting&&peer.phase==="arrive")this.elapsed=Math.min(this.elapsed,until-RISE);
         if((!delivery&&!first)||this.elapsed<until)break;
         this.next("leave",traffic(),this.elapsed-until);
+      }else if(this.phase==="rise"){
+        const {duration,waiting}=this.withdrawal!;
+        // Respect the same single doorway and turn order on cancellation.
+        const free=waiting?timeToCall(peer,stepsPerSecond):Infinity;
+        if(free<0){this.elapsed=0;break;}
+        this.elapsed=Math.min(this.elapsed,free);
+        if(this.elapsed<duration)break;
+        this.next("leave",traffic(),this.elapsed-duration);
       }else if(this.phase==="done")break;
       else{
         const flow=this.crossing;
@@ -194,6 +250,7 @@ export class GuestVisit {
         if(flow.clock<flow.plan.duration)break;
         const remaining=this.elapsed-flow.plan.duration/stepsPerSecond;
         if(this.phase==="leave")this.next("done",[],remaining);
+        else if(this.withdrawal)this.next(this.withdrawal.waiting?"rise":"leave",traffic(),remaining);
         else if(this.phase==="arrive"){
           // A guest held outside a full room has already waited. Keep
           // their checked waypoints, but do not stop at a second place.
@@ -204,9 +261,26 @@ export class GuestVisit {
       }
     }
     group.visible=this.phase!=="done";
-    if(!group.visible)return;
+    if(!group.visible){
+      if(actor.kind==="delivery")actor.carry(group,"done",this.elapsed,reduced);
+      return;
+    }
     const t=this.elapsed;
     let guestCue:ServiceGesture|null=null,staffCue:ServiceGesture|null=null;
+    if(this.phase==="rise"){
+      const {weight,age,waiting,duration}=this.withdrawal!;
+      const blend=duration?weight*(1-smooth(t,0,duration)):0;
+      this.gait=0;
+      if(waiting){
+        const {wait,chair}=this.waiting!;
+        group.position.copy(wait);
+        if(chair){
+          group.position.lerp(chair,blend);
+          poseInterviewSeat(rig,blend,age+t,false);
+        }else poseStaffRig(rig,"idle",age+t,0);
+      }else actor.serve(group,floor.mount??floor.stand,age+t,false,blend);
+      return;
+    }
     if(this.phase==="queue"||this.phase==="called"){
       this.gait=0;
       poseInterviewWait(this,this.waiting!,host,this.phase==="called",t,dt,reduced);
@@ -255,6 +329,7 @@ export class GuestVisit {
       this.cycle+=staffWalkPhase(distance,rig.motionStyle,this.gait);
       poseStaffRig(rig,p.waiting?"idle":"walking",t,this.cycle,{gesture:p.waiting?"rest":"walk",strength:0,gait:this.gait});
     }
+    if(actor.kind==="delivery")actor.carry(group,this.phase,t,reduced);
     if(guestCue)poseServiceGesture(rig,{...guestCue,side:host?side(group,host.group):undefined});
     if(host&&staffCue)poseServiceGesture(host.rig,{...staffCue,side:side(host.group,group)});
   }

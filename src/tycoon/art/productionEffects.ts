@@ -29,7 +29,14 @@ export function createSampleTrolley(cargo:"sample"|"supplies"="sample"){
  return root;
 }
 
-/** Distance-weighted segment sampling. Turns occur only at authoritative corridor cells. */
+// Ease the steering over the last and first quarter of adjoining tiles.
+ // The shortest arc also works when heading crosses the +/- pi seam.
+function steer(a:number,b:number,t:number){
+ const delta=Math.atan2(Math.sin(b-a),Math.cos(b-a));
+ return a+delta*THREE.MathUtils.smoothstep(t,0,1);
+}
+
+/** Keep wheels on the recorded corridor, including through a bend. */
 export function sampleTransfer(points:readonly THREE.Vector3[],fraction:number){
  const result=new THREE.Vector3();
  if(!points.length)return {position:result,angle:0};
@@ -42,7 +49,14 @@ export function sampleTransfer(points:readonly THREE.Vector3[],fraction:number){
   if(remain<=length||i===lengths.length-1){
    const a=points[i]!,b=points[i+1]!;
    result.copy(a).lerp(b,length?Math.min(1,remain/length):0);
-   return {position:result,angle:Math.atan2(b.x-a.x,b.z-a.z)};
+   const heading=Math.atan2(b.x-a.x,b.z-a.z);
+   const prev=points[i-1],next=points[i+2];
+   const lead=Math.min(length,lengths[i-1]??0)*.25;
+   const tail=Math.min(length,lengths[i+1]??0)*.25;
+   let angle=heading;
+   if(prev&&remain<lead)angle=steer(Math.atan2(a.x-prev.x,a.z-prev.z),heading,.5+.5*remain/lead);
+   if(next&&length-remain<tail)angle=steer(heading,Math.atan2(next.x-b.x,next.z-b.z),.5-.5*(length-remain)/tail);
+   return {position:result,angle};
   }
   remain-=length;
  }

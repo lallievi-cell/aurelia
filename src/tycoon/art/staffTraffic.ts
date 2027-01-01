@@ -256,6 +256,34 @@ export function sampleTraffic(plan:TrafficPlan,time:number){
   return {...sample,waiting:!!hold,peer:hold?.peer??encounter?.peer,cue};
 }
 
+/** Carts run on the centre of the corridor. Reserve an uninterrupted
+ * pass before showing one, so a queue waits offstage instead of parking
+ * across an entrance. Times use the same tile clock as the pedestrians. */
+export function bookTransfer(id:string,path:readonly PointXZ[],live:readonly LiveCrossing[],parked:readonly PointXZ[]){
+  if(path.length<2)return;
+  let t=0;
+  const knots=path.map(({x,z},i)=>{
+    if(i)t+=distance(path[i-1]!,{x,z})/tile*1.25;
+    return {x,z,t,travel:t};
+  });
+  const plan:TrafficPlan={id,knots,duration:t,arrival:t,departure:0,doors:[],holds:[],encounters:[]};
+  const fixed=parked.map(({x,z})=>({...plan,knots:[{x,z,t:0,travel:0},{x,z,t,travel:0}]}));
+  const blocked=(other:TrafficPlan)=>{
+    let hit=false;
+    sharedSegments(plan,other,m=>{if(m.d<.82)hit=true;});
+    return hit;
+  };
+  if(!t||fixed.some(blocked))return;
+  // A later booking has a negative clock until its departure. Include
+  // that delay when testing head-on and simultaneous dispatches.
+  for(let wait=0;wait<=6;wait+=.25){
+    if(!live.some(({plan:p,clock})=>clock+wait<p.duration&&
+      blocked({...p,knots:p.knots.map(k=>({...k,t:k.t-clock-wait}))}))){
+      return {plan,clock:-wait};
+    }
+  }
+}
+
 /** A visitor joins an already running commute. Reserve the remaining
  * crossings in the visitor's time frame without rewinding any employee. */
 export type LiveCrossing={plan:TrafficPlan;clock:number};

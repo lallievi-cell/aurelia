@@ -121,3 +121,64 @@ test("B18 · turning a desk during departure retains a visible exit and preserve
   assert.equal(returning.phase,"done");
   assert.equal(returning.group.visible,false);
 });
+
+test("ANIM.2 · interrupt an interview or a client visit without snapping or replaying the entrance",()=>{
+  for(const kind of ["meeting","interview"]){
+    const host={rig:createStaffRig("commercial","staff"),group:new Group()};
+    const spawn=()=>new GuestVisit("hr",0,createOfficeGuest(desk,kind,"commercial","guest","Sam","guest/1"),
+      desk,floor,street,[],false);
+    for(const [phase,age] of [["arrive",.12],["wait",.23],["approach",.12],["service",.35],["service",2]]){
+      const active=spawn();
+      for(let f=0;f<300&&(active.phase!==phase||active.elapsed<age);f++)active.update(1/30,2.4,false,host,()=>[]);
+      assert.equal(active.phase,phase);
+      let guest=active.departure(desk,[]);
+      assert.notEqual(guest.rig,active.rig);
+      const seen=new Set();
+      for(let f=0;f<180;f++){
+        const old=f?guest:active;
+        if(f&&old.phase!=="done")guest=old.departure(desk,[]);
+        guest.update(0,2.4,false,host,()=>[]);
+        assert.ok(guest.group.position.distanceTo(old.group.position)<1e-6);
+        assert.equal(guest.rig.root.userData.seatBlend,old.rig.root.userData.seatBlend);
+        assert.equal(guest.departing,true);
+        assert.ok(!guest.atDesk&&!guest.inConversation&&!guest.rig.root.userData.serviceGesture);
+        seen.add(guest.phase);
+        if(guest.phase==="done")break;
+        const pos=guest.group.position.clone();
+        const seat=guest.rig.root.userData.seatBlend;
+        guest.update(1/30,2.4,false,host,()=>[]);
+        assert.ok(guest.group.position.distanceTo(pos)<.36);
+        assert.ok(guest.rig.root.userData.seatBlend<=seat);
+      }
+      assert.ok(seen.has("leave"));
+      assert.equal(seen.has("rise"),phase==="service");
+      assert.equal(guest.group.visible,false);
+      assert.equal(guest.departure(desk,[]),undefined);
+    }
+    const g=spawn();
+    g.update(8,2.4,false,host,()=>[]);
+    const moved=new Group();
+    moved.position.x=2;
+    assert.equal(g.departure(moved,[]),undefined);
+    const reduced=g.departure(desk,[]);
+    reduced.update(0,2.4,true,host,()=>[]);
+    assert.equal(reduced.group.visible,false);
+  }
+});
+
+test("ANIM.2 · on cancellation the second guest waits for the first to clear the door",()=>{
+  const {first,next}=pair(seat,true);
+  const a=first.departure(desk,[]),b=next.departure(desk,[]);
+  const live=()=>[a,b].filter(v=>v.inTransit).map(v=>v.crossing);
+  let stood=false;
+  for(let f=0;f<180;f++){
+    a.update(1/30,2.4,false,undefined,live,b);
+    b.update(1/30,2.4,false,undefined,live,a);
+    if(b.phase==="rise"&&b.rig.root.userData.seatBlend<1)stood=true;
+    if(a.phase==="rise"||a.phase==="leave"&&a.crossing.clock<a.crossing.plan.doors[0].t)
+      assert.ok(b.group.position.distanceTo(chair)<1e-6);
+  }
+  assert.ok(stood);
+  assert.equal(a.phase,"done");
+  assert.equal(b.phase,"done");
+});

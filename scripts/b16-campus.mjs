@@ -1,6 +1,7 @@
 import {chromium} from "playwright";
 import {mkdir,writeFile} from "node:fs/promises";
 import assert from "node:assert/strict";
+import {load} from "./aurelia-test-loader.mjs";
 import {passages,traffic} from "./b16-traffic-fixture.mjs";
 import {STAFF_SEPARATION} from "../src/tycoon/art/staffStance.ts";
 import {ROOM_TILE_SIZE} from "../src/tycoon/engine/interiorGeometry.ts";
@@ -109,6 +110,41 @@ try{
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1&&
         !window.probe.renderer.getContext().isContextLost()));
     }
+  }
+  if(!baseline){
+    const model=load("src/tycoon/model.ts"),{setupPilot}=load("src/tycoon/engine/simulator.ts");
+    const {game}=setupPilot(model.newGame("Officina","sintesi",2));
+    game.tech.push("acquisti");
+    const from=model.acceptOffer(game,game.offers.find(o=>!o.intro).id),to=model.tick(from);
+    assert.equal(to.productionReport.supplies.length,1);
+    const trips=await page.evaluate(({from,to,reset})=>{
+      const c=window.probe;
+      return [0,1,2,4].map(speed=>{
+        c.setPlayback(false,1);c.update(structuredClone(reset),null,null);c.update(structuredClone(from),null,null);
+        c.setPlayback(!!speed,speed||1);c.update(structuredClone(to),null,null);
+        const m=c.activityMotions.find(m=>m.kind==="transfer");
+        if(!m)throw Error("No cart for supply at "+speed+"×");
+        const snap=()=>JSON.stringify([m.age,m.object.position,m.object.rotation.y,m.crossing.clock,m.object.visible]);
+        let min=Infinity,frames=0;
+        for(let i=0;i<420&&c.activityMotions.includes(m);i++){
+          if(!i||frames===1){
+            c.setPlayback(false,speed||1);
+            const before=snap();c.updateAnimations(.5,c.workTime+.5);
+            if(before!==snap())throw Error("Cart changed while paused");
+            c.setPlayback(true,speed||1);
+          }
+          c.updateAnimations(1/60,c.workTime+1/60);
+          if(!m.object.visible)continue;
+          frames++;
+          const {x,z}=m.object.position;
+          for(const pos of c.trafficPositions())min=Math.min(min,Math.hypot(pos.x-x,pos.z-z));
+        }
+        c.setPlayback(false,1);
+        return {speed,frames,min,done:!c.activityMotions.includes(m)};
+      });
+    },{from,to,reset:games.base});
+    console.log("Supply route",trips);
+    for(const trip of trips)assert.ok(trip.done&&trip.frames>1&&trip.min>.68);
   }
   assert.deepEqual(errors,[]);
   if(!baseline){

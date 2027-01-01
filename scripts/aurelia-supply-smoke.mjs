@@ -28,7 +28,7 @@ try {
     const id = name=>page.getByTestId(name);
     const button = name=>page.getByRole("button",{name,exact:true});
     const supply = id("room-supply");
-    const analysis = id("room-analysis-toggle").locator("summary");
+    const analysis = id("jump-room-info-section");
     await page.addInitScript(game=>{
       if(!sessionStorage.started){
         localStorage.setItem("aurelia-cdmo-v1",JSON.stringify(game));
@@ -37,6 +37,7 @@ try {
     },g);
     try {
       await page.goto(url);
+      await id("menu-continue").click();
       await button("Avanza di una settimana").click();
       await page.waitForFunction(()=>JSON.parse(document.querySelector('[data-testid="campus-scene"] canvas')?.dataset.renderStats||"null")?.productionEffects?.transfers>0);
       const played=await page.evaluate(()=>JSON.parse(localStorage.getItem("aurelia-cdmo-v1")));

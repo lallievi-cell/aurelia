@@ -1,18 +1,30 @@
-import { Group } from "three";
+import { Group, type Object3D } from "three";
 import { coatLockers, cubbyDoor, accessKiosk, accessWing } from "./gown.generated.ts";
 import type { ProductionKit } from "./productionAssets.ts";
 
-// wardWorking supplies one cleared crossing, not a continuous motor.
-// Start all three parts of that crossing on the same local clock, even
-// when the global campus clock was already running for several minutes.
+type Stroke={linked:boolean;working:boolean;move:(fraction:number)=>void};
+const strokes=new WeakMap<Object3D,Stroke>();
+
+/** Studio previews have no cast. A mounted machine hands its actuator over
+ * to the campus once, so pose("working", clock) cannot replay a crossing. */
+export function bindWardStroke(root:Object3D){
+  const stroke=strokes.get(root);
+  if(stroke)stroke.linked=true;
+  return stroke;
+}
+
 export function accessStroke(k: ProductionKit, move: (fraction:number)=>void, start:number, duration:number, hold:number) {
+  const stroke={linked:false,working:false,move};
+  strokes.set(k.root,stroke);
   let entered: number | undefined;
   k.setMotion((state, t) => {
-    if (state !== "working") {
+    stroke.working=state==="working";
+    if (!stroke.working) {
       entered = undefined;
       move(0);
       return;
     }
+    if(stroke.linked)return;
     entered ??= t;
     const phase = t - entered - start;
     const u = Math.max(0, Math.min(1, phase / duration, (duration * 2 + hold - phase) / duration));
