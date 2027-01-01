@@ -10,7 +10,7 @@ Questa è una storia che vogliamo rendere possibile. Si deve capire dal campus c
 
 Su `a654d8a` sono presenti 51 tecnologie, 31 stanze, 102 attrezzature, 37 dilemmi con 74 risposte, 93 testi radio, 10 clienti e 3 rivali. I primi tre scenari hanno obiettivi e nove stelle sulla mappa di fondazione. Sandbox ha progressione separata. [UX8.8](implementation/UX8.8.md) è pubblicata. ANIM.4 riguarda la scena. [WORLD.0](implementation/WORLD.0.md) misura il comportamento di questa versione.
 
-**Il prossimo lavoro di gioco è WORLD.2a, i livelli della relazione.** [WORLD.1a](implementation/WORLD.1a.md) ha introdotto le promesse per le nuove firme, [WORLD.1b](implementation/WORLD.1b.md) conserva gli esiti e [WORLD.1c](implementation/WORLD.1c.md) lega le proposte alla capacità e alla storia del cliente. Controllare lo [stato delle pubblicazioni](DEVELOPMENT_STATUS.md) prima di intervenire sul ramo successivo. Restano aperti il confronto con grafica sui ritratti e la prova con nuovi giocatori.
+**Il prossimo lavoro di gioco è WORLD.2b, scegliere a chi riservare la linea.** Dopo promesse, storico e [offerte dei dieci clienti](implementation/WORLD.1c.md), [WORLD.2a](implementation/WORLD.2a.md) introduce cinque livelli e la previsione di coda. Confrontare un portafoglio ristretto e uno ampio anche in Fabbrica, mostrando prima della firma il lavoro che rischia di slittare. Controllare lo [stato delle pubblicazioni](DEVELOPMENT_STATUS.md) prima di intervenire sul ramo successivo. Restano aperti il confronto con grafica sui ritratti e la prova con nuovi giocatori.
 
 ### Ordine delle consegne
 
@@ -68,18 +68,18 @@ Una riga può richiedere più PR. Scomporla per esperienze complete, ciascuna ve
 
 La reputazione misura come il mercato vede l’azienda. La fiducia riguarda un cliente. Il livello riassume la storia in comune. Un punteggio iniziale alto da solo non dà il titolo di partner e non sblocca un contratto esclusivo.
 
-| Rapporto proposto | Evidenza minima di gioco | Beneficio e contropartita |
+| Rapporto | Evidenza di gioco | Effetto sul prossimo impegno |
 |---|---|---|
-| Primo contatto | Nessuna commessa conclusa nota | Prova compatibile di dimensioni contenute |
-| Occasionale | Un impegno concluso | Accesso a proposte ordinarie. Nessuna capacità impegnata in anticipo |
-| Abituale | Ordini distinti rispettati e fiducia stabile | Rinnovo C1, con tempo di linea riservato |
-| Partner | Accordo C2 esplicito, obiettivi e fiducia adeguata | Volumi programmabili, eventuale anticipo già previsto dai termini |
-| Partner strategico | Più impegni mantenuti nel tempo | Ricerca condivisa con R5, costi e futuri ricavi ripartiti |
-| Alleanza esclusiva | Scelta esplicita, scadenza e uscita visibili | Investimento o volume garantito in cambio della rinuncia a occasioni incompatibili |
+| Primo contatto | Nessun ordine concluso documentato | Prima proposta compatibile. Per i due specialisti resta la soglia di prova |
+| Occasionale | Una consegna completa, compresa quella guidata | Termini di base, C1 e C2 restano accessibili se ne soddisfi i requisiti |
+| Abituale | Fiducia 50 e almeno quattro lotti in due o più settimane di chiusura, con almeno un ordine da più lotti | Una settimana in più sui nuovi rinnovi. Sulle offerte ordinarie idonee la stessa opzione costa il 2% |
+| Partner | Stessa base più un accordo rispettato e fiducia 55 | Una settimana in più sugli accordi. Il costo dell’opzione scende all’1% |
+| Partner strategico | Due accordi in settimane distinte, quattro settimane recenti di promesse mantenute, fiducia 75 e base Abituale | Due settimane in più sugli accordi. Ricerca condivisa e cofinanziamento attendono R5 e M5c.2 |
+| Alleanza esclusiva, futura | Scelta esplicita con scadenza e uscita visibili | Valutare nel lavoro sul portafoglio il volume garantito in cambio della rinuncia ad altre occasioni |
 
-**2a.** Mostrare il prossimo requisito in parole. Usare soglie diverse per salita e discesa, con periodo di recupero. Calibrare soglie, durata e limiti sui percorsi reali prima di fissarli. Non togliere premi pregressi o annullare ordini validi. Evitare premi ripetibili con micro-ordini, annullamenti o ricariche.
+**[2a · Livelli e recupero](implementation/WORLD.2a.md).** Contano gli ultimi cinque ordini del singolo cliente. Una promessa mancata a 40 o più di fiducia apre un recupero alla prossima occasione. Fra i 17 casi con seguito, solo quattro hanno rivisto il cliente entro dodici settimane. Evitare scadenze arbitrarie per il recupero. [Dati sui livelli](implementation/world2a/calibrazione.json). Provare a far spiegare da chi gioca perché sceglierebbe il prezzo pieno o la settimana extra.
 
-**Caso da riprodurre in 2a prima di premiare la fedeltà.** In Fabbrica, Sfida con terreno, Sintesi 6 arriva alla seconda linea a S110 e alla seconda stella a S115. Servono altre 64 settimane per la terza. Confrontare lo stesso portafoglio accettando subito o sfalsando le firme e intervenendo sui controlli. Misurare coda, lotti su quattro settimane, ritardi e cassa. Mostrare quando un altro impegno congestionerebbe i controlli. Conservare il confronto sulle [60 carriere](implementation/world1c/carriere.json).
+**[Confronto in Fabbrica](implementation/world2a/fabbrica.json).** Su dieci semi in Sfida, la mediana dalla seconda alla terza stella è 21,5 settimane firmando subito, 11,5 sfalsando, 6 dando la precedenza agli ordini piccoli e 4,5 investendo nei controlli. Il laboratorio richiede liquidità. L’avviso di coda apre la stanza interessata. In 2b misurare se la continuità cambia queste scelte e se c’è un motivo per rinunciare a un cliente forte.
 
 **2b.** Confrontare due strategie, pochi partner stabili oppure molti clienti. Mostrare prima della firma la quota di lavoro impegnata, gli ordini esclusi e il costo di uscita. Ritardi ripetuti possono sospendere le nuove richieste. Esporre un rimedio possibile, da una piccola consegna di prova al reclamo C9. Dar modo di riconquistare il cliente anche senza C9. Nessuna richiesta settimanale di manutenzione del rapporto.
 

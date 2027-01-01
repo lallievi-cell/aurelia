@@ -1,8 +1,14 @@
 import { useContext, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from "react";
-import { ChevronDown, ChevronRight, Clock3, PackageCheck, X } from "lucide-react";
+import { Award, Handshake, ChevronDown, ChevronRight, Clock3, PackageCheck, X } from "lucide-react";
 import { contractForecast, TIER_LABEL, type Client, type Game } from "@/tycoon/model";
 import { clientPolicy, reactionText } from "@/tycoon/engine/clientOffers";
 import { clientIdentity } from "@/tycoon/engine/clientDirectory";
+import {
+  relationshipSummary,
+  rankLabels,
+  standing,
+  hasTerms,
+} from "@/tycoon/engine/clientRelationship";
 import { earlierDebt, type ClientClosure } from "@/tycoon/engine/clientMemory";
 import { promiseReceipt, trustText } from "@/tycoon/engine/clientPromise";
 import { ClientDirectory, type ClientVisit, type ClientEntry as Entry } from "./clientVisit";
@@ -67,7 +73,7 @@ export function ClientTile({ client, children }: { client: Client; children: Rea
     >
       <Seal id={client.id} />
       <strong>{client.name}</strong>
-      <small>{clientIdentity(client.id).priority}</small>
+      <small>{rankLabels[standing(client).level]}</small>
       <span className="client-tile-trust">{trustLabel(client)}</span>
       {children}
       <ChevronRight className="client-tile-arrow" aria-hidden="true" size={17} />
@@ -129,6 +135,7 @@ function ClientDetails({ game, client }: { game: Game; client: Client }) {
   const info = clientIdentity(client.id);
   const m = client.memory;
   const old = earlierDebt(game, client);
+  const relation = relationshipSummary(client);
   return (
     <details className="client-depth">
       <summary data-testid="client-details">
@@ -140,6 +147,18 @@ function ClientDetails({ game, client }: { game: Game; client: Client }) {
             Le nostre consegne <span>Dalla settimana {m.since}</span>
           </h3>
           {m.partial && <p>Contiamo solo i lotti consegnati dalla ripresa della partita.</p>}
+          {hasTerms(relation.rank) ? (
+            <p>
+              Nuovi ordini ordinari da più lotti · puoi scambiare parte del compenso per una
+              settimana in più. Nei rinnovi la settimana è gratuita.
+            </p>
+          ) : (
+            <p>
+              Per il livello Abituale servono 50 di fiducia e quattro lotti in almeno due settimane
+              diverse. Contano le promesse mantenute negli ultimi cinque ordini, almeno uno da più
+              lotti. La guida è esclusa.
+            </p>
+          )}
           <dl>
             <div>
               <dt>Lotti consegnati</dt>
@@ -303,6 +322,8 @@ export function ClientProfile({
     return () => el.close();
   }, []);
   if (!client) return null;
+  const relation = relationshipSummary(client);
+  const Badge = hasTerms(relation.rank) ? Award : Handshake;
   return (
     <dialog
       ref={ref}
@@ -341,6 +362,18 @@ export function ClientProfile({
             <strong>{info.priority}</strong>
             <span>{trustLabel(client)}</span>
           </div>
+          <section
+            className="client-rank"
+            data-testid="client-rank"
+            data-rank={relation.rank}
+            data-review={relation.review}
+          >
+            <Badge size={23} aria-hidden="true" />
+            <div>
+              <strong>{relation.label}</strong>
+              <p data-testid="client-next-step">{relation.next}</p>
+            </div>
+          </section>
           <blockquote>«{info.quote}»</blockquote>
           {clientPolicy(client) && (
             <p data-testid="client-policy" className="client-policy">

@@ -1,6 +1,15 @@
 import type { Client, Game } from "@/tycoon/model";
 import type { PromiseResult } from "@/tycoon/engine/clientPromise";
 
+import {
+  changeText,
+  quoteFlex,
+  restoreRelationship,
+  settleRelationship,
+  standing,
+  type Relationship,
+} from "@/tycoon/engine/clientRelationship";
+
 export const CLIENT_HISTORY_LIMIT = 5;
 
 export type ClientClosure = {
@@ -26,6 +35,7 @@ export type ClientMemory = {
   collected: number;
   appliedAdvance: number;
   history: ClientClosure[];
+  relationship?: Relationship;
 };
 
 export function newClientMemory(owner: string, since: number, partial = false): ClientMemory {
@@ -108,6 +118,7 @@ export function restoreClientMemory(client: Client, { week, receivables }: Game)
       if (invoice.memoryClientId === client.id) delete invoice.memoryClientId;
     }
   }
+  restoreRelationship(client, week);
 }
 
 // Only called on a committed simulation week, after the agreement has settled.
@@ -138,6 +149,8 @@ export function recordClientWeek(previous: Game, next: Game) {
     }
 
     if (lot.lotNumber !== job.batches) continue;
+    const before =
+      m.relationship ?? standing(previous.clients.find((c) => c.id === client.id) ?? client);
     m.closed++;
     if (lot.onTime) m.onTime++;
     m.history.unshift({
@@ -157,7 +170,36 @@ export function recordClientWeek(previous: Game, next: Game) {
       ...(lot.promise ? { promise: { ...lot.promise } } : {}),
     });
     if (m.history.length > CLIENT_HISTORY_LIMIT) m.history.length = CLIENT_HISTORY_LIMIT;
+    const row = m.history[0]!;
+    const previousLoss = !!job.partnershipId && job.due + 1 < next.week;
+    settleRelationship(client, before, row, previousLoss);
+    if (lot.promise && row.promise?.relationshipChange)
+      lot.promise.relationshipChange = row.promise.relationshipChange;
   }
+  let alert: string | undefined;
+  const p = next.partnership;
+  // If the deadline passes with work still outstanding, record the missed
+  // promise now. A final delivery on this same turn was already handled above.
+  if (
+    p?.status === "failed" &&
+    p.completedWeek === next.week &&
+    previous.partnership?.status === "active" &&
+    !next.productionReport?.deliveries.some((d) => d.promise?.agreementId === p.id)
+  ) {
+    const c = next.clients.find((client) => client.id === p.clientId);
+    if (c?.memory) {
+      const change = changeText(settleRelationship(c, standing(c)));
+      if (change) alert = p.clientName + " · " + change;
+    }
+  }
+  // Immediate follow-ons are generated before all deliveries have settled.
+  // Only new quotes may include a benefit earned this week.
+  for (const offer of next.offers) {
+    if (previous.offers.some((o) => o.id === offer.id)) continue;
+    const client = next.clients.find((c) => c.id === offer.clientId);
+    if (client) quoteFlex(offer, client);
+  }
+  return alert;
 }
 
 // IDs are authoritative. Old invoices used only a name and belong outside the

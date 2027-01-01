@@ -259,6 +259,9 @@ export function PartnershipPanel({
                   <strong>{euro(quote.latePenalty)}</strong>
                 </div>
               </div>
+              {quote.relationshipWeeks>0&&<p data-testid="agreement-loyalty">
+                La scadenza include {quote.relationshipWeeks===1?"una settimana":"due settimane"} in più per gli accordi rispettati.
+              </p>}
               <p data-testid="partner-policy">{partnerText(quote.client)}</p>
               <p>{promiseTerms(promiseFor({clientId:selectedClientId})!, true)}</p>
               <button

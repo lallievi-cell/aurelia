@@ -1,0 +1,1682 @@
+{
+  "reference": "28bdb0970f8dbed7a38ad2b69926aa0df6104170",
+  "command": "node scripts/world2a-fabbrica.mjs",
+  "options": {
+    "difficulty": "sfida",
+    "maxTurns": 220,
+    "earlyLounge": false,
+    "compact": false
+  },
+  "focus": "sintesi",
+  "campus": "fabbrica",
+  "method": [
+    "Riferimento WORLD.1c in ordini.json e coda.json. WORLD.2a usa i termini di base senza rinnovi. Per il seme 6 ogni firma che affianca un ordine nel percorso immediato è confrontata con quattro turni reali senza ulteriori firme o migliorie, con e senza il nuovo ordine.",
+    "Partita riprodotta fino alla seconda stella. Le quattro strategie ripartono dalla stessa cassa, offerte, ordini e stato casuale. Le offerte successive possono divergere.",
+    "Immediata e laboratorio privilegiano gli ordini grandi. Sfalsata limita le nuove firme a una a settimana. Piccoli inverte la priorità. Sempre al massimo due ordini in corso.",
+    "Laboratorio acquista Analitica e HPLC solo con corrente e tre settimane di costi fissi disponibili dopo gli acquisti. La capacità indicata tiene conto del personale assegnato.",
+    "waitingTwo conta i turni conclusi con almeno due lotti in coda. queueBlocked e belowFive contano gli obiettivi mancanti a inizio turno sulle quattro settimane appena concluse.",
+    "decisionMin rileva la cassa dopo le decisioni, come in WORLD.1c. cashMin include anche l'istante prima e dopo ciascun avanzamento.",
+    "I totali finiscono alla terza stella. Per confrontare cassa e flusso a parità di durata, firstFour usa solo i semi con almeno quattro turni in tutte le strategie."
+  ],
+  "noChoice": [
+    42
+  ],
+  "commonFourSeeds": [
+    13,
+    79,
+    197,
+    222,
+    6,
+    120
+  ],
+  "summary": {
+    "immediate": {
+      "faster": 0,
+      "tied": 10,
+      "slower": 0,
+      "medianTurns": 21.5,
+      "medianWithChoice": 23,
+      "investments": 0,
+      "totals": {
+        "turns": 216,
+        "lots": 284,
+        "lateLots": 3,
+        "closed": 128,
+        "lateOrders": 3,
+        "waitingTwo": 66,
+        "queueBlocked": 207,
+        "queueAlone": 159,
+        "belowFive": 57
+      },
+      "firstFour": {
+        "medianCash": 837318.5,
+        "lots": 26,
+        "waitingTwo": 7,
+        "lateLots": 0
+      }
+    },
+    "staggered": {
+      "faster": 5,
+      "tied": 3,
+      "slower": 2,
+      "medianTurns": 11.5,
+      "medianWithChoice": 12,
+      "investments": 0,
+      "totals": {
+        "turns": 141,
+        "lots": 177,
+        "lateLots": 3,
+        "closed": 76,
+        "lateOrders": 3,
+        "waitingTwo": 38,
+        "queueBlocked": 135,
+        "queueAlone": 89,
+        "belowFive": 52
+      },
+      "firstFour": {
+        "medianCash": 854081,
+        "lots": 26,
+        "waitingTwo": 6,
+        "lateLots": 0
+      }
+    },
+    "small": {
+      "faster": 7,
+      "tied": 1,
+      "slower": 2,
+      "medianTurns": 6,
+      "medianWithChoice": 7,
+      "investments": 0,
+      "totals": {
+        "turns": 89,
+        "lots": 99,
+        "lateLots": 1,
+        "closed": 61,
+        "lateOrders": 1,
+        "waitingTwo": 17,
+        "queueBlocked": 74,
+        "queueAlone": 39,
+        "belowFive": 50
+      },
+      "firstFour": {
+        "medianCash": 877068,
+        "lots": 25,
+        "waitingTwo": 5,
+        "lateLots": 0
+      }
+    },
+    "lab": {
+      "faster": 8,
+      "tied": 2,
+      "slower": 0,
+      "medianTurns": 4.5,
+      "medianWithChoice": 5,
+      "investments": 9,
+      "totals": {
+        "turns": 49,
+        "lots": 64,
+        "lateLots": 0,
+        "closed": 24,
+        "lateOrders": 0,
+        "waitingTwo": 9,
+        "queueBlocked": 47,
+        "queueAlone": 31,
+        "belowFive": 18
+      },
+      "firstFour": {
+        "medianCash": 695265,
+        "lots": 30,
+        "waitingTwo": 7,
+        "lateLots": 0
+      }
+    }
+  },
+  "results": [
+    {
+      "seed": 13,
+      "firstReady": 153,
+      "first": 156,
+      "second": 157,
+      "cash": 748727,
+      "active": [],
+      "offers": [
+        {
+          "id": "o143",
+          "client": "Nara",
+          "batches": 3
+        },
+        {
+          "id": "o144",
+          "client": "Monteluce",
+          "batches": 2
+        },
+        {
+          "id": "o146",
+          "client": "Ilex",
+          "batches": 2
+        }
+      ],
+      "immediate": {
+        "third": 183,
+        "turns": 26,
+        "signed": 16,
+        "doubles": 4,
+        "lots": 33,
+        "lateLots": 0,
+        "closed": 16,
+        "lateOrders": 0,
+        "waitingTwo": 6,
+        "queueBlocked": 22,
+        "queueAlone": 16,
+        "belowFive": 10,
+        "cashMin": 251377,
+        "decisionMin": 352170,
+        "cashAtThird": 1083348,
+        "firstWeek": {
+          "signed": [
+            "o143",
+            "o144"
+          ],
+          "waiting": 2
+        },
+        "firstFour": {
+          "lots": 4,
+          "waitingTwo": 1,
+          "lateLots": 0,
+          "cash": 808485
+        },
+        "investment": null,
+        "finalFourLots": 6
+      },
+      "staggered": {
+        "third": 167,
+        "turns": 10,
+        "signed": 6,
+        "doubles": 0,
+        "lots": 12,
+        "lateLots": 0,
+        "closed": 5,
+        "lateOrders": 0,
+        "waitingTwo": 2,
+        "queueBlocked": 10,
+        "queueAlone": 6,
+        "belowFive": 4,
+        "cashMin": 615454,
+        "decisionMin": 615454,
+        "cashAtThird": 896773,
+        "firstWeek": {
+          "signed": [
+            "o143"
+          ],
+          "waiting": 1
+        },
+        "firstFour": {
+          "lots": 4,
+          "waitingTwo": 1,
+          "lateLots": 0,
+          "cash": 842010
+        },
+        "investment": null,
+        "finalFourLots": 6
+      },
+      "small": {
+        "third": 169,
+        "turns": 12,
+        "signed": 9,
+        "doubles": 3,
+        "lots": 13,
+        "lateLots": 0,
+        "closed": 8,
+        "lateOrders": 0,
+        "waitingTwo": 2,
+        "queueBlocked": 9,
+        "queueAlone": 4,
+        "belowFive": 8,
+        "cashMin": 596054,
+        "decisionMin": 596054,
+        "cashAtThird": 924011,
+        "firstWeek": {
+          "signed": [
+            "o144",
+            "o146"
+          ],
+          "waiting": 2
+        },
+        "firstFour": {
+          "lots": 4,
+          "waitingTwo": 1,
+          "lateLots": 0,
+          "cash": 907098
+        },
+        "investment": null,
+        "finalFourLots": 6
+      },
+      "lab": {
+        "third": 162,
+        "turns": 5,
+        "signed": 4,
+        "doubles": 1,
+        "lots": 6,
+        "lateLots": 0,
+        "closed": 2,
+        "lateOrders": 0,
+        "waitingTwo": 1,
+        "queueBlocked": 5,
+        "queueAlone": 3,
+        "belowFive": 2,
+        "cashMin": 349854,
+        "decisionMin": 349854,
+        "cashAtThird": 763168,
+        "firstWeek": {
+          "signed": [
+            "o143",
+            "o144"
+          ],
+          "waiting": 2
+        },
+        "firstFour": {
+          "lots": 5,
+          "waitingTwo": 1,
+          "lateLots": 0,
+          "cash": 705510
+        },
+        "investment": {
+          "week": 157,
+          "cash": 250000,
+          "science": 12,
+          "weekly": 4000,
+          "before": 1.4,
+          "after": 2.07
+        },
+        "finalFourLots": 6
+      }
+    },
+    {
+      "seed": 42,
+      "firstReady": 130,
+      "first": 132,
+      "second": 134,
+      "cash": 1184495,
+      "active": [],
+      "offers": [
+        {
+          "id": "o123",
+          "client": "Nara",
+          "batches": 1
+        },
+        {
+          "id": "o124",
+          "client": "Ilex",
+          "batches": 1
+        },
+        {
+          "id": "o128",
+          "client": "Lumen",
+          "batches": 2
+        }
+      ],
+      "immediate": {
+        "third": 134,
+        "turns": 0,
+        "signed": 0,
+        "doubles": 0,
+        "lots": 0,
+        "lateLots": 0,
+        "closed": 0,
+        "lateOrders": 0,
+        "waitingTwo": 0,
+        "queueBlocked": 0,
+        "queueAlone": 0,
+        "belowFive": 0,
+        "cashMin": 1184495,
+        "decisionMin": null,
+        "cashAtThird": 1184495,
+        "firstWeek": null,
+        "firstFour": null,
+        "investment": null,
+        "finalFourLots": 5
+      },
+      "staggered": {
+        "third": 134,
+        "turns": 0,
+        "signed": 0,
+        "doubles": 0,
+        "lots": 0,
+        "lateLots": 0,
+        "closed": 0,
+        "lateOrders": 0,
+        "waitingTwo": 0,
+        "queueBlocked": 0,
+        "queueAlone": 0,
+        "belowFive": 0,
+        "cashMin": 1184495,
+        "decisionMin": null,
+        "cashAtThird": 1184495,
+        "firstWeek": null,
+        "firstFour": null,
+        "investment": null,
+        "finalFourLots": 5
+      },
+      "small": {
+        "third": 134,
+        "turns": 0,
+        "signed": 0,
+        "doubles": 0,
+        "lots": 0,
+        "lateLots": 0,
+        "closed": 0,
+        "lateOrders": 0,
+        "waitingTwo": 0,
+        "queueBlocked": 0,
+        "queueAlone": 0,
+        "belowFive": 0,
+        "cashMin": 1184495,
+        "decisionMin": null,
+        "cashAtThird": 1184495,
+        "firstWeek": null,
+        "firstFour": null,
+        "investment": null,
+        "finalFourLots": 5
+      },
+      "lab": {
+        "third": 134,
+        "turns": 0,
+        "signed": 0,
+        "doubles": 0,
+        "lots": 0,
+        "lateLots": 0,
+        "closed": 0,
+        "lateOrders": 0,
+        "waitingTwo": 0,
+        "queueBlocked": 0,
+        "queueAlone": 0,
+        "belowFive": 0,
+        "cashMin": 1184495,
+        "decisionMin": null,
+        "cashAtThird": 1184495,
+        "firstWeek": null,
+        "firstFour": null,
+        "investment": null,
+        "finalFourLots": 5
+      }
+    },
+    {
+      "seed": 79,
+      "firstReady": 110,
+      "first": 112,
+      "second": 113,
+      "cash": 766803,
+      "active": [],
+      "offers": [
+        {
+          "id": "o105",
+          "client": "Nara",
+          "batches": 2
+        },
+        {
+          "id": "o109",
+          "client": "Quill",
+          "batches": 2
+        },
+        {
+          "id": "o110",
+          "client": "Monteluce",
+          "batches": 1
+        }
+      ],
+      "immediate": {
+        "third": 133,
+        "turns": 20,
+        "signed": 11,
+        "doubles": 3,
+        "lots": 25,
+        "lateLots": 0,
+        "closed": 10,
+        "lateOrders": 0,
+        "waitingTwo": 6,
+        "queueBlocked": 17,
+        "queueAlone": 11,
+        "belowFive": 9,
+        "cashMin": 223050,
+        "decisionMin": 448326,
+        "cashAtThird": 930231,
+        "firstWeek": {
+          "signed": [
+            "o105",
+            "o109"
+          ],
+          "waiting": 1
+        },
+        "firstFour": {
+          "lots": 3,
+          "waitingTwo": 1,
+          "lateLots": 0,
+          "cash": 804428
+        },
+        "investment": null,
+        "finalFourLots": 7
+      },
+      "staggered": {
+        "third": 122,
+        "turns": 9,
+        "signed": 5,
+        "doubles": 0,
+        "lots": 10,
+        "lateLots": 0,
+        "closed": 4,
+        "lateOrders": 0,
+        "waitingTwo": 2,
+        "queueBlocked": 7,
+        "queueAlone": 3,
+        "belowFive": 6,
+        "cashMin": 645868,
+        "decisionMin": 645868,
+        "cashAtThird": 1138350,
+        "firstWeek": {
+          "signed": [
+            "o105"
+          ],
+          "waiting": 1
+        },
+        "firstFour": {
+          "lots": 3,
+          "waitingTwo": 1,
+          "lateLots": 0,
+          "cash": 812228
+        },
+        "investment": null,
+        "finalFourLots": 6
+      },
+      "small": {
+        "third": 124,
+        "turns": 11,
+        "signed": 8,
+        "doubles": 1,
+        "lots": 13,
+        "lateLots": 0,
+        "closed": 8,
+        "lateOrders": 0,
+        "waitingTwo": 1,
+        "queueBlocked": 4,
+        "queueAlone": 3,
+        "belowFive": 8,
+        "cashMin": 638068,
+        "decisionMin": 638068,
+        "cashAtThird": 1258579,
+        "firstWeek": {
+          "signed": [
+            "o110",
+            "o105"
+          ],
+          "waiting": 1
+        },
+        "firstFour": {
+          "lots": 3,
+          "waitingTwo": 0,
+          "lateLots": 0,
+          "cash": 873444
+        },
+        "investment": null,
+        "finalFourLots": 7
+      },
+      "lab": {
+        "third": 119,
+        "turns": 6,
+        "signed": 4,
+        "doubles": 1,
+        "lots": 7,
+        "lateLots": 0,
+        "closed": 2,
+        "lateOrders": 0,
+        "waitingTwo": 1,
+        "queueBlocked": 4,
+        "queueAlone": 1,
+        "belowFive": 5,
+        "cashMin": 391868,
+        "decisionMin": 391868,
+        "cashAtThird": 920494,
+        "firstWeek": {
+          "signed": [
+            "o105",
+            "o109"
+          ],
+          "waiting": 1
+        },
+        "firstFour": {
+          "lots": 4,
+          "waitingTwo": 1,
+          "lateLots": 0,
+          "cash": 685020
+        },
+        "investment": {
+          "week": 113,
+          "cash": 250000,
+          "science": 12,
+          "weekly": 4000,
+          "before": 1.4,
+          "after": 2.07
+        },
+        "finalFourLots": 6
+      }
+    },
+    {
+      "seed": 112,
+      "firstReady": 96,
+      "first": 99,
+      "second": 100,
+      "cash": 766792,
+      "active": [
+        "o95"
+      ],
+      "offers": [
+        {
+          "id": "o98",
+          "client": "Oster & Vale",
+          "batches": 2
+        },
+        {
+          "id": "o101",
+          "client": "Monteluce",
+          "batches": 1
+        },
+        {
+          "id": "o103",
+          "client": "Siena Labs",
+          "batches": 1
+        }
+      ],
+      "immediate": {
+        "third": 103,
+        "turns": 3,
+        "signed": 2,
+        "doubles": 0,
+        "lots": 3,
+        "lateLots": 0,
+        "closed": 2,
+        "lateOrders": 0,
+        "waitingTwo": 0,
+        "queueBlocked": 3,
+        "queueAlone": 2,
+        "belowFive": 1,
+        "cashMin": 766792,
+        "decisionMin": 766792,
+        "cashAtThird": 818476,
+        "firstWeek": {
+          "signed": [
+            "o98"
+          ],
+          "waiting": 1
+        },
+        "firstFour": null,
+        "investment": null,
+        "finalFourLots": 5
+      },
+      "staggered": {
+        "third": 103,
+        "turns": 3,
+        "signed": 2,
+        "doubles": 0,
+        "lots": 3,
+        "lateLots": 0,
+        "closed": 2,
+        "lateOrders": 0,
+        "waitingTwo": 0,
+        "queueBlocked": 3,
+        "queueAlone": 2,
+        "belowFive": 1,
+        "cashMin": 766792,
+        "decisionMin": 766792,
+        "cashAtThird": 818476,
+        "firstWeek": {
+          "signed": [
+            "o98"
+          ],
+          "waiting": 1
+        },
+        "firstFour": null,
+        "investment": null,
+        "finalFourLots": 5
+      },
+      "small": {
+        "third": 107,
+        "turns": 7,
+        "signed": 5,
+        "doubles": 0,
+        "lots": 7,
+        "lateLots": 0,
+        "closed": 5,
+        "lateOrders": 0,
+        "waitingTwo": 1,
+        "queueBlocked": 7,
+        "queueAlone": 2,
+        "belowFive": 5,
+        "cashMin": 718919,
+        "decisionMin": 718919,
+        "cashAtThird": 997094,
+        "firstWeek": {
+          "signed": [
+            "o101"
+          ],
+          "waiting": 1
+        },
+        "firstFour": {
+          "lots": 4,
+          "waitingTwo": 1,
+          "lateLots": 0,
+          "cash": 873216
+        },
+        "investment": null,
+        "finalFourLots": 5
+      },
+      "lab": {
+        "third": 103,
+        "turns": 3,
+        "signed": 2,
+        "doubles": 0,
+        "lots": 3,
+        "lateLots": 0,
+        "closed": 2,
+        "lateOrders": 0,
+        "waitingTwo": 0,
+        "queueBlocked": 3,
+        "queueAlone": 2,
+        "belowFive": 1,
+        "cashMin": 516792,
+        "decisionMin": 532166,
+        "cashAtThird": 556476,
+        "firstWeek": {
+          "signed": [
+            "o98"
+          ],
+          "waiting": 1
+        },
+        "firstFour": null,
+        "investment": {
+          "week": 100,
+          "cash": 250000,
+          "science": 12,
+          "weekly": 4000,
+          "before": 1.4,
+          "after": 1.98
+        },
+        "finalFourLots": 5
+      }
+    },
+    {
+      "seed": 197,
+      "firstReady": 130,
+      "first": 133,
+      "second": 138,
+      "cash": 997002,
+      "active": [
+        "o130",
+        "o132"
+      ],
+      "offers": [
+        {
+          "id": "o134",
+          "client": "Lumen",
+          "batches": 2
+        },
+        {
+          "id": "o135",
+          "client": "Nara",
+          "batches": 3
+        }
+      ],
+      "immediate": {
+        "third": 161,
+        "turns": 23,
+        "signed": 14,
+        "doubles": 4,
+        "lots": 32,
+        "lateLots": 1,
+        "closed": 15,
+        "lateOrders": 1,
+        "waitingTwo": 6,
+        "queueBlocked": 23,
+        "queueAlone": 23,
+        "belowFive": 0,
+        "cashMin": 250201,
+        "decisionMin": 250201,
+        "cashAtThird": 1813665,
+        "firstWeek": {
+          "signed": [],
+          "waiting": 0
+        },
+        "firstFour": {
+          "lots": 6,
+          "waitingTwo": 1,
+          "lateLots": 0,
+          "cash": 423877
+        },
+        "investment": null,
+        "finalFourLots": 6
+      },
+      "staggered": {
+        "third": 168,
+        "turns": 30,
+        "signed": 18,
+        "doubles": 0,
+        "lots": 42,
+        "lateLots": 2,
+        "closed": 19,
+        "lateOrders": 2,
+        "waitingTwo": 9,
+        "queueBlocked": 30,
+        "queueAlone": 27,
+        "belowFive": 3,
+        "cashMin": 250201,
+        "decisionMin": 250201,
+        "cashAtThird": 2344525,
+        "firstWeek": {
+          "signed": [],
+          "waiting": 0
+        },
+        "firstFour": {
+          "lots": 6,
+          "waitingTwo": 1,
+          "lateLots": 0,
+          "cash": 423877
+        },
+        "investment": null,
+        "finalFourLots": 7
+      },
+      "small": {
+        "third": 142,
+        "turns": 4,
+        "signed": 3,
+        "doubles": 0,
+        "lots": 6,
+        "lateLots": 0,
+        "closed": 4,
+        "lateOrders": 0,
+        "waitingTwo": 0,
+        "queueBlocked": 4,
+        "queueAlone": 4,
+        "belowFive": 0,
+        "cashMin": 253835,
+        "decisionMin": 471547,
+        "cashAtThird": 470232,
+        "firstWeek": {
+          "signed": [],
+          "waiting": 0
+        },
+        "firstFour": {
+          "lots": 6,
+          "waitingTwo": 0,
+          "lateLots": 0,
+          "cash": 470232
+        },
+        "investment": null,
+        "finalFourLots": 6
+      },
+      "lab": {
+        "third": 142,
+        "turns": 4,
+        "signed": 2,
+        "doubles": 0,
+        "lots": 7,
+        "lateLots": 0,
+        "closed": 3,
+        "lateOrders": 0,
+        "waitingTwo": 0,
+        "queueBlocked": 4,
+        "queueAlone": 4,
+        "belowFive": 0,
+        "cashMin": 305065,
+        "decisionMin": 992908,
+        "cashAtThird": 319150,
+        "firstWeek": {
+          "signed": [],
+          "waiting": 0
+        },
+        "firstFour": {
+          "lots": 7,
+          "waitingTwo": 0,
+          "lateLots": 0,
+          "cash": 319150
+        },
+        "investment": {
+          "week": 138,
+          "cash": 250000,
+          "science": 12,
+          "weekly": 4000,
+          "before": 1.4,
+          "after": 2.07
+        },
+        "finalFourLots": 7
+      }
+    },
+    {
+      "seed": 8,
+      "firstReady": 100,
+      "first": 103,
+      "second": 105,
+      "cash": 737591,
+      "active": [
+        "o103"
+      ],
+      "offers": [
+        {
+          "id": "o104",
+          "client": "Monteluce",
+          "batches": 1
+        },
+        {
+          "id": "o106",
+          "client": "Quill",
+          "batches": 2
+        }
+      ],
+      "immediate": {
+        "third": 117,
+        "turns": 12,
+        "signed": 7,
+        "doubles": 1,
+        "lots": 14,
+        "lateLots": 0,
+        "closed": 6,
+        "lateOrders": 0,
+        "waitingTwo": 4,
+        "queueBlocked": 12,
+        "queueAlone": 8,
+        "belowFive": 4,
+        "cashMin": 725263,
+        "decisionMin": 725263,
+        "cashAtThird": 838481,
+        "firstWeek": {
+          "signed": [
+            "o106"
+          ],
+          "waiting": 1
+        },
+        "firstFour": {
+          "lots": 5,
+          "waitingTwo": 1,
+          "lateLots": 0,
+          "cash": 1037086
+        },
+        "investment": null,
+        "finalFourLots": 5
+      },
+      "staggered": {
+        "third": 116,
+        "turns": 11,
+        "signed": 6,
+        "doubles": 0,
+        "lots": 12,
+        "lateLots": 0,
+        "closed": 5,
+        "lateOrders": 0,
+        "waitingTwo": 3,
+        "queueBlocked": 11,
+        "queueAlone": 6,
+        "belowFive": 5,
+        "cashMin": 586579,
+        "decisionMin": 737591,
+        "cashAtThird": 586579,
+        "firstWeek": {
+          "signed": [
+            "o106"
+          ],
+          "waiting": 1
+        },
+        "firstFour": {
+          "lots": 5,
+          "waitingTwo": 1,
+          "lateLots": 0,
+          "cash": 1037086
+        },
+        "investment": null,
+        "finalFourLots": 5
+      },
+      "small": {
+        "third": 108,
+        "turns": 3,
+        "signed": 2,
+        "doubles": 0,
+        "lots": 3,
+        "lateLots": 0,
+        "closed": 2,
+        "lateOrders": 0,
+        "waitingTwo": 0,
+        "queueBlocked": 3,
+        "queueAlone": 2,
+        "belowFive": 1,
+        "cashMin": 737591,
+        "decisionMin": 737591,
+        "cashAtThird": 868915,
+        "firstWeek": {
+          "signed": [
+            "o106"
+          ],
+          "waiting": 1
+        },
+        "firstFour": null,
+        "investment": null,
+        "finalFourLots": 5
+      },
+      "lab": {
+        "third": 108,
+        "turns": 3,
+        "signed": 2,
+        "doubles": 0,
+        "lots": 4,
+        "lateLots": 0,
+        "closed": 2,
+        "lateOrders": 0,
+        "waitingTwo": 0,
+        "queueBlocked": 3,
+        "queueAlone": 2,
+        "belowFive": 1,
+        "cashMin": 487591,
+        "decisionMin": 518923,
+        "cashAtThird": 718899,
+        "firstWeek": {
+          "signed": [
+            "o106"
+          ],
+          "waiting": 1
+        },
+        "firstFour": null,
+        "investment": {
+          "week": 105,
+          "cash": 250000,
+          "science": 12,
+          "weekly": 4000,
+          "before": 1.4,
+          "after": 1.98
+        },
+        "finalFourLots": 6
+      }
+    },
+    {
+      "seed": 222,
+      "firstReady": 130,
+      "first": 133,
+      "second": 134,
+      "cash": 968463,
+      "active": [
+        "o127"
+      ],
+      "offers": [
+        {
+          "id": "o124",
+          "client": "Ilex",
+          "batches": 1
+        },
+        {
+          "id": "o128",
+          "client": "Siena Labs",
+          "batches": 1
+        },
+        {
+          "id": "o130",
+          "client": "Nara",
+          "batches": 3
+        }
+      ],
+      "immediate": {
+        "third": 149,
+        "turns": 15,
+        "signed": 8,
+        "doubles": 0,
+        "lots": 22,
+        "lateLots": 0,
+        "closed": 9,
+        "lateOrders": 0,
+        "waitingTwo": 5,
+        "queueBlocked": 15,
+        "queueAlone": 13,
+        "belowFive": 2,
+        "cashMin": 179069,
+        "decisionMin": 179069,
+        "cashAtThird": 986837,
+        "firstWeek": {
+          "signed": [
+            "o130"
+          ],
+          "waiting": 2
+        },
+        "firstFour": {
+          "lots": 6,
+          "waitingTwo": 2,
+          "lateLots": 0,
+          "cash": 866152
+        },
+        "investment": null,
+        "finalFourLots": 6
+      },
+      "staggered": {
+        "third": 149,
+        "turns": 15,
+        "signed": 8,
+        "doubles": 0,
+        "lots": 22,
+        "lateLots": 0,
+        "closed": 9,
+        "lateOrders": 0,
+        "waitingTwo": 5,
+        "queueBlocked": 15,
+        "queueAlone": 13,
+        "belowFive": 2,
+        "cashMin": 179069,
+        "decisionMin": 179069,
+        "cashAtThird": 986837,
+        "firstWeek": {
+          "signed": [
+            "o130"
+          ],
+          "waiting": 2
+        },
+        "firstFour": {
+          "lots": 6,
+          "waitingTwo": 2,
+          "lateLots": 0,
+          "cash": 866152
+        },
+        "investment": null,
+        "finalFourLots": 6
+      },
+      "small": {
+        "third": 165,
+        "turns": 31,
+        "signed": 23,
+        "doubles": 8,
+        "lots": 36,
+        "lateLots": 1,
+        "closed": 22,
+        "lateOrders": 1,
+        "waitingTwo": 9,
+        "queueBlocked": 27,
+        "queueAlone": 16,
+        "belowFive": 15,
+        "cashMin": 135873,
+        "decisionMin": 135873,
+        "cashAtThird": 1569022,
+        "firstWeek": {
+          "signed": [
+            "o124"
+          ],
+          "waiting": 2
+        },
+        "firstFour": {
+          "lots": 5,
+          "waitingTwo": 2,
+          "lateLots": 0,
+          "cash": 860930
+        },
+        "investment": null,
+        "finalFourLots": 6
+      },
+      "lab": {
+        "third": 145,
+        "turns": 11,
+        "signed": 6,
+        "doubles": 1,
+        "lots": 16,
+        "lateLots": 0,
+        "closed": 5,
+        "lateOrders": 0,
+        "waitingTwo": 4,
+        "queueBlocked": 11,
+        "queueAlone": 9,
+        "belowFive": 2,
+        "cashMin": 329950,
+        "decisionMin": 507655,
+        "cashAtThird": 796233,
+        "firstWeek": {
+          "signed": [
+            "o130"
+          ],
+          "waiting": 2
+        },
+        "firstFour": {
+          "lots": 6,
+          "waitingTwo": 2,
+          "lateLots": 0,
+          "cash": 1089152
+        },
+        "investment": {
+          "week": 134,
+          "cash": 250000,
+          "science": 12,
+          "weekly": 4000,
+          "before": 1.4,
+          "after": 2.07
+        },
+        "finalFourLots": 6
+      }
+    },
+    {
+      "seed": 35,
+      "firstReady": 110,
+      "first": 112,
+      "second": 116,
+      "cash": 917993,
+      "active": [
+        "o109"
+      ],
+      "offers": [
+        {
+          "id": "o110",
+          "client": "Monteluce",
+          "batches": 1
+        },
+        {
+          "id": "o112",
+          "client": "Oster & Vale",
+          "batches": 2
+        },
+        {
+          "id": "o114",
+          "client": "Lumen",
+          "batches": 2
+        }
+      ],
+      "immediate": {
+        "third": 144,
+        "turns": 28,
+        "signed": 18,
+        "doubles": 2,
+        "lots": 40,
+        "lateLots": 0,
+        "closed": 18,
+        "lateOrders": 0,
+        "waitingTwo": 8,
+        "queueBlocked": 27,
+        "queueAlone": 22,
+        "belowFive": 6,
+        "cashMin": 235724,
+        "decisionMin": 235724,
+        "cashAtThird": 2294798,
+        "firstWeek": {
+          "signed": [
+            "o112"
+          ],
+          "waiting": 1
+        },
+        "firstFour": {
+          "lots": 4,
+          "waitingTwo": 2,
+          "lateLots": 0,
+          "cash": 615630
+        },
+        "investment": null,
+        "finalFourLots": 5
+      },
+      "staggered": {
+        "third": 128,
+        "turns": 12,
+        "signed": 8,
+        "doubles": 0,
+        "lots": 17,
+        "lateLots": 0,
+        "closed": 7,
+        "lateOrders": 0,
+        "waitingTwo": 3,
+        "queueBlocked": 12,
+        "queueAlone": 7,
+        "belowFive": 5,
+        "cashMin": 439055,
+        "decisionMin": 586056,
+        "cashAtThird": 796828,
+        "firstWeek": {
+          "signed": [
+            "o112"
+          ],
+          "waiting": 1
+        },
+        "firstFour": {
+          "lots": 4,
+          "waitingTwo": 1,
+          "lateLots": 0,
+          "cash": 635030
+        },
+        "investment": null,
+        "finalFourLots": 8
+      },
+      "small": {
+        "third": 119,
+        "turns": 3,
+        "signed": 2,
+        "doubles": 0,
+        "lots": 3,
+        "lateLots": 0,
+        "closed": 2,
+        "lateOrders": 0,
+        "waitingTwo": 0,
+        "queueBlocked": 3,
+        "queueAlone": 1,
+        "belowFive": 2,
+        "cashMin": 917993,
+        "decisionMin": 917993,
+        "cashAtThird": 998691,
+        "firstWeek": {
+          "signed": [
+            "o110"
+          ],
+          "waiting": 1
+        },
+        "firstFour": null,
+        "investment": null,
+        "finalFourLots": 5
+      },
+      "lab": {
+        "third": 119,
+        "turns": 3,
+        "signed": 2,
+        "doubles": 0,
+        "lots": 4,
+        "lateLots": 0,
+        "closed": 2,
+        "lateOrders": 0,
+        "waitingTwo": 0,
+        "queueBlocked": 3,
+        "queueAlone": 1,
+        "belowFive": 2,
+        "cashMin": 667993,
+        "decisionMin": 668293,
+        "cashAtThird": 965587,
+        "firstWeek": {
+          "signed": [
+            "o112"
+          ],
+          "waiting": 1
+        },
+        "firstFour": null,
+        "investment": {
+          "week": 116,
+          "cash": 250000,
+          "science": 12,
+          "weekly": 4000,
+          "before": 1.4,
+          "after": 2.07
+        },
+        "finalFourLots": 6
+      }
+    },
+    {
+      "seed": 6,
+      "firstReady": 110,
+      "first": 113,
+      "second": 115,
+      "cash": 875557,
+      "active": [],
+      "offers": [
+        {
+          "id": "o107",
+          "client": "Marrow",
+          "batches": 2
+        },
+        {
+          "id": "o109",
+          "client": "Quill",
+          "batches": 2
+        },
+        {
+          "id": "o112",
+          "client": "Monteluce",
+          "batches": 2
+        }
+      ],
+      "immediate": {
+        "third": 179,
+        "turns": 64,
+        "signed": 38,
+        "doubles": 10,
+        "lots": 82,
+        "lateLots": 2,
+        "closed": 37,
+        "lateOrders": 2,
+        "waitingTwo": 24,
+        "queueBlocked": 64,
+        "queueAlone": 47,
+        "belowFive": 17,
+        "cashMin": 170028,
+        "decisionMin": 336800,
+        "cashAtThird": 3278625,
+        "firstWeek": {
+          "signed": [
+            "o107",
+            "o109"
+          ],
+          "waiting": 2
+        },
+        "firstFour": {
+          "lots": 4,
+          "waitingTwo": 1,
+          "lateLots": 0,
+          "cash": 949608
+        },
+        "investment": null,
+        "finalFourLots": 6
+      },
+      "staggered": {
+        "third": 130,
+        "turns": 15,
+        "signed": 8,
+        "doubles": 0,
+        "lots": 16,
+        "lateLots": 0,
+        "closed": 6,
+        "lateOrders": 0,
+        "waitingTwo": 3,
+        "queueBlocked": 12,
+        "queueAlone": 4,
+        "belowFive": 11,
+        "cashMin": 628445,
+        "decisionMin": 650034,
+        "cashAtThird": 819840,
+        "firstWeek": {
+          "signed": [
+            "o107"
+          ],
+          "waiting": 1
+        },
+        "firstFour": {
+          "lots": 4,
+          "waitingTwo": 0,
+          "lateLots": 0,
+          "cash": 961208
+        },
+        "investment": null,
+        "finalFourLots": 6
+      },
+      "small": {
+        "third": 120,
+        "turns": 5,
+        "signed": 4,
+        "doubles": 1,
+        "lots": 5,
+        "lateLots": 0,
+        "closed": 3,
+        "lateOrders": 0,
+        "waitingTwo": 1,
+        "queueBlocked": 5,
+        "queueAlone": 2,
+        "belowFive": 3,
+        "cashMin": 732000,
+        "decisionMin": 732000,
+        "cashAtThird": 1053215,
+        "firstWeek": {
+          "signed": [
+            "o107",
+            "o109"
+          ],
+          "waiting": 2
+        },
+        "firstFour": {
+          "lots": 4,
+          "waitingTwo": 1,
+          "lateLots": 0,
+          "cash": 941808
+        },
+        "investment": null,
+        "finalFourLots": 5
+      },
+      "lab": {
+        "third": 123,
+        "turns": 8,
+        "signed": 6,
+        "doubles": 2,
+        "lots": 10,
+        "lateLots": 0,
+        "closed": 4,
+        "lateOrders": 0,
+        "waitingTwo": 2,
+        "queueBlocked": 8,
+        "queueAlone": 6,
+        "belowFive": 2,
+        "cashMin": 478000,
+        "decisionMin": 478000,
+        "cashAtThird": 1047470,
+        "firstWeek": {
+          "signed": [
+            "o107",
+            "o109"
+          ],
+          "waiting": 2
+        },
+        "firstFour": {
+          "lots": 4,
+          "waitingTwo": 2,
+          "lateLots": 0,
+          "cash": 672008
+        },
+        "investment": {
+          "week": 115,
+          "cash": 250000,
+          "science": 12,
+          "weekly": 4000,
+          "before": 1.4,
+          "after": 2.07
+        },
+        "finalFourLots": 6
+      },
+      "queueRisk": {
+        "comparisons": 28,
+        "warnings": 17,
+        "differences": [],
+        "cases": [
+          {
+            "week": 115,
+            "client": "Marrow",
+            "next": "Quill",
+            "fault": 0,
+            "warning": {
+              "week": 116,
+              "waiting": 2,
+              "roomId": "s15"
+            },
+            "withoutOrder": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "withOrder": [
+              2,
+              1,
+              1,
+              0
+            ]
+          },
+          {
+            "week": 142,
+            "client": "Quill",
+            "next": "Marrow",
+            "fault": 1,
+            "warning": {
+              "week": 143,
+              "waiting": 2,
+              "roomId": "s15"
+            },
+            "withoutOrder": [
+              1,
+              0,
+              0,
+              0
+            ],
+            "withOrder": [
+              2,
+              1,
+              0,
+              0
+            ]
+          },
+          {
+            "week": 148,
+            "client": "Siena Labs",
+            "next": "Nara",
+            "fault": 2,
+            "warning": {
+              "week": 150,
+              "waiting": 2,
+              "roomId": "s15"
+            },
+            "withoutOrder": [
+              1,
+              1,
+              0,
+              0
+            ],
+            "withOrder": [
+              1,
+              2,
+              2,
+              0
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "seed": 120,
+      "firstReady": 111,
+      "first": 113,
+      "second": 117,
+      "cash": 985970,
+      "active": [],
+      "offers": [
+        {
+          "id": "o115",
+          "client": "Quill",
+          "batches": 2
+        }
+      ],
+      "immediate": {
+        "third": 142,
+        "turns": 25,
+        "signed": 16,
+        "doubles": 2,
+        "lots": 33,
+        "lateLots": 0,
+        "closed": 15,
+        "lateOrders": 0,
+        "waitingTwo": 7,
+        "queueBlocked": 24,
+        "queueAlone": 17,
+        "belowFive": 8,
+        "cashMin": 55527,
+        "decisionMin": 55527,
+        "cashAtThird": 1626106,
+        "firstWeek": {
+          "signed": [
+            "o115"
+          ],
+          "waiting": 1
+        },
+        "firstFour": {
+          "lots": 3,
+          "waitingTwo": 1,
+          "lateLots": 0,
+          "cash": 869854
+        },
+        "investment": null,
+        "finalFourLots": 8
+      },
+      "staggered": {
+        "third": 153,
+        "turns": 36,
+        "signed": 21,
+        "doubles": 0,
+        "lots": 43,
+        "lateLots": 1,
+        "closed": 19,
+        "lateOrders": 1,
+        "waitingTwo": 11,
+        "queueBlocked": 35,
+        "queueAlone": 21,
+        "belowFive": 15,
+        "cashMin": 287850,
+        "decisionMin": 367634,
+        "cashAtThird": 1618358,
+        "firstWeek": {
+          "signed": [
+            "o115"
+          ],
+          "waiting": 1
+        },
+        "firstFour": {
+          "lots": 3,
+          "waitingTwo": 1,
+          "lateLots": 0,
+          "cash": 869854
+        },
+        "investment": null,
+        "finalFourLots": 6
+      },
+      "small": {
+        "third": 130,
+        "turns": 13,
+        "signed": 8,
+        "doubles": 0,
+        "lots": 13,
+        "lateLots": 0,
+        "closed": 7,
+        "lateOrders": 0,
+        "waitingTwo": 3,
+        "queueBlocked": 12,
+        "queueAlone": 5,
+        "belowFive": 8,
+        "cashMin": 686103,
+        "decisionMin": 756847,
+        "cashAtThird": 978848,
+        "firstWeek": {
+          "signed": [
+            "o115"
+          ],
+          "waiting": 1
+        },
+        "firstFour": {
+          "lots": 3,
+          "waitingTwo": 1,
+          "lateLots": 0,
+          "cash": 880692
+        },
+        "investment": null,
+        "finalFourLots": 6
+      },
+      "lab": {
+        "third": 123,
+        "turns": 6,
+        "signed": 4,
+        "doubles": 0,
+        "lots": 7,
+        "lateLots": 0,
+        "closed": 2,
+        "lateOrders": 0,
+        "waitingTwo": 1,
+        "queueBlocked": 6,
+        "queueAlone": 3,
+        "belowFive": 3,
+        "cashMin": 609733,
+        "decisionMin": 609733,
+        "cashAtThird": 1132460,
+        "firstWeek": {
+          "signed": [
+            "o115"
+          ],
+          "waiting": 1
+        },
+        "firstFour": {
+          "lots": 4,
+          "waitingTwo": 1,
+          "lateLots": 0,
+          "cash": 804590
+        },
+        "investment": {
+          "week": 117,
+          "cash": 250000,
+          "science": 12,
+          "weekly": 4000,
+          "before": 1.4,
+          "after": 2.07
+        },
+        "finalFourLots": 6
+      }
+    }
+  ]
+}

@@ -1,3 +1,4 @@
+import { changeText } from "@/tycoon/engine/clientRelationship";
 import { reactionText } from "@/tycoon/engine/clientOffers";
 import {
   campusRoomName,
@@ -41,8 +42,18 @@ export function customerReceipt(g: Game) {
     const result = promiseReceipt(lot.promise);
     if (!result) return [];
     const name = clients.length > 1 ? lot.client + " · " : "";
-    const reaction = reactionText(lot.promise?.reaction);
-    return [name + result.text + (result.recovery ? ". " + result.recovery : "") + (reaction ? " " + reaction : "")];
+    const reaction = [
+      reactionText(lot.promise?.reaction),
+      changeText(lot.promise?.relationshipChange),
+    ]
+      .filter(Boolean)
+      .join(" ");
+    return [
+      name +
+        result.text +
+        (result.recovery ? ". " + result.recovery : "") +
+        (reaction ? " " + reaction : ""),
+    ];
   });
   const detail = [payments, ...effects].filter(Boolean).join("\n");
   // The transient banner shares space with the close button on small screens.
