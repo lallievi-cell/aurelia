@@ -1,3 +1,4 @@
+import { dealText } from "@/tycoon/engine/clientOffers";
 import { promiseFor, promiseTerms } from "@/tycoon/engine/clientPromise";
 import {useMemo} from "react";
 import {renewalPreview} from "@/tycoon/engine/dispatchDesk";
@@ -21,7 +22,7 @@ export function RenewalPanel({game,job,apply}:{game:Game;job:Job;apply:(value:Ga
       <p data-testid="renewal-estimate">Costi stimati {exactPay(quote.expectedCost)} · {quote.profit<0?"perdita prevista":"guadagno previsto"} {exactPay(Math.abs(quote.profit))}</p>:
       <p>Costi da stimare. {quote.blockedReason}</p>}
     <p>{quote.latePenalty?`In ritardo paghi ${exactPay(quote.latePenalty)}.`:"Nessuna penale per il ritardo."} Firmando dai la precedenza al rinnovo, anche sulle urgenze.</p>
-    <p>{promiseTerms(promiseFor(quote.offer)!)}</p>
+    <p>{quote.offer.clientDeal==="recurring"?"Siena ti lascia una settimana in più sul rinnovo.":dealText(quote.offer.clientDeal)??promiseTerms(promiseFor(quote.offer)!)}</p>
     <p data-testid="renewal-impact">{quote.affected.length?"Ordini che potrebbero slittare · "+quote.affected.join(", "):"Nessun altro ordine in coda su questa linea."}</p>
     <button className="course-enrol" type="button" data-testid="sign-renewal" onClick={()=>apply(signRenewal(game,job.id))}>Firma e riserva la linea</button>
   </section>;

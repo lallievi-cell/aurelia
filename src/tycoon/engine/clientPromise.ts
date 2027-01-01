@@ -1,8 +1,10 @@
+import type { ClientReaction } from "@/tycoon/engine/clientOffers";
 import { BALANCE } from "@/tycoon/balance";
 import type { Job, Offer, ProductionReport } from "@/tycoon/model";
 
 export type ClientPromise = "date-v1" | "quality-v1" | "service-v1";
 export type PromiseResult = {
+  reaction?: ClientReaction;
   priority: ClientPromise;
   weeksLate: number;
   repeated: boolean;

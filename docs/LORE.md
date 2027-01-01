@@ -2,11 +2,11 @@
 
 ## WORLD · Le promesse dei dieci clienti
 
-[Roadmap v3.2](ROADMAP_GAMEPLAY_V32.md) · [Confronti prima delle modifiche](implementation/WORLD.0.md). I nomi e le note di partenza esistono. [WORLD.1a](implementation/WORLD.1a.md) applica le priorità di Oster e Marrow. Per gli altri clienti valgono ancora le regole comuni, salvo le protezioni della guida. Le proposte successive riguardano WORLD.1b–d. Il profilo vive nei contratti e nel campus. Tenere la battuta breve per lasciare visibili cifra, data e rischio.
+[Roadmap v3.2](ROADMAP_GAMEPLAY_V32.md) · [Dieci comportamenti implementati e limiti](implementation/WORLD.1c.md). Le frasi sotto sono indicazioni di tono. L’offerta e la ricevuta usano i [testi legati alle regole](../src/tycoon/engine/clientOffers.ts). Mantenere visibili cifra, data e rischio. Le iniziali restano provvisorie fino all’allineamento con grafica.
 
 | Cliente | Frase proposta | Scelta per chi dirige | Reazione da provare |
 |---|---|---|---|
-| Lumen | «Cominciamo con poco. Se funziona, ci risentiamo.» | Imparare il ciclo con il primo ordine protetto | Un primo errore lascia accessibile una prova. Nessuna ritorsione durante la guida |
+| Lumen | «Cominciamo con poco. Se funziona, ci risentiamo.» | Dare respiro alla linea con due settimane in più | Dopo uno scarto o un ritardo può ripartire da un lotto ordinario |
 | Oster & Vale | «Per noi conta la data.» | Difendere la scadenza invece di inseguire un’urgenza | Il ritardo pesa, la data rinegoziata è rispettata se mantenuta |
 | Marrow | «Niente scarti, per favore.» | Dare più spazio ai controlli | Uno scarto pesa più che per Lumen. Un recupero pulito ricostruisce il rapporto |
 | Siena Labs | «Possiamo tenere quel posto anche il mese prossimo?» | Riservare una linea oppure restare liberi | Rinnovo prevedibile se c’è capacità. Un rifiuto onesto non equivale a un mancato impegno |
@@ -15,7 +15,7 @@
 | Petra Bio | «Come ci proteggete da una partenza da rifare?» | Investire in affidabilità o rinviare la proposta | Il requisito sterile è distinto dal vantaggio dell’isolatore. La frase riflette la regola effettiva |
 | Ilex | «Il trimestre chiude venerdì. Anche questa volta.» | Tenere una linea libera per urgenze ben pagate | Premio e rischio sono espliciti. Niente richieste immediate a linea impossibile |
 | Monteluce | «Abbiamo bisogno di contarci anche la prossima settimana.» | Accettare margine minore per continuità | Distinguere fornitura, reputazione pubblica e consegna solidale su scorte vere |
-| Nara | «Il nuovo ufficio è ancora la cucina. Ma abbiamo un investitore.» | Scommettere su una startup prima che cresca | Mostrare questo testo solo dopo il finanziamento. Il rinvio lascia un’offerta piccola |
+| Nara | «Prima vediamo come va con due. Poi ne parliamo.» | Dimostrare di rispettare la data prima di aumentare i volumi | Dopo la prima consegna puntuale può chiedere tre lotti. Il finanziamento appartiene a WORLD.2c |
 
 ### Referenti e marchi in WORLD.1b
 

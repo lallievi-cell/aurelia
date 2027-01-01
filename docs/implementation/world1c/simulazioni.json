@@ -1,0 +1,336 @@
+{
+  "probes": {
+    "punctuality": [
+      {
+        "week": 11,
+        "late": 0,
+        "trustBefore": 34,
+        "trustAfter": 42,
+        "reputation": 47
+      },
+      {
+        "week": 11,
+        "late": 1,
+        "trustBefore": 34,
+        "trustAfter": 31,
+        "reputation": 46
+      }
+    ],
+    "eligibility": [
+      {
+        "trust": "initial",
+        "busy": false,
+        "sterile": 16,
+        "preferred": 16
+      },
+      {
+        "trust": 31,
+        "busy": false,
+        "sterile": 16,
+        "preferred": 16
+      },
+      {
+        "trust": 32,
+        "busy": false,
+        "sterile": 16,
+        "preferred": 16
+      },
+      {
+        "trust": 32,
+        "busy": true,
+        "sterile": 0,
+        "preferred": 0
+      }
+    ],
+    "owned": [
+      {
+        "reputation": 0,
+        "shifts": [],
+        "sharesBefore": [
+          8,
+          7,
+          6
+        ],
+        "sharesAfter": [
+          8,
+          7,
+          6
+        ],
+        "log": []
+      },
+      {
+        "reputation": 80,
+        "shifts": [],
+        "sharesBefore": [
+          8,
+          7,
+          6
+        ],
+        "sharesAfter": [
+          8,
+          7,
+          6
+        ],
+        "log": []
+      }
+    ],
+    "market": [
+      {
+        "withStock": [
+          {
+            "indication": "Respiratorio",
+            "sold": 4,
+            "left": 60
+          },
+          {
+            "indication": "Cardiologia",
+            "sold": 4,
+            "left": 60
+          }
+        ],
+        "empty": [
+          {
+            "indication": "Respiratorio",
+            "sold": 0,
+            "left": 0
+          },
+          {
+            "indication": "Cardiologia",
+            "sold": 0,
+            "left": 0
+          }
+        ],
+        "week": 40,
+        "shock": null,
+        "products": 0,
+        "demand": 40,
+        "api": 7800,
+        "estimate": {
+          "Respiratorio": 4,
+          "Cardiologia": 4
+        }
+      },
+      {
+        "withStock": [
+          {
+            "indication": "Respiratorio",
+            "sold": 9,
+            "left": 55
+          },
+          {
+            "indication": "Cardiologia",
+            "sold": 7,
+            "left": 57
+          }
+        ],
+        "empty": [
+          {
+            "indication": "Respiratorio",
+            "sold": 0,
+            "left": 0
+          },
+          {
+            "indication": "Cardiologia",
+            "sold": 0,
+            "left": 0
+          }
+        ],
+        "week": 40,
+        "shock": "Pandemia respiratoria",
+        "products": 0,
+        "demand": 64,
+        "api": 12090,
+        "estimate": {
+          "Respiratorio": 9,
+          "Cardiologia": 7
+        }
+      }
+    ]
+  },
+  "runs": [
+    {
+      "seed": 42,
+      "turns": 104,
+      "lots": 46,
+      "lateLots": 1,
+      "lateClosed": 1,
+      "lateWins": 0,
+      "pressure": 1,
+      "market": [
+        [
+          20,
+          "Caro materiali"
+        ],
+        [
+          52,
+          "Caro materiali"
+        ],
+        [
+          83,
+          "Caro materiali"
+        ],
+        [
+          93,
+          "Caro materiali"
+        ]
+      ],
+      "offers": 56,
+      "seen": 8,
+      "signed": 23,
+      "closed": 22,
+      "served": 6,
+      "repeats": 16,
+      "bankrupt": false
+    },
+    {
+      "seed": 79,
+      "turns": 104,
+      "lots": 41,
+      "lateLots": 1,
+      "lateClosed": 1,
+      "lateWins": 0,
+      "pressure": 1,
+      "market": [
+        [
+          41,
+          "Pandemia respiratoria"
+        ],
+        [
+          71,
+          "Caro materiali"
+        ],
+        [
+          87,
+          "Caro materiali"
+        ]
+      ],
+      "offers": 53,
+      "seen": 8,
+      "signed": 21,
+      "closed": 21,
+      "served": 7,
+      "repeats": 14,
+      "bankrupt": false
+    },
+    {
+      "seed": 116,
+      "turns": 104,
+      "lots": 43,
+      "lateLots": 2,
+      "lateClosed": 2,
+      "lateWins": 0,
+      "pressure": 1,
+      "market": [
+        [
+          41,
+          "Pandemia respiratoria"
+        ],
+        [
+          71,
+          "Caro materiali"
+        ],
+        [
+          87,
+          "Caro materiali"
+        ]
+      ],
+      "offers": 56,
+      "seen": 8,
+      "signed": 25,
+      "closed": 24,
+      "served": 8,
+      "repeats": 16,
+      "bankrupt": false
+    },
+    {
+      "seed": 153,
+      "turns": 104,
+      "lots": 44,
+      "lateLots": 1,
+      "lateClosed": 1,
+      "lateWins": 0,
+      "pressure": 1,
+      "market": [
+        [
+          41,
+          "Pandemia respiratoria"
+        ],
+        [
+          71,
+          "Caro materiali"
+        ],
+        [
+          87,
+          "Caro materiali"
+        ]
+      ],
+      "offers": 54,
+      "seen": 7,
+      "signed": 22,
+      "closed": 22,
+      "served": 5,
+      "repeats": 17,
+      "bankrupt": false
+    },
+    {
+      "seed": 190,
+      "turns": 104,
+      "lots": 43,
+      "lateLots": 0,
+      "lateClosed": 0,
+      "lateWins": 0,
+      "pressure": 3,
+      "market": [
+        [
+          41,
+          "Pandemia respiratoria"
+        ],
+        [
+          71,
+          "Caro materiali"
+        ],
+        [
+          87,
+          "Caro materiali"
+        ],
+        [
+          97,
+          "Pandemia respiratoria"
+        ]
+      ],
+      "offers": 53,
+      "seen": 8,
+      "signed": 23,
+      "closed": 22,
+      "served": 7,
+      "repeats": 15,
+      "bankrupt": false
+    },
+    {
+      "seed": 227,
+      "turns": 104,
+      "lots": 42,
+      "lateLots": 0,
+      "lateClosed": 0,
+      "lateWins": 0,
+      "pressure": 4,
+      "market": [
+        [
+          20,
+          "Caro materiali"
+        ],
+        [
+          82,
+          "Caro materiali"
+        ]
+      ],
+      "offers": 53,
+      "seen": 7,
+      "signed": 22,
+      "closed": 21,
+      "served": 7,
+      "repeats": 14,
+      "bankrupt": false
+    }
+  ]
+}

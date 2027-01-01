@@ -1,0 +1,78 @@
+{
+  "commands": [
+    "node scripts/world1c-fabbrica.mjs SEED",
+    "node scripts/world1c-fabbrica.mjs SEED --piccoli"
+  ],
+  "comparison": [
+    {
+      "seed": 13,
+      "first": 156,
+      "second": 157,
+      "thirdLargerFirst": 183,
+      "thirdSmallerFirst": 169
+    },
+    {
+      "seed": 42,
+      "first": 132,
+      "second": 134,
+      "thirdLargerFirst": 134,
+      "thirdSmallerFirst": 134
+    },
+    {
+      "seed": 79,
+      "first": 112,
+      "second": 113,
+      "thirdLargerFirst": 133,
+      "thirdSmallerFirst": 124
+    },
+    {
+      "seed": 112,
+      "first": 99,
+      "second": 100,
+      "thirdLargerFirst": 103,
+      "thirdSmallerFirst": 107
+    },
+    {
+      "seed": 197,
+      "first": 133,
+      "second": 138,
+      "thirdLargerFirst": 161,
+      "thirdSmallerFirst": 142
+    },
+    {
+      "seed": 8,
+      "first": 103,
+      "second": 105,
+      "thirdLargerFirst": 117,
+      "thirdSmallerFirst": 108
+    },
+    {
+      "seed": 222,
+      "first": 133,
+      "second": 134,
+      "thirdLargerFirst": 149,
+      "thirdSmallerFirst": 165
+    },
+    {
+      "seed": 35,
+      "first": 112,
+      "second": 116,
+      "thirdLargerFirst": 144,
+      "thirdSmallerFirst": 119
+    },
+    {
+      "seed": 6,
+      "first": 113,
+      "second": 115,
+      "thirdLargerFirst": 179,
+      "thirdSmallerFirst": 120
+    },
+    {
+      "seed": 120,
+      "first": 113,
+      "second": 117,
+      "thirdLargerFirst": 142,
+      "thirdSmallerFirst": 130
+    }
+  ]
+}

@@ -36,7 +36,13 @@ L’incassato è la parte di quel valore già pagata. Per i contratti con antici
 
 Se il tempo stimato coincide con tutte le settimane concesse, la bacheca, il bilancio e la scheda segnalano «Tempi stretti». L’offerta permette di ispezionare il punto critico. Il preventivo non detrae ancora una penale. L’ordine introduttivo resta protetto.
 
-Budget e sensibilità descrivono i personaggi. Le condizioni effettive compaiono nella proposta. WORLD.1c deve tradurre queste differenze in scelte commerciali osservabili. WORLD.2 introdurrà i livelli di relazione.
+## WORLD.1c · Per chi tenere la linea libera?
+
+Il cliente cambia termini e opportunità nella [proposta](implementation/WORLD.1c.md). Un solo testo spiega la differenza, il profilo resta facoltativo e la ricevuta racconta la conseguenza. Non ricalcolare una vecchia proposta o un ordine firmato quando cambiano reputazione, fiducia e macchine. L’ordine introduttivo conserva le sue protezioni.
+
+Prima si verifica la compatibilità. Nordlicht e Petra Bio lavorano solo con la Suite sterile. Sotto 32 di fiducia chiedono un lotto di prova al 96% della tariffa, senza premio né rinnovo. Si può riprovare. Raggiunta la soglia possono trattare un accordo se ci sono capacità e controlli. L’isolatore riduce il rischio. Lumen concede più tempo, Siena premia la continuità, Nara aumenta il volume dopo una consegna puntuale. Oster e Marrow giudicano rispettivamente data e scarti. Ilex cerca urgenze. Quill e Monteluce pagano meno e offrono rispettivamente conoscenza e reputazione. [Condizioni numeriche e limiti](implementation/WORLD.1c.md#le-dieci-scelte).
+
+Nel margine stimato ciascuna linea operativa sostiene una quota dei costi fissi del campus, anche se le altre lavorano in fasce diverse. La stima presuppone che le linee lavorino. I costi settimanali effettivi restano interi. Dopo il primo lotto, un potenziamento che lascia meno di tre settimane di spese fisse, inclusa la nuova manutenzione, mostra la cassa residua e si può acquistare comunque. I livelli della relazione arrivano con WORLD.2.
 
 ## Eventi, conseguenze e Radio Campus · 1 gennaio 2027
 

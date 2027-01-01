@@ -170,8 +170,10 @@ export function play(id, slot, focus, seed, replay = false, observe, options = {
       }
       for (const r of g.rooms) {
         if (!["pilot", "plant", "qc"].includes(r.type)) continue;
-        if (firstReady && g.cash > 1_000_000 && !m.canUpgradeGear(g, r.id, 0))
+        if (firstReady && g.cash > 1_000_000 && !m.canUpgradeGear(g, r.id, 0)) {
+          if (options.keepReserve && m.upgradeReserve(g, r.slots[0].item).short) continue;
           apply(m.upgradeGear(g, r.id, 0));
+        }
       }
     }
     if (
@@ -189,7 +191,10 @@ export function play(id, slot, focus, seed, replay = false, observe, options = {
       apply(m.startCourse(g, room.id, student.id));
     }
     if (firstReady) {
-      for (const o of [...g.offers].sort((a, b) => b.batches - a.batches)) {
+      // WORLD.1c diagnostic only. Both routes use the same orders until star two.
+      const smallerFirst = options.smallerFirst && g.scenario.stars === 2;
+      const bySize = (a, b) => smallerFirst ? a.batches - b.batches : b.batches - a.batches;
+      for (const o of [...g.offers].sort(bySize)) {
         if (g.jobs.length >= 2) break;
         if (!m.deskLines(g, o.tier).some((l) => l.ready)) continue;
         apply(m.acceptOffer(g, o.id));

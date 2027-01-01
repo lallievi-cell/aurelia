@@ -16,7 +16,9 @@
 
 **[WORLD.1b · Memoria](implementation/WORLD.1b.md)** · Dal nome si ritrovano scadenza, esito e prossima occasione. Lo storico resta disponibile quando la ricevuta esce dal Diario. Totali e incassi sono del singolo campus. Il profilo resta facoltativo.
 
-**Prossimo passaggio · WORLD.1c.** Rendere riconoscibili le scelte dei dieci committenti anche nelle offerte, nei rinnovi e negli accordi. Prima risolvere la compatibilità per Nordlicht e Petra a 31 e 32 di fiducia e a catalogo occupato. Poi misurare se chi gioca sa spiegare la differenza tra due offerte senza consultare il glossario. Seguire la [specifica v3.2](ROADMAP_GAMEPLAY_V32.md).
+**[WORLD.1c · Dieci comportamenti](implementation/WORLD.1c.md)** · Petra e Nordlicht chiedono la Suite, Siena può tornare subito, Quill scambia parte del prezzo per conoscenza. La firma fissa la proposta. [60 carriere a nove stelle](implementation/world1c/carriere.json). Verificare su giocatori quanto contano davvero le differenze nella scelta.
+
+**Prossimo passaggio · WORLD.2a.** Mostrare nella scheda il livello del rapporto e il passo utile per migliorarlo. Misurare la capacità di rispettare un altro impegno quando i controlli si accumulano in Fabbrica. WORLD.1d resta con M8.
 
 **Catalogo attivo** · [51 tecnologie, 31 stanze, 102 attrezzature](CONTENT_INVENTORY.md), tre scenari da tre stelle e Sandbox. Il test tecnico a 75 nodi misura la capacità dell’albero. I 24 sblocchi e le 7 stanze restanti sono ancora da sviluppare.
 

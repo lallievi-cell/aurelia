@@ -1,3 +1,4 @@
+import { reactionText } from "@/tycoon/engine/clientOffers";
 import {
   campusRoomName,
   difficultyProfile,
@@ -40,7 +41,8 @@ export function customerReceipt(g: Game) {
     const result = promiseReceipt(lot.promise);
     if (!result) return [];
     const name = clients.length > 1 ? lot.client + " · " : "";
-    return [name + result.text + (result.recovery ? ". " + result.recovery : "")];
+    const reaction = reactionText(lot.promise?.reaction);
+    return [name + result.text + (result.recovery ? ". " + result.recovery : "") + (reaction ? " " + reaction : "")];
   });
   const detail = [payments, ...effects].filter(Boolean).join("\n");
   // The transient banner shares space with the close button on small screens.

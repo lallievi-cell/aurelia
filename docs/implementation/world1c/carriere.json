@@ -1,0 +1,540 @@
+{
+  "reference": "0232f8e4c102d535fa9e493f157f227e8693f685",
+  "commands": [
+    "tmp=$(mktemp -d)",
+    "git archive 0232f8e4c102d535fa9e493f157f227e8693f685 src/tycoon scripts/aurelia-test-loader.mjs scripts/ux85-fixture.mjs scripts/ux87-career.mjs package.json | tar -x -C \"$tmp\"",
+    "ln -s \"$PWD/node_modules\" \"$tmp/node_modules\"",
+    "node \"$tmp/scripts/ux87-career.mjs\" > \"$tmp/before.jsonl\"",
+    "node scripts/ux87-career.mjs > \"$tmp/after.jsonl\"",
+    "node scripts/world1c-economy.mjs --careers \"$tmp/before.jsonl\" \"$tmp/after.jsonl\" > \"$tmp/carriere.json\"",
+    "cmp \"$tmp/carriere.json\" docs/implementation/world1c/carriere.json"
+  ],
+  "totals": {
+    "before": {
+      "careers": 60,
+      "campuses": 180,
+      "firstDeliveryS4": 180,
+      "stars": 540,
+      "awardWeeks": 534,
+      "turns": 12627
+    },
+    "after": {
+      "careers": 60,
+      "campuses": 180,
+      "firstDeliveryS4": 180,
+      "stars": 540,
+      "awardWeeks": 536,
+      "turns": 12306
+    }
+  },
+  "groups": [
+    {
+      "compact": false,
+      "difficulty": "standard",
+      "count": 20,
+      "before": {
+        "officina3": {
+          "min": 45,
+          "median": 47,
+          "max": 52
+        },
+        "crescita3": {
+          "min": 44,
+          "median": 50,
+          "max": 55
+        },
+        "classC": {
+          "min": 30,
+          "median": 36,
+          "max": 40
+        },
+        "line2": {
+          "min": 72,
+          "median": 78.5,
+          "max": 130
+        },
+        "waitForLine2": {
+          "min": 34,
+          "median": 43.5,
+          "max": 95
+        },
+        "line2ToFirstStar": {
+          "min": 2,
+          "median": 3,
+          "max": 3
+        },
+        "line2ToThirdStar": {
+          "min": 4,
+          "median": 10,
+          "max": 24
+        },
+        "fabbrica3": {
+          "min": 78,
+          "median": 100.5,
+          "max": 134
+        },
+        "fabbricaMinCash": {
+          "min": 222404,
+          "median": 518322,
+          "max": 813455
+        },
+        "negativeCash": []
+      },
+      "after": {
+        "officina3": {
+          "min": 44,
+          "median": 47,
+          "max": 53
+        },
+        "crescita3": {
+          "min": 44,
+          "median": 50,
+          "max": 86
+        },
+        "classC": {
+          "min": 31,
+          "median": 36,
+          "max": 40
+        },
+        "line2": {
+          "min": 43,
+          "median": 79,
+          "max": 130
+        },
+        "waitForLine2": {
+          "min": 6,
+          "median": 41,
+          "max": 96
+        },
+        "line2ToFirstStar": {
+          "min": 2,
+          "median": 3,
+          "max": 3
+        },
+        "line2ToThirdStar": {
+          "min": 5,
+          "median": 11,
+          "max": 28
+        },
+        "fabbrica3": {
+          "min": 52,
+          "median": 93,
+          "max": 137
+        },
+        "fabbricaMinCash": {
+          "min": 161820,
+          "median": 440135,
+          "max": 867550
+        },
+        "negativeCash": []
+      },
+      "fabbrica3Delta": {
+        "min": -68,
+        "median": -1,
+        "max": 17
+      },
+      "earlier": 10,
+      "same": 2,
+      "later": 8,
+      "weeksBySeedAndFocus": {
+        "13-sintesi": 16,
+        "13-biologici": 14,
+        "42-sintesi": -24,
+        "42-biologici": -38,
+        "79-sintesi": -52,
+        "79-biologici": 3,
+        "112-sintesi": -67,
+        "112-biologici": -56,
+        "197-sintesi": 1,
+        "197-biologici": -68,
+        "8-sintesi": -48,
+        "8-biologici": -15,
+        "222-sintesi": 16,
+        "222-biologici": 16,
+        "35-sintesi": -5,
+        "35-biologici": 12,
+        "6-sintesi": 0,
+        "6-biologici": 0,
+        "120-sintesi": -2,
+        "120-biologici": 17
+      }
+    },
+    {
+      "compact": false,
+      "difficulty": "sfida",
+      "count": 20,
+      "before": {
+        "officina3": {
+          "min": 45,
+          "median": 47,
+          "max": 52
+        },
+        "crescita3": {
+          "min": 44,
+          "median": 50,
+          "max": 55
+        },
+        "classC": {
+          "min": 30,
+          "median": 36,
+          "max": 40
+        },
+        "line2": {
+          "min": 95,
+          "median": 130.5,
+          "max": 161
+        },
+        "waitForLine2": {
+          "min": 58,
+          "median": 95.5,
+          "max": 125
+        },
+        "line2ToFirstStar": {
+          "min": 2,
+          "median": 3,
+          "max": 3
+        },
+        "line2ToThirdStar": {
+          "min": 4,
+          "median": 9,
+          "max": 16
+        },
+        "fabbrica3": {
+          "min": 103,
+          "median": 138.5,
+          "max": 175
+        },
+        "fabbricaMinCash": {
+          "min": -25302,
+          "median": 399258,
+          "max": 721029
+        },
+        "negativeCash": [
+          "79-biologici-sfida-false"
+        ]
+      },
+      "after": {
+        "officina3": {
+          "min": 44,
+          "median": 47,
+          "max": 53
+        },
+        "crescita3": {
+          "min": 44,
+          "median": 50,
+          "max": 86
+        },
+        "classC": {
+          "min": 31,
+          "median": 36,
+          "max": 40
+        },
+        "line2": {
+          "min": 96,
+          "median": 111,
+          "max": 153
+        },
+        "waitForLine2": {
+          "min": 59,
+          "median": 76.5,
+          "max": 118
+        },
+        "line2ToFirstStar": {
+          "min": 2,
+          "median": 3,
+          "max": 3
+        },
+        "line2ToThirdStar": {
+          "min": 4,
+          "median": 22,
+          "max": 69
+        },
+        "fabbrica3": {
+          "min": 103,
+          "median": 144,
+          "max": 183
+        },
+        "fabbricaMinCash": {
+          "min": 55527,
+          "median": 270962.5,
+          "max": 533026
+        },
+        "negativeCash": []
+      },
+      "fabbrica3Delta": {
+        "min": -52,
+        "median": 11,
+        "max": 72
+      },
+      "earlier": 9,
+      "same": 0,
+      "later": 11,
+      "weeksBySeedAndFocus": {
+        "13-sintesi": 48,
+        "13-biologici": 43,
+        "42-sintesi": -34,
+        "42-biologici": -34,
+        "79-sintesi": -33,
+        "79-biologici": -29,
+        "112-sintesi": -52,
+        "112-biologici": -44,
+        "197-sintesi": -2,
+        "197-biologici": 5,
+        "8-sintesi": -25,
+        "8-biologici": -26,
+        "222-sintesi": 38,
+        "222-biologici": 33,
+        "35-sintesi": 40,
+        "35-biologici": 39,
+        "6-sintesi": 72,
+        "6-biologici": 24,
+        "120-sintesi": 17,
+        "120-biologici": 54
+      }
+    },
+    {
+      "compact": true,
+      "difficulty": "standard",
+      "count": 10,
+      "before": {
+        "officina3": {
+          "min": 46,
+          "median": 48,
+          "max": 52
+        },
+        "crescita3": {
+          "min": 38,
+          "median": 42,
+          "max": 50
+        },
+        "classC": {
+          "min": 34,
+          "median": 36,
+          "max": 40
+        },
+        "line2": {
+          "min": 40,
+          "median": 73.5,
+          "max": 110
+        },
+        "waitForLine2": {
+          "min": 3,
+          "median": 39.5,
+          "max": 75
+        },
+        "line2ToFirstStar": {
+          "min": 2,
+          "median": 2,
+          "max": 4
+        },
+        "line2ToThirdStar": {
+          "min": 9,
+          "median": 18.5,
+          "max": 23
+        },
+        "fabbrica3": {
+          "min": 49,
+          "median": 92,
+          "max": 132
+        },
+        "fabbricaMinCash": {
+          "min": 213913,
+          "median": 526128.5,
+          "max": 651042
+        },
+        "negativeCash": []
+      },
+      "after": {
+        "officina3": {
+          "min": 44,
+          "median": 49,
+          "max": 53
+        },
+        "crescita3": {
+          "min": 38,
+          "median": 43,
+          "max": 84
+        },
+        "classC": {
+          "min": 31,
+          "median": 36,
+          "max": 40
+        },
+        "line2": {
+          "min": 40,
+          "median": 57.5,
+          "max": 98
+        },
+        "waitForLine2": {
+          "min": 3,
+          "median": 22,
+          "max": 61
+        },
+        "line2ToFirstStar": {
+          "min": 2,
+          "median": 2,
+          "max": 3
+        },
+        "line2ToThirdStar": {
+          "min": 4,
+          "median": 6,
+          "max": 28
+        },
+        "fabbrica3": {
+          "min": 46,
+          "median": 63.5,
+          "max": 126
+        },
+        "fabbricaMinCash": {
+          "min": 348022,
+          "median": 603188,
+          "max": 707722
+        },
+        "negativeCash": []
+      },
+      "fabbrica3Delta": {
+        "min": -84,
+        "median": -22,
+        "max": 37
+      },
+      "earlier": 8,
+      "same": 0,
+      "later": 2,
+      "weeksBySeedAndFocus": {
+        "13-sintesi": -14,
+        "13-biologici": 21,
+        "42-sintesi": -30,
+        "42-biologici": -40,
+        "79-sintesi": -84,
+        "79-biologici": -32,
+        "112-sintesi": -3,
+        "112-biologici": -3,
+        "197-sintesi": 37,
+        "197-biologici": -43
+      }
+    },
+    {
+      "compact": true,
+      "difficulty": "sfida",
+      "count": 10,
+      "before": {
+        "officina3": {
+          "min": 46,
+          "median": 48,
+          "max": 52
+        },
+        "crescita3": {
+          "min": 38,
+          "median": 42,
+          "max": 50
+        },
+        "classC": {
+          "min": 34,
+          "median": 36,
+          "max": 40
+        },
+        "line2": {
+          "min": 96,
+          "median": 133,
+          "max": 150
+        },
+        "waitForLine2": {
+          "min": 61,
+          "median": 95.5,
+          "max": 113
+        },
+        "line2ToFirstStar": {
+          "min": 2,
+          "median": 3,
+          "max": 3
+        },
+        "line2ToThirdStar": {
+          "min": 4,
+          "median": 10,
+          "max": 23
+        },
+        "fabbrica3": {
+          "min": 105,
+          "median": 144,
+          "max": 173
+        },
+        "fabbricaMinCash": {
+          "min": -25302,
+          "median": 189726,
+          "max": 443349
+        },
+        "negativeCash": [
+          "79-biologici-sfida-true"
+        ]
+      },
+      "after": {
+        "officina3": {
+          "min": 44,
+          "median": 49,
+          "max": 53
+        },
+        "crescita3": {
+          "min": 38,
+          "median": 43,
+          "max": 84
+        },
+        "classC": {
+          "min": 31,
+          "median": 36,
+          "max": 40
+        },
+        "line2": {
+          "min": 75,
+          "median": 104,
+          "max": 150
+        },
+        "waitForLine2": {
+          "min": 41,
+          "median": 66.5,
+          "max": 116
+        },
+        "line2ToFirstStar": {
+          "min": 2,
+          "median": 3,
+          "max": 5
+        },
+        "line2ToThirdStar": {
+          "min": 8,
+          "median": 12,
+          "max": 34
+        },
+        "fabbrica3": {
+          "min": 91,
+          "median": 116,
+          "max": 170
+        },
+        "fabbricaMinCash": {
+          "min": 85565,
+          "median": 290799.5,
+          "max": 478026
+        },
+        "negativeCash": []
+      },
+      "fabbrica3Delta": {
+        "min": -68,
+        "median": -21,
+        "max": 65
+      },
+      "earlier": 7,
+      "same": 0,
+      "later": 3,
+      "weeksBySeedAndFocus": {
+        "13-sintesi": 65,
+        "13-biologici": 65,
+        "42-sintesi": -68,
+        "42-biologici": -68,
+        "79-sintesi": -45,
+        "79-biologici": 2,
+        "112-sintesi": -57,
+        "112-biologici": -10,
+        "197-sintesi": -21,
+        "197-biologici": -21
+      }
+    }
+  ]
+}

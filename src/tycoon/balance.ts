@@ -18,6 +18,7 @@ export const BALANCE = {
     baseDrawCap: 6, masteryDrawCap: 9,
   },
   clientTrust: { clean: 8, recovered: 2, staff: 1, scrapLoss: 2, dateLoss: 3 },
+  clientBusiness: { established:32, trialRate:0.96, urgentPoints:2, lumenBuffer:2, quillRate:0.98, quillScience:0.3, wardRate:0.97 },
   partnership: {
     meetingCost: 6_000,
     baseBatches: 3, volumeExtraBatches: 1,
@@ -100,6 +101,7 @@ export const BALANCE = {
     routineBuffer:2, rushBuffer:0, specialistBuffer:2, rushReward:1.25, specialistReward:1.30, specialistQuality:8, specialistEntryGap:8, introMinWeeks:8,
   },
   finance: {
+    upgradeReserveWeeks: 3,
     ledgerWeeks: 52, rankRewardRate: 0.02, rankRewardCap: 1_000_000,
     startupCredit: 500_000, revenueCreditMultiple: 0.45, equityCreditMultiple: 0.25,
     roundValuationGate: 0.60, maxFounderDilution: 0.90,

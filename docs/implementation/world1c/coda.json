@@ -1,0 +1,25 @@
+{
+  "seed": 6,
+  "options": {
+    "difficulty": "sfida",
+    "maxTurns": 220,
+    "earlyLounge": false,
+    "compact": false
+  },
+  "firstReady": 110,
+  "awards": [
+    113,
+    115,
+    179
+  ],
+  "turns": 64,
+  "missing": {
+    "fabbrica.queue": 64,
+    "fabbrica.pace-5": 17,
+    "fabbrica.lines-3": 1
+  },
+  "alone": {
+    "fabbrica.queue": 47
+  },
+  "minCash": 336800
+}
