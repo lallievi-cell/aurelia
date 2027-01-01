@@ -1,6 +1,6 @@
 # Aurelia · Piano di espansione del campus e della ricerca
 
-**Avanzamento del 30 dicembre 2026.** Seguire [ordine e consolidamenti v3.1](PIANO_INTEGRAZIONE_V31.md). [M5b.1](implementation/M5b.1.md) integra la gestione della riserva e le riparazioni abbinate. [M6.0](implementation/M6.0.md) include selettore, progressione e quattro salvataggi. Il [ciclo UX8](ROADMAP_INTERFACCIA.md) precede M5b.2.
+**Avanzamento del 1 gennaio 2027.** Seguire [ordine e consolidamenti v3.1](PIANO_INTEGRAZIONE_V31.md). [M5b.1](implementation/M5b.1.md) integra la gestione della riserva e le riparazioni abbinate. [M6.0](implementation/M6.0.md) include selettore, progressione e quattro salvataggi. Il [ciclo UX8](ROADMAP_INTERFACCIA.md) precede M5b.2. [UX8.3a–c pubblicate](implementation/UX8.3-verifica.md). Ripartire da UX8.3d con le previsioni di due linee in competizione per una sola scorta.
 
 **Revisione del 21 dicembre 2026.** La [matrice di campagna](CAMPAGNA_75.md) è il riferimento aggiornato per quantità, ordine dei rilasci, costi proposti e dipendenze. Le sezioni sotto conservano la motivazione e la cronologia delle scelte. In caso di differenze sul numero di stanze o sulle fasi, seguire la matrice. Il catalogo in gioco è riportato nell'[inventario](CONTENT_INVENTORY.md).
 
@@ -42,7 +42,10 @@ Per orientarsi nel codice a questa revisione, consultare [modello](../src/tycoon
 | M5.1 e C5 | Migrare il grafo, introdurre percorsi alternativi e progetti con capacità finita | Grafo senza cicli, salvataggi conservati, stima del tempo e anteprime verificabili |
 | M5.2 | Scoperta, sviluppo, scelta di licenza o lancio | Due esiti economici distinti e un solo premio per decisione |
 | M5.3 · Implementato | [Prodotti propri con scorte reali](implementation/M5.3.md), concorrenza per linee GMP/QC, scelta `inhouse`/`outsource` (62%) | Zero vendite senza unità disponibili; nessun doppio incasso `batches`; salvataggi legacy sicuri |
-| M5.4 | Calibrazione 3 strategie, eventi contestuali M4–M5a con cooldown e audio procedurale | Confronto di volume, affidabilità e innovazione su 52/104/260 sett. |
+| M5.4 · Implementato | Calibrazione 3 strategie, eventi contestuali M4–M5a con cooldown e audio procedurale | Confronto di volume, affidabilità e innovazione su 52/104/260 sett. |
+| M5b.1 e M6.0 · Pubblicati | Riserva condivisa, riparazioni abbinate, tre scenari e Sandbox | [Base di partenza](CONTENT_INVENTORY.md) di 51 tecnologie e 31 stanze |
+| UX8.3d–7 | Risolvere gli scarti fra previsione e turno, chiarire obiettivi e ritmo | [Prove con giocatori e su telefono](ROADMAP_INTERFACCIA.md) |
+| M5b.2–4 e M5c | Automazione, verifiche, logistica, portafoglio e distribuzione | [65 tecnologie e 37 stanze](CAMPAGNA_75.md), confrontando costi e lavoro risparmiato |
 | M6–M8, con M7 continuo | Primo scenario completo, poi nuove mappe e specializzazioni. Grafica e interfaccia accompagnano ogni consegna | Prima partita leggibile, obiettivi e ripresa del salvataggio verificati. Ogni nuova mappa introduce una scelta diversa |
 
 Il primo scenario introduce gradualmente direzione, pilota, controllo qualità, magazzino, relax e servizi tecnici. Ricerca e altri servizi restano opportunità successive. Salvaguardare la prima consegna e la scelta già esistente fra filtro e calibrazione. Nessun obbligo di completare sette rami per giocare una mappa.
@@ -143,6 +146,8 @@ Prima di creare un nuovo ID, indicare in una scheda di implementazione la scelta
 - Registrare nel documento di stato il risultato della PR e della pubblicazione, con il prossimo passo. Se una verifica è già coperta dalla CI sul medesimo codice, concentrare le prove locali sui casi nuovi e sugli errori riproducibili.
 
 ## 8. Registro delle decisioni
+
+**1 gennaio 2027 · [Verifica UX8.3](implementation/UX8.3-verifica.md).** La gestione di due linee è la base per valutare l’automazione. Se il confronto promette due partenze con scorte per una, il giocatore non può valutare la politica. Inserita la correzione mirata UX8.3d prima di UX8.4. Confermati i traguardi di 75 tecnologie e 38 stanze, senza aggiungere indicatori, costi o attività manuali obbligatorie.
 
 **30 dicembre 2026 · [R1/U01](implementation/UX8-R1.md).** Il rinvio vale per una singola decisione. Confermare la ripresa del campus mantiene le conseguenze ordinarie del tempo, senza premi o avanzamenti gratuiti. Le tecnologie restano acquistabili anche se si esaurirebbe la riserva. Prossimo pacchetto dopo la verifica della pubblicazione, UX8.1.
 
