@@ -3,7 +3,7 @@ import {useState} from "react";
 import {Boxes, Droplets, FlaskConical, Snowflake, ChevronRight, Minus, Plus, ArrowUp, Users, ScrollText} from "lucide-react";
 import {
  gridCoverage,campusRoomName,capOf, MAT_LABEL, matPrice, orderMat, setAutoBuy, headroom, payroll, gearDef,
- researchPlan, setResearchPriority, powerReport, supplyOrder, prioritizeRoom, roomDecorState,
+ researchArrival, researchPlan, setResearchPriority, powerReport, supplyOrder, prioritizeRoom, roomDecorState,
  SERVICE, workshopPlan, externalService, roomOnline, type Game, type Room
 } from "@/tycoon/model";
 import {ColdStatus,gridName,PowerChanges} from "./CampusPower";
@@ -84,14 +84,15 @@ function Stock({game,room,apply,visit,initialStock}:Props){
 
 function Discovery({game,room,navigate,apply}:Props){
  const priority=game.researchPriority??"projects";
+ const arrival=researchArrival(game,room);
  const plan=researchPlan(game);
  const lab=plan.labs.find(l=>l.roomId===room.id);
  const project=game.pipeline.find(p=>p.id===lab?.projectId);
  const worker=game.staff.find(s=>s.id===lab?.scientistId);
  const projects=Object.keys(plan.projects).length;
  return <section className="campus-course ops-module" data-testid="lab-operations">
-  <ServiceTitle symbol="rapid" title="Ricerca" status={lab?.ideating?"Ideazione":project?.code??(lab?"Conoscenza":"In attesa")}/>
-  {lab?<div className="ops-values"><span>Scienziato<b>{worker?.name}</b></span><span>{lab.ideating?"Proposta":project?"Lavoro / sett.":"Punti / sett."}<b>{lab.ideating?"1 turno":qty(project?lab.projectWork:lab.science)}</b></span></div>
+  <ServiceTitle symbol="rapid" title="Ricerca" status={arrival?.title??(lab?.ideating?"Ideazione":project?.code??(lab?"Conoscenza":"In attesa"))}/>
+  {arrival?<p className="course-warning">{arrival.detail}</p>:lab?<div className="ops-values"><span>Scienziato<b>{worker?.name}</b></span><span>{lab.ideating?"Proposta":project?"Lavoro / sett.":"Punti / sett."}<b>{lab.ideating?"1 turno":qty(project?lab.projectWork:lab.science)}</b></span></div>
     :<p className="course-warning">Verifica il banco di ricerca e lo scienziato assegnato.</p>}
   <strong>Priorità di tutti i laboratori</strong>
   <div className="service-picks">{(["projects","knowledge"] as const).map(k=>

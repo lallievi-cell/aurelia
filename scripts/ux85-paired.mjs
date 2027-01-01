@@ -2,6 +2,7 @@
 // Each fork reopens a real, serialized game. No RNG state, income or outcome is injected.
 import { parseArgs } from "node:util";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { mkdirSync, writeFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { load } from "./aurelia-test-loader.mjs";
@@ -11,9 +12,11 @@ const { withoutFloating } = load("src/tycoon/floating.ts");
 const { setupPilot } = load("src/tycoon/engine/simulator.ts");
 const { buyIntroUpgrade, canAdvance } = load("src/tycoon/engine/session.ts");
 
+const main = !!process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url;
 const {
   values: { quick, saves, lines, second },
 } = parseArgs({
+  args: main ? process.argv.slice(2) : [],
   options: {
     second: { type: "boolean" },
     lines: { type: "boolean" },
@@ -24,7 +27,7 @@ const {
 const { BALANCE } = load("src/tycoon/balance.ts");
 const horizon = 52;
 
-function player(initial) {
+export function player(initial, { onWeek, onLaunch } = {}) {
   let g = initial;
   let minCash = g.cash;
   function save(key) {
@@ -117,7 +120,9 @@ function player(initial) {
       }
     }
     const before = g.week;
+    const opening = g;
     apply(m.tick(g));
+    onWeek?.(opening, g);
     assert.equal(g.week, before + 1);
     assert.equal(g.lastWeekSummary.cashFlow.reconciliation, 0);
     assert.equal(g.lastWeekSummary.cashEnd, g.cash);
@@ -237,7 +242,7 @@ function player(initial) {
     // The line and second-patent comparisons also reconcile cash across the full year.
     const ledgerByKind = {};
     const previous = g.products.length;
-    const trackLedger = lines || previous > 0;
+    const trackLedger = lines || previous > 0 || !!onWeek;
     let previousSales = 0;
     const p = g.pipeline.at(-1),
       end = g.week + horizon;
@@ -316,6 +321,7 @@ function player(initial) {
       if (g.pipeline.at(-1).stage === "approved") {
         save("approved");
         if (previous) result.shareBefore = g.playerShare;
+        onLaunch?.(g);
         apply(m.launchProduct(g, p.id));
         if (previous) result.shareAfter = g.playerShare;
         if (g.products[previous].productionMode === "outsource")
@@ -463,15 +469,16 @@ function compare(focus, suffix) {
   };
 }
 
-for (const focus of quick ? ["sintesi"] : ["sintesi", "biologici"]) {
-  const trials = [];
-  for (const suffix of quick ? [42] : [42, 79, 116, 153, 190, 227]) {
-    const trial = withoutFloating(() => compare(focus, suffix));
-    console.log(JSON.stringify(trial));
-    trials.push(trial);
+if (main)
+  for (const focus of quick ? ["sintesi"] : ["sintesi", "biologici"]) {
+    const trials = [];
+    for (const suffix of quick ? [42] : [42, 79, 116, 153, 190, 227]) {
+      const trial = withoutFloating(() => compare(focus, suffix));
+      console.log(JSON.stringify(trial));
+      trials.push(trial);
+    }
+    assert.ok(
+      trials.some((t) => t.launch.stage === "launched"),
+      "No sales for " + focus,
+    );
   }
-  assert.ok(
-    trials.some((t) => t.launch.stage === "launched"),
-    "No sales for " + focus,
-  );
-}

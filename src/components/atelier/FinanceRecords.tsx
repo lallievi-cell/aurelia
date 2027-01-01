@@ -23,8 +23,8 @@ function ContractsCash({week}:{week:WeekLedger}){
    </div>
    {w.received===null?<p>Questo salvataggio non indica quanto hai incassato.</p>:<>
      {!!w.direct&&<p>Pagato alla consegna <b>{amount(w.direct)}</b></p>}
-     {!!w.onTerms&&<p>Consegne a pagamento rinviato, anticipi inclusi <b>{amount(w.onTerms)}</b></p>}
-     {!!w.difference&&<p className="book-gap">{w.difference<0?"Incassi sotto il valore consegnato di":"Incassi sopra il valore consegnato di"} <b>{amount(Math.abs(w.difference))}</b></p>}
+     {!!w.onTerms&&<p>Ordini con anticipo o saldo successivo <b>{amount(w.onTerms)}</b></p>}
+     {!!w.difference&&<p className="book-gap">Incassi meno consegne nel turno <b>{signed(w.difference)}</b></p>}
      {!!w.collected&&<p>Incassi da vecchie fatture <b>{amount(w.collected)}</b></p>}
      {!!w.advances&&<p>Anticipi ricevuti <b>{amount(w.advances)}</b></p>}
      {w.received===0&&w.billed===0&&<p>Nessuna consegna o incasso dagli ordini.</p>}

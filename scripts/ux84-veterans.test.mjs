@@ -53,7 +53,8 @@ function campus(role, type = home[role]) {
   Object.assign(member,{roomId:site.id,skill:5,trait:trait[role],xp:800});
   assert.ok(m.roomOnline(g, site),type);
   assert.deepEqual(m.powerReport(g).off,[]);
-  return g;
+  // Walk the newly assigned specialist to the room before measuring a perk.
+  return ["regulatory","clinical","scientist"].includes(role) ? m.tick(g) : g;
 }
 
 function veteran(g, role, id) {

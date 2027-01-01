@@ -8,7 +8,7 @@ import {
   type LogItem,
 } from "@/tycoon/model";
 import type { CampusGame } from "@/tycoon/engine/scenarioProgress";
-import { deliveryKind, deliverySummary } from "@/tycoon/engine/contractJourney";
+import { deliveryKind, deliverySummary, paymentBreakdown } from "@/tycoon/engine/contractJourney";
 import { SCENARIOS } from "@/tycoon/engine/scenarios";
 
 const money = (n: number) => n.toLocaleString("it-IT") + " €";
@@ -25,9 +25,12 @@ export function customerReceipt(g: Game) {
     (clients.length === 1 ? "Lotto consegnato" : "Consegnati " + clients.length + " lotti") +
     " a " +
     who;
+  const { advance, due, unknown } = paymentBreakdown(lots);
   const detail = [
     paid ? "Incassati +" + money(paid) : null,
-    terms ? "Valore con pagamento a scadenza " + money(terms) : null,
+    advance ? "Già ricevuti " + money(advance) : null,
+    due ? "Da incassare " + money(due) : null,
+    unknown ? "Valore con pagamento a scadenza " + money(unknown) : null,
   ]
     .filter(Boolean)
     .join(" · ");

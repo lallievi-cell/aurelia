@@ -2,7 +2,7 @@ import { stoppedLine } from "@/tycoon/engine/turnNews";
 import { campusNavigation } from "@/tycoon/engine/navigation";
 import { introUpgrades } from "@/tycoon/engine/session";
 import { bookedRoomNotice } from "@/tycoon/engine/staffVacancies";
-import { difficultyProfile, wellnessService, meetingService, prototypeService, devStudioService, serviceBlock, classroomService, canPlace, deskLines, gearOn, loungeSeats, releaseReady, roomOnline, staffIn, roomDef, productionStatus,
+import { researchArrival, difficultyProfile, wellnessService, meetingService, prototypeService, devStudioService, serviceBlock, classroomService, canPlace, deskLines, gearOn, loungeSeats, releaseReady, roomOnline, staffIn, roomDef, productionStatus,
   waitingProgram, type Game, type Room, type RoomType, type BriefTab } from "@/tycoon/model";
 
 export type CampusHint={title:string; detail:string; action:string; tab:BriefTab; roomId?:string; staffRoomId?:string;
@@ -52,7 +52,7 @@ function buildHint(g:Game,type:"pilot"|"qc",step:number):CampusHint{
 export function roomIssue(g:Game,room:Room):{title:string;detail:string;tone:CampusHint["tone"];missing?:"gear"|"power"|"staff"}{
   if(!roomOnline(g,room))return {title:"Stanza scollegata",detail:"Collegala alla direzione con un corridoio.",tone:"warning"};
   if(room.fault)return {title:"Guasto tecnico",detail:"Apri la linea per ripararla. Ripristino gratuito fra "+room.fault+" sett.",tone:"warning"};
-  if(room.halt>0)return {title:"In pausa",detail:`Riparte tra ${room.halt} settimane.`,tone:"warning"};
+  if(room.halt>0)return {title:"In pausa",detail:`Riparte tra ${room.halt===1?"1 settimana":room.halt+" settimane"}.`,tone:"warning"};
   if(room.type==="meeting"){
     const svc=meetingService(g,room);
     if(!svc.ready)return {title:"Sala non pronta",detail:svc.reason??"Completa dotazioni e assegna un commerciale.",tone:"warning"};
@@ -117,7 +117,7 @@ export function roomIssue(g:Game,room:Room):{title:string;detail:string;tone:Cam
   const required=machines[room.type];
   if(required){
     const installed=room.slots.map((s,i)=>({s,i})).filter(({s})=>s.item&&required.includes(s.item.defId));
-    if(!installed.length)return {missing:"gear",title:"Manca l'attrezzatura",detail:room.type==="qc"?"Installa Bilancia e pH per controllare i lotti.":room.type==="discovery"?"Installa il Banco chimico.":"Installa il macchinario di produzione.",tone:"warning"};
+    if(!installed.length)return {missing:"gear",title:"Manca l'attrezzatura",detail:room.type==="qc"?"Installa la postazione «Bilancia e pH» per controllare i lotti.":room.type==="discovery"?"Installa il Banco chimico.":"Installa il macchinario di produzione.",tone:"warning"};
     if(!installed.some(({i})=>gearOn(g,room.id,i)))return {missing:"power",title:"Attrezzatura spenta",detail:"Controlla corrente e collegamenti del campus.",tone:"warning"};
   }
   const role=roomDef(room.type).role;
@@ -125,9 +125,11 @@ export function roomIssue(g:Game,room:Room):{title:string;detail:string;tone:Cam
     const notice=bookedRoomNotice(g,room)??{title:"Manca il personale",detail:"Assegna un dipendente adatto a questa stanza."};
     return {missing:"staff",...notice,tone:"warning"};
   }
+  const arrival=researchArrival(g,room);
+  if(arrival)return {title:arrival.title,detail:arrival.detail,tone:arrival.blocked?"warning":"next"};
   const job=g.jobs.find(j=>j.roomId===room.id&&j.status==="active");
   if(job){const status=productionStatus(g,job);return {title:status.label,detail:status.detail,tone:status.blocked?"warning":"good"};}
-  if(room.type==="qc"){const waiting=g.jobs.filter(j=>j.status==="active"&&j.step==="rilascio").length;return {title:waiting?"Lotti da controllare":"Controllo pronto",detail:waiting?`${waiting} lotti in attesa nel campus.`:"Può controllare i lotti in arrivo.",tone:"good"};}
+  if(room.type==="qc"){const waiting=g.jobs.filter(j=>j.status==="active"&&j.step==="rilascio").length;return {title:waiting===1?"Un lotto da controllare":waiting?"Lotti da controllare":"Controllo pronto",detail:waiting===1?"Un lotto in attesa nel campus.":waiting?`${waiting} lotti in attesa nel campus.`:"Può controllare i lotti in arrivo.",tone:"good"};}
   if(room.type==="discovery")return {title:"Ricerca attiva",detail:"Lo scienziato lavora alla priorità scelta.",tone:"good"};
   if(required)return {title:"Pronta per lavorare",detail:"Accetta un ordine compatibile per avviare la produzione.",tone:"good"};
   return {title:"Stanza operativa",detail:"Collegata e disponibile.",tone:"good"};

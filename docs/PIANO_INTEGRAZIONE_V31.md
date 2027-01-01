@@ -2,6 +2,8 @@
 
 ## Consegna tra gameplay e grafica · 1 gennaio 2027
 
+**[UX8.7](implementation/UX8.7.md)** · [PR #345](https://github.com/lallievi-cell/aurelia/pull/345) integrata dopo sei controlli in `e0d1cd5` ([Pages](https://github.com/lallievi-cell/aurelia/actions/runs/53127064157)). Ramo `feat/ux87-collaudo` riallineato alla stessa revisione. Gameplay gestisce in esclusiva `model.ts`, `AureliaGame.tsx` e `DEVELOPMENT_STATUS.md`. Riusa gli stati del percorso e la geometria esistenti. Nessuna modifica ad asset, scena, ingombri o albero TECH.8. Verificare eventuali nuove PR prima del merge. Per M5b.2 partire da main aggiornata e confrontare P3 e P4 sui casi riproducibili di Fabbrica. Collaudo umano pendente.
+
 **Base verificata** · [`87e54e8` pubblicata](https://github.com/lallievi-cell/aurelia/actions/runs/53112797355). Include [TECH.8 #329](https://github.com/lallievi-cell/aurelia/pull/329), [G3.6 #335](https://github.com/lallievi-cell/aurelia/pull/335) e [UX8.3a–c](implementation/UX8.3-verifica.md). Restano da provare le prestazioni su GPU fisica. Il catalogo in gioco è a 51 tecnologie e 31 stanze.
 
 **Gameplay** · [Ordini #340](https://github.com/lallievi-cell/aurelia/pull/340), [costruzione #341](https://github.com/lallievi-cell/aurelia/pull/341), [personale #342](https://github.com/lallievi-cell/aurelia/pull/342) e [linguaggio #343](https://github.com/lallievi-cell/aurelia/actions/runs/53121190864) pubblicati. [Progressione #344](https://github.com/lallievi-cell/aurelia/pull/344) integrata in `970af75` dopo sei controlli. [Stato Pages](https://github.com/lallievi-cell/aurelia/actions/runs/53123430421).

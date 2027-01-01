@@ -38,7 +38,8 @@ export function estimateWeeklyDemand({
   profile,
   pandemicBoost = false,
 }: ProductDemandInput): number {
-  const safeShare = Math.max(1, Number.isFinite(playerShare) ? playerShare : 1);
+  if (!Number.isFinite(playerShare) || playerShare < 0.005) return 0;
+  const safeShare = Math.max(1, playerShare);
   const safeMarket = Math.max(20, Number.isFinite(marketDemand) ? marketDemand : 20);
   const safePrice = Number.isFinite(price) ? price : 100;
   const profileVolMul = profile === "broad" ? 1.15 : profile === "niche" ? 0.85 : 1;
@@ -58,7 +59,17 @@ export function calculateProductSale({
   outsourceMarginMul,
 }: ProductSaleInput): ProductSaleResult {
   const safeStock = Math.max(0, Math.floor(Number.isFinite(stock) ? stock : 0));
-  const demand = Math.max(1, Math.floor(Number.isFinite(weeklyDemand) ? weeklyDemand : 1));
+  const demand = Math.max(0, Math.floor(Number.isFinite(weeklyDemand) ? weeklyDemand : 0));
+  if (!demand) {
+    return {
+      soldFromStock: 0,
+      soldOutsourced: 0,
+      soldTotal: 0,
+      nextStock: safeStock,
+      revenue: 0,
+      stockout: false,
+    };
+  }
   const safeGross = Math.max(0, Number.isFinite(grossRevenue) ? grossRevenue : 0);
   const marginMul = clampNumber(
     Number.isFinite(outsourceMarginMul) ? outsourceMarginMul : 0.62,

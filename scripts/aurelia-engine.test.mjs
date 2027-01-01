@@ -715,9 +715,12 @@ test("C1.2 one staffed bench chooses either project work or knowledge, never bot
   assert.equal(plan.labs.length,1);
   assert.equal(plan.science,0);
   assert.ok(plan.projects[p.id].speed>0);
-  assert.equal(activity.roomActivity(g,g.rooms.find(r=>r.id===labId)).label,"Ricerca progetto");
+  const travel=activity.roomActivity(g,g.rooms.find(r=>r.id===labId));
+  assert.equal(travel.label,"Personale in arrivo");
+  assert.equal(travel.crewWorking,false);
   const progress=p.progress,science=g.science;
   g=model.tick(g);
+  assert.equal(activity.roomActivity(g,g.rooms.find(r=>r.id===labId)).label,"Ricerca progetto");
   assert.ok(Math.abs(g.pipeline[0].progress-progress-plan.projects[p.id].speed)<1e-8);
   assert.equal(g.science,science);
   g=model.setResearchPriority(g,"knowledge");
@@ -6800,7 +6803,7 @@ test("Lab queue · separate a fault, an absent scientist and a reserved idea tur
 });
 
 test("UI5.4 · effective authority duration and locked FDA match submission",()=>{
- const g=studyFixture("dossier",true),p=g.pipeline[0];
+ let g=studyFixture("dossier",true);
  const lab=g.rooms.find(r=>r.type==="discovery");
  // The reviewer and archive must belong to the regulatory office.
  lab.type="regulatory";
@@ -6808,6 +6811,10 @@ test("UI5.4 · effective authority duration and locked FDA match submission",()=
  lab.slots[1].item={defId:"dossier",level:2};
  g.staff.push({...g.staff[0],id:"advisor",role:"regulatory",roomId:lab.id});
  g.tech.push("affari");g.mastered=["affari"];
+ assert.equal(model.reviewDuration(g,12),9);
+ g=model.tick(g);
+ assert.equal(g.staffMotion.advisor.state,"arrived");
+ const p=g.pipeline[0];
  const before=JSON.stringify(g),d=researchDossierModule.researchDossier(g,p);
  assert.deepEqual(d.authorities.map(a=>a.duration),[3,5,7]);
  assert.equal(JSON.stringify(g),before);

@@ -1,5 +1,5 @@
 import {CampusBadge} from "./atelier/CampusBadge";
-import {deliverySummary} from "@/tycoon/engine/contractJourney";
+import {deliverySummary,paymentBreakdown} from "@/tycoon/engine/contractJourney";
 import {RescueButton} from "./atelier/CampusDistress";
 import { useState, useMemo, useRef, useLayoutEffect } from "react";
 import {FinancialHistory,ProfitabilityPanel,WeekReport} from "./atelier/FinanceRecords";
@@ -130,6 +130,7 @@ function DebtPlanner({
 export function FinanceView({ game, apply, productId,onStudy,reset, onDeliveries, onOrders, onOffer, onInspectOrder }: FinanceViewProps) {
   const confirm=useCampusConfirm();
   const receipt=deliverySummary(game);
+  const settlement=paymentBreakdown(receipt.lots);
   const [subTab, setSubTab] = useState<SubTab>(productId?"mna":"pnl");
   const [advanced,setAdvanced]=useState(false);
   const [debtMode,setDebtMode]=useState<"borrow"|"repay">("borrow");
@@ -182,7 +183,7 @@ export function FinanceView({ game, apply, productId,onStudy,reset, onDeliveries
       {receipt.lots.length>0&&<button className="cash-receipt" type="button" data-testid="finance-receipt" data-amount={receipt.paid} onClick={onDeliveries}>
         <CampusBadge name="contracts"/>
         <span><strong>Consegne · S{receipt.week}</strong>
-          <small>{receipt.lots.length===1?receipt.lots[0].client:receipt.lots.length+" lotti"}{receipt.terms>0?" · "+receipt.terms.toLocaleString("it-IT")+" € con pagamento rinviato":""}{receipt.stock?" · "+receipt.stock+" a magazzino":""}</small>
+          <small>{receipt.lots.length===1?receipt.lots[0].client:receipt.lots.length+" lotti"}{settlement.advance>0?" · "+settlement.advance.toLocaleString("it-IT")+" € già anticipati":""}{settlement.due>0?" · "+settlement.due.toLocaleString("it-IT")+" € da incassare":""}{settlement.unknown>0?" · Saldo da verificare nei crediti":""}{receipt.stock?" · "+receipt.stock+" a magazzino":""}</small>
         </span>
         <span><small>Incasso immediato</small><strong>{receipt.paid?"+":""}{receipt.paid.toLocaleString("it-IT")} € ›</strong></span>
       </button>}
