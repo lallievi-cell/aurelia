@@ -155,6 +155,8 @@ Prima di creare un nuovo ID, indicare in una scheda di implementazione la scelta
 
 ## 8. Registro delle decisioni
 
+**1 gennaio 2027 · [WORLD.2c](implementation/WORLD.2c.md).** Un solo progetto per campus. Le condizioni economiche di Nara dipendono dal mercato. La possibilità di sostituire il lavoro dipende dagli impegni rispettati per gli altri clienti. In prova il premio del 5% rendeva il ponte meno interessante delle alternative in 15 casi su 26. Con il 15% la scelta si divide a metà. Ripetere il confronto in presenza di più linee. Lasciare l’uscita permanente delle aziende a WORLD.5c e confrontare l’economia delle tecnologie in ECO.1a prima di estendere l’albero.
+
 **1 gennaio 2027 · [WORLD.2b](implementation/WORLD.2b.md).** Aggiunta varietà persistente al mercato dopo la prima consegna. Riconquista e costo di uscita usano lavoro reale. Il confronto di campagna mostra che un laboratorio ben finanziato può comprare 30 nodi in una volta. Dopo Nara e prima di P3/P4, confrontare in ECO.1 un investimento selettivo e il tempo di adozione con i prezzi attuali. Escludere aumenti indiscriminati prima di avere una misura dell’effetto sul primo campus.
 
 **1 gennaio 2027 · [WORLD.2a](implementation/WORLD.2a.md).** Recupero alla prossima promessa perché le offerte possono tardare. La scadenza extra costa margine e il rinnovo occupa capacità. Le alleanze esclusive, le sospensioni e il cofinanziamento richiedono ancora prove separate. Per 2b confrontare pochi partner e portafoglio ampio sugli stessi campus, comprese le settimane con due linee e pochi controlli.

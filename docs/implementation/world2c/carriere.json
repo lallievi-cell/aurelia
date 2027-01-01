@@ -1,0 +1,772 @@
+{
+  "baseline": "a54dfc6",
+  "markets": [42, 153, 79, 227],
+  "pairedCareers": 16,
+  "pairedCampuses": 48,
+  "nineStars": { "before": 16, "after": 15, "successfulRetries": 1 },
+  "thirdStar": {
+    "officina": {
+      "bankrupt": 0,
+      "earlier": 6,
+      "same": 8,
+      "later": 2,
+      "deltaWeeks": { "min": -1, "median": 0, "max": 1 }
+    },
+    "crescita": {
+      "bankrupt": 0,
+      "earlier": 1,
+      "same": 15,
+      "later": 0,
+      "deltaWeeks": { "min": -2, "median": 0, "max": 0 }
+    },
+    "fabbrica": {
+      "bankrupt": 1,
+      "earlier": 10,
+      "same": 0,
+      "later": 5,
+      "deltaWeeks": { "min": -59, "median": -2, "max": 26 }
+    },
+    "all": {
+      "bankrupt": 1,
+      "earlier": 17,
+      "same": 23,
+      "later": 7,
+      "deltaWeeks": { "min": -59, "median": 0, "max": 26 }
+    }
+  },
+  "decisions": { "funded": 15, "deferred": 19, "pending": 1, "notStarted": 13 },
+  "invitations": {
+    "expansion": { "offered": 15, "signed": 8, "delivered": 5 },
+    "bridge": { "offered": 19, "signed": 12, "delivered": 11 },
+    "return": { "offered": 17, "signed": 3, "delivered": 3 }
+  },
+  "pairOrder": ["WORLD.2b", "WORLD.2c"],
+  "pairs": [
+    {
+      "seed": 42,
+      "focus": "sintesi",
+      "difficulty": "standard",
+      "results": [
+        {
+          "id": "officina",
+          "before": [8, 22, 50],
+          "after": [8, 22, 49],
+          "minimumCash": [2060580, 2060580],
+          "naraClosures": [2, 1],
+          "start": 36,
+          "decision": 40,
+          "outcome": "deferred",
+          "invitations": [
+            { "story": "bridge", "week": 40, "client": "lumen", "signed": 40, "delivered": 46 },
+            { "story": "return", "week": 46, "client": "nara", "signed": null, "delivered": null }
+          ]
+        },
+        {
+          "id": "crescita",
+          "before": [23, 38, 44],
+          "after": [23, 38, 44],
+          "minimumCash": [1953084, 1953084],
+          "naraClosures": [1, 1],
+          "start": 40,
+          "decision": 44,
+          "outcome": "deferred",
+          "invitations": [
+            { "story": "bridge", "week": 44, "client": "oster", "signed": null, "delivered": null }
+          ]
+        },
+        {
+          "id": "fabbrica",
+          "before": [79, 80, 81],
+          "after": [79, 80, 85],
+          "minimumCash": [481093, 481093],
+          "naraClosures": [2, 1],
+          "start": 72,
+          "decision": 76,
+          "outcome": "deferred",
+          "invitations": [
+            { "story": "bridge", "week": 76, "client": "lumen", "signed": null, "delivered": null },
+            { "story": "return", "week": 82, "client": "nara", "signed": null, "delivered": null }
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 42,
+      "focus": "biologici",
+      "difficulty": "standard",
+      "results": [
+        {
+          "id": "officina",
+          "before": [8, 22, 47],
+          "after": [8, 22, 48],
+          "minimumCash": [2075580, 2075580],
+          "naraClosures": [2, 1],
+          "start": 29,
+          "decision": 33,
+          "outcome": "deferred",
+          "invitations": [
+            { "story": "bridge", "week": 35, "client": "quill", "signed": null, "delivered": null },
+            { "story": "return", "week": 39, "client": "nara", "signed": null, "delivered": null }
+          ]
+        },
+        {
+          "id": "crescita",
+          "before": [23, 44, 48],
+          "after": [23, 44, 48],
+          "minimumCash": [1885626, 1885626],
+          "naraClosures": [1, 1],
+          "start": 40,
+          "decision": 44,
+          "outcome": "deferred",
+          "invitations": [
+            { "story": "bridge", "week": 44, "client": "oster", "signed": 44, "delivered": null }
+          ]
+        },
+        {
+          "id": "fabbrica",
+          "before": [78, 80, 104],
+          "after": [98, 99, 102],
+          "minimumCash": [471609, 486073],
+          "naraClosures": [5, 5],
+          "start": 42,
+          "decision": 46,
+          "outcome": "deferred",
+          "invitations": [
+            { "story": "bridge", "week": 46, "client": "quill", "signed": 48, "delivered": 51 },
+            { "story": "return", "week": 52, "client": "nara", "signed": null, "delivered": null }
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 42,
+      "focus": "sintesi",
+      "difficulty": "sfida",
+      "results": [
+        {
+          "id": "officina",
+          "before": [8, 22, 46],
+          "after": [8, 22, 46],
+          "minimumCash": [1410580, 1410580],
+          "naraClosures": [1, 1],
+          "start": 32,
+          "decision": 36,
+          "outcome": "deferred",
+          "invitations": [
+            { "story": "bridge", "week": 36, "client": "oster", "signed": 36, "delivered": 40 },
+            { "story": "return", "week": 42, "client": "nara", "signed": null, "delivered": null }
+          ]
+        },
+        {
+          "id": "crescita",
+          "before": [23, 44, 52],
+          "after": [23, 44, 52],
+          "minimumCash": [961224, 961224],
+          "naraClosures": [0, 0]
+        },
+        {
+          "id": "fabbrica",
+          "before": [113, 117, 144],
+          "after": [108, 109, 121],
+          "minimumCash": [361360, 567814],
+          "naraClosures": [7, 5],
+          "start": 38,
+          "decision": 42,
+          "outcome": "deferred",
+          "invitations": [
+            { "story": "bridge", "week": 42, "client": "lumen", "signed": 44, "delivered": 47 },
+            { "story": "return", "week": 48, "client": "nara", "signed": 50, "delivered": 52 }
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 42,
+      "focus": "biologici",
+      "difficulty": "sfida",
+      "results": [
+        {
+          "id": "officina",
+          "before": [8, 22, 45],
+          "after": [8, 22, 46],
+          "minimumCash": [1425580, 1425580],
+          "naraClosures": [2, 1],
+          "start": 29,
+          "decision": 33,
+          "outcome": "deferred",
+          "invitations": [
+            { "story": "bridge", "week": 35, "client": "quill", "signed": null, "delivered": null },
+            { "story": "return", "week": 39, "client": "nara", "signed": null, "delivered": null }
+          ]
+        },
+        {
+          "id": "crescita",
+          "before": [23, 44, 50],
+          "after": [23, 44, 50],
+          "minimumCash": [1044356, 1044356],
+          "naraClosures": [1, 1],
+          "start": 40,
+          "decision": 44,
+          "outcome": "deferred",
+          "invitations": [
+            { "story": "bridge", "week": 44, "client": "oster", "signed": 44, "delivered": 48 },
+            { "story": "return", "week": 50, "client": "nara", "signed": null, "delivered": null }
+          ]
+        },
+        {
+          "id": "fabbrica",
+          "before": [133, 135, 135],
+          "after": [137, 138, 152],
+          "minimumCash": [565476, 397595],
+          "naraClosures": [1, 8],
+          "start": 41,
+          "decision": 45,
+          "outcome": "deferred",
+          "invitations": [
+            { "story": "bridge", "week": 45, "client": "quill", "signed": null, "delivered": null },
+            { "story": "return", "week": 51, "client": "nara", "signed": null, "delivered": null }
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 153,
+      "focus": "sintesi",
+      "difficulty": "standard",
+      "results": [
+        {
+          "id": "officina",
+          "before": [8, 22, 50],
+          "after": [8, 22, 49],
+          "minimumCash": [2060580, 2060580],
+          "naraClosures": [1, 1],
+          "start": 41,
+          "decision": 45,
+          "outcome": "funded",
+          "invitations": [
+            { "story": "expansion", "week": 45, "client": "nara", "signed": 47, "delivered": null }
+          ]
+        },
+        {
+          "id": "crescita",
+          "before": [23, 44, 50],
+          "after": [23, 44, 50],
+          "minimumCash": [1720981, 1720981],
+          "naraClosures": [0, 0]
+        },
+        {
+          "id": "fabbrica",
+          "before": [46, 47, 66],
+          "after": [42, 44, 47],
+          "minimumCash": [496416, 566808],
+          "naraClosures": [5, 1],
+          "start": 32,
+          "decision": 36,
+          "outcome": "funded",
+          "invitations": [
+            {
+              "story": "expansion",
+              "week": 36,
+              "client": "nara",
+              "signed": null,
+              "delivered": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 153,
+      "focus": "biologici",
+      "difficulty": "standard",
+      "results": [
+        {
+          "id": "officina",
+          "before": [8, 22, 48],
+          "after": [8, 22, 47],
+          "minimumCash": [2075580, 2075580],
+          "naraClosures": [1, 1],
+          "start": 39,
+          "decision": 43,
+          "outcome": "funded",
+          "invitations": [
+            { "story": "expansion", "week": 43, "client": "nara", "signed": 45, "delivered": null }
+          ]
+        },
+        {
+          "id": "crescita",
+          "before": [23, 46, 52],
+          "after": [23, 46, 52],
+          "minimumCash": [1849419, 1849419],
+          "naraClosures": [0, 0]
+        },
+        {
+          "id": "fabbrica",
+          "before": [81, 82, 83],
+          "after": [80, 81, 82],
+          "minimumCash": [530504, 521023],
+          "naraClosures": [2, 3],
+          "start": 49,
+          "decision": 53,
+          "outcome": "funded",
+          "invitations": [
+            {
+              "story": "expansion",
+              "week": 53,
+              "client": "nara",
+              "signed": null,
+              "delivered": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 153,
+      "focus": "sintesi",
+      "difficulty": "sfida",
+      "results": [
+        {
+          "id": "officina",
+          "before": [8, 22, 48],
+          "after": [8, 22, 48],
+          "minimumCash": [1410580, 1410580],
+          "naraClosures": [0, 0]
+        },
+        {
+          "id": "crescita",
+          "before": [23, 44, 52],
+          "after": [23, 44, 52],
+          "minimumCash": [916789, 916789],
+          "naraClosures": [0, 0]
+        },
+        {
+          "id": "fabbrica",
+          "before": [129, 130, 150],
+          "after": [112, 119, 129],
+          "minimumCash": [174249, 388649],
+          "naraClosures": [6, 9],
+          "start": 40,
+          "decision": 44,
+          "outcome": "funded",
+          "invitations": [
+            { "story": "expansion", "week": 44, "client": "nara", "signed": 44, "delivered": 50 }
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 153,
+      "focus": "biologici",
+      "difficulty": "sfida",
+      "results": [
+        {
+          "id": "officina",
+          "before": [8, 22, 46],
+          "after": [8, 22, 45],
+          "minimumCash": [1425580, 1425580],
+          "naraClosures": [1, 1],
+          "start": 39,
+          "decision": 43,
+          "outcome": "funded",
+          "invitations": [
+            { "story": "expansion", "week": 43, "client": "nara", "signed": 43, "delivered": null }
+          ]
+        },
+        {
+          "id": "crescita",
+          "before": [23, 46, 54],
+          "after": [23, 46, 54],
+          "minimumCash": [1033530, 1033530],
+          "naraClosures": [0, 0]
+        },
+        {
+          "id": "fabbrica",
+          "before": [114, 116, 116],
+          "after": [82, 87, 88],
+          "minimumCash": [652737, 456306],
+          "naraClosures": [5, 6],
+          "start": 35,
+          "decision": 39,
+          "outcome": "funded",
+          "invitations": [
+            { "story": "expansion", "week": 39, "client": "nara", "signed": 39, "delivered": 46 }
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 79,
+      "focus": "sintesi",
+      "difficulty": "standard",
+      "results": [
+        {
+          "id": "officina",
+          "before": [8, 22, 42],
+          "after": [8, 22, 42],
+          "minimumCash": [2060580, 2060580],
+          "naraClosures": [0, 0]
+        },
+        {
+          "id": "crescita",
+          "before": [39, 48, 56],
+          "after": [39, 48, 56],
+          "minimumCash": [1842379, 1842379],
+          "naraClosures": [2, 2],
+          "start": 41,
+          "decision": 45,
+          "outcome": "deferred",
+          "invitations": [
+            { "story": "bridge", "week": 46, "client": "quill", "signed": 46, "delivered": 49 },
+            { "story": "return", "week": 51, "client": "nara", "signed": 52, "delivered": 54 }
+          ]
+        },
+        {
+          "id": "fabbrica",
+          "before": [152, 153, 168],
+          "after": [103, 104, 109],
+          "minimumCash": [349174, 509145],
+          "naraClosures": [4, 3],
+          "start": 59,
+          "decision": 63,
+          "outcome": "deferred",
+          "invitations": [
+            { "story": "bridge", "week": 63, "client": "lumen", "signed": null, "delivered": null },
+            { "story": "return", "week": 69, "client": "nara", "signed": null, "delivered": null }
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 79,
+      "focus": "biologici",
+      "difficulty": "standard",
+      "results": [
+        {
+          "id": "officina",
+          "before": [8, 22, 47],
+          "after": [8, 22, 47],
+          "minimumCash": [2075580, 2075580],
+          "naraClosures": [0, 0]
+        },
+        {
+          "id": "crescita",
+          "before": [44, 53, 56],
+          "after": [44, 51, 56],
+          "minimumCash": [1793940, 1793940],
+          "naraClosures": [2, 2],
+          "start": 41,
+          "decision": 45,
+          "outcome": "deferred",
+          "invitations": [
+            { "story": "bridge", "week": 46, "client": "quill", "signed": 46, "delivered": 49 },
+            { "story": "return", "week": 51, "client": "nara", "signed": 52, "delivered": 54 }
+          ]
+        },
+        {
+          "id": "fabbrica",
+          "before": [98, 99, 100],
+          "after": [45, 46, 64],
+          "minimumCash": [492217, 227536],
+          "naraClosures": [5, 3],
+          "start": 36,
+          "decision": 40,
+          "outcome": "deferred",
+          "invitations": [
+            { "story": "bridge", "week": 40, "client": "siena", "signed": 41, "delivered": 44 },
+            { "story": "return", "week": 46, "client": "nara", "signed": null, "delivered": null }
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 79,
+      "focus": "sintesi",
+      "difficulty": "sfida",
+      "results": [
+        {
+          "id": "officina",
+          "before": [8, 22, 51],
+          "after": [8, 22, 51],
+          "minimumCash": [1410580, 1410580],
+          "naraClosures": [0, 0]
+        },
+        {
+          "id": "crescita",
+          "before": [50, 57, 78],
+          "after": [50, 55, 78],
+          "minimumCash": [903996, 903996],
+          "naraClosures": [2, 1],
+          "start": 44,
+          "decision": 48,
+          "outcome": "deferred",
+          "invitations": [
+            { "story": "bridge", "week": 48, "client": "monte", "signed": 50, "delivered": 53 },
+            { "story": "return", "week": 54, "client": "nara", "signed": null, "delivered": null }
+          ]
+        },
+        {
+          "id": "fabbrica",
+          "before": [98, 99, 102],
+          "after": [98, 100, 101],
+          "minimumCash": [440581, 703011],
+          "naraClosures": [3, 2],
+          "start": 69,
+          "decision": 73,
+          "outcome": "deferred",
+          "invitations": [
+            { "story": "bridge", "week": 73, "client": "monte", "signed": null, "delivered": null },
+            { "story": "return", "week": 79, "client": "nara", "signed": null, "delivered": null }
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 79,
+      "focus": "biologici",
+      "difficulty": "sfida",
+      "results": [
+        {
+          "id": "officina",
+          "before": [8, 22, 42],
+          "after": [8, 22, 42],
+          "minimumCash": [1425580, 1425580],
+          "naraClosures": [0, 0]
+        },
+        {
+          "id": "crescita",
+          "before": [44, 55, 58],
+          "after": [44, 53, 56],
+          "minimumCash": [976015, 976015],
+          "naraClosures": [2, 1],
+          "start": 41,
+          "decision": 45,
+          "outcome": "deferred",
+          "invitations": [
+            { "story": "bridge", "week": 45, "client": "quill", "signed": 45, "delivered": 48 },
+            { "story": "return", "week": 51, "client": "nara", "signed": null, "delivered": null }
+          ]
+        },
+        {
+          "id": "fabbrica",
+          "before": [82, 86, 86],
+          "after": [82, 88, 89],
+          "minimumCash": [625398, 505924],
+          "naraClosures": [4, 2],
+          "start": 38,
+          "decision": 42,
+          "outcome": "deferred",
+          "invitations": [
+            { "story": "bridge", "week": 42, "client": "marrow", "signed": 42, "delivered": 46 },
+            { "story": "return", "week": 48, "client": "nara", "signed": null, "delivered": null }
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 227,
+      "focus": "sintesi",
+      "difficulty": "standard",
+      "retryAfterTwoStars": {
+        "id": "fabbrica",
+        "awards": [78, 80, 93],
+        "min": 569775,
+        "closed": 3,
+        "plan": { "version": 1, "start": 52, "decision": 56, "outcome": "funded" },
+        "offers": [
+          { "story": "expansion", "week": 56, "client": "nara", "signed": 58, "delivered": 64 }
+        ]
+      },
+      "results": [
+        {
+          "id": "officina",
+          "before": [8, 22, 49],
+          "after": [8, 22, 49],
+          "minimumCash": [2060580, 2060580],
+          "naraClosures": [3, 2],
+          "start": 20,
+          "decision": 24,
+          "outcome": "funded",
+          "invitations": [
+            { "story": "expansion", "week": 24, "client": "nara", "signed": 26, "delivered": 37 }
+          ]
+        },
+        {
+          "id": "crescita",
+          "before": [19, 40, 44],
+          "after": [19, 40, 44],
+          "minimumCash": [1615120, 1615120],
+          "naraClosures": [1, 1],
+          "start": 42,
+          "decision": 46,
+          "outcome": null,
+          "invitations": []
+        },
+        {
+          "id": "fabbrica",
+          "before": [78, 79, 84],
+          "after": [78, 80],
+          "bankrupt": 103,
+          "minimumCash": [578290, -748188],
+          "naraClosures": [3, 4],
+          "start": 52,
+          "decision": 56,
+          "outcome": "funded",
+          "invitations": [
+            { "story": "expansion", "week": 56, "client": "nara", "signed": 58, "delivered": 64 }
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 227,
+      "focus": "biologici",
+      "difficulty": "standard",
+      "results": [
+        {
+          "id": "officina",
+          "before": [8, 22, 46],
+          "after": [8, 22, 46],
+          "minimumCash": [2075580, 2075580],
+          "naraClosures": [3, 2],
+          "start": 20,
+          "decision": 24,
+          "outcome": "funded",
+          "invitations": [
+            {
+              "story": "expansion",
+              "week": 24,
+              "client": "nara",
+              "signed": null,
+              "delivered": null
+            }
+          ]
+        },
+        {
+          "id": "crescita",
+          "before": [19, 42, 48],
+          "after": [19, 42, 48],
+          "minimumCash": [1743558, 1743558],
+          "naraClosures": [0, 0]
+        },
+        {
+          "id": "fabbrica",
+          "before": [75, 77, 91],
+          "after": [77, 79, 80],
+          "minimumCash": [173213, 696382],
+          "naraClosures": [3, 1],
+          "start": 64,
+          "decision": 68,
+          "outcome": "funded",
+          "invitations": [
+            {
+              "story": "expansion",
+              "week": 68,
+              "client": "nara",
+              "signed": null,
+              "delivered": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 227,
+      "focus": "sintesi",
+      "difficulty": "sfida",
+      "results": [
+        {
+          "id": "officina",
+          "before": [8, 22, 48],
+          "after": [8, 22, 47],
+          "minimumCash": [1410580, 1410580],
+          "naraClosures": [2, 2],
+          "start": 20,
+          "decision": 24,
+          "outcome": "funded",
+          "invitations": [
+            {
+              "story": "expansion",
+              "week": 24,
+              "client": "nara",
+              "signed": null,
+              "delivered": null
+            }
+          ]
+        },
+        {
+          "id": "crescita",
+          "before": [19, 42, 48],
+          "after": [19, 42, 48],
+          "minimumCash": [785363, 785363],
+          "naraClosures": [0, 0]
+        },
+        {
+          "id": "fabbrica",
+          "before": [80, 82, 88],
+          "after": [78, 80, 107],
+          "minimumCash": [525162, 364096],
+          "naraClosures": [3, 4],
+          "start": 43,
+          "decision": 47,
+          "outcome": "funded",
+          "invitations": [
+            { "story": "expansion", "week": 47, "client": "nara", "signed": 49, "delivered": 59 }
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 227,
+      "focus": "biologici",
+      "difficulty": "sfida",
+      "results": [
+        {
+          "id": "officina",
+          "before": [8, 22, 46],
+          "after": [8, 22, 45],
+          "minimumCash": [1425580, 1425580],
+          "naraClosures": [3, 1],
+          "start": 20,
+          "decision": 24,
+          "outcome": "funded",
+          "invitations": [
+            {
+              "story": "expansion",
+              "week": 24,
+              "client": "nara",
+              "signed": null,
+              "delivered": null
+            }
+          ]
+        },
+        {
+          "id": "crescita",
+          "before": [19, 42, 50],
+          "after": [19, 42, 50],
+          "minimumCash": [928700, 928700],
+          "naraClosures": [0, 0]
+        },
+        {
+          "id": "fabbrica",
+          "before": [112, 117, 118],
+          "after": [114, 119, 144],
+          "minimumCash": [607882, 141667],
+          "naraClosures": [5, 5],
+          "start": 47,
+          "decision": 51,
+          "outcome": "funded",
+          "invitations": [
+            {
+              "story": "expansion",
+              "week": 51,
+              "client": "nara",
+              "signed": null,
+              "delivered": null
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

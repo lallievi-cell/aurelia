@@ -1,3 +1,4 @@
+import type { NaraPlan } from "@/tycoon/engine/nara";
 import { BALANCE } from "@/tycoon/balance";
 import type { Client, ContractKind, Game, Job, Tier } from "@/tycoon/model";
 
@@ -38,6 +39,17 @@ export function trialDeal(deal?: ClientDeal) {
   return deal === "nordTrial" || deal === "petraTrial";
 }
 
+export function returnWeek(plan: NaraPlan) {
+  return plan.decision + BALANCE.nara.pause;
+}
+export function naraBlock(g: Game, id: string) {
+  const p = g.nara;
+  if (id !== "nara" || !p) return;
+  if (!p.outcome) return "Nara aspetta una risposta sui fondi fino a S" + p.decision + ".";
+  if (p.outcome === "deferred" && g.week < returnWeek(p))
+    return "Nara riprende gli ordini a S" + returnWeek(p) + ".";
+}
+
 export function customerBusy(g: Game, id: string) {
   return (
     g.jobs.some((j) => !j.ownProductId && j.clientId === id && j.done < j.batches) ||
@@ -53,7 +65,7 @@ export function selectClient(
   urgentLine: () => boolean,
 ) {
   const free = g.clients.filter(
-    (c) => !c.memory?.relationship?.suspended && !customerBusy(g, c.id),
+    (c) => !c.memory?.relationship?.suspended && !naraBlock(g, c.id) && !customerBusy(g, c.id),
   );
   const eligible = free.filter(
     (c) => compatibleClient(c.id, tier) && (c.id !== "ilex" || (kind === "rush" && urgentLine())),
@@ -81,7 +93,8 @@ export function selectClient(
   return position && pool.includes(position) ? position : pool[Math.floor(ticket * pool.length)];
 }
 
-export type ClientChannel = "offer" | "renewal" | "return" | "agreement" | "recovery";
+export type ClientChannel =
+  "invitation" | "offer" | "renewal" | "return" | "agreement" | "recovery";
 export function clientDealFor(
   client: Client,
   kind: ContractKind,

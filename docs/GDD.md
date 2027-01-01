@@ -57,6 +57,14 @@ Prima di accettare un ordine, se ci sono più linee, confrontare quattro settima
 
 [Prove di equilibrio e casi limite](implementation/WORLD.2b.md). Le ipotesi di ECO.1 sui tempi della ricerca restano da confrontare.
 
+## WORLD.2c · Lascio libera la linea per Sofia?
+
+Nei campus con mercato variabile, una volta per campus, chiudi un ordine o un rinnovo di Nara da almeno due lotti rispettando la promessa. Per quattro settimane vedi la domanda di Sofia in Contratti, il momento della risposta e la possibile data di consegna. Le offerte normali indicano quando dovresti finire. Il mercato determina l’esito, le tue scelte determinano se puoi sfruttarlo. Ricaricare conserva la risposta.
+
+- Se Nara ottiene i fondi puoi firmare per quattro lotti entro tre settimane, contando quella dell’annuncio. Dieci settimane dall’annuncio per consegnare, anche se firmi più tardi. Compenso maggiorato del 12%. La penale scatta una sola volta in ritardo. Il preventivo indica l’importo nella difficoltà scelta.
+- Se i fondi slittano, Nara si assenta per sei settimane e torna con un lotto senza rinnovo. Un cliente compatibile e libero può chiedere di anticipare due lotti con il 15% in più se ricorda una promessa mantenuta nelle ultime sedici settimane. Nessun incasso prima di firmare. Restano le condizioni specifiche del cliente.
+- Ogni invito lascia spazio alle offerte normali. Lasciarlo scadere o rifiutarlo è lecito. La pausa finanziaria non abbassa la fiducia e non richiede di riconquistare il cliente. Le stelle rimangono raggiungibili senza questi ordini. [Prove e limiti](implementation/WORLD.2c.md).
+
 ## WORLD.1c · Per chi tenere la linea libera?
 
 Il cliente cambia termini e opportunità nella [proposta](implementation/WORLD.1c.md). Un solo testo spiega la differenza, il profilo resta facoltativo e la ricevuta racconta la conseguenza. Non ricalcolare una vecchia proposta o un ordine firmato quando cambiano reputazione, fiducia e macchine. L’ordine introduttivo conserva le sue protezioni.

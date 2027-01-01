@@ -261,6 +261,7 @@ import { promiseFor, promiseTerms, promiseReceipt, type PromiseResult } from "@/
 import "./contractBoard.css";
 import "./atelier/clientPromise.css";
 import { ClientDirectory, type ClientVisit } from "./atelier/clientVisit";
+import { NaraNote, InvitationTerms, WaitingTime } from "./atelier/Nara";
 import { ClientLoad, ReleaseReservation } from "./atelier/Portfolio";
 import { ClientName, ClientProfile, ClientTile } from "./atelier/ClientProfile";
 import { changeText, flexTerms, rankLabels, standing } from "@/tycoon/engine/clientRelationship";
@@ -2615,6 +2616,7 @@ function ContractDeliveries({game,onRoom,onFinance,jobId}:{game:Game;onRoom:(id:
     <div className="aurelia-delivery-seal"><AtelierIcon name="quality"/></div>
     <div className="aurelia-delivery-ticket-copy"><strong><ClientName game={game} id={lot.clientId} name={lot.client} source="delivery"/></strong><small>Lotto {lot.lotNumber??index+1} · {deliveryKind(lot)==="stock"?"In magazzino":lot.paidNow?"Incassato":lot.amountDue===0?"Già pagato":"Valore del lotto"}</small>{lot.amount>0&&<b>{lot.paidNow?"+":""}{exactPay(lot.amount)}</b>}</div>
     <DeliveryPromise result={lot.promise}/>
+    {lot.clientId==="nara"&&game.nara?.start===game.week&&lot.promise&&<NaraNote game={game}/>}
     {game.rooms.some(r=>r.id===lot.roomId)&&<button type="button" className="aurelia-dispatch-secondary" onClick={()=>onRoom(lot.roomId)}>Vai alla linea</button>}
   </article>)}
   <small>Il rapporto si aggiorna ogni settimana.</small>
@@ -2626,6 +2628,12 @@ type JourneyLinks={
  onResolve:(job:Job,roomId:string)=>void;
  onFinance:()=>void;
 };
+const invitationName = {
+  expansion: "Fondi ottenuti",
+  bridge: "Ordine anticipato",
+  return: "Nara riparte",
+};
+
 function ContractsBoard({game,turn,apply,onRoom,onManage,offers,jobs,quotes,onGlossary,entry,onResolve,onFinance}:JourneyLinks&{turn:LineTurn;game:Game;apply:(g:Game|string)=>void;onRoom:(id:string)=>void;onManage:()=>void;offers:Offer[];jobs:Job[];quotes:Map<string,ReturnType<typeof contractForecast>>;onGlossary?:(term:GlossaryTermId)=>void}){
   const [selection,setSelection]=useState<{kind:"offer"|"job";id:string}|null>(entry?.kind==="job"||entry?.kind==="offer"?entry:null);
   const [following,follow]=useState(()=>entry?.kind==="offer"||entry?.kind==="offers"?null:entry?.kind==="job"?entry.id:jobs.find(j=>productionStatus(game,j,turn).blocked)?.id??null);
@@ -2760,7 +2768,8 @@ function ContractsBoard({game,turn,apply,onRoom,onManage,offers,jobs,quotes,onGl
         <header><ContractStationArt station={station.id} icon={station.icon}/><div><strong>{station.name}</strong><small>{station.sub}</small></div><b>{station.id==="offers"?offers.length:station.jobs.length}</b></header>
         {station.id!=="offers"&&flow.blocked.some(({job})=>jobStation(job)===station.id)&&<div className="aurelia-contract-bottleneck" role="status"><AtelierIcon name="warning"/><span>Commesse bloccate · {flow.blocked.filter(({job})=>jobStation(job)===station.id).length}</span></div>}
         <div className="aurelia-contract-tokens">
-          {station.id==="offers"?offers.map(o=>{const q=quotes.get(o.id)!,tone=!q.feasible?"blocked":q.deadlineRisk||q.tightDeadline||q.serviceRisk?"risk":"ready",kind=contractKind(o),lotWord=o.batches===1?"lotto":"lotti";return <button key={o.id} type="button" className="aurelia-contract-token" data-testid="board-offer" data-offer-id={o.id} data-tone={tone} onClick={e=>select("offer",o.id,e.currentTarget)}><span className="aurelia-token-top"><strong className="aurelia-token-client">{o.client}</strong><b className="aurelia-token-value">{euro(o.pay)}</b></span><span className="aurelia-token-meta">{o.intro&&<span className="aurelia-token-tag">Primo ordine</span>}{!o.intro&&kind==="rush"&&<span className="aurelia-token-tag" data-kind="rush">Urgente</span>}{!o.intro&&kind==="specialist"&&<span className="aurelia-token-tag" data-kind="specialist">Specialistico</span>}<span>{TIER_LABEL[o.tier]} · {o.batches} {lotWord}</span></span><span className="quote-gain" data-loss={(q.profit??0)<0}>{q.profit===null?"Costi da stimare":(q.profit<0?"Perdita stimata ":"Guadagno stimato ")+euro(Math.abs(q.profit))}</span><span className="aurelia-token-foot"><em className="aurelia-token-status" data-tone={tone}><AtelierIcon name={tone==="blocked"?"blocked":tone==="risk"?"warning":"check"}/>{!q.feasible?"Non pronto":q.deadlineRisk?"A rischio":q.tightDeadline?"Tempi stretti":q.serviceRisk?"Rischio fermo":"Pronto"}</em><span className="aurelia-token-due">{q.expectedWeeks!==null?("Stima "+q.expectedWeeks+" · "):""}Limite {o.dueWeeks} sett.</span></span></button>}):station.jobs.map(j=>{const status=productionStatus(game,j,turn),late=j.due!==undefined&&game.week>j.due,tone=status.blocked?"blocked":late?"risk":"ready",progress=Math.max(0,Math.min(1,lotProgress(j)));return <button key={j.id} type="button" data-testid="board-job" data-job-id={j.id} data-following={following===j.id} data-tone={tone} className="aurelia-contract-token" onClick={e=>select("job",j.id,e.currentTarget)}><span className="aurelia-token-top"><strong className="aurelia-token-client">{j.client}</strong><b className="aurelia-token-value">{j.done??0}/{j.batches}</b></span><span className="aurelia-token-meta"><span>{j.ownProductId?"Prodotto proprio":j.partnershipId?"Partnership":reservedRenewal(j)?"Riservata":j.renewalOf?"Rinnovo":TIER_LABEL[j.tier]} · {dueLabel(game,j)}</span></span><span className="aurelia-token-foot"><em className="aurelia-token-status" data-tone={tone}><AtelierIcon name={tone==="blocked"?"blocked":tone==="risk"?"warning":j.status==="active"?"clock":"check"}/>{status.label}</em>{j.status==="active"&&<span className="aurelia-token-pct">{Math.round(progress*100)}%</span>}</span>{j.status==="active"&&<i className="aurelia-contract-progress" role="progressbar" aria-label="Avanzamento lotto" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress*100)}><b style={{width:progress*100+"%"}}/></i>}</button>})}
+          {station.id==="offers"&&<NaraNote game={game}/>}
+          {station.id==="offers"?offers.map(o=>{const q=quotes.get(o.id)!,tone=!q.feasible?"blocked":q.deadlineRisk||q.tightDeadline||q.serviceRisk?"risk":"ready",kind=contractKind(o),lotWord=o.batches===1?"lotto":"lotti";return <button key={o.id} type="button" className="aurelia-contract-token" data-testid="board-offer" data-invitation={o.story} data-offer-id={o.id} data-tone={tone} onClick={e=>select("offer",o.id,e.currentTarget)}><span className="aurelia-token-top"><strong className="aurelia-token-client">{o.client}</strong><b className="aurelia-token-value">{euro(o.pay)}</b></span><span className="aurelia-token-meta">{o.story&&<span className="aurelia-token-tag" data-kind="story">{invitationName[o.story]}</span>}{o.intro&&<span className="aurelia-token-tag">Primo ordine</span>}{!o.intro&&kind==="rush"&&<span className="aurelia-token-tag" data-kind="rush">Urgente</span>}{!o.intro&&kind==="specialist"&&<span className="aurelia-token-tag" data-kind="specialist">Specialistico</span>}<span>{TIER_LABEL[o.tier]} · {o.batches} {lotWord}</span></span><span className="quote-gain" data-loss={(q.profit??0)<0}>{q.profit===null?"Costi da stimare":(q.profit<0?"Perdita stimata ":"Guadagno stimato ")+euro(Math.abs(q.profit))}</span><span className="aurelia-token-foot"><em className="aurelia-token-status" data-tone={tone}><AtelierIcon name={tone==="blocked"?"blocked":tone==="risk"?"warning":"check"}/>{!q.feasible?"Non pronto":q.deadlineRisk?"A rischio":q.tightDeadline?"Tempi stretti":q.serviceRisk?"Rischio fermo":"Pronto"}</em><span className="aurelia-token-due">{q.expectedWeeks!==null?("Stima "+q.expectedWeeks+" · "):""}Limite {o.dueWeeks} sett.</span></span></button>}):station.jobs.map(j=>{const status=productionStatus(game,j,turn),late=j.due!==undefined&&game.week>j.due,tone=status.blocked?"blocked":late?"risk":"ready",progress=Math.max(0,Math.min(1,lotProgress(j)));return <button key={j.id} type="button" data-testid="board-job" data-job-id={j.id} data-following={following===j.id} data-tone={tone} className="aurelia-contract-token" onClick={e=>select("job",j.id,e.currentTarget)}><span className="aurelia-token-top"><strong className="aurelia-token-client">{j.client}</strong><b className="aurelia-token-value">{j.done??0}/{j.batches}</b></span><span className="aurelia-token-meta"><span>{j.ownProductId?"Prodotto proprio":j.partnershipId?"Partnership":reservedRenewal(j)?"Riservata":j.renewalOf?"Rinnovo":TIER_LABEL[j.tier]} · {dueLabel(game,j)}</span></span><span className="aurelia-token-foot"><em className="aurelia-token-status" data-tone={tone}><AtelierIcon name={tone==="blocked"?"blocked":tone==="risk"?"warning":j.status==="active"?"clock":"check"}/>{status.label}</em>{j.status==="active"&&<span className="aurelia-token-pct">{Math.round(progress*100)}%</span>}</span>{j.status==="active"&&<i className="aurelia-contract-progress" role="progressbar" aria-label="Avanzamento lotto" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress*100)}><b style={{width:progress*100+"%"}}/></i>}</button>})}
           {(station.id==="offers"?offers.length:station.jobs.length)===0&&<div className="aurelia-contract-empty"><AtelierIcon name={station.icon}/><span>{station.id==="offers"?"Nessuna nuova offerta":"Nessuna commessa in questa fase"}</span></div>}
         </div>
       </section>)}
@@ -2816,7 +2825,7 @@ function Deals({ game, apply, onRoom, onGlossary, ...links }: JourneyLinks & { g
   const flow=productionOverview(game,turn);
   const jobs = [...game.jobs].sort((a, b) => (a.status === b.status ? (a.due ?? 0) - (b.due ?? 0) : a.status === "active" ? -1 : 1));
   const quotes=new Map(game.offers.map(o=>[o.id,contractForecast(game,o)]));
-  const rank=(o:Offer)=>o.intro?0:!quotes.get(o.id)?.feasible?4:quotes.get(o.id)?.deadlineRisk?3:contractKind(o)==="routine"?1:2;
+  const rank=(o:Offer)=>o.story?-1:o.intro?0:!quotes.get(o.id)?.feasible?4:quotes.get(o.id)?.deadlineRisk?3:contractKind(o)==="routine"?1:2;
   const offers=[...game.offers].sort((a,b)=>rank(a)-rank(b)||a.expires-b.expires||a.id.localeCompare(b.id));
   const activeCount=jobs.filter(j=>j.status==="active").length;
   const lateCount=jobs.filter(j=>j.due!==undefined&&game.week>j.due).length;
@@ -3005,7 +3014,7 @@ function Letter({game,offer:original,estimate:standard,open,apply,toggle,signed,
   const offer=flexible&&alternative?alternative:original;
   const estimate=offer===original?standard:contractForecast(game,offer);
   const queue=useMemo(()=>standard.feasible?orderQueueRisk(game,offer):undefined,[game,offer,standard.feasible]);
-  const kind=contractKind(offer),label=offer.intro?"Primo ordine":kind==="routine"?"Ordinario":kind==="rush"?"Urgente":"Specialistico";
+  const kind=contractKind(offer),label=offer.story?invitationName[offer.story]:offer.intro?"Primo ordine":kind==="routine"?"Ordinario":kind==="rush"?"Urgente":"Specialistico";
   const service=estimate.serviceRisk;
   const ready=estimate.feasible&&!estimate.deadlineRisk&&!estimate.tightDeadline&&!service;
   const status=!estimate.feasible?"Prepara il campus":estimate.deadlineRisk?"Rischio di ritardo":estimate.tightDeadline?"Tempi stretti · Nessuna settimana di riserva":service?"Rischio di fermo":queue?"Consegna in tempo secondo la stima":"Pronto da accettare";
@@ -3027,9 +3036,10 @@ function Letter({game,offer:original,estimate:standard,open,apply,toggle,signed,
         <p className="text-xs text-mist">{offer.intro?"Incasso · ":""}{offer.batches} {offer.batches===1?"lotto":"lotti"}</p>
       </div>
     </div>
+    {offer.story&&<InvitationTerms game={game} offer={offer}/>}
     {priority&&<p className="promise-quote" data-testid="offer-promise">
-      {priority!=="service-v1"&&<strong>{"«"+clientIdentity(offer.clientId).quote+"»"} </strong>}
-      {offer.clientDeal?<span data-testid="client-terms">{dealText(offer.clientDeal)}</span>:promiseTerms(priority)}
+      {!offer.story&&priority!=="service-v1"&&<strong>{"«"+clientIdentity(offer.clientId).quote+"»"} </strong>}
+      {offer.clientDeal&&!offer.story?<span data-testid="client-terms">{dealText(offer.clientDeal)}</span>:promiseTerms(priority)}
     </p>}
     {(offer.intro||(kind!=="routine"&&offer.clientDeal!=="urgent"))&&<p className="mt-2 text-sm">{offer.intro?"Consegna un lotto senza scarti casuali.":kind==="rush"?"Premio per la rapidità già incluso.":"Pagano di più e chiedono più qualità."}</p>}
     {alternative&&<button type="button" data-testid="offer-flex" className="client-flex" aria-pressed={flexible} onClick={()=>setFlexible(value=>!value)}>
@@ -3050,6 +3060,7 @@ function Letter({game,offer:original,estimate:standard,open,apply,toggle,signed,
       </button>:!ready&&<p className="text-xs">{estimate.blockedReason??"Libera una linea o accelera i controlli prima di accettare."}</p>}
 
     </div>
+    <WaitingTime game={game} weeks={estimate.expectedWeeks}/>
     {queue&&<button type="button" className="queue-preview" data-testid="offer-queue-warning" onClick={()=>onRoom(queue.roomId)}>
       <span>Con la firma rischi <strong>{queue.waiting} lotti in attesa dei controlli</strong> alla settimana {queue.week}.</span>
       <strong>Apri laboratorio ›</strong>

@@ -10,7 +10,7 @@ Questa è una storia che vogliamo rendere possibile. Si deve capire dal campus c
 
 Su `a654d8a` sono presenti 51 tecnologie, 31 stanze, 102 attrezzature, 37 dilemmi con 74 risposte, 93 testi radio, 10 clienti e 3 rivali. I primi tre scenari hanno obiettivi e nove stelle sulla mappa di fondazione. Sandbox ha progressione separata. [UX8.8](implementation/UX8.8.md) è pubblicata. ANIM.4 riguarda la scena. [WORLD.0](implementation/WORLD.0.md) misura il comportamento di questa versione.
 
-**Il prossimo lavoro di gioco è WORLD.2c.** Dopo [livelli](implementation/WORLD.2a.md) e [portafoglio](implementation/WORLD.2b.md) far dipendere una decisione reale dalle due possibili storie di Nara. Subito dopo provare il costo delle scelte tecnologiche in ECO.1, prima di M5b.2. Il gioco libero rimane completabile.
+**Il prossimo lavoro di gioco è ECO.1a.** Dopo [livelli](implementation/WORLD.2a.md), [portafoglio](implementation/WORLD.2b.md) e [i due futuri di Nara](implementation/WORLD.2c.md) il mercato può già cambiare la convenienza di una firma. La scelta dei rami tecnologici rimane aperta. Prima di M5b.2 misurare tre varianti sugli stessi mercati. Lasciare completabile il gioco libero.
 
 ### Ordine delle consegne
 
@@ -18,7 +18,7 @@ Su `a654d8a` sono presenti 51 tecnologie, 31 stanze, 102 attrezzature, 37 dilemm
 |---|---|---|
 | WORLD.0 | Audit della partita di partenza | [Partite, confronti, interfaccia e rischi](implementation/WORLD.0.md) |
 | WORLD.1 | Riconosci il cliente, capisci la promessa, leggi la conseguenza | Due clienti orientano verso scelte diverse sulla stessa linea. I dati sopravvivono al rientro |
-| WORLD.2 | Decidi per chi tenere capacità libera, puoi perdere e recuperare un partner | [Rinnovo e recupero](implementation/WORLD.2b.md) anche dopo importazione. In 2c due futuri per Nara |
+| WORLD.2 | Decidi per chi tenere capacità libera, puoi perdere e recuperare un partner | [Rinnovo e recupero](implementation/WORLD.2b.md) e [inviti dopo la risposta di Nara](implementation/WORLD.2c.md), verificati dopo importazione |
 | ECO.1 | Scegli quale ramo sostenere ora e quale rinviare | Confrontare i costi attuali, i rincari mirati e il tempo di adozione. Proteggere l’avvio e verificare le possibilità di recupero |
 | M5b.2 · P3/P4 | Supervisioni una linea e imposti i cambi a fine lotto | Meno interventi a parità di ordini. Misurare fermi, corrente e cassa al netto del debito |
 | WORLD.3 | Leggi dove sta cambiando la domanda e adegui le tue scelte | Due mercati divergono, un prodotto esaurito continua a mostrare domanda insoddisfatta |
@@ -82,9 +82,9 @@ La reputazione misura come il mercato vede l’azienda. La fiducia riguarda un c
 
 **[Confronto in Fabbrica](implementation/world2a/fabbrica.json).** Su dieci semi in Sfida, la mediana dalla seconda alla terza stella è 21,5 settimane firmando subito, 11,5 sfalsando, 6 dando la precedenza agli ordini piccoli e 4,5 investendo nei controlli. Il laboratorio richiede liquidità. L’avviso di coda apre la stanza interessata. In 2b misurare se la continuità cambia queste scelte e se c’è un motivo per rinunciare a un cliente forte.
 
-**[2b · Portafoglio e riconquista](implementation/WORLD.2b.md).** Nelle nuove partite le proposte cambiano dopo la prima consegna. Il peso del cliente e le stime di ritardo sono visibili prima dei nuovi rinnovi e accordi. In S40, rinunciare al premio di 15.624 € evita che Marrow perda la data senza mettere in ritardo Siena. La prova di rientro è accessibile dalla scheda anche senza C9. Una perdita di livello è distinta dalla sospensione dei nuovi incarichi. In 2c dare valore economico alla varietà, oggi raramente vincente sul solo denaro, e mantenere una via di ritorno quando il cliente si ritira.
+**[2b · Portafoglio e riconquista](implementation/WORLD.2b.md).** Nelle nuove partite le proposte cambiano dopo la prima consegna. Il peso del cliente e le stime di ritardo sono visibili prima dei nuovi rinnovi e accordi. In S40, rinunciare al premio di 15.624 € evita che Marrow perda la data senza mettere in ritardo Siena. La prova di rientro è accessibile dalla scheda anche senza C9. Una perdita di livello è distinta dalla sospensione dei nuovi incarichi.
 
-**2c.** Una startup può crescere, raccogliere capitali, rallentare o chiudere. Un ospedale può offrire stabilità e reputazione a margine inferiore. Preparare una sequenza di Nara con due esiti, finanziamento e ampliamento oppure rinvio e piccolo rinnovo. Preavvisare un’uscita, regolare il lavoro già promesso, conservare lo storico e riaprire alternative. Evitare che la scomparsa di un cliente renda impossibile una stella.
+**[2c · I due futuri di Nara](implementation/WORLD.2c.md).** Dopo un impegno mantenuto, Sofia chiede se ci sarà spazio per quattro lotti. Se arrivano i fondi, aspettare prima di firmare riduce il tempo utile. Altrimenti Nara si ritira per sei settimane e riparte con un lotto. L’ultima promessa mantenuta per un altro cliente può procurare un ordine anticipato. Su 26 firme il netto operativo sui venti turni è superiore alle sole offerte ordinarie in 13 casi e inferiore in 13. [Prove abbinate](implementation/world2c/mercati.json). La chiusura definitiva di una società e la contesa con un rivale restano in WORLD.5c. Alle gare pubbliche resta il confronto fra stabilità, reputazione e margine.
 
 **Dipendenze.** In WORLD.2 sono disponibili le conseguenze supportate da C1 e C2. Il cofinanziamento, gli strumenti per le gare e l’assistenza completa arrivano con i relativi sblocchi. Nessun invito a usare un comando futuro.
 

@@ -1,5 +1,9 @@
 # Content inventory — source audit, 2026-12-15
 
+## WORLD.2c · 1 gennaio 2027
+
+[Un progetto di Nara](implementation/WORLD.2c.md), due esiti e tre varianti di offerta ordinaria sulla linea pilota. Ampliamento da quattro lotti, ordine anticipato da due e ripartenza da uno. Il preavviso, la pausa e gli inviti leggono lo stesso stato. Nessun nuovo cliente, stella, tecnologia o evento casuale nel catalogo. La cucina resta il motivo ricorrente di Sofia Bellini.
+
 ## WORLD.2b · 1 gennaio 2027
 
 [Prova di rientro](implementation/WORLD.2b.md) · variante privata di un contratto ordinario, un lotto alla tariffa di prova esistente. Riutilizza i dieci clienti, la Direzione, il Locale pilota o la Suite e i normali controlli. Nessun nuovo contenuto da disegnare o posizionare. I 51 nodi, i relativi costi e i 51 approfondimenti restano invariati.

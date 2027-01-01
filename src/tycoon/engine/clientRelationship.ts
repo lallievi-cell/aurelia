@@ -265,6 +265,7 @@ function flexible(o: Offer) {
   return (
     o.contractKind === "routine" &&
     !o.intro &&
+    !o.story &&
     !o.extraWeek &&
     !o.clauses.penalty &&
     !o.clauses.rush &&
