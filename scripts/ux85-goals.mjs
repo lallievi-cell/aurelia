@@ -7,18 +7,20 @@ import { load } from "./aurelia-test-loader.mjs";
 import { installStorage, play } from "./ux85-fixture.mjs";
 
 const m = load("src/tycoon/model.ts");
+const { factoryOpportunity } = load("src/tycoon/engine/campaignAdvice.ts");
 const storage = load("src/tycoon/save.ts");
 const { withoutFloating } = load("src/tycoon/floating.ts");
 const folder = process.argv[2] || "test-results/ux85-goals";
 const url = process.env.AURELIA_TEST_URL || "http://127.0.0.1:8080/aurelia/";
 const cases = [
-  ["officina", 53, "officina-periodi", "world"],
+  ["officina", 45, "officina-periodi", "world"],
   ["crescita", 27, "crescita-pausa", "team"],
-  ["fabbrica", 99, "fabbrica-linee", "deals"],
-  ["fabbrica", 15, "fabbrica-ricerca", "tech"],
+  ["fabbrica", 119, "fabbrica-linee", "deals"],
+  ["fabbrica", 15, "fabbrica-urgenza", "deals"],
+  ["fabbrica", 16, "fabbrica-ricerca", "tech"],
   ["crescita", 25, "crescita-sala", "room"],
   ["crescita", 42, "crescita-distanza", "map"],
-  ["fabbrica", 102, "fabbrica-controlli", "deals"],
+  ["fabbrica", 121, "fabbrica-controlli", "deals"],
 ];
 
 function snapshots() {
@@ -27,7 +29,10 @@ function snapshots() {
   try {
     for (const [index, id] of ["officina", "crescita", "fabbrica"].entries()) {
       const slot = "slot-" + (index + 1);
-      play(id, slot, "sintesi", 42, false, (game) => {
+      // Seed 79 reaches the final Officina objective with a loss after a surplus.
+      // Seed 42 now wins outright, before the player can inspect that situation.
+      const seed = id === "officina" ? 79 : 42;
+      play(id, slot, "sintesi", seed, false, (game) => {
         const example = cases.find(
           ([campus, week]) => campus === id && game.week === week,
         );
@@ -61,6 +66,7 @@ function snapshots() {
   } finally {
     restore();
   }
+  assert.ok(result.has("fabbrica-urgenza"));
   assert.equal(result.size, cases.length);
   return result;
 }
@@ -141,8 +147,8 @@ async function check([campus, week, name, target]) {
     if (campus === "officina") {
       const periods = id("campaign-periods");
       const labels = (await periods.innerText()).replaceAll(/\s/g, "");
-      assert.match(labels, /50–51\+10\.748€/);
-      assert.match(labels, /52–53-114\.762€/);
+      assert.match(labels, /42–43\+138\.119€/);
+      assert.match(labels, /44–45-15\.363€/);
       assert.equal(await periods.locator('[data-good="true"]').count(), 1);
     } else if (target === "team") {
       assert.equal(
@@ -156,21 +162,27 @@ async function check([campus, week, name, target]) {
       assert.match(tip, /andare e tornare|non.*turno/i);
     } else if (target === "tech") {
       assert.match(tip, /ricerca|laboratorio/i);
+    } else if (name === "fabbrica-urgenza") {
+      const offer = factoryOpportunity(JSON.parse(states.get(name).mirror));
+      assert.ok(tip.includes(offer.offer.client));
+      assert.ok(tip.includes(m.euro(offer.plan.profit)));
     } else {
       const lines = id("campaign-lines");
       const lots = await lines.locator("b").allTextContents();
+      const partial = name === "fabbrica-linee";
+      assert.equal(await panel.getAttribute("data-stars"), partial ? "1" : "2");
       assert.deepEqual(
         lots.sort(),
-        week === 99 ? ["1 lotto", "2 lotti"] : ["2 lotti", "2 lotti"],
+        partial ? ["1 lotto", "2 lotti"] : ["2 lotti", "2 lotti"],
       );
       assert.equal(
         await lines.locator('[data-good="true"]').count(),
-        week === 99 ? 1 : 2,
+        partial ? 1 : 2,
       );
-      if (week === 102)
+      if (!partial)
         assert.match(
           await id("campaign-goal-fabbrica.queue").innerText(),
-          /in attesa di controllo.*\d/s,
+          /in attesa di controllo · 2\b/,
         );
     }
     await shot(name);

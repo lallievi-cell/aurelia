@@ -1,6 +1,7 @@
 import {type ReactNode,useLayoutEffect,useMemo,useRef,useState} from "react";
 import {ArrowLeft,ChevronLeft,ChevronRight,Coins,LockKeyhole,Pause,TriangleAlert,Trophy} from "lucide-react";
 import {currentDecisionChoices,decisionAffordable,lessonPartner,type Game,type PendingDecisionState} from "@/tycoon/model";
+import {decisionContext} from "@/tycoon/engine/decisionContext";
 import {decisionStory} from "@/tycoon/events";
 import {decisionPreview} from "@/tycoon/engine/decisionPreview";
 import {signed} from "@/tycoon/engine/decisionReceipt";
@@ -85,15 +86,19 @@ export function DecisionModal({game,decision,onSelect,onDefer,deliveryWaiting,re
  const [selection,select]=useState<number|null>(null);
  const trigger=useRef<{id:string;top:number}|null>(null);
  const start=useRef<{x:number;y:number}|null>(null);
- const story=decisionStory(decision);
- const member=decision.id==="poach_attempt"
+ const choices=currentDecisionChoices(game);
+ const expired=choices.length===0;
+ const anchor=expired?undefined:decisionContext(game,decision.id);
+ const story=expired
+   ? {title:"Avviso superato",description:"La situazione è cambiata. Puoi tornare al campus senza spendere né ricevere nulla."}
+   : decisionStory(decision);
+ const member=!expired&&decision.id==="poach_attempt"
    ? game.staff.find(s=>s.role==="scientist"&&s.skill>=4)
    : undefined;
  const partner=member?.course&&!member.course.returning?lessonPartner(game,member):undefined;
  const auditor=decision.id==="aifa_audit"&&game.quality<55
    ? game.staff.find(s=>s.role==="qa"&&s.skill>=4)
    : undefined;
- const choices=currentDecisionChoices(game);
  const plans=useMemo(()=>choices.map(c=>decisionPreview(game,c)),[game,choices]);
  const choice=selection===null?undefined:choices[selection];
  const plan=selection===null?undefined:plans[selection];
@@ -140,6 +145,7 @@ export function DecisionModal({game,decision,onSelect,onDefer,deliveryWaiting,re
    <header>{member?<PersonnelPortrait member={member} game={game}/>:<CampusBadge name={badge}/>}
     <div><small>{category} · Sett. {game.week} <Pause size={12} fill="currentColor"/> In pausa</small>
     <h2 id="decision-title" tabIndex={-1}>{story.title}</h2>
+    {anchor&&!member&&<div className="decision-person" data-testid="decision-context">{anchor.label}</div>}
     {member&&<div className="decision-person" data-testid="decision-person">{member.name} · {cash(member.salary)} a settimana</div>}
     </div></header>
    <div className="alert-content">
@@ -159,7 +165,7 @@ export function DecisionModal({game,decision,onSelect,onDefer,deliveryWaiting,re
        <Settlement plan={plan} game={game}/>
      </div>:<>
        <p className="decision-story">{member?"Un rivale offre il doppio dello stipendio. E il caffè gratis. Fai una controproposta?":story.description}</p>
-       <div className="alert-context"><span>Confronta le opzioni</span><strong><Coins size={16}/> {cash(game.cash)}</strong></div>
+       {!expired&&<div className="alert-context"><span>Confronta le opzioni</span><strong><Coins size={16}/> {cash(game.cash)}</strong></div>}
        {choices.map((c,i)=>{
          const forecast=plans[i]!;
          return <button type="button" className="event-option" key={c.id} data-testid="event-choice" data-choice-id={c.id} disabled={forecast.missing>0}
@@ -171,8 +177,8 @@ export function DecisionModal({game,decision,onSelect,onDefer,deliveryWaiting,re
          </button>;
        })}
        {!decisionAffordable(choices,game.cash)&&<>
-         <p>Nessuna opzione disponibile. Puoi rinviare la decisione senza costi né ricompense.</p>
-         <button type="button" className="alert-primary" data-testid="defer-event" onClick={onDefer}>Rinvia e torna al campus</button>
+         {!expired&&<p>Nessuna opzione disponibile. Puoi rinviare la decisione senza costi né ricompense.</p>}
+         <button type="button" className="alert-primary" data-testid="defer-event" onClick={onDefer}>{expired?"Torna al campus":"Rinvia e torna al campus"}</button>
        </>}
      </>}
    </div>

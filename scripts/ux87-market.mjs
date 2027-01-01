@@ -37,6 +37,13 @@ function branch(game, license, claimed) {
     onLaunch(before) {
       oldShare = before.playerShare;
     },
+    onHospital(product, units) {
+      const row = stock[product.code];
+      assert.equal(row.id, product.id);
+      assert.equal(row.closed - units, product.stock);
+      row.hospitalUnits += units;
+      row.closed = product.stock;
+    },
     onWeek(before, after) {
       turns++;
       const summary = after.lastWeekSummary;
@@ -55,16 +62,19 @@ function branch(game, license, claimed) {
           delivery.lots.filter((l) => l.client === product.code + " (Proprio)").length *
           BALANCE.ownProduct.unitsPerBatch;
         const row = (stock[product.code] ??= {
+          id: product.id,
           opened: initial.stock,
           produced: 0,
           sold: 0,
+          hospitalUnits: 0,
           closed: 0,
         });
+        assert.equal(row.id, product.id);
         row.produced += added;
         row.sold += product.lastSold;
         row.closed = product.stock;
         assert.equal(initial.stock + added - product.lastSold, product.stock);
-        assert.equal(row.opened + row.produced - row.sold, row.closed);
+        assert.equal(row.opened + row.produced - row.sold - row.hospitalUnits, row.closed);
       }
       if (!saleCheck && previous && after.products.length === 2) {
         // Two products, the same week, price, customers and deliveries. Only

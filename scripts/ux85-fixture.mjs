@@ -13,6 +13,8 @@ const { buyCalibrationLounge } = load(
 const { scenarioObjectives } = load("src/tycoon/engine/scenarios.ts");
 
 const save = load("src/tycoon/save.ts");
+const { factoryOpportunity } = load("src/tycoon/engine/campaignAdvice.ts");
+const { decisionCash } = load("src/tycoon/events.ts");
 const { operationalRevenue } = load("src/tycoon/engine/cash.ts");
 
 export function installStorage() {
@@ -49,8 +51,17 @@ export function begin(id, focus, seed, difficulty = "standard") {
   return startCampus(initial, id, save.getCareer());
 }
 
-export function resolve(game) {
+export function resolve(game, cheapestOnly = false) {
   if (!game.pendingDecision) return game;
+  // Finance the plant out of the campus's own earnings. A grant or tax credit
+  // with a guaranteed positive balance is worth the filing cost. Use only the
+  // figures shown before confirmation, never a peek at the next random draw.
+  if (!cheapestOnly && game.scenario?.id === "fabbrica") {
+    const surplus = m.currentDecisionChoices(game).find(c =>
+      (c.cost ?? 0) <= game.cash && decisionCash(game,c).minimum > game.cash
+    );
+    if (surplus) return m.resolveDecision(game,surplus.id);
+  }
   const [choice] = game.pendingDecision.choices
     .filter((c) => (c.cost ?? 0) <= Math.max(0, game.cash))
     .sort((a, b) => (a.cost ?? 0) - (b.cost ?? 0));
@@ -96,7 +107,7 @@ export function play(id, slot, focus, seed, replay = false, observe, options = {
     rewards: [],
   });
   for (let turn = 0; turn < maxTurns && g.scenario.stars < target; turn++) {
-    apply(resolve(g));
+    apply(resolve(g, options.cheapestOnly));
     observe?.(g);
     if (g.stats.batches && !g.firstImprovement)
       apply(buyIntroUpgrade(g, improvement));
@@ -184,8 +195,9 @@ export function play(id, slot, focus, seed, replay = false, observe, options = {
         apply(m.acceptOffer(g, o.id));
       }
     } else if (!g.jobs.length) {
+      const suggested = options.considerRush ? factoryOpportunity(g)?.offer.id : undefined;
       const best = g.offers
-        .filter((o) => o.tier === "pilota" && m.contractKind(o) !== "rush")
+        .filter((o) => o.tier === "pilota" && (m.contractKind(o) !== "rush" || o.id === suggested))
         .map((o) => ({ o, f: m.contractForecast(g, o) }))
         .filter(({ f }) => f.feasible && !f.deadlineRisk)
         .sort(

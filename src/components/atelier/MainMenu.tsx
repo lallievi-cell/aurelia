@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BookOpen, Check, ChevronRight, Coins, Building2, PackageCheck, Clock3, FolderHeart, Download, FolderOpen, Play, Plus, Trash2, Upload, Volume2, VolumeX, X } from "lucide-react";
 import { GAME_TITLE } from "@/tycoon/brand";
-import { DIFFICULTY_PROFILES, euro, waitingProgram, type Difficulty } from "@/tycoon/model";
+import { decisionStory } from "@/tycoon/events";
+import { currentDecisionChoices, DIFFICULTY_PROFILES, euro, waitingProgram, type Difficulty } from "@/tycoon/model";
 import { campusHint } from "@/tycoon/engine/guidance";
 import { SCENARIOS, type ScenarioRun } from "@/tycoon/engine/scenarios";
 import {
@@ -70,7 +71,7 @@ function resumeHint(slot?: SaveSlotSummary) {
     const game = loadSlot(slot.slotId);
     if (!game) return "";
     if (game.distress?.bankrupt) return "Il campus ha chiuso";
-    if (game.pendingDecision) return `Decidi · ${game.pendingDecision.title}`;
+    if (game.pendingDecision) return currentDecisionChoices(game).length ? `Decidi · ${decisionStory(game.pendingDecision).title}` : "Avviso superato";
     const waiting = waitingProgram(game);
     if (waiting) return `${waiting.code} aspetta una decisione`;
     const hint = campusHint(game);

@@ -22,6 +22,14 @@ export function decisionDeltas(before:Game,after:Game){
  change("Principio attivo",after.api-before.api);
  change("Solvente",after.solvent-before.solvent);
  change("Eccipiente",after.eccipient-before.eccipient);
+ for(const client of after.clients){
+   const old=before.clients.find(c=>c.id===client.id);
+   if(old)change("Fiducia "+client.name,client.trust-old.trust);
+ }
+ for(const job of after.jobs){
+   const old=before.jobs.find(j=>j.id===job.id);
+   if(old)change("Tempo per "+job.client,job.due-old.due," sett.");
+ }
  for(const rival of after.rivals){
    const old=before.rivals.find(r=>r.id===rival.id);
    if(old)shareChange("Quota "+rival.name,rival.share-old.share,true);

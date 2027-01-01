@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { load } from "./aurelia-test-loader.mjs";
 import { installStorage, resolve } from "./ux85-fixture.mjs";
-import { collision } from "./ux86-fixture.mjs";
+import { collision, FAULT, FAULT_AND_RADIO, DECISION } from "./ux86-fixture.mjs";
 
 const { withoutFloating } = load("src/tycoon/floating.ts");
 const { stepCampus } = load("src/tycoon/engine/scenarioProgress.ts");
@@ -80,9 +80,9 @@ function replay(t, seed, client, amount) {
   return { game, next, loaded, slot };
 }
 
-for (const [seed, client, amount, week] of [
-  [112, "Nara", 179586, 48],
-  [197, "Ilex", 144041, 50],
+for (const [seed, client, amount, week, due] of [
+  [FAULT, "Siena Labs", 137211, 52, 58],
+  [FAULT_AND_RADIO, "Lumen", 150245, 55, 61],
 ]) {
   test(
     "UX8.6 · " +
@@ -102,14 +102,16 @@ for (const [seed, client, amount, week] of [
         assert.equal(action.kind, "fault");
         assert.equal(action.id, line.id);
         assert.ok(action.deadline.includes(client));
-        assert.ok(action.deadline.includes(String(week + 7)));
+        assert.ok(action.deadline.includes(String(due)));
         assert.ok(action.body.includes(SERVICE.external.toLocaleString("it-IT")));
         assert.deepEqual(news(loaded, "fault"), news(next, "fault"));
         assert.equal(loaded.jobs[0].done, 1);
         assert.equal(loaded.jobs[0].batches, 2);
-        assert.equal(loaded.jobs[0].due, week + 7);
-        if (seed === 197) {
+        assert.equal(loaded.jobs[0].due, due);
+        if (seed === FAULT_AND_RADIO) {
           assert.equal(loaded.campusTicker.week, week);
+          assert.deepEqual(news(loaded, "radio"), news(next, "radio"));
+          assert.ok(news(loaded, "radio")[0].news.announcementId);
           assert.ok(
             loaded.log.indexOf(news(loaded, "fault")[0]) <
               loaded.log.indexOf(news(loaded, "radio")[0]),
@@ -160,9 +162,9 @@ for (const [seed, client, amount, week] of [
 
 test("UX8.6 · Quill · la decisione resta obbligatoria dopo stella, consegna e riapertura", (t) =>
   withoutFloating(() => {
-    const { loaded, slot } = replay(t, 79, "Quill", 141375);
-    assert.equal(loaded.week, 44);
-    assert.ok(loaded.pendingDecision);
+    const { loaded, slot } = replay(t, DECISION, "Quill", 140270);
+    assert.equal(loaded.week, 57);
+    assert.equal(loaded.pendingDecision?.id, "punctual_delivery");
     assert.equal(canAdvance(loaded), false);
     assert.equal(urgentAction(loaded), undefined);
     assert.equal(news(loaded, "star").length, 1);

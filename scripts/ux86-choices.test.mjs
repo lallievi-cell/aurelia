@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { load } from "./aurelia-test-loader.mjs";
+import { supplyEvidence } from "./ux88-fixture.mjs";
 
 const m = load("src/tycoon/model.ts");
 const { setupPilot } = load("src/tycoon/engine/simulator.ts");
@@ -91,7 +92,9 @@ test("PE10 · il corso continua se la persona resta con o senza aumento", () => 
 test("PE10 · rinvio sotto la soglia, titolo corrente o salvato se manca l’evento", () => {
   for (const id of ["cleanroom_contamination", "legacy_unknown"]) {
     const g = m.newGame("Aurora", "sintesi", 2);
+    g.week = 23;
     g.pendingDecision = historical(id);
+    if (id === "cleanroom_contamination") supplyEvidence(g, id);
     g.eventHistory = ["poach_attempt", id];
     g.cash = 15_000;
     if (id === "cleanroom_contamination") assert.equal(m.deferUnavailableDecision(g), g);

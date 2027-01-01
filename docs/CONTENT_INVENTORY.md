@@ -1,5 +1,9 @@
 # Content inventory — source audit, 2026-12-15
 
+## UX8.8 · 1 gennaio 2027
+
+[37 decisioni e 74 risposte](implementation/UX8.8.md). [Radio Campus](implementation/UX8.8-radio.md) conta 21 argomenti legati alla settimana con tre varianti e 30 battute indipendenti, per 93 testi. Invariati 31 ambienti, 102 attrezzature, 51 tecnologie, 34 decorazioni, 22 supporti, 53 voci di glossario e 139 ingombri.
+
 ## UX8.4 · 1 gennaio 2027
 
 **31 stanze**, **102 attrezzature**, **51 tecnologie**, **34 decorazioni**, **22 supporti**, **53 voci di glossario**, **29 eventi** con 58 alternative. Restano 139 ingombri. [Glossario](implementation/UX8.4-glossario.md) e [verifica di nomi e vantaggi](implementation/UX8.4.md). La crescita del glossario riguarda assunzione, turni, credito, consegna, stelle e lavoro per conto di clienti.

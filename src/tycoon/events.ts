@@ -1,3 +1,6 @@
+import { campusDecisions } from "@/tycoon/engine/campusDecisions";
+import { decisionRelevant, emptyShelf, hospitalStock, windowProduct } from "@/tycoon/engine/decisionContext";
+import { addEventStock } from "@/tycoon/engine/decisionStock";
 import { postCash } from "@/tycoon/engine/cash";
 import { nextRandom } from "@/tycoon/engine/foundation";
 import { clamp, reserveLimits, shareCap, removeStaffMember, type Game } from "@/tycoon/model";
@@ -47,6 +50,7 @@ export type DecisionEvent = {
   description: string;
   choices: EventChoice[];
   canTrigger: (g: Game) => boolean;
+  transient?: boolean;
 };
 
 // Do not reduce an older save's value when a positive bonus reaches the current cap.
@@ -147,7 +151,7 @@ const definitions: DecisionEvent[] = [
     id: "batch_rush_emergency",
     title: "Consegna urgente in ospedale",
     category: "opportunity",
-    description: "Negli ospedali pediatrici sta finendo un farmaco. Puoi consegnare subito un lotto extra?",
+    description: `Un ospedale chiede un lotto del tuo farmaco. Se accetti, prelevi subito ${BALANCE.ownProduct.unitsPerBatch} unità dalle tue scorte.`,
     canTrigger: (g) => g.stats.batches >= 5,
     choices: [
       {
@@ -157,6 +161,8 @@ const definitions: DecisionEvent[] = [
         blurb: "Incassi 220.000 €, registri un lotto e guadagni 8 punti di reputazione.",
         changes: (g) => {
           g.reputation = clamp(g.reputation + 8, 0, 100);
+          const product=hospitalStock(g)!;
+          product.stock=product.stock!-BALANCE.ownProduct.unitsPerBatch;
           g.stats.batches += 1;
           g.stats.revenue += 220_000;
         },
@@ -187,9 +193,9 @@ const definitions: DecisionEvent[] = [
         id: "publish_and_patent",
         label: "Proteggi la scoperta",
         cost: 50_000,
-        blurb: "Ottieni 4 punti di conoscenza e 5 di reputazione.",
+        blurb: "Ottieni 9 punti di conoscenza e 5 di reputazione.",
         changes: (g) => {
-          g.science += 4;
+          g.science += 9;
           g.reputation = clamp(g.reputation + 5, 0, 100);
         },
         apply: (g) => {
@@ -200,10 +206,10 @@ const definitions: DecisionEvent[] = [
       {
         id: "open_science",
         label: "Pubblica il metodo",
-        blurb: "Senza spendere ottieni 6 punti di conoscenza e 9 di reputazione.",
+        blurb: "Ottieni 4 punti di conoscenza e 9 di reputazione.",
         changes: (g) => {
           g.reputation = clamp(g.reputation + 9, 0, 100);
-          g.science += 6;
+          g.science += 4;
         },
         apply: () => {
           return { log: "La rivista dedica la copertina alla tua scoperta!", tone: "good" };
@@ -221,26 +227,25 @@ const definitions: DecisionEvent[] = [
       {
         id: "stockpile_now",
         label: "Fai scorta adesso",
-        cost: 120_000,
-        blurb: "Ricevi 15 unità di solvente e 10 di principio attivo.",
+        cost: 55_000,
+        blurb: "Ricevi 6 unità di solvente e 6 di principio attivo.",
         changes: (g) => {
-          g.solvent += 15;
-          g.api += 10;
+          addEventStock(g,"raw_material_cartel");
         },
         apply: (g) => {
-          postCash(g, "event", -120_000);
+          postCash(g, "event", -55_000);
           return { log: "I materiali sono arrivati prima del blocco.", tone: "good" };
         },
       },
       {
         id: "risk_fluctuation",
-        label: "Aspetta la consegna",
+        label: "Usa materiali meno pregiati",
         blurb: "Risparmi sulla fornitura ma perdi 2 punti qualità.",
         changes: (g) => {
           g.quality = clamp(g.quality - 2, 0, 100);
         },
         apply: () => {
-          return { log: "Il ritardo pesa sulla qualità della produzione.", tone: "bad" };
+          return { log: "Restano i materiali di seconda scelta. La qualità cala di 2 punti.", tone: "bad" };
         },
       },
     ],
@@ -282,8 +287,9 @@ const definitions: DecisionEvent[] = [
     id: "reactor_breakdown",
     title: "Guarnizione in sciopero",
     category: "production",
-    description: "Una guarnizione del reattore ha ceduto. Chi la ripara?",
-    canTrigger: (g) => g.week > 12 && g.rooms.some((r) => r.type === "plant" || r.type === "pilot"),
+    description: "Durante la lavorazione la squadra nota una guarnizione usurata. Chi interviene?",
+    canTrigger: (g) => g.week > 12,
+    transient: true,
     choices: [
       {
         id: "express_repair",
@@ -325,7 +331,7 @@ const definitions: DecisionEvent[] = [
         cost: 90_000,
         blurb: "Ricevi 25 unità di principio attivo.",
         changes: (g) => {
-          g.api += 25;
+          addEventStock(g,"api_supplier_crisis");
         },
         apply: (g) => {
           postCash(g, "event", -90_000);
@@ -348,7 +354,7 @@ const definitions: DecisionEvent[] = [
     title: "Microfoni al cancello",
     category: "regulatory",
     description: "Un giornalista indaga sugli scarichi delle fabbriche. Vorrebbe visitare i tuoi impianti.",
-    canTrigger: (g) => g.week > 22 && g.reputation > 30,
+    canTrigger: (g) => g.week > 22 && g.reputation > 30 && g.stats.batches>0,
     choices: [
       {
         id: "open_doors",
@@ -379,14 +385,14 @@ const definitions: DecisionEvent[] = [
   },
   {
     id: "union_strike",
-    title: "Turni di notte e caffè scarso",
+    title: "Una brioche per tutti",
     category: "staff",
-    description: "La squadra del turno di notte chiede una mensa aperta anche dopo mezzanotte.",
+    description: "La squadra chiede la colazione a inizio turno. Il bar del quartiere fa anche consegne.",
     canTrigger: (g) => g.staff.length >= 4 && g.week > 15,
     choices: [
       {
         id: "sign_pact",
-        label: "Apri la mensa di notte",
+        label: "Offri la colazione",
         cost: 35_000,
         blurb: "Ogni persona guadagna fino a 25 punti di morale. La qualità sale di 4 punti.",
         changes: (g) => {
@@ -397,12 +403,12 @@ const definitions: DecisionEvent[] = [
         },
         apply: (g) => {
           postCash(g, "event", -35_000);
-          return { log: "Le brioche calde conquistano anche il turno di notte.", tone: "good" };
+          return { log: "Le brioche calde vanno a ruba. Qualcuno prenota già quelle di domani.", tone: "good" };
         },
       },
       {
         id: "hard_line",
-        label: "Mantieni gli orari",
+        label: "Declina la proposta",
         blurb: "Non spendi nulla. Ogni persona perde fino a 20 punti di morale.",
         changes: (g) => {
           for (const s of g.staff) {
@@ -411,7 +417,7 @@ const definitions: DecisionEvent[] = [
           }
         },
         apply: () => {
-          return { log: "La mensa resta chiusa di notte. La squadra è delusa.", tone: "bad" };
+          return { log: "Niente colazione per la squadra. Qualcuno ha già nascosto i biscotti.", tone: "bad" };
         },
       },
     ],
@@ -421,7 +427,8 @@ const definitions: DecisionEvent[] = [
     title: "Polvere nella sala sterile",
     category: "regulatory",
     description: "I sensori segnalano troppa polvere nella sala che deve restare sterile. Quanto spendi per intervenire?",
-    canTrigger: (g) => g.rooms.some((r) => r.type === "sterile"),
+    canTrigger: () => true,
+    transient: true,
     choices: [
       {
         id: "h2o2_fumigation",
@@ -523,6 +530,7 @@ const definitions: DecisionEvent[] = [
     category: "science",
     description: "Due volontari segnalano disturbi lievi durante uno studio. Il comitato che li tutela vuole una risposta.",
     canTrigger: (g) => g.pipeline.some((p) => p.stage.startsWith("phase")),
+    transient: true,
     choices: [
       {
         id: "deep_audit",
@@ -970,23 +978,23 @@ const definitions: DecisionEvent[] = [
     id: "own_product_pharmacy_boom",
     title: "Una vetrina in farmacia",
     category: "market",
-    description: "Le farmacie vogliono mettere in vetrina il tuo primo farmaco. Aumenti le scorte?",
+    description: "Le farmacie vogliono mettere in vetrina il tuo farmaco. Aumenti le scorte?",
     canTrigger: (g) => g.products.length > 0 && g.week > 20,
     choices: [
       {
         id: "express_pharmacy_stock",
         label: "Aumenta le scorte",
         cost: 42_000,
-        blurb: "Ricevi fino a 24 unità del primo farmaco e fino a 2 punti di quota di mercato.",
+        blurb: "Ricevi fino a 24 unità del farmaco e fino a 2 punti di quota di mercato.",
         changes: (g) => {
-          const prod = g.products[0];
+          const prod = windowProduct(g);
           if (prod) prod.stock = Math.min(BALANCE.ownProduct.maxStock, (prod.stock ?? 0) + 24);
           gainShare(g, 2);
         },
         apply: (g) => {
           postCash(g, "event", -42_000);
           addFloating("Rifornimento", "gold", 1, 1);
-          return { log: "Le farmacie mettono il tuo primo prodotto in vetrina.", tone: "good" };
+          return { log: "Le farmacie mettono il tuo prodotto in vetrina.", tone: "good" };
         },
       },
       {
@@ -1001,17 +1009,17 @@ const definitions: DecisionEvent[] = [
     id: "own_product_stockout_press",
     title: "Scaffali vuoti in farmacia",
     category: "market",
-    description: "Le farmacie aspettano un rifornimento. Un’altra azienda può consegnare subito il farmaco più scarso.",
+    description: "Le farmacie aspettano un rifornimento. Un’altra azienda può consegnare subito il farmaco esaurito.",
     canTrigger: (g) => g.products.some((p) => (p.stockoutWeeks ?? 0) >= 1),
     choices: [
       {
         id: "emergency_contract_batch",
         label: "Compra da un’altra azienda",
         cost: 38_000,
-        blurb: "Ricevi fino a 20 unità del farmaco con meno scorte e 3 punti di reputazione.",
+        blurb: "Ricevi fino a 20 unità del farmaco esaurito e 3 punti di reputazione.",
         changes: (g) => {
-          const low = g.products.slice().sort((a, b) => (a.stock ?? 0) - (b.stock ?? 0))[0];
-          if (low) low.stock = Math.min(BALANCE.ownProduct.maxStock, (low.stock ?? 0) + 20);
+          const low = emptyShelf(g);
+          if (low) { low.stock = Math.min(BALANCE.ownProduct.maxStock, (low.stock ?? 0) + 20); low.stockoutWeeks=0; }
           g.reputation = clamp(g.reputation + 3, 0, 100);
         },
         apply: (g) => {
@@ -1042,17 +1050,15 @@ const definitions: DecisionEvent[] = [
     choices: [
       {
         id: "grab_dock_bundle",
-        label: "Prenota la consegna",
-        cost: 55_000,
-        blurb: "Ricevi 12 unità di principio attivo, 12 di solvente e 10 di eccipiente.",
+        label: "Ricevi subito i materiali",
+        cost: 42_000,
+        blurb: "Ricevi 6 unità di principio attivo, 6 di solvente e 5 di eccipiente.",
         changes: (g) => {
-          g.api += 12;
-          g.solvent += 12;
-          g.eccipient += 10;
+          addEventStock(g,"receiving_dock_discount");
         },
         apply: (g) => {
-          postCash(g, "event", -55_000);
-          addFloating("+34 materiali", "gold", 1, 1);
+          postCash(g, "event", -42_000);
+          addFloating("+17 materiali", "gold", 1, 1);
           return { log: "Il corriere ha consegnato i materiali in magazzino.", tone: "good" };
         },
       },
@@ -1064,12 +1070,14 @@ const definitions: DecisionEvent[] = [
       },
     ],
   },
+  ...campusDecisions.map(event=>({...event,transient:true})),
 ];
 
 // Settlement retains the public choice.apply contract for simulation and saves.
 // Evaluate the story first so conditional events see the original campus.
 export const DECISION_EVENTS: DecisionEvent[] = definitions.map(event=>({
   ...event,
+  canTrigger:g=>event.canTrigger(g)&&decisionRelevant(g,event.id),
   choices:event.choices.map(choice=>{
     const change=choice.changes;
     if(!change)return choice;

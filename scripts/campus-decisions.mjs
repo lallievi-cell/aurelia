@@ -1,3 +1,4 @@
+import {supplyEvidence} from "./ux88-fixture.mjs";
 import {chromium} from "playwright";
 import {mkdir} from "node:fs/promises";
 import assert from "node:assert/strict";
@@ -12,6 +13,7 @@ assert.deepEqual(errors,[]);
 const {id,title,category,description,choices}=DECISION_EVENTS.find(e=>e.id==="cleanroom_contamination");
 Object.assign(game,{week:23,science:12,quality:98,eventHistory:[id],
  pendingDecision:{id,title,category,description,choices:choices.map(({id,cost,label,blurb})=>({id,cost,label,blurb}))}});
+supplyEvidence(game,id);
 await mkdir(out,{recursive:true});
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
 try{
