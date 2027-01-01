@@ -152,7 +152,7 @@ export function MainMenu({
       if (event.key && event.key !== SLOTS_STORAGE_KEY && event.key !== LEGACY_SAVE_KEY) return;
       if (review || importTargetRef.current) {
         clearReview();
-        setFeedback({ tone: "error", text: "I salvataggi sono cambiati. Ricontrolla lo slot." });
+        setFeedback({ tone: "error", text: "Un’altra finestra ha modificato i salvataggi. Controlla la partita selezionata." });
       }
       onSlotsChanged();
     };
@@ -178,7 +178,7 @@ export function MainMenu({
   function triggerExport(slotId: SaveSlotId, company: string) {
     const json = exportSlotJson(slotId);
     if (!json) {
-      setFeedback({ tone: "error", text: "Impossibile esportare questo slot." });
+      setFeedback({ tone: "error", text: "Non riesco a scaricare una copia della partita." });
       return;
     }
     const blob = new Blob([json], { type: "application/json" });
@@ -241,7 +241,7 @@ export function MainMenu({
     if (review?.kind !== "delete" || review.slotId !== slotId) return;
     setReview(null);
     if (!deleteSlot(slotId, review.token)) {
-      setFeedback({tone:"error",text:"Partita non eliminata. Ricontrolla lo slot e i permessi del browser."});
+      setFeedback({tone:"error",text:"La partita è ancora salvata. Controlla i permessi del browser."});
       onSlotsChanged();
       return;
     }
@@ -428,7 +428,7 @@ export function MainMenu({
               {selectedSlot.blocked ? <>
                 <div className="pct-delete-warning">
                   <strong>{SLOT_LABEL[selected]} non leggibile</strong>
-                  <p>Lo slot resta protetto. Controlla i permessi del browser e riprova.</p>
+                  <p>La partita resta al sicuro. Controlla i permessi del browser e riprova.</p>
                 </div>
                 <button type="button" onClick={onSlotsChanged}>Riprova</button>
               </> : preview ? <>
@@ -489,7 +489,7 @@ export function MainMenu({
                   <img src={brandAsset("campus-sunrise.webp")} alt=""/>
                   <span>{SLOT_LABEL[selected]} · Libero</span>
                   <h3>Un nuovo campus</h3>
-                  <p>Fonda un’azienda o recupera una partita da un backup.</p>
+                  <p>Fonda un’azienda o carica una copia salvata.</p>
                 </div>
                 <button type="button" className="pct-save-play" data-testid="slot-new"
                   onClick={() => {closeSlots();onNewGame(selected);}}><Plus size={19}/>Nuova partita</button>

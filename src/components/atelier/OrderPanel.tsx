@@ -19,9 +19,9 @@ export function OrderPanel({kind,title,backLabel,back,children,price,upkeep,bala
    className={"campus-order "+(room?"atelier-build-detail":"atelier-gear-detail")}>
    <header className="order-top">
      <AtelierCommand iconOnly aria-label={backLabel} title={backLabel} glyph="arrow" onClick={back}/>
-     <div><h3>{title}</h3><span>{euro(upkeep)}/sett.</span></div>
+     <div><h3>{title}</h3><span>{euro(upkeep)} a settimana</span></div>
      <div className="order-balance">
-       <span title={room?"Cassa dopo costruzione":"Cassa dopo acquisto"}>Cassa senza premi</span>
+       <span title={room?"Cassa dopo la costruzione, prima di eventuali premi":"Cassa dopo l’acquisto, prima di eventuali premi"}>Cassa senza premi</span>
        <strong>{euro(balance)}</strong>
      </div>
    </header>

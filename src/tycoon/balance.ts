@@ -154,7 +154,7 @@ export const DIFFICULTY_PROFILES: Record<Difficulty, DifficultyProfile> = {
     penaltyMultiplier: 1,
     bankruptcyWeeks: BALANCE.finance.bankruptcyAfterWeeks,
     allowBankruptcy: true,
-    summary: "Capitale bilanciato, penali eque e insolvenza dopo 6 settimane in rosso.",
+    summary: "Dopo 6 settimane di fila con la cassa sotto zero, la partita finisce.",
   },
   sfida: {
     id: "sfida",
@@ -166,7 +166,7 @@ export const DIFFICULTY_PROFILES: Record<Difficulty, DifficultyProfile> = {
     penaltyMultiplier: 1.35,
     bankruptcyWeeks: 4,
     allowBankruptcy: true,
-    summary: "Capitale ridotto, penali più severe (+35%) e insolvenza dopo 4 settimane in rosso.",
+    summary: "Penali più alte del 35%. Dopo 4 settimane di fila con la cassa sotto zero, la partita finisce.",
   },
   sandbox: {
     id: "sandbox",
@@ -178,7 +178,7 @@ export const DIFFICULTY_PROFILES: Record<Difficulty, DifficultyProfile> = {
     penaltyMultiplier: 0.5,
     bankruptcyWeeks: BALANCE.finance.bankruptcyAfterWeeks,
     allowBankruptcy: false,
-    summary: "6M € iniziali, penali dimezzate e nessuna chiusura per insolvenza.",
+    summary: "Penali dimezzate. Puoi continuare a giocare anche con la cassa sotto zero.",
   },
 };
 

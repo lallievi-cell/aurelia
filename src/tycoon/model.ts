@@ -35,12 +35,12 @@ import { type WeekLedger } from "@/tycoon/ledger";
 import { postCash, summarizeCash, operationalRevenue, type CashEntry } from "@/tycoon/engine/cash";
 import { DECOR_CATALOG, MAX_ROOM_DECOR, decorDef, decorQualityBonus, decorZoneBlock, roomComfort, roomDecorRefund, type RoomDecorId } from "@/tycoon/engine/roomComfort";
 import { addFloating, withoutFloating } from "@/tycoon/floating";
-import { type FinanceState, type InvestmentRound, initialFinanceState, calculateCreditRating, roundEquityPercent, dilutedFounderOwnership } from "@/tycoon/finance";
+import { type FinanceState, type InvestmentRound, initialFinanceState, investmentCopy, calculateCreditRating, roundEquityPercent, dilutedFounderOwnership } from "@/tycoon/finance";
 import { decisionReceipt } from "@/tycoon/engine/decisionReceipt";
 import { type DecisionEvent, DECISION_EVENTS } from "@/tycoon/events";
 import { pickCampusAnnouncement } from "@/tycoon/engine/campusAnnouncements";
 import { energyOf, moraleOf, NEEDS, ESPRESSO_RECOVERY, welfareCapacity, normalizeNeeds, updateStaffNeeds, arrivedWorkTime, planStaffRest, planIdleLoungeVisits, serviceTime, serviceEfficiency, type RestPlan, type LoungeSeat, type LoungeVisit } from "@/tycoon/engine/staffNeeds";
-import { type VeteranPerk, grantStaffWorkXP, xpForSkill } from "@/tycoon/staff_xp";
+import { type VeteranPerk, type VeteranId, veteranPerk, grantStaffWorkXP, xpForSkill } from "@/tycoon/staff_xp";
 import { calculateEnterpriseValuation, currentRank, RANKS } from "@/tycoon/valuation";
 import { ACHIEVEMENTS_LIST } from "@/tycoon/achievements";
 
@@ -544,14 +544,16 @@ export const TRAIT_LABEL: Record<Trait, string> = {
   chiaro: "Chiaro",
   negoziatore: "Negoziatore",
 };
-export const TRAIT_NOTE: Record<Trait, string> = {
-  preciso: "Meno scarti, in linea o in QC.",
-  svelto: "La sua linea va un filo più svelta.",
-  curioso: "Più scienza, e la scoperta corre.",
-  calmo: "La qualità sale di più. I trial sono un filo più sicuri.",
-  chiaro: "Dossier e autorità vanno più lisci.",
-  negoziatore: "I lotti pagano di più, e la casa si fida.",
-};
+export function traitNote({role,trait}:Pick<Staff,"role"|"trait">):string {
+  switch(role){
+    case "operator":return trait==="preciso"?"Sulla sua linea riduce il rischio di scarto.":"La sua linea lavora il 5% più in fretta.";
+    case "scientist":return trait==="curioso"?"Al Banco chimico genera più conoscenza o fa avanzare i progetti più in fretta.":"Al Banco chimico fa avanzare i progetti il 4% più in fretta.";
+    case "qa":return trait==="calmo"?"Con i controlli attivi aumenta la copertura qualità di 1 punto.":"Con i controlli attivi riduce il rischio di scarto.";
+    case "clinical":return trait==="calmo"?"Quando è in servizio riduce il rischio di fallire gli studi clinici.":"Accelera gli studi di fase I e II nella sua unità.";
+    case "regulatory":return trait==="preciso"?"In Affari regolatori riduce il rischio che la domanda torni indietro.":"In Affari regolatori prepara la domanda il 10% più in fretta.";
+    case "commercial":return trait==="negoziatore"?"Migliora le nuove offerte. Se consegni senza scarti, guadagni più fiducia.":"In Sala contratti recupera 1 punto di fiducia in più se consegni dopo uno scarto.";
+  }
+}
 const TRAIT_FOR: Record<Role, Trait[]> = {
   operator: ["preciso", "svelto"],
   scientist: ["curioso", "preciso"],
@@ -591,91 +593,91 @@ export function roomAllowedOnLand(g:Pick<Game,"layoutVersion">,def:RoomDef,id:Pa
 }
 
 export const TECH: TechDef[] = [
-  { id: "gmp", era: "early", branch: "casa", name: "GMP di base", blurb: "Apre lo Spogliatoio (Armadietti e Monitoraggio accessi) e la Cappa del Locale pilota. Qualità obiettivo +5; gli ingressi controllati riducono gli scarti di 2 punti percentuali.", deep: "Qualità obiettivo +3 aggiuntivi e rischio scarti −1 punto percentuale con Spogliatoio attivo.", cash: 28_000, sci: 5, need: [] },
-  { id: "acquisti", era: "early", branch: "casa", name: "Ufficio acquisti", blurb: "Amplia il Magazzino e sblocca Transpallet (+10% capienza scaffali, −3 passi di trasporto) e Banco accettazione (−8% costo materiali).", deep: "API, solvente ed eccipiente costano un ulteriore 4% in meno.", cash: 24_000, sci: 4, need: [] },
-  { id: "benessere", era: "mid", branch: "casa", name: "Benessere", blurb: "Sblocca Angolo lettura e Leggio riviste di Alba Design in Sala relax. Recupero energia più lento (80% del divano) ma +3 morale a pausa.", deep: "Ogni pausa all’Angolo lettura vale +5 morale anziché +3.", cash: 50_000, sci: 6, need: ["formazione"] },
-  { id: "tutoraggio", era: "mid", branch: "casa", name: "Tutoraggio", blurb: "Sblocca Postazione tutor in Aula: un esperto di livello ≥4 affianca un allievo in 1 sola lezione al 60% del costo interno.", deep: "Il costo della lezione con tutor scende dal 60% al 45%.", cash: 35_000, sci: 4, need: ["formazione"] },
-  { id: "didattica", era: "mid", branch: "casa", name: "Didattica pratica", blurb: "Sblocca Banco esercizi a coppie in Aula: due colleghi di ruoli diversi salgono insieme in 2 lezioni (−20% sul costo di entrambi).", deep: "Lo sconto sulle quote del corso a coppie sale dal 20% al 35%.", cash: 65_000, sci: 8, need: ["tutoraggio"] },
-  { id: "formazione", era: "early", branch: "casa", name: "Formazione", blurb: "Sblocca l’Aula di formazione (Postazione docente, Lavagna e Simulatore) per far salire di livello il personale.", deep: "Ogni corso di formazione costa il 15% in meno.", cash: 20_000, sci: 4, need: [] },
-  { id: "rinnovi", era: "mid", branch: "casa", name: "Clienti ricorrenti", blurb: "Sblocca l’Agenda rinnovi in Direzione: riserva al cliente il prossimo ordine sulla stessa linea con +5% sul compenso.", deep: "Il premio sui nuovi contratti rinnovati sale dal 5% al 10%.", cash: 45_000, sci: 5, need: ["commerciale"] },
-  { id: "partnership", era: "mid", branch: "casa", name: "Partnership", blurb: "Apre la Sala incontri (Tavolo negoziale e Terminale accordi): un commerciale incontra un cliente per firmare accordi a obiettivi con clausole selezionabili.", deep: "Il premio obiettivi degli accordi di partnership sale dal 18% al 28% e il cliente guadagna +9 fiducia invece di +6.", cash: 80_000, sci: 9, need: ["rinnovi"] },
-  { id: "commerciale", era: "early", branch: "casa", name: "Sala contratti", blurb: "Sblocca la Sala contratti in Direzione: con un commerciale porta le offerte a 4 e aumenta i compensi dell’8%.", deep: "L’aumento sui compensi garantito dal commerciale sale dall’8% all’11%.", cash: 30_000, sci: 5, need: ["gmp"] },
-  { id: "reattore50", era: "early", branch: "impianto", name: "Reattore 50 L", blurb: "Consente di potenziare il Reattore da banco a 50 L (liv. 2, 4 kW): apre i contratti standard e alza la velocità base del +25%.", deep: "Il Locale pilota lavora il 6% più veloce.", cash: 70_000, sci: 8, need: ["gmp"] },
-  { id: "campioni", era: "mid", branch: "qualita", name: "Gestione campioni", blurb: "Sblocca lo Smistatore in QC: scegli il lotto che entra per primo nel controllo qualità (la capacità resta invariata).", deep: "La precedenza resta attiva per tutti i lotti della commessa.", cash: 45_000, sci: 5, need: ["analitica"] },
-  { id: "rapida", era: "mid", branch: "qualita", name: "Analisi rapida", blurb: "Sblocca l’Analizzatore rapido in QC: corsia standard veloce (−25% impegno analista, 1,1 u./sett.), rifiuta i contratti specialistici.", deep: "La capacità dell’Analizzatore rapido sale da 1,1 a 1,45 lotti equivalenti a settimana.", cash: 80_000, sci: 9, need: ["campioni"] },
-  { id: "affidabilita", era: "late", branch: "qualita", name: "Affidabilità", blurb: "Sblocca l’Unità di autoverifica in QC: impegna 0,9 unità di analista per ridurre di 3 punti percentuali il rischio scarti per 4 settimane.", deep: "L’autoverifica riduce il rischio di 4 punti percentuali e dura 6 settimane.", cash: 160_000, sci: 17, need: ["rapida", "manutenzione"] },
-  { id: "ricevimento", era: "mid", branch: "casa", name: "Ricevimento", blurb: "Sblocca il Pianificatore arrivi in Magazzino: prenota uno scarico risparmiando l’8% (attesa 1 sett.) o il 15% (2 sett.).", deep: "Gli sconti sui nuovi arrivi salgono al 12% (1 sett.) e al 19% (2 sett.).", cash: 65_000, sci: 7, need: ["movimentazione"] },
-  { id: "movimentazione", era: "early", branch: "casa", name: "Movimentazione", blurb: "Sblocca il Carrello compatto in Magazzino: sulle consegne entro 6 passi riduce i tempi di linea di altri 3 punti percentuali.", deep: "Il Carrello compatto copre tratte fino a 9 passi anziché 6.", cash: 35_000, sci: 4, need: ["acquisti"] },
-  { id: "selezione", era: "mid", branch: "casa", name: "Selezione mirata", blurb: "Apre l’Ufficio personale: un commerciale cerca 2 candidati del ruolo richiesto in un turno (8.000 € a ricerca).", deep: "La ricerca costa 5.000 € invece di 8.000 €.", cash: 55_000, sci: 6, need: ["formazione"] },
-  { id: "pause", era: "mid", branch: "casa", name: "Pause brevi", blurb: "Apre la Caffetteria di Officine Riviera accanto alle linee: un barista serve 1 pausa breve/sett. (155 energia equivalente, +3 morale).", deep: "Il recupero rapido sale da 155 a 175 energia per settimana equivalente.", cash: 65_000, sci: 7, need: ["benessere"] },
-  { id: "recupero", era: "mid", branch: "casa", name: "Recupero programmato", blurb: "Apre il Centro benessere: prenota sedute lunghe (4.000 €/sett., +6/+12 morale) che rigenerano un dipendente lasciando scoperto il reparto.", deep: "Le sedute costano 2.500 € invece di 4.000 € e aggiungono +10/+18 morale anziché +6/+12.", cash: 95_000, sci: 11, need: ["benessere", "selezione"] },
-  { id: "socialita", era: "mid", branch: "casa", name: "Socialità", blurb: "Apre la Sala giochi: due colleghi in pausa simultanea condividono una partita (+8 morale, 100 energia); da soli ripiegano altrove.", deep: "Ogni partita in coppia vale +12 morale invece di +8 e 115 energia equivalente invece di 100.", cash: 85_000, sci: 9, need: ["benessere", "tutoraggio"] },
-  { id: "turni", era: "mid", branch: "impianto", name: "Piano turni", blurb: "Sblocca il Tabellone turni nel Locale pilota: prenota una squadra per la settimana successiva (+6% al contributo degli operatori).", deep: "Il contributo degli operatori prenotati cresce del 9% anziché del 6%.", cash: 75_000, sci: 9, need: ["modulare", "formazione"] },
-  { id: "specializzazione", era: "late", branch: "casa", name: "Specializzazione", blurb: "Sblocca il Banco qualifiche in Aula: due lezioni assegnano una qualifica di reparto (+10% al contributo individuale).", deep: "Il contributo degli specialisti aumenta del 15% anziché del 10%.", cash: 120_000, sci: 14, need: ["didattica", "turni"] },
-  { id: "modulare", era: "mid", branch: "impianto", name: "Postazioni modulari", blurb: "Sblocca il Carrello modulare nel Locale pilota: dopo una commessa, il primo lotto della successiva richiede il 20% di tempo in meno in avvio.", deep: "Il carrello riduce il tempo di avvio del 30% anziché del 20%.", cash: 50_000, sci: 6, need: ["reattore50"] },
-  { id: "classeC", era: "mid", branch: "impianto", name: "Classe C", blurb: "Apre il lotto Produzione e l’Impianto GMP (Reattore GMP, Filtro pressa, CIP e HVAC) per produzioni su scala industriale.", deep: "L’Impianto GMP operativo lavora il 5% più veloce.", cash: 140_000, sci: 12, need: ["reattore50"] },
-  { id: "analitica", era: "mid", branch: "qualita", name: "Analitica", blurb: "Sblocca HPLC, Portacampioni, Microbiologia, Quarantena, Filtro in linea e Banco IPC. Qualità obiettivo e copertura QC +8.", deep: "La copertura qualità del campus sale di altri 5 punti.", cash: 90_000, sci: 12, need: ["gmp"] },
-  { id: "scaleup", era: "mid", branch: "impianto", name: "Scale-up", blurb: "Consente di potenziare il Reattore del pilota a 200 L (liv. 3, 5 kW, +20% velocità) e sblocca il Sintetizzatore (+20% velocità fase Lead).", deep: "Sull’Impianto GMP il rischio scarti cala di 1 punto percentuale.", cash: 160_000, sci: 14, need: ["reattore50", "analitica"] },
-  { id: "freddo", era: "mid", branch: "casa", name: "Catena del freddo", blurb: "Apre la Cella frigo (Freezer e Allarme temperatura) e il Freezer campioni per conservare i flaconi dei lotti sterili.", deep: "I Freezer conservano il 15% di flaconi in più.", cash: 80_000, sci: 10, need: ["gmp"] },
-  { id: "packaging", era: "mid", branch: "casa", name: "Packaging", blurb: "Apre Confezionamento e Spedizioni (Baia di carico, Linea di riempimento, Blisteratrice e Astucciatrice) per rifinire i lotti e vendere i propri farmaci a prezzo pieno.", deep: "I farmaci proprietari in commercio incassano il 5% in più.", cash: 60_000, sci: 8, need: ["gmp"] },
-  { id: "monitoraggio", era: "mid", branch: "impianto", name: "Monitoraggio", blurb: "Sblocca il Quadro consumi in Centralina: ordina la priorità delle stanze in caso di sovraccarico elettrico.", deep: "Con il Quadro consumi attivo recuperi 1 kW di capacità.", cash: 40_000, sci: 5, need: ["utilities"] },
-  { id: "riserva", era: "mid", branch: "impianto", name: "Riserva", blurb: "Apre il terzo posto in Centralina e l’Accumulatore: accumula kW liberi e sostiene un reparto scelto durante i picchi di consumo.", deep: "La capacità dell’Accumulatore sale da 12 a 18 kW·sett., la ricarica da 3 a 4 kW/sett. e l’erogazione da 6 a 9 kW.", cash: 100_000, sci: 11, need: ["monitoraggio"] },
-  { id: "manutenzione", era: "mid", branch: "impianto", name: "Manutenzione", blurb: "Apre l’Officina manutenzione (Banco riparazioni, Armadio ricambi, Carrello diagnostico): previene i guasti dopo 20 turni o ripara le linee.", deep: "La prevenzione scatta già dopo 16 turni di lavoro anziché 20.", cash: 70_000, sci: 8, need: ["monitoraggio"] },
-  { id: "rete-campus", era: "late", branch: "impianto", name: "Rete campus", blurb: "Distribuisci la carica della Centralina fra più reparti durante i picchi. Il Centro richiede un tecnico, una console e un ripartitore.", deep: "Con la rete attiva ricarichi fino a 1 kW in più a settimana, solo dalla potenza libera.", cash: 185_000, sci: 20, need: ["manutenzione", "riserva"] },
-  { id: "interventi-coordinati", era: "late", branch: "impianto", name: "Interventi coordinati", blurb: "Manda il tecnico a riparare due guasti vicini nello stesso giro. Le linee lontane possono aspettare di più.", deep: "Il tecnico abbina guasti fino a 7 passi di distanza invece di 6, se il turno basta.", cash: 95_000, sci: 10, need: ["manutenzione", "movimentazione"] },
-  { id: "utilities", era: "early", branch: "impianto", name: "Energia del campus", blurb: "Apre la Centralina (Trasformatore e Gruppo elettrogeno) per espandere i kW disponibili del campus.", deep: "Con la Centralina collegata ottieni +2 kW extra senza costi di gestione.", cash: 70_000, sci: 0, need: [] },
-  { id: "ideazione", era: "mid", branch: "molecole", name: "Ideazione", blurb: "Sblocca la Lavagna idee in Laboratorio: prepara una proposta in un turno partendo già dal 25% della scoperta.", deep: "Le nuove proposte conservano il 37,5% della scoperta.", cash: 55_000, sci: 7, need: ["scoperta"] },
-  { id: "prototipi", era: "mid", branch: "molecole", name: "Prototipi", blurb: "Apre il Laboratorio di prototipazione (Banco prototipi e Comparatore di progetto): uno scienziato confronta due preventivi costo/tempo prima delle fasi successive.", deep: "L’opzione Economico riduce i costi di fase al 76% (invece di 82%) e Rapido porta la velocità al 130% (invece di 125%).", cash: 85_000, sci: 10, need: ["ideazione"] },
-  { id: "sviluppo-prodotto", era: "late", branch: "molecole", name: "Sviluppo prodotto", blurb: "Apre lo Studio sviluppo prodotti (Banco prove, Simulatore di mercato e Armadio campioni): scegli per un progetto fra Mercato ampio e Nicchia specialistica.", deep: "Il Mercato ampio conserva il 96% dei ricavi (invece di 86%) e la Nicchia riduce il sovrarischio clinico da +5 a +3 punti percentuali.", cash: 135_000, sci: 15, need: ["prototipi", "preclinica"] },
-  { id: "memoria", era: "mid", branch: "molecole", name: "Memoria scientifica", blurb: "Sblocca l’Archivio studi in Laboratorio: +20% conoscenza locale quando il laboratorio non lavora a un progetto.", deep: "Il bonus locale dell’Archivio studi sale dal 20% al 30%.", cash: 45_000, sci: 6, need: ["scoperta"] },
-  { id: "scoperta", era: "early", branch: "molecole", name: "Laboratorio di ricerca", blurb: "Apre il lotto Scienza e il Laboratorio di ricerca (Banco chimico e LC-MS): con uno scienziato produce conoscenza o sviluppa molecole.", deep: "I Laboratori di ricerca operativi producono il 12% di conoscenza in più.", cash: 100_000, sci: 0, need: [] },
-  { id: "acque", era: "mid", branch: "impianto", name: "Acque", blurb: "Apre la stanza Acque con Loop PW (obbligatorio per avviare la Suite sterile) e Loop WFI (+10% velocità Suite).", deep: "Con il Loop WFI attivo la Suite sterile guadagna un ulteriore +5% di velocità.", cash: 90_000, sci: 12, need: ["utilities"] },
-  { id: "asettico", era: "late", branch: "impianto", name: "Processo asettico", blurb: "Apre la Suite sterile (Bioreattore, Isolatore, Riempimento asettico, HVAC classe B e Vestizione) per i contratti biologici sterili.", deep: "Nella Suite sterile il rischio scarti cala di 2 punti percentuali.", cash: 220_000, sci: 18, need: ["classeC", "freddo", "acque"] },
-  { id: "preclinica", era: "late", branch: "molecole", name: "Preclinica", blurb: "Apre il Lab preclinico (Piattaforma saggi e Tossicologia in vitro), necessario per la fase preclinica delle molecole.", deep: "Gli studi preclinici avanzano il 12% più veloci.", cash: 140_000, sci: 16, need: ["scoperta"] },
-  { id: "brevetti", era: "late", branch: "molecole", name: "Brevetti", blurb: "Sblocca il Banco brevetti in Affari regolatori: riduce del 25% il costo di deposito brevetto.", deep: "Riduce di un ulteriore 12% il costo di deposito brevetto.", cash: 80_000, sci: 14, need: ["scoperta"] },
-  { id: "clinica1", era: "late", branch: "molecole", name: "Clinica I", blurb: "Apre il lotto Clinica e l’Unità fase I (Pharmacy clinica, Unità letti e Monitoraggio) per i primi trial sull’uomo.", deep: "Gli studi di fase I avanzano il 12% più veloci.", cash: 180_000, sci: 18, need: ["brevetti", "preclinica"] },
-  { id: "clinica2", era: "late", branch: "molecole", name: "Clinica II", blurb: "Apre l’Unità fase II/III (Unit dose, Monitoraggio centrale e Magazzino IMP) per i trial clinici su larga scala.", deep: "Gli studi di fase II avanzano il 10% più veloci.", cash: 200_000, sci: 20, need: ["clinica1"] },
-  { id: "clinica3", era: "late", branch: "molecole", name: "Clinica III", blurb: "Sblocca Archivio TMF (obbligatorio per la fase III), Biostatistica (−6 punti rischio fallimento trial) e Farmacovigilanza (dimezza il danno reputazione in caso di stop).", deep: "Il rischio di fallimento nei trial clinici cala di altri 3 punti percentuali.", cash: 220_000, sci: 22, need: ["clinica2"] },
-  { id: "affari", era: "late", branch: "molecole", name: "Affari regolatori", blurb: "Apre Affari regolatori e l’Archivio dossier per redigere e inviare le domande di approvazione ad AIFA, EMA o FDA.", deep: "L’autorità riduce di 1 settimana i tempi di revisione del dossier.", cash: 120_000, sci: 18, need: ["clinica1"] },
-  { id: "stabilita", era: "late", branch: "qualita", name: "Stabilità", blurb: "Apre la stanza Stabilità (Camera climatica e Archivio stabilità): aggiunge 2 settimane di scadenza ai contratti premium e apre offerte avanzate.", deep: "I contratti premium guadagnano 3 settimane extra di scadenza anziché 2.", cash: 110_000, sci: 16, need: ["analitica"] },
-  { id: "licenze", era: "late", branch: "molecole", name: "Licensing", blurb: "Consente di cedere in licenza una molecola brevettata per incassare subito senza affrontare la clinica.", deep: "Le cessioni in licenza rendono l’8% in più.", cash: 100_000, sci: 14, need: ["brevetti"] },
-  { id: "lancio", era: "oltre", branch: "molecole", name: "Lancio globale", blurb: "Sblocca Serializzazione (obbligatoria per FDA, evita −10% ricavi) e Logger GDP (protegge la quota fino a prezzo 130). Tetto quota di mercato: 48%.", deep: "Il tetto di quota sale al 54% e i nuovi brevetti durano 60 settimane anziché 48.", cash: 280_000, sci: 26, need: ["affari", "packaging"] },
-  { id: "continuo", era: "oltre", branch: "impianto", name: "Processo continuo", blurb: "Introduce il ciclo continuo sull’Impianto GMP: aggiunge +0,25 alla velocità base della linea.", deep: "Il bonus del ciclo continuo sale da +0,25 a +0,36 alla velocità base dell’Impianto GMP.", cash: 320_000, sci: 28, need: ["scaleup", "classeC"] },
-  { id: "piattaforma", era: "oltre", branch: "molecole", name: "Piattaforma", blurb: "Consente un secondo Laboratorio di ricerca e lo sviluppo di due molecole in parallelo.", deep: "Ogni Laboratorio di ricerca dedicato alla conoscenza genera +0,25 punti extra a settimana.", cash: 360_000, sci: 30, need: ["lancio"] },
+  { id: "gmp", era: "early", branch: "casa", name: "GMP di base", blurb: "Alza di 5 punti la qualità obiettivo. Lo Spogliatoio permette di controllare gli ingressi e ridurre gli scarti.", deep: "Qualità obiettivo +3 aggiuntivi e rischio scarti −1 punto percentuale con Spogliatoio attivo.", cash: 28_000, sci: 5, need: [] },
+  { id: "acquisti", era: "early", branch: "casa", name: "Ufficio acquisti", blurb: "Amplia il Magazzino. Con il Transpallet stivi il 10% in più e risparmi 3 passi. Il Banco accettazione riduce i prezzi dell’8%.", deep: "Materiali base, solvente ed eccipiente costano un ulteriore 4% in meno.", cash: 24_000, sci: 4, need: [] },
+  { id: "benessere", era: "mid", branch: "casa", name: "Benessere", blurb: "In Sala relax puoi aggiungere un Angolo lettura. Recuperi energia più lentamente, ma guadagni 3 punti di morale in più.", deep: "Ogni pausa all’Angolo lettura vale +5 morale anziché +3.", cash: 50_000, sci: 6, need: ["formazione"] },
+  { id: "tutoraggio", era: "mid", branch: "casa", name: "Tutoraggio", blurb: "In aula, un collega di livello 4 o superiore può formare un allievo in una lezione. Paghi il 60% del corso interno.", deep: "Il costo della lezione con tutor scende dal 60% al 45%.", cash: 35_000, sci: 4, need: ["formazione"] },
+  { id: "didattica", era: "mid", branch: "casa", name: "Didattica pratica", blurb: "In aula, due colleghi con ruoli diversi salgono di livello insieme in due lezioni. Risparmi il 20% su entrambi.", deep: "Lo sconto sulle quote del corso a coppie sale dal 20% al 35%.", cash: 65_000, sci: 8, need: ["tutoraggio"] },
+  { id: "formazione", era: "early", branch: "casa", name: "Formazione", blurb: "Apri l’Aula di formazione per far salire di livello il personale. Durante il corso dovrai coprire i posti lasciati liberi.", deep: "Ogni corso di formazione costa il 15% in meno.", cash: 20_000, sci: 4, need: [] },
+  { id: "rinnovi", era: "mid", branch: "casa", name: "Clienti ricorrenti", blurb: "Riserva la stessa linea al prossimo ordine di un cliente. Con l’Agenda rinnovi guadagni il 5% in più.", deep: "Il premio sui nuovi contratti rinnovati sale dal 5% al 10%.", cash: 45_000, sci: 5, need: ["commerciale"] },
+  { id: "partnership", era: "mid", branch: "casa", name: "Partnership", blurb: "In Sala incontri puoi concordare più consegne con un cliente. Se raggiungi gli obiettivi, incassi un premio.", deep: "Il premio obiettivi degli accordi di partnership sale dal 18% al 28% e il cliente guadagna +9 fiducia invece di +6.", cash: 80_000, sci: 9, need: ["rinnovi"] },
+  { id: "commerciale", era: "early", branch: "casa", name: "Sala contratti", blurb: "In Direzione un commerciale porta le offerte fino a 4. Al compenso base aggiunge il 5% più l’1% per livello.", deep: "Aggiungi altri 3 punti percentuali al compenso base delle nuove offerte.", cash: 30_000, sci: 5, need: ["gmp"] },
+  { id: "reattore50", era: "early", branch: "impianto", name: "Reattore 50 L", blurb: "Potenzia il Reattore da banco al livello 2 per accettare ordini Standard. La velocità base aumenta del 25%.", deep: "Il Locale pilota lavora il 6% più veloce.", cash: 70_000, sci: 8, need: ["gmp"] },
+  { id: "campioni", era: "mid", branch: "qualita", name: "Gestione campioni", blurb: "Decidi quale lotto controllare per primo con lo Smistatore. Il numero di controlli possibili resta uguale.", deep: "La precedenza resta attiva per tutti i lotti della commessa.", cash: 45_000, sci: 5, need: ["analitica"] },
+  { id: "rapida", era: "mid", branch: "qualita", name: "Analisi rapida", blurb: "Il nuovo analizzatore richiede il 25% in meno di lavoro. Controlla fino a 1,1 lotti a settimana, esclusi gli ordini specialistici.", deep: "La capacità dell’Analizzatore rapido sale da 1,1 a 1,45 lotti equivalenti a settimana.", cash: 80_000, sci: 9, need: ["campioni"] },
+  { id: "affidabilita", era: "late", branch: "qualita", name: "Affidabilità", blurb: "Dedica parte del turno di un analista all’autoverifica. Per 4 settimane riduci il rischio di scarto di 3 punti percentuali.", deep: "L’autoverifica riduce il rischio di 4 punti percentuali e dura 6 settimane.", cash: 160_000, sci: 17, need: ["rapida", "manutenzione"] },
+  { id: "ricevimento", era: "mid", branch: "casa", name: "Ricevimento", blurb: "Prenota i materiali in Magazzino. Se aspetti una settimana risparmi l’8%, se ne aspetti due il 15%.", deep: "Gli sconti sui nuovi arrivi salgono al 12% (1 sett.) e al 19% (2 sett.).", cash: 65_000, sci: 7, need: ["movimentazione"] },
+  { id: "movimentazione", era: "early", branch: "casa", name: "Movimentazione", blurb: "Per le consegne entro 6 passi il Carrello compatto fa risparmiare altri 3 punti percentuali sul tempo di produzione.", deep: "Il Carrello compatto copre tratte fino a 9 passi anziché 6.", cash: 35_000, sci: 4, need: ["acquisti"] },
+  { id: "selezione", era: "mid", branch: "casa", name: "Selezione mirata", blurb: "Un commerciale in Ufficio personale cerca due candidati del ruolo che scegli. Servono un turno e 8.000 €.", deep: "La ricerca costa 5.000 € invece di 8.000 €.", cash: 55_000, sci: 6, need: ["formazione"] },
+  { id: "pause", era: "mid", branch: "casa", name: "Pause brevi", blurb: "Apri una Caffetteria vicina alle linee. Un barista offre una pausa breve a settimana e migliora il morale di 3 punti.", deep: "Il recupero rapido sale da 155 a 175 energia per settimana equivalente.", cash: 65_000, sci: 7, need: ["benessere"] },
+  { id: "recupero", era: "mid", branch: "casa", name: "Recupero programmato", blurb: "Al Centro benessere puoi concedere una o due settimane di riposo. Paghi 4.000 € a settimana e recuperi 6 o 12 punti di morale.", deep: "Le sedute costano 2.500 € invece di 4.000 € e aggiungono +10/+18 morale anziché +6/+12.", cash: 95_000, sci: 11, need: ["benessere", "selezione"] },
+  { id: "socialita", era: "mid", branch: "casa", name: "Socialità", blurb: "In Sala giochi due colleghi in pausa insieme possono giocare e guadagnare 8 punti di morale.", deep: "Ogni partita in coppia vale +12 morale invece di +8 e 115 energia equivalente invece di 100.", cash: 85_000, sci: 9, need: ["benessere", "tutoraggio"] },
+  { id: "turni", era: "mid", branch: "impianto", name: "Piano turni", blurb: "Nel Locale pilota puoi prenotare la squadra della prossima settimana. Gli operatori prenotati rendono il 6% in più.", deep: "Il contributo degli operatori prenotati cresce del 9% anziché del 6%.", cash: 75_000, sci: 9, need: ["modulare", "formazione"] },
+  { id: "specializzazione", era: "late", branch: "casa", name: "Specializzazione", blurb: "Con due lezioni al Banco qualifiche un dipendente si specializza e rende il 10% in più nel suo reparto.", deep: "Il contributo degli specialisti aumenta del 15% anziché del 10%.", cash: 120_000, sci: 14, need: ["didattica", "turni"] },
+  { id: "modulare", era: "mid", branch: "impianto", name: "Postazioni modulari", blurb: "Quando cambi ordine nel Locale pilota, il Carrello modulare riduce del 20% il tempo di avvio del primo lotto.", deep: "Il carrello riduce il tempo di avvio del 30% anziché del 20%.", cash: 50_000, sci: 6, need: ["reattore50"] },
+  { id: "classeC", era: "mid", branch: "impianto", name: "Classe C", blurb: "Passa alla produzione industriale. Puoi acquistare il terreno Produzione e costruire un Impianto GMP per gli ordini più grandi.", deep: "L’Impianto GMP operativo lavora il 5% più veloce.", cash: 140_000, sci: 12, need: ["reattore50"] },
+  { id: "analitica", era: "mid", branch: "qualita", name: "Analitica", blurb: "Aggiungi nuovi controlli di laboratorio. La qualità obiettivo e la copertura dei controlli aumentano di 8 punti ciascuna.", deep: "La copertura qualità del campus sale di altri 5 punti.", cash: 90_000, sci: 12, need: ["gmp"] },
+  { id: "scaleup", era: "mid", branch: "impianto", name: "Scale-up", blurb: "Potenzia il reattore del Locale pilota a 200 L. In ricerca, il Sintetizzatore accelera la Selezione del 20%.", deep: "Sull’Impianto GMP il rischio scarti cala di 1 punto percentuale.", cash: 160_000, sci: 14, need: ["reattore50", "analitica"] },
+  { id: "freddo", era: "mid", branch: "casa", name: "Catena del freddo", blurb: "Conserva i flaconi nella Cella frigo. Installa anche l’allarme per evitare perdite quando cambia la temperatura.", deep: "I Freezer conservano il 15% di flaconi in più.", cash: 80_000, sci: 10, need: ["gmp"] },
+  { id: "packaging", era: "mid", branch: "casa", name: "Packaging", blurb: "Apri Confezionamento e Spedizioni. Puoi aumentare il compenso delle nuove offerte Standard e Scala e spedire i tuoi farmaci.", deep: "I farmaci proprietari in commercio incassano il 5% in più.", cash: 60_000, sci: 8, need: ["gmp"] },
+  { id: "monitoraggio", era: "mid", branch: "impianto", name: "Monitoraggio", blurb: "Scegli quali stanze tenere accese quando la corrente non basta. Installa il Quadro consumi in Centralina.", deep: "Con il Quadro consumi attivo recuperi 1 kW di capacità.", cash: 40_000, sci: 5, need: ["utilities"] },
+  { id: "riserva", era: "mid", branch: "impianto", name: "Riserva", blurb: "Conserva l’energia in eccesso nell’Accumulatore della Centralina. Ti aiuta nei momenti di maggiore consumo.", deep: "La capacità dell’Accumulatore sale da 12 a 18 kW·sett., la ricarica da 3 a 4 kW/sett. e l’erogazione da 6 a 9 kW.", cash: 100_000, sci: 11, need: ["monitoraggio"] },
+  { id: "manutenzione", era: "mid", branch: "impianto", name: "Manutenzione", blurb: "Apri l’Officina manutenzione per riparare le linee guaste o intervenire dopo 20 turni di lavoro per prevenire i guasti.", deep: "La prevenzione scatta già dopo 16 turni di lavoro anziché 20.", cash: 70_000, sci: 8, need: ["monitoraggio"] },
+  { id: "rete-campus", era: "late", branch: "impianto", name: "Rete campus", blurb: "Distribuisci l’energia di riserva fra più reparti quando la corrente non basta. Serve un tecnico nel Centro gestione energetica.", deep: "Con la rete attiva ricarichi fino a 1 kW in più a settimana, solo dalla potenza libera.", cash: 185_000, sci: 20, need: ["manutenzione", "riserva"] },
+  { id: "interventi-coordinati", era: "late", branch: "impianto", name: "Interventi coordinati", blurb: "Il tecnico può riparare due guasti nello stesso turno se distano al massimo 6 passi e ha tempo per entrambi.", deep: "Il tecnico abbina guasti fino a 7 passi di distanza invece di 6, se il turno basta.", cash: 95_000, sci: 10, need: ["manutenzione", "movimentazione"] },
+  { id: "utilities", era: "early", branch: "impianto", name: "Energia del campus", blurb: "Costruisci una Centralina e installa un Trasformatore per alimentare più stanze. Il Gruppo elettrogeno aiuta nelle emergenze.", deep: "Con la Centralina collegata ottieni +2 kW extra senza costi di gestione.", cash: 70_000, sci: 0, need: [] },
+  { id: "ideazione", era: "mid", branch: "molecole", name: "Ideazione", blurb: "Dedica un turno alla Lavagna idee. La nuova proposta partirà con un quarto della Scoperta già completato.", deep: "Le nuove proposte conservano il 37,5% della scoperta.", cash: 55_000, sci: 7, need: ["scoperta"] },
+  { id: "prototipi", era: "mid", branch: "molecole", name: "Prototipi", blurb: "Prima di proseguire una ricerca, confronta due prototipi. Uno riduce i costi delle prossime fasi, l’altro le accelera.", deep: "L’opzione Economico riduce i costi di fase al 76% (invece di 82%) e Rapido porta la velocità al 130% (invece di 125%).", cash: 85_000, sci: 10, need: ["ideazione"] },
+  { id: "sviluppo-prodotto", era: "late", branch: "molecole", name: "Sviluppo prodotto", blurb: "Scegli a chi vendere il futuro farmaco. Confronta ricavi, prezzi e rischi tra un mercato ampio e una nicchia.", deep: "Il Mercato ampio conserva il 96% dei ricavi (invece di 86%) e la Nicchia riduce il sovrarischio clinico da +5 a +3 punti percentuali.", cash: 135_000, sci: 15, need: ["prototipi", "preclinica"] },
+  { id: "memoria", era: "mid", branch: "molecole", name: "Memoria scientifica", blurb: "Quando il laboratorio non segue un progetto, l’Archivio studi aumenta del 20% la conoscenza che produce.", deep: "Il bonus locale dell’Archivio studi sale dal 20% al 30%.", cash: 45_000, sci: 6, need: ["scoperta"] },
+  { id: "scoperta", era: "early", branch: "molecole", name: "Laboratorio di ricerca", blurb: "Apri il Laboratorio di ricerca sul terreno Scienza. Uno scienziato al Banco chimico produce conoscenza oppure segue un progetto.", deep: "I Laboratori di ricerca operativi producono il 12% di conoscenza in più.", cash: 100_000, sci: 0, need: [] },
+  { id: "acque", era: "mid", branch: "impianto", name: "Acque", blurb: "Porta acqua purificata alla Suite sterile. Serve il circuito Loop PW per avviarla. Con il Loop WFI lavora il 10% più in fretta.", deep: "Con il Loop WFI attivo la Suite sterile guadagna un ulteriore +5% di velocità.", cash: 90_000, sci: 12, need: ["utilities"] },
+  { id: "asettico", era: "late", branch: "impianto", name: "Processo asettico", blurb: "Costruisci la Suite sterile per produrre farmaci biologici in flaconi. Prepara anche lo Spogliatoio e la stanza Acque.", deep: "Nella Suite sterile il rischio scarti cala di 2 punti percentuali.", cash: 220_000, sci: 18, need: ["classeC", "freddo", "acque"] },
+  { id: "preclinica", era: "late", branch: "molecole", name: "Preclinica", blurb: "Prima degli studi sulle persone servono prove in laboratorio. Puoi ora costruire il Lab preclinico e attrezzarlo.", deep: "Gli studi preclinici avanzano il 12% più veloci.", cash: 140_000, sci: 16, need: ["scoperta"] },
+  { id: "brevetti", era: "late", branch: "molecole", name: "Brevetti", blurb: "In Affari regolatori puoi installare il Banco brevetti. Risparmi il 25% sul costo di deposito.", deep: "Riduce di un ulteriore 12% il costo di deposito brevetto.", cash: 80_000, sci: 14, need: ["scoperta"] },
+  { id: "clinica1", era: "late", branch: "molecole", name: "Clinica I", blurb: "Acquista il terreno Clinica e apri l’Unità fase I per avviare i primi studi con persone.", deep: "Gli studi di fase I avanzano il 12% più veloci.", cash: 180_000, sci: 18, need: ["brevetti", "preclinica"] },
+  { id: "clinica2", era: "late", branch: "molecole", name: "Clinica II", blurb: "Passa a studi più ampi nell’Unità fase II/III. Servono un clinico e un Dosatore per farli avanzare.", deep: "Gli studi di fase II avanzano il 10% più veloci.", cash: 200_000, sci: 20, need: ["clinica1"] },
+  { id: "clinica3", era: "late", branch: "molecole", name: "Clinica III", blurb: "L’Archivio TMF raccoglie i documenti richiesti in fase III. Biostatistica riduce il rischio di fallimento di 6 punti percentuali.", deep: "Il rischio di fallimento negli studi clinici cala di altri 3 punti percentuali.", cash: 220_000, sci: 22, need: ["clinica2"] },
+  { id: "affari", era: "late", branch: "molecole", name: "Affari regolatori", blurb: "Apri Affari regolatori. Qui prepari i documenti per chiedere il permesso di vendere un farmaco.", deep: "L’autorità riduce di 1 settimana i tempi di revisione del dossier.", cash: 120_000, sci: 18, need: ["clinica1"] },
+  { id: "stabilita", era: "late", branch: "qualita", name: "Stabilità", blurb: "Hai 2 settimane in più per consegnare nuovi ordini Scala e rinnovi. Con la Camera climatica puoi ricevere offerte Scala.", deep: "Per i nuovi ordini Scala e i rinnovi hai 3 settimane in più invece di 2.", cash: 110_000, sci: 16, need: ["analitica"] },
+  { id: "licenze", era: "late", branch: "molecole", name: "Licenze", blurb: "Cedi un progetto brevettato per incassare subito. Chi lo acquista proseguirà lo sviluppo al tuo posto.", deep: "Le cessioni in licenza rendono l’8% in più.", cash: 100_000, sci: 14, need: ["brevetti"] },
+  { id: "lancio", era: "oltre", branch: "molecole", name: "Lancio globale", blurb: "Puoi raggiungere il 48% del mercato. La Serializzazione serve per la domanda negli Stati Uniti ed evita una perdita del 10% sui ricavi.", deep: "Il tetto di quota sale al 54% e i nuovi brevetti durano 60 settimane anziché 48.", cash: 280_000, sci: 26, need: ["affari", "packaging"] },
+  { id: "continuo", era: "oltre", branch: "impianto", name: "Processo continuo", blurb: "Accelera la produzione nell’Impianto GMP. Il ciclo continuo aggiunge 0,25 alla velocità base della linea.", deep: "Il bonus del ciclo continuo sale da +0,25 a +0,36 alla velocità base dell’Impianto GMP.", cash: 320_000, sci: 28, need: ["scaleup", "classeC"] },
+  { id: "piattaforma", era: "oltre", branch: "molecole", name: "Piattaforma", blurb: "Puoi seguire due progetti insieme. Apri un secondo Laboratorio di ricerca per farli avanzare in parallelo.", deep: "Ogni Laboratorio di ricerca dedicato alla conoscenza genera +0,25 punti extra a settimana.", cash: 360_000, sci: 30, need: ["lancio"] },
 ];
 
 export const ROOMS: RoomDef[] = [
-  { type: "canteen", name: "Mensa", blurb: "Tavoli e bancone ristoro per pause ad alto recupero (4 posti per tavolo, serve il Bancone ristoro acceso).", w: 3, h: 2, anchors: 3, anchorsExpanded: 3, shell: 55_000, upkeep: 1_200, parcels: ["fondazione","logistica","produzione","scienza","clinica"], tech: null, max: 3, role: null, roleLabel: "", need: {} },
-  { type: "classroom", name: "Aula di formazione", blurb: "Formazione del personale: installa Docente e Lavagna, poi scegli tra Simulatore, Tutor, Banco a coppie o Qualifiche.", w: 3, h: 2, anchors: 3, anchorsExpanded: 3, shell: 48_000, upkeep: 900, parcels: ["fondazione","logistica","produzione","scienza","clinica"], tech: "formazione", max: 1, role: null, roleLabel: "1 o 2 partecipanti", need: {} },
-  { type: "lounge", name: "Sala relax", blurb: "Pause di reparto firmate Alba Design: Poltrona per recuperare in fretta, Divano per due posti o Angolo lettura per il morale.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 30_000, upkeep: 300, parcels: ["fondazione","logistica","produzione","scienza","clinica"], tech: null, max: 4, role: null, roleLabel: "", need: {} },
-  { type: "hq", name: "Direzione", blurb: "Cuore gestionale del campus: ospita i commerciali per offerte, Sala contratti e Agenda rinnovi. Potenziarla aumenta il limite del personale.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 0, upkeep: 12_000, parcels: ["fondazione"], tech: null, max: 1, role: "commercial", roleLabel: "Commerciali", need: {} },
-  { type: "gown", name: "Spogliatoio", blurb: "Zona filtro obbligatoria prima di avviare Impianto GMP e Suite sterile. Gli Armadietti abilitano gli ingressi controllati (−2 punti scarti).", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 40_000, upkeep: 2_000, parcels: ["fondazione", "produzione"], tech: "gmp", max: 1, role: null, roleLabel: "", need: { 2: "badge" } },
-  { type: "warehouse", name: "Magazzino", blurb: "Deposito materiali per API, solventi ed eccipienti. Ampliala per aggiungere scaffali, carrelli e pianificazione arrivi.", w: 3, h: 2, anchors: 3, anchorsExpanded: 5, shell: 70_000, upkeep: 5_000, parcels: ["fondazione", "logistica"], tech: null, max: 2, role: null, roleLabel: "", expand: "s", need: { 2: "accettazione" } },
-  { type: "quarantine", name: "Quarantena", blurb: "Isola i lotti in ingresso: la Gabbia evita la penalità di −4 copertura QC e il Registro aggiunge +2 copertura.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 55_000, upkeep: 3_000, parcels: ["logistica"], tech: "analitica", max: 1, role: null, roleLabel: "", need: {} },
-  { type: "cold", name: "Cella frigo", blurb: "Conserva i flaconi per i lotti sterili. Installa l’Allarme temperatura per evitare perdite del 20% in caso di sbalzi termici.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 80_000, upkeep: 4_000, parcels: ["logistica"], tech: "freddo", max: 1, role: null, roleLabel: "", need: { 2: "allarme" } },
-  { type: "shipping", name: "Spedizioni", blurb: "Logistica di uscita per i farmaci proprietari: con la Baia di carico vendono a prezzo pieno (senza, −25% ricavi).", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 60_000, upkeep: 3_000, parcels: ["logistica"], tech: "packaging", max: 1, role: null, roleLabel: "", need: {} },
-  { type: "pilot", name: "Locale pilota", blurb: "Prima linea di sintesi per lotti pilota e standard: cresce dal Reattore da banco ai 50 L e 200 L.", w: 3, h: 2, anchors: 3, anchorsExpanded: 3, shell: 90_000, upkeep: 6_000, parcels: ["fondazione"], tech: null, max: 1, role: "operator", roleLabel: "Operatori", need: { 2: "cappa" } },
-  { type: "plant", name: "Impianto GMP", blurb: "Produzione industriale GMP su grande scala. Richiede Spogliatoio attivo, almeno 6 kW e operatori dedicati.", w: 4, h: 3, anchors: 6, anchorsExpanded: 6, shell: 220_000, upkeep: 16_000, parcels: ["produzione"], tech: "classeC", max: 2, role: "operator", roleLabel: "Operatori", need: { 2: "cip", 3: "hvac" } },
-  { type: "pack", name: "Confezionamento", blurb: "Linea dedicata a blister, astucci e serializzazione: prepara i prodotti per la distribuzione e i requisiti FDA.", w: 3, h: 2, anchors: 3, anchorsExpanded: 3, shell: 100_000, upkeep: 6_000, parcels: ["logistica", "produzione"], tech: "packaging", max: 1, role: "operator", roleLabel: "Operatori", need: {} },
-  { type: "sterile", name: "Suite sterile", blurb: "Produzione di biologici sterili in camera bianca. Richiede Spogliatoio, Loop PW attivo e flaconi refrigerati.", w: 4, h: 3, anchors: 6, anchorsExpanded: 6, shell: 260_000, upkeep: 22_000, parcels: ["produzione"], tech: "asettico", max: 1, role: "operator", roleLabel: "Operatori", need: { 2: "hvacb", 3: "wfi-ready" } },
-  { type: "qc", name: "Laboratorio QC", blurb: "Controllo qualità e rilascio dei lotti: parte con Bilancia e pH, cresce con HPLC, Smistatore, Analizzatore rapido e Autoverifica.", w: 2, h: 2, anchors: 2, anchorsExpanded: 3, shell: 45_000, upkeep: 3_000, parcels: ["fondazione", "scienza"], tech: null, max: 2, role: "qa", roleLabel: "Analisti", expand: "e", need: {} },
-  { type: "stability", name: "Stabilità", blurb: "Studi di stabilità con analisti dedicati: alza qualità obiettivo (+5) e copertura (+6) e apre contratti premium più lunghi.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 75_000, upkeep: 4_000, parcels: ["scienza"], tech: "stabilita", max: 1, role: "qa", roleLabel: "Analisti", need: {} },
-  { type: "discovery", name: "Laboratorio di ricerca", blurb: "Ricerca interna: con Banco chimico e scienziato genera punti conoscenza oppure fa avanzare un progetto molecolare.", w: 3, h: 2, anchors: 3, anchorsExpanded: 3, shell: 110_000, upkeep: 8_000, parcels: ["fondazione","logistica","scienza"], tech: "scoperta", max: 1, role: "scientist", roleLabel: "Scienziati", need: {} },
-  { type: "proto", name: "Laboratorio di prototipazione", blurb: "Confronto preventivi in 1 settimana: installa Banco prototipi e Comparatore di progetto per scegliere tra Economico e Rapido.", w: 3, h: 2, anchors: 2, anchorsExpanded: 2, shell: 55_000, upkeep: 1_100, parcels: ["fondazione","logistica","scienza"], tech: "prototipi", max: 1, role: "scientist", roleLabel: "Scienziati", need: {} },
-  { type: "devstudio", name: "Studio sviluppo prodotti", blurb: "Profilo commerciale per molecole in sviluppo: con Banco prove, Simulatore di mercato e Armadio campioni scegli fra Mercato ampio e Nicchia.", w: 3, h: 2, anchors: 3, anchorsExpanded: 3, shell: 75_000, upkeep: 1_400, parcels: ["fondazione","scienza","clinica"], tech: "sviluppo-prodotto", max: 1, role: "scientist", roleLabel: "Ricercatore", need: {} },
-  { type: "preclinical", name: "Lab preclinico", blurb: "Saggi in vitro e tossicologia: stanza dedicata esclusivamente alla fase preclinica delle molecole.", w: 3, h: 3, anchors: 4, anchorsExpanded: 4, shell: 160_000, upkeep: 10_000, parcels: ["scienza"], tech: "preclinica", max: 1, role: "scientist", roleLabel: "Scienziati", need: { 2: "freezer-campioni" } },
-  { type: "phase1", name: "Unità fase I", blurb: "Prima sperimentazione sull’uomo (uno studio alla volta): richiede un clinico, Pharmacy clinica e Unità letti.", w: 3, h: 2, anchors: 3, anchorsExpanded: 3, shell: 180_000, upkeep: 12_000, parcels: ["clinica"], tech: "clinica1", max: 1, role: "clinical", roleLabel: "Clinici", need: {} },
-  { type: "phase23", name: "Unità fase II/III", blurb: "Trial clinici su larga scala (fasi II e III): richiede Unit dose e, per la fase III, l’Archivio TMF.", w: 4, h: 3, anchors: 6, anchorsExpanded: 6, shell: 260_000, upkeep: 16_000, parcels: ["clinica"], tech: "clinica2", max: 1, role: "clinical", roleLabel: "Clinici", need: {} },
-  { type: "regulatory", name: "Affari regolatori", blurb: "Gestisce il deposito brevetti (Banco brevetti) e prepara i dossier per AIFA, EMA e FDA.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 90_000, upkeep: 6_000, parcels: ["scienza", "clinica"], tech: "affari", max: 1, role: "regulatory", roleLabel: "Regolatori", need: {} },
-  { type: "hr", name: "Ufficio personale", blurb: "Un commerciale confronta 2 candidati del ruolo scelto in un turno. Richiede Banco colloqui e Terminale candidature.", w: 3, h: 2, anchors: 2, anchorsExpanded: 2, shell: 45_000, upkeep: 900, parcels: ["fondazione","logistica","produzione","scienza","clinica"], tech: "selezione", max: 1, role: "commercial", roleLabel: "Selezionatore", need: {} },
-  { type: "cafe", name: "Caffetteria", blurb: "Banco caffè di Officine Riviera: un barista serve una pausa breve a settimana per operatore. Costruiscila vicino ai reparti.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 35_000, upkeep: 750, parcels: ["fondazione","logistica","produzione","scienza","clinica"], tech: "pause", max: 3, role: "operator", roleLabel: "Barista", need: {} },
-  { type: "wellness", name: "Centro benessere", blurb: "Prenota sedute di recupero lungo per chi è affaticato. Richiede Postazione recupero e Console appuntamenti.", w: 3, h: 2, anchors: 2, anchorsExpanded: 2, shell: 55_000, upkeep: 1_000, parcels: ["fondazione","logistica","produzione","scienza","clinica"], tech: "recupero", max: 2, role: null, roleLabel: "", need: {} },
-  { type: "arcade", name: "Sala giochi", blurb: "Angolo retrò di Officine Riviera: due colleghi in pausa simultanea condividono tavolo o cabinato per rialzare il morale.", w: 3, h: 2, anchors: 2, anchorsExpanded: 2, shell: 50_000, upkeep: 900, parcels: ["fondazione","logistica","produzione","scienza","clinica"], tech: "socialita", max: 2, role: null, roleLabel: "", need: {} },
-  { type: "meeting", name: "Sala incontri", blurb: "Incontri commerciali con clienti partner: installa Tavolo negoziale e Terminale accordi per negoziare accordi a obiettivi.", w: 3, h: 2, anchors: 2, anchorsExpanded: 2, shell: 55_000, upkeep: 1_000, parcels: ["fondazione","logistica","produzione","scienza","clinica"], tech: "partnership", max: 1, role: "commercial", roleLabel: "Commerciale", need: {} },
-  { type: "energycenter", name: "Centro gestione energetica", blurb: "Un tecnico distribuisce la riserva tra più reparti. Per i picchi brevi, con la Centralina collegata.", w: 3, h: 2, anchors: 3, anchorsExpanded: 3, shell: 45_000, upkeep: 750, parcels: ["fondazione","logistica","produzione"], tech: "rete-campus", max: 1, role: "operator", roleLabel: "Operatore tecnico", need: {} },
-  { type: "workshop", name: "Officina manutenzione", blurb: "Assegna un operatore tecnico al Banco riparazioni per prevenire guasti e riparare le linee (due guasti con il Terminale manutenzioni).", w: 3, h: 2, anchors: 3, anchorsExpanded: 3, shell: 55_000, upkeep: 1_200, parcels: ["fondazione","logistica","produzione"], tech: "manutenzione", max: 1, role: "operator", roleLabel: "Operatore tecnico", need: {} },
-  { type: "power", name: "Centralina", blurb: "Centrale elettrica del campus: ospita Trasformatore, Gruppo elettrogeno, Quadro consumi e Accumulatore per reggere le linee.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 70_000, upkeep: 3_000, parcels: ["fondazione","logistica","produzione"], tech: "utilities", max: 1, role: null, roleLabel: "", need: {} },
-  { type: "water", name: "Acque", blurb: "Impianto acque purificate: il Loop PW è obbligatorio per la Suite sterile, il Loop WFI ne accelera il ciclo del 10%.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 85_000, upkeep: 4_000, parcels: ["produzione"], tech: "acque", max: 1, role: null, roleLabel: "", need: {} },
+  { type: "canteen", name: "Mensa", blurb: "Qui il personale recupera energia durante le pause. Ogni tavolo ospita quattro persone se il Bancone ristoro è acceso.", w: 3, h: 2, anchors: 3, anchorsExpanded: 3, shell: 55_000, upkeep: 1_200, parcels: ["fondazione","logistica","produzione","scienza","clinica"], tech: null, max: 3, role: null, roleLabel: "", need: {} },
+  { type: "classroom", name: "Aula di formazione", blurb: "Fai salire di livello il personale. Installa la Postazione docente e la Lavagna, poi scegli chi mandare a lezione.", w: 3, h: 2, anchors: 3, anchorsExpanded: 3, shell: 48_000, upkeep: 900, parcels: ["fondazione","logistica","produzione","scienza","clinica"], tech: "formazione", max: 1, role: null, roleLabel: "1 o 2 partecipanti", need: {} },
+  { type: "lounge", name: "Sala relax", blurb: "Scegli una Poltrona per recuperare in fretta, un Divano per ospitare due persone o la lettura per migliorare il morale.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 30_000, upkeep: 300, parcels: ["fondazione","logistica","produzione","scienza","clinica"], tech: null, max: 4, role: null, roleLabel: "", need: {} },
+  { type: "hq", name: "Direzione", blurb: "Qui gestisci il personale e gli accordi con i clienti. Amplia la Direzione per poter assumere più persone.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 0, upkeep: 12_000, parcels: ["fondazione"], tech: null, max: 1, role: "commercial", roleLabel: "Commerciali", need: {} },
+  { type: "gown", name: "Spogliatoio", blurb: "Serve per avviare l’Impianto GMP e la Suite sterile. Con gli Armadietti puoi controllare gli ingressi e ridurre gli scarti.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 40_000, upkeep: 2_000, parcels: ["fondazione", "produzione"], tech: "gmp", max: 1, role: null, roleLabel: "", need: { 2: "badge" } },
+  { type: "warehouse", name: "Magazzino", blurb: "Tieni qui le scorte di materiali base, solventi ed eccipienti. Aggiungi scaffali se non hai abbastanza spazio.", w: 3, h: 2, anchors: 3, anchorsExpanded: 5, shell: 70_000, upkeep: 5_000, parcels: ["fondazione", "logistica"], tech: null, max: 2, role: null, roleLabel: "", expand: "s", need: { 2: "accettazione" } },
+  { type: "quarantine", name: "Quarantena", blurb: "Tieni separati i lotti in attesa. La Gabbia evita di perdere 4 punti di copertura dei controlli. Il Registro ne aggiunge 2.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 55_000, upkeep: 3_000, parcels: ["logistica"], tech: "analitica", max: 1, role: null, roleLabel: "", need: {} },
+  { type: "cold", name: "Cella frigo", blurb: "Conserva i flaconi al freddo. Con un Allarme temperatura eviti di perderne il 20% se la temperatura cambia.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 80_000, upkeep: 4_000, parcels: ["logistica"], tech: "freddo", max: 1, role: null, roleLabel: "", need: { 2: "allarme" } },
+  { type: "shipping", name: "Spedizioni", blurb: "Da qui spedisci i tuoi farmaci. Se manca la Baia di carico incassi il 25% in meno dalle vendite.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 60_000, upkeep: 3_000, parcels: ["logistica"], tech: "packaging", max: 1, role: null, roleLabel: "", need: {} },
+  { type: "pilot", name: "Locale pilota", blurb: "Qui produci i primi lotti. Servono un Reattore da banco e un operatore. Al livello 2 del reattore puoi accettare ordini Standard.", w: 3, h: 2, anchors: 3, anchorsExpanded: 3, shell: 90_000, upkeep: 6_000, parcels: ["fondazione"], tech: null, max: 1, role: "operator", roleLabel: "Operatori", need: { 2: "cappa" } },
+  { type: "plant", name: "Impianto GMP", blurb: "È la linea industriale. Con il Reattore GMP al livello 2 puoi produrre anche gli ordini Scala.", w: 4, h: 3, anchors: 6, anchorsExpanded: 6, shell: 220_000, upkeep: 16_000, parcels: ["produzione"], tech: "classeC", max: 2, role: "operator", roleLabel: "Operatori", need: { 2: "cip", 3: "hvac" } },
+  { type: "pack", name: "Confezionamento", blurb: "Prepara le confezioni dei farmaci. Un operatore alla Blisteratrice o all’Astucciatrice migliora le nuove offerte Standard e Scala.", w: 3, h: 2, anchors: 3, anchorsExpanded: 3, shell: 100_000, upkeep: 6_000, parcels: ["logistica", "produzione"], tech: "packaging", max: 1, role: "operator", roleLabel: "Operatori", need: {} },
+  { type: "sterile", name: "Suite sterile", blurb: "Produce i lotti sterili. Servono un operatore, un Bioreattore, lo Spogliatoio e l’acqua purificata.", w: 4, h: 3, anchors: 6, anchorsExpanded: 6, shell: 260_000, upkeep: 22_000, parcels: ["produzione"], tech: "asettico", max: 1, role: "operator", roleLabel: "Operatori", need: { 2: "hvacb", 3: "wfi-ready" } },
+  { type: "qc", name: "Laboratorio QC", blurb: "Qui un analista controlla ogni lotto prima della consegna. Per iniziare installa Bilancia e pH.", w: 2, h: 2, anchors: 2, anchorsExpanded: 3, shell: 45_000, upkeep: 3_000, parcels: ["fondazione", "scienza"], tech: null, max: 2, role: "qa", roleLabel: "Analisti", expand: "e", need: {} },
+  { type: "stability", name: "Stabilità", blurb: "Con un analista e la Camera climatica alzi la qualità obiettivo di 5 punti e la copertura dei controlli di 6.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 75_000, upkeep: 4_000, parcels: ["scienza"], tech: "stabilita", max: 1, role: "qa", roleLabel: "Analisti", need: {} },
+  { type: "discovery", name: "Laboratorio di ricerca", blurb: "Assegna uno scienziato al Banco chimico. Può produrre punti conoscenza per le tecnologie o seguire un progetto.", w: 3, h: 2, anchors: 3, anchorsExpanded: 3, shell: 110_000, upkeep: 8_000, parcels: ["fondazione","logistica","scienza"], tech: "scoperta", max: 1, role: "scientist", roleLabel: "Scienziati", need: {} },
+  { type: "proto", name: "Laboratorio di prototipazione", blurb: "Qui confronti due versioni del progetto. Scegli se risparmiare sulle prossime fasi o terminarle prima.", w: 3, h: 2, anchors: 2, anchorsExpanded: 2, shell: 55_000, upkeep: 1_100, parcels: ["fondazione","logistica","scienza"], tech: "prototipi", max: 1, role: "scientist", roleLabel: "Scienziati", need: {} },
+  { type: "devstudio", name: "Studio sviluppo prodotti", blurb: "Decidi se puntare su molti clienti o su un gruppo più piccolo. La scelta cambia prezzi, rischi e ricavi.", w: 3, h: 2, anchors: 3, anchorsExpanded: 3, shell: 75_000, upkeep: 1_400, parcels: ["fondazione","scienza","clinica"], tech: "sviluppo-prodotto", max: 1, role: "scientist", roleLabel: "Ricercatore", need: {} },
+  { type: "preclinical", name: "Lab preclinico", blurb: "Qui uno scienziato conduce le prove necessarie prima di passare agli studi clinici.", w: 3, h: 3, anchors: 4, anchorsExpanded: 4, shell: 160_000, upkeep: 10_000, parcels: ["scienza"], tech: "preclinica", max: 1, role: "scientist", roleLabel: "Scienziati", need: { 2: "freezer-campioni" } },
+  { type: "phase1", name: "Unità fase I", blurb: "Qui cominciano gli studi sulle persone. Per farli avanzare servono un clinico, la Farmacia clinica e l’Unità letti.", w: 3, h: 2, anchors: 3, anchorsExpanded: 3, shell: 180_000, upkeep: 12_000, parcels: ["clinica"], tech: "clinica1", max: 1, role: "clinical", roleLabel: "Clinici", need: {} },
+  { type: "phase23", name: "Unità fase II/III", blurb: "Prosegui gli studi con un clinico e il Dosatore. Per la fase III aggiungi l’Archivio TMF.", w: 4, h: 3, anchors: 6, anchorsExpanded: 6, shell: 260_000, upkeep: 16_000, parcels: ["clinica"], tech: "clinica2", max: 1, role: "clinical", roleLabel: "Clinici", need: {} },
+  { type: "regulatory", name: "Affari regolatori", blurb: "Prepara i documenti per l’approvazione del farmaco. Con il Banco brevetti risparmi anche sul deposito.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 90_000, upkeep: 6_000, parcels: ["scienza", "clinica"], tech: "affari", max: 1, role: "regulatory", roleLabel: "Regolatori", need: {} },
+  { type: "hr", name: "Ufficio personale", blurb: "Scegli il ruolo da cercare. Con il Banco colloqui e il Terminale candidature, un commerciale trova due candidati in un turno.", w: 3, h: 2, anchors: 2, anchorsExpanded: 2, shell: 45_000, upkeep: 900, parcels: ["fondazione","logistica","produzione","scienza","clinica"], tech: "selezione", max: 1, role: "commercial", roleLabel: "Selezionatore", need: {} },
+  { type: "cafe", name: "Caffetteria", blurb: "Per una pausa breve vicino al lavoro. Con un barista puoi servire una persona a settimana.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 35_000, upkeep: 750, parcels: ["fondazione","logistica","produzione","scienza","clinica"], tech: "pause", max: 3, role: "operator", roleLabel: "Barista", need: {} },
+  { type: "wellness", name: "Centro benessere", blurb: "Chi è stanco può riposare una o due settimane. Installa Postazione recupero e Console appuntamenti, poi organizza la sostituzione.", w: 3, h: 2, anchors: 2, anchorsExpanded: 2, shell: 55_000, upkeep: 1_000, parcels: ["fondazione","logistica","produzione","scienza","clinica"], tech: "recupero", max: 2, role: null, roleLabel: "", need: {} },
+  { type: "arcade", name: "Sala giochi", blurb: "Due colleghi in pausa nello stesso momento possono giocare insieme e recuperare morale.", w: 3, h: 2, anchors: 2, anchorsExpanded: 2, shell: 50_000, upkeep: 900, parcels: ["fondazione","logistica","produzione","scienza","clinica"], tech: "socialita", max: 2, role: null, roleLabel: "", need: {} },
+  { type: "meeting", name: "Sala incontri", blurb: "Un commerciale incontra i clienti per concordare obiettivi e premi. Installa il Tavolo negoziale e il Terminale accordi.", w: 3, h: 2, anchors: 2, anchorsExpanded: 2, shell: 55_000, upkeep: 1_000, parcels: ["fondazione","logistica","produzione","scienza","clinica"], tech: "partnership", max: 1, role: "commercial", roleLabel: "Commerciale", need: {} },
+  { type: "energycenter", name: "Centro gestione energetica", blurb: "Un tecnico può distribuire la riserva di corrente tra più stanze. Collega anche la Centralina.", w: 3, h: 2, anchors: 3, anchorsExpanded: 3, shell: 45_000, upkeep: 750, parcels: ["fondazione","logistica","produzione"], tech: "rete-campus", max: 1, role: "operator", roleLabel: "Operatore tecnico", need: {} },
+  { type: "workshop", name: "Officina manutenzione", blurb: "Assegna un operatore al Banco riparazioni per prevenire guasti o rimettere in funzione una linea.", w: 3, h: 2, anchors: 3, anchorsExpanded: 3, shell: 55_000, upkeep: 1_200, parcels: ["fondazione","logistica","produzione"], tech: "manutenzione", max: 1, role: "operator", roleLabel: "Operatore tecnico", need: {} },
+  { type: "power", name: "Centralina", blurb: "Aumenta la corrente disponibile con il Trasformatore. Puoi anche decidere dove inviarla e conservarne una parte per le emergenze.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 70_000, upkeep: 3_000, parcels: ["fondazione","logistica","produzione"], tech: "utilities", max: 1, role: null, roleLabel: "", need: {} },
+  { type: "water", name: "Acque", blurb: "Il circuito di acqua purificata Loop PW alimenta la Suite sterile. Il secondo circuito, Loop WFI, la accelera del 10%.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 85_000, upkeep: 4_000, parcels: ["produzione"], tech: "acque", max: 1, role: null, roleLabel: "", need: {} },
 ];
 
 export const GEAR: GearDef[] = [
@@ -758,14 +760,14 @@ export const GEAR: GearDef[] = [
   { id: "saggi", name: "Piattaforma saggi", kind: "machine", room: "preclinical", tech: "preclinica", cost: 180_000, upkeep: 5_000, kw: 2, supply: 0, maxLevel: 3, limit: 1 },
   { id: "toss", name: "Tossicologia in vitro", kind: "machine", room: "preclinical", tech: "preclinica", cost: 150_000, upkeep: 4_000, kw: 2, supply: 0, maxLevel: 1, limit: 1 },
   { id: "freezer-campioni", name: "Freezer campioni", kind: "furn", room: "preclinical", tech: "freddo", cost: 40_000, upkeep: 1_000, kw: 2, supply: 0, maxLevel: 1, limit: 1 },
-  { id: "pharmacy", name: "Pharmacy clinica", kind: "furn", room: "phase1", tech: "clinica1", cost: 40_000, upkeep: 1_000, kw: 1, supply: 0, maxLevel: 1, limit: 1 },
+  { id: "pharmacy", name: "Farmacia clinica", kind: "furn", room: "phase1", tech: "clinica1", cost: 40_000, upkeep: 1_000, kw: 1, supply: 0, maxLevel: 1, limit: 1 },
   { id: "monitor-1", name: "Monitoraggio", kind: "machine", room: "phase1", tech: "clinica1", cost: 120_000, upkeep: 3_000, kw: 1, supply: 0, maxLevel: 3, limit: 1 },
   { id: "letti", name: "Unità letti", kind: "machine", room: "phase1", tech: "clinica1", cost: 90_000, upkeep: 3_000, kw: 1, supply: 0, maxLevel: 1, limit: 1 },
-  { id: "unitdose", name: "Unit dose", kind: "machine", room: "phase23", tech: "clinica2", cost: 160_000, upkeep: 4_000, kw: 2, supply: 0, maxLevel: 1, limit: 1 },
+  { id: "unitdose", name: "Dosatore", kind: "machine", room: "phase23", tech: "clinica2", cost: 160_000, upkeep: 4_000, kw: 2, supply: 0, maxLevel: 1, limit: 1 },
   { id: "monitor-2", name: "Monitoraggio centrale", kind: "machine", room: "phase23", tech: "clinica2", cost: 140_000, upkeep: 3_000, kw: 2, supply: 0, maxLevel: 3, limit: 1 },
   { id: "biostat", name: "Biostatistica", kind: "furn", room: "phase23", tech: "clinica3", cost: 80_000, upkeep: 2_000, kw: 1, supply: 0, maxLevel: 1, limit: 1 },
   { id: "pv", name: "Farmacovigilanza", kind: "furn", room: "phase23", tech: "clinica3", cost: 50_000, upkeep: 2_000, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
-  { id: "imp", name: "Magazzino IMP", kind: "machine", room: "phase23", tech: "clinica2", cost: 70_000, upkeep: 2_000, kw: 1, supply: 0, maxLevel: 1, limit: 1 },
+  { id: "imp", name: "Magazzino clinico", kind: "machine", room: "phase23", tech: "clinica2", cost: 70_000, upkeep: 2_000, kw: 1, supply: 0, maxLevel: 1, limit: 1 },
   { id: "tmf", name: "Archivio TMF", kind: "util", room: "phase23", tech: "clinica3", cost: 60_000, upkeep: 1_000, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
   { id: "dossier", name: "Archivio dossier", kind: "machine", room: "regulatory", tech: "affari", cost: 70_000, upkeep: 2_000, kw: 1, supply: 0, maxLevel: 3, limit: 1 },
   { id: "brevetti-desk", name: "Banco brevetti", kind: "furn", room: "regulatory", tech: "brevetti", cost: 40_000, upkeep: 1_000, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
@@ -786,25 +788,25 @@ export const GEAR: GearDef[] = [
 export const ERA_LABEL: Record<Era, string> = { early: "Inizio", mid: "Crescita", late: "Espansione", oltre: "Oltre" };
 export const BRANCH_LABEL: Record<Branch, string> = { casa: "Casa", impianto: "Impianto", qualita: "Qualità", molecole: "Molecole" };
 export const INDICATION_BOOK: { name: string; risk: number; pull: number; note: string }[] = [
-  { name: "Infezioni", risk: 0.08, pull: 1.05, note: "Bacino ampio sulla Riviera e oltre: trial rapidi da leggere." },
+  { name: "Infezioni", risk: 0.08, pull: 1.05, note: "Domanda buona e rischio contenuto negli studi clinici." },
   { name: "Oncologia", risk: 0.16, pull: 1.28, note: "Grande mercato e forte pressione: si cade più spesso." },
   { name: "Metabolico", risk: 0.1, pull: 1.08, note: "Domanda costante, ma i rivali come Helix Nord restano vicini." },
-  { name: "Malattie rare", risk: 0.06, pull: 0.86, note: "Pochi pazienti, ottima resa se ceduta in licenza." },
-  { name: "Immunologia", risk: 0.12, pull: 1.16, note: "Mercato vivo: pretende una preclinica impeccabile." },
-  { name: "Cardiologia", risk: 0.14, pull: 1.12, note: "Cliniche affollate: la fase III è lunga e costosa." },
-  { name: "Neurologia", risk: 0.2, pull: 1.34, note: "Il premio più alto del listino, con il rischio di stop più duro." },
-  { name: "Respiratorio", risk: 0.09, pull: 1, note: "Linee stagionali: in caso di pandemia la domanda schizza in alto." },
+  { name: "Malattie rare", risk: 0.06, pull: 0.86, note: "Rischio più basso, ma anche domanda più bassa." },
+  { name: "Immunologia", risk: 0.12, pull: 1.16, note: "Buona domanda e rischio intermedio negli studi clinici." },
+  { name: "Cardiologia", risk: 0.14, pull: 1.12, note: "Domanda sopra la media, con un rischio maggiore per gli studi." },
+  { name: "Neurologia", risk: 0.2, pull: 1.34, note: "La domanda più alta, ma anche il rischio maggiore negli studi." },
+  { name: "Respiratorio", risk: 0.09, pull: 1, note: "Domanda di riferimento e rischio contenuto." },
 ];
 export const INDICATIONS = INDICATION_BOOK.map((item) => item.name);
 export const AUTHORITIES = [
-  { id: "aifa", name: "AIFA", weeks: 6, strict: 0.18, blurb: "Veloce. Il mercato resta europeo." },
-  { id: "ema", name: "EMA", weeks: 10, strict: 0.26, blurb: "La via di mezzo, tempi medi." },
-  { id: "fda", name: "FDA", weeks: 12, strict: 0.32, blurb: "Lunga e stretta. Se passa, la quota sale." },
+  { id: "aifa", name: "AIFA", weeks: 6, strict: 0.18, blurb: "Italia · Esame più rapido e meno severo." },
+  { id: "ema", name: "EMA", weeks: 10, strict: 0.26, blurb: "Europa · Tempi e severità intermedi." },
+  { id: "fda", name: "FDA", weeks: 12, strict: 0.32, blurb: "Stati Uniti · Esame più severo. Se approva, fino a 2 punti di quota in più." },
 ];
 export const STAGE_NEED: Partial<Record<Stage, number>> = { discovery: 4, lead: 5, preclinical: 6, phase1: 6, phase2: 8, phase3: 10, dossier: 4 };
 export const STAGE_LABEL: Record<Stage, string> = {
   discovery: "Scoperta",
-  lead: "Lead",
+  lead: "Selezione",
   preclinical: "Preclinica",
   patent: "Brevetto",
   phase1: "Fase I",
@@ -818,23 +820,23 @@ export const STAGE_LABEL: Record<Stage, string> = {
   failed: "Fermato",
 };
 export const NEXT_STAGE: Partial<Record<Stage, { stage: Stage; cost: number; label: string }>> = {
-  discovery: { stage: "lead", cost: 90_000, label: "Passa al lead" },
+  discovery: { stage: "lead", cost: 90_000, label: "Scegli la molecola" },
   lead: { stage: "preclinical", cost: 160_000, label: "Avvia la preclinica" },
-  preclinical: { stage: "patent", cost: 0, label: "Pronto per il brevetto" },
+  preclinical: { stage: "patent", cost: 0, label: "Prepara il brevetto" },
   patent: { stage: "phase1", cost: 280_000, label: "Deposita il brevetto" },
   phase1: { stage: "phase2", cost: 420_000, label: "Apri la fase II" },
   phase2: { stage: "phase3", cost: 780_000, label: "Apri la fase III" },
   phase3: { stage: "dossier", cost: 220_000, label: "Scrivi il dossier" },
-  dossier: { stage: "review", cost: 160_000, label: "Scegli l'autorità" },
+  dossier: { stage: "review", cost: 160_000, label: "Scegli chi valuta" },
 };
 export const CHAPTER_BLURB: Record<string, string> = {
   Fondazione: "Sulla Riviera basta un reattore da banco, una bilancia e un corridoio asciutto. I primi lotti di Lumen tengono accese le luci.",
-  Officina: "L’officina conto terzi prende ritmo: tieni la linea collegata e investi solo in ciò che una tecnica ha già sbloccato.",
-  CDMO: "Contro Helix Nord contano kilowatt, qualità e puntualità. I contratti industriali pagano il laboratorio.",
+  Officina: "I clienti ti affidano più ordini. Prima di firmare, controlla quanto dovranno aspettare.",
+  CDMO: "Produci medicinali per altre aziende. Con gli ordini industriali puoi finanziare la ricerca sui tuoi farmaci.",
   Ricerca: "Dalle prime molecole alla preclinica: due stanze diverse, due squadre diverse, e finalmente un nome tutto tuo.",
-  Clinica: "Prove lunghe e nervi saldi. Cedere una molecola in licenza è una scelta da registi, non una sconfitta.",
+  Clinica: "Gli studi clinici richiedono tempo e denaro. Puoi proseguire tu o cedere la licenza per finanziare altre idee.",
   "Big Pharma": "Flaconi, spedizioni e prezzi difesi settimana dopo settimana: il brevetto è un orologio che non si ferma.",
-  Piattaforma: "Da officina costiera a polo biofarmaceutico: il secondo farmaco vive nell’ordine del campus, non nel cemento.",
+  Piattaforma: "Ora puoi seguire due progetti. Scegli a quale dare la precedenza e prepara spazio per il prossimo farmaco.",
 };
 
 const FIRST = ["Giulia", "Marco", "Lea", "Davide", "Noor", "Chiara", "Andrea", "Sara", "Luca", "Marta", "Elena", "Pietro"];
@@ -846,7 +848,7 @@ const BOOK: { id: string; name: string; taste: Tier; note: string; trust: number
   { id: "siena", name: "Siena Labs", taste: "standard", note: "Partner di lunga data: se chiudi pulito torna con un nuovo ordine.", trust: 40 },
   { id: "quill", name: "Quill", taste: "pilota", note: "Cede volentieri i propri processi, ma paga poco.", trust: 30 },
   { id: "nord", name: "Nordlicht", taste: "sterile", note: "Flaconi freddi dal Nord: pretende solo la Suite sterile.", trust: 26 },
-  { id: "petra", name: "Petra Bio", taste: "sterile", note: "Biologici purissimi: senza isolatore non firma neppure il preventivo.", trust: 24 },
+  { id: "petra", name: "Petra Bio", taste: "sterile", note: "Biologici purissimi: con l’isolatore riduci il rischio di scarti.", trust: 24 },
   { id: "ilex", name: "Ilex", taste: "premium", note: "Urgenze di fine trimestre: paga bene chi sa correre senza rompere nulla.", trust: 32 },
   { id: "monte", name: "Monteluce", taste: "standard", note: "Ospedale di riferimento: qui pesa la reputazione quanto il prezzo.", trust: 38 },
   { id: "nara", name: "Nara", taste: "pilota", note: "Giovane startup: cresce in fretta se il tuo campus regge il passo.", trust: 22 },
@@ -1016,7 +1018,7 @@ export function newGame(name: string, focus: Focus, layoutVersion:CampusLayoutVe
   for (const [c, r] of [[3, 1], [3, 2], [4, 2], [3, 3], [3, 4], [3, 5]] as const) g.tiles[r]![c]!.corridor = true;
   g.staff.push(person(g, "scientist", 3), person(g, "operator", 3));
   g.candidates.push(person(g, "qa", 3, 7), person(g, "operator", 4, 8), person(g, "commercial", 2, 9));
-  pushLog(g, `${g.name} ha solo il lotto fondazione. Allunga il corridoio, poi magazzino e pilota.`, "info");
+  pushLog(g, `${g.name} ha solo il lotto fondazione. Costruisci 6 caselle di corridoio, poi magazzino e pilota.`, "info");
   refreshOffers(g, true);
   refreshStaffMotion(g);
   return g;
@@ -2453,10 +2455,10 @@ function proofOf(g: Game, id: TechId) {
     case "clinica3":
       return passed(g, ["phase2", "phase3", "dossier", "review", "approved", "launched"]) ? null : "Prima una fase II.";
     case "affari":
-      return passed(g, ["phase1", "phase2", "phase3", "dossier", "review", "approved", "launched", "licensed"]) ? null : "Serve una molecola già in clinica.";
+      return passed(g, ["phase1", "phase2", "phase3", "dossier", "review", "approved", "launched", "licensed"]) ? null : "Porta un progetto alla fase I o cedilo in licenza.";
     case "stabilita":
-      if (!hasGear(g, "hplc")) return "Prima un HPLC acceso.";
-      if (g.quality < 42) return "La qualità deve stare almeno a 42.";
+      if (!hasGear(g, "hplc")) return "Installa lo strumento HPLC nel Laboratorio QC.";
+      if (g.quality < 42) return "Porta la qualità a 42.";
       return null;
     case "licenze":
       return g.pipeline.some((p) => p.patented) ? null : "Prima un brevetto depositato.";
@@ -2464,7 +2466,7 @@ function proofOf(g: Game, id: TechId) {
       return g.products.length > 0 || passed(g, ["approved", "launched"]) ? null : "Prima un'approvazione.";
     case "continuo":
       if (!g.rooms.some((r) => r.type === "plant")) return "Prima l'impianto GMP.";
-      if (batches < 18) return "L'impianto deve aver visto 18 lotti.";
+      if (batches < 18) return "Consegna 18 lotti in tutto.";
       return null;
     case "piattaforma":
       return g.stats.launches + g.stats.licenses >= 1 ? null : "Prima un lancio o una cessione.";
@@ -2523,7 +2525,7 @@ function technologyUseGate(g: Game, id: TechId) {
     case "riserva":
       return g.reserveSustained?null:"Sostieni un reparto durante un picco con l’Accumulatore.";
     case "commerciale":
-      return sellerOn(g) ? null : "Metti un commerciale in sala, in direzione.";
+      return sellerOn(g) ? null : "Assegna un commerciale alla Direzione con Sala contratti attiva.";
     case "campioni":
       return operationalLevel(g,"smistatore") ? null : "Attiva lo Smistatore con strumento e analista.";
     case "rapida":
@@ -3195,8 +3197,8 @@ export function dutyOf(g: Game, member: Staff) {
     return `Tiene ${name}. L'abilità muove i lotti: al 3 è normale, al 6 è più svelta.`;
   }
   if (member.role === "scientist") return room.type === "discovery" || room.type === "preclinical" ? `Lavora in ${name}. Più è abile, più la pagina avanza.` : `È in ${name}, ma qui la ricerca non cammina.`;
-  if (member.role === "qa") return room.type === "qc" || room.type === "stability" ? `In ${name}. Ogni settimana la qualità sale con l'abilità.` : `È in ${name}.`;
-  if (member.role === "commercial") return hasGear(g, "sala") ? "In sala. L'abilità alza la paga di ogni lotto." : "In direzione, ma manca la sala contratti.";
+  if (member.role === "qa") return room.type === "qc" || room.type === "stability" ? `In ${name}. L’analista più esperto aiuta a mantenere alta la qualità.` : `È in ${name}.`;
+  if (member.role === "commercial") return hasGear(g, "sala") ? "In sala. L’abilità migliora le offerte future." : "In direzione, ma manca la sala contratti.";
   if (member.role === "clinical") return `In ${name}. L'abilità accorcia la fase.`;
   return `In ${name}. Aiuta il dossier e la lettura dell'autorità.`;
 }
@@ -3288,14 +3290,14 @@ export function setAutoBuy(g: Game, on: boolean) {
   return next;
 }
 export function audit(g: Game) {
-  if (!releaseReady(g)) return "Serve un QC attivo con analista.";
-  if (g.lastAuditWeek!==undefined && g.week-g.lastAuditWeek<BALANCE.quality.auditCooldownWeeks) return "Audit disponibile ogni 12 settimane.";
+  if (!releaseReady(g)) return "Attiva il laboratorio di controllo qualità e assegna un analista.";
+  if (g.lastAuditWeek!==undefined && g.week-g.lastAuditWeek<BALANCE.quality.auditCooldownWeeks) return "Puoi ripetere la verifica ogni 12 settimane.";
   if (g.cash < 40_000) return "Cassa insufficiente.";
   const next = structuredClone(g) as Game;
   postCash(next, "event", -(40_000));
   next.lastAuditWeek=next.week;
   next.quality = clamp(next.quality + BALANCE.quality.auditGain, 0, 100);
-  pushLog(next, "Audit interno. La qualità sale.", "good");
+  pushLog(next, "Verifica completata. La qualità sale.", "good");
   return next;
 }
 
@@ -3342,12 +3344,43 @@ function gownOk(g: Game) {
   return itemOn(g,"armadietti");
 }
 
+// Conditions are shared by the staff card, forecasts and simulation. Identical
+// perks apply once per affected line, laboratory, phase or company.
+export function veteranStatus(g: Game, s: Staff) {
+  const perk = veteranPerk(s);
+  if (!perk) return null;
+  const room = g.rooms.find(r => r.id === s.roomId);
+  function ready(r:Room) {
+    if (s.course || s.recovery || r.halt > 0 || r.fault || !roomOnline(g,r)) return false;
+    const on = (id:string) => operationalLevel(g,id,r.id) > 0;
+    switch(s.role) {
+      case "operator": return (r.type==="pilot" && on("reattore"))
+        || (r.type==="plant" && on("reattore-gmp") && gownOk(g))
+        || (r.type==="sterile" && on("bioreattore") && gownOk(g) && itemOn(g,"pw"));
+      case "qa": return qcRoomCapacity(g,r)>0;
+      case "scientist": return r.type==="discovery" && on("banco");
+      case "clinical": return (r.type==="phase1" && on("pharmacy") && on("letti"))
+        || (r.type==="phase23" && on("unitdose"));
+      case "regulatory": return r.type==="regulatory" && on("dossier");
+      case "commercial": return r.type==="hq" && on("sala");
+    }
+  }
+  return { ...perk, active: !!room && ready(room) };
+}
+function hasVeteran(g:Game, id:VeteranId, team:Staff[]=g.staff){
+  return team.some(s=>s.veteran?.id===id && veteranStatus(g,s)?.active);
+}
+function crewSpeed(g:Game,ops:Staff[],skill:number){
+  const standard=BALANCE.production.crewBase+BALANCE.production.crewSkill*skill;
+  return standard*(ops.some(s=>s.trait==="svelto")?BALANCE.production.fastTrait:1)
+    *(hasVeteran(g,"op_turbo",ops)?1.02:1);
+}
+
 function crewMul(g: Game, room: Room) {
   const ops = staffIn(g, room.id, "operator");
   if (!ops.length) return 1;
   const skill = ops.reduce((sum, member) => sum + member.skill, 0) / ops.length;
-  let mul = BALANCE.production.crewBase + BALANCE.production.crewSkill * skill;
-  if (ops.some((member) => member.trait === "svelto")) mul *= BALANCE.production.fastTrait;
+  const mul = crewSpeed(g,ops,skill);
   return mul*ops.reduce((n,s)=>n+operatorFactor(g,s,room),0)/ops.length;
 }
 function lineOf(g: Game, room: Room) {
@@ -3458,6 +3491,8 @@ function patchJob(g: Game, j: Job) {
 function patchPerson(s: Staff, hired: boolean, week: number) {
   s.trait ??= traitFor(s.role, s.name.length * 3 + s.skill);
   s.xp ??= 0;
+  const perk = veteranPerk(s);
+  if (perk) s.veteran = { ...perk };
   normalizeNeeds(s);
   if (hired) s.leave = 0;
   else s.leave ??= week + 5;
@@ -3505,17 +3540,19 @@ function heal(g: Game) {
 export function sellerOn(g: Game) {
   return operationalLevel(g,"sala")>0;
 }
-export function sellerCut(g: Game) {
+export function sellerCut(g: Game, newOffer = true) {
   if (!sellerOn(g)) return 1;
   const sellers = g.staff.filter((s) => s.role === "commercial" && g.rooms.find((r) => r.id === s.roomId)?.type === "hq");
   const skill = Math.max(...sellers.map((s) => s.skill));
   let bonus = 0.05 + 0.01 * skill;
   if (hasMastery(g, "commerciale")) bonus += 0.03;
   if (sellers.some((s) => s.trait === "negoziatore")) bonus += 0.02;
+  if (newOffer && hasVeteran(g,"com_closer")) bonus += 0.04;
   return 1 + bonus;
 }
-function deskCap(g: Game) {
-  return sellerOn(g) ? 4 : 3;
+export function deskCap(g: Game) {
+  if(!sellerOn(g))return 3;
+  return hasVeteran(g,"com_network") ? 5 : 4;
 }
 function fitsTier(tier: Tier, kind: "pilot" | "plant" | "sterile", m: number) {
   if (tier === "sterile") return kind === "sterile";
@@ -3578,6 +3615,16 @@ export function latePenaltyFor(offer:Offer, g?:Pick<Game,"difficulty">){
 function specialistReady(g:Game,tier:Tier){
   return g.stats.batches>0&&qcCapacity(g,{contractKind:"specialist",clauses:{rush:false,tight:true,penalty:false}})>0&&coverage(g)>=BALANCE.contracts.quality[tier]+BALANCE.contracts.specialistQuality-BALANCE.contracts.specialistEntryGap;
 }
+// Apply perks at quotation only. Signed prices and dates remain fixed, even
+// when a machine is later removed. Negotiated partnership terms are separate.
+export function offerTerms(g: Game, tier: Tier) {
+  const scale = tier==="premium" && hasTech(g,"stabilita");
+  const extraWeeks = scale ? (hasMastery(g,"stabilita")?3:2) : 0;
+  const packagingPercent = tier==="standard" || tier==="premium"
+    ? 2*operationalLevel(g,"blister") + (operationalLevel(g,"astuccio")?2:0)
+    : 0;
+  return {extraWeeks,packagingPercent};
+}
 function pushOffer(g: Game, fixed?: { client: Client; tier: Tier; shape: Shape; payMul?: number }, forced?:{kind:ContractKind;tier?:Tier;intro?:boolean}) {
   const canStd = gearList(g, "reattore").some((h) => h.item.level >= 2) || hasGear(g, "reattore-gmp");
   const canPrem = hasGear(g, "climatica") || (itemLevel(g, "reattore-gmp") >= 2 && hasGear(g, "hplc"));
@@ -3596,7 +3643,8 @@ function pushOffer(g: Game, fixed?: { client: Client; tier: Tier; shape: Shape; 
   const client=fixed?.client??pickClient(g,tier);
   const batches=intro?1:kind==="rush"?1+Number(dice>0.75):tier==="premium"||shape==="fornitura"?3:2;
   const reward=kind==="rush"?b.rushReward:kind==="specialist"?b.specialistReward:1;
-  const basePay=Math.round(batches*b.pay[tier]*trustMul(client.trust)*deskMood(g)*(fixed?.payMul??1)*sellerCut(g));
+  const terms=offerTerms(g,tier);
+  const basePay=Math.round(batches*b.pay[tier]*trustMul(client.trust)*deskMood(g)*(fixed?.payMul??1)*sellerCut(g)*(1+terms.packagingPercent/100));
   const baseQuality=b.quality[tier];
   const clauses:Clauses={rush:kind==="rush",tight:kind==="specialist",penalty:kind==="rush"};
   const offer:Offer={
@@ -3606,7 +3654,7 @@ function pushOffer(g: Game, fixed?: { client: Client; tier: Tier; shape: Shape; 
     baseQuality,quality:baseQuality+(kind==="specialist"?b.specialistQuality:0),
     expires:intro?Number.MAX_SAFE_INTEGER:g.week+(kind==="rush"?4:6),
     dueWeeks:intro?b.introMinWeeks:spanWeeks(shape,batches,kind==="rush"),
-    clauses,blurb:intro?"Un primo ordine per imparare: prepara, controlla e consegna.":kind==="rush"?"Una consegna veloce: il bonus è garantito solo rispettando la scadenza.":kind==="specialist"?"Un cliente cerca lotti particolarmente affidabili.":"Un ordine regolare per far lavorare il campus.",
+    clauses,blurb:intro?"Prepara, controlla e consegna il primo lotto.":kind==="rush"?"Il premio è incluso nel compenso. Se sei in ritardo paghi una penale.":kind==="specialist"?"Un cliente cerca lotti particolarmente affidabili.":"Un ordine regolare per far lavorare il campus.",
     science:0,processId:ensureProcess(g,client.id,client.name,tier).id,
   };
   const estimate=contractForecast(g,offer);
@@ -3614,6 +3662,7 @@ function pushOffer(g: Game, fixed?: { client: Client; tier: Tier; shape: Shape; 
   if(estimate.expectedWeeks!==null){
     offer.dueWeeks=Math.max(kind==="rush"?2:offer.dueWeeks,estimate.expectedWeeks+buffer);
   }
+  offer.dueWeeks+=terms.extraWeeks;
   g.offers.push(offer);
   return true;
 }
@@ -3677,7 +3726,7 @@ export type RenewalQuote={
 function prepareRenewal(next:Game,id:string):RenewalQuote|string{
   if(!hasTech(next,"rinnovi"))return "Sblocca Clienti ricorrenti.";
   const job=next.jobs.find(j=>j.id===id);
-  if(!job||job.status!=="active"||!job.roomId)return "Scegli una commessa in linea.";
+  if(!job||job.status!=="active"||!job.roomId)return "Scegli un ordine già in produzione.";
   if(job.renewed||next.jobs.some(j=>j.renewalOf===id))return "Rinnovo già firmato.";
   if(!sellerOn(next)||!operationalLevel(next,"agenda"))return "Attiva Sala contratti e Agenda rinnovi con un commerciale in Direzione.";
   if(!next.staff.some(s=>s.role==="commercial"&&s.roomId==="hq"&&next.staffMotion?.[s.id]?.state==="arrived"))return "Attendi il commerciale in Direzione.";
@@ -3695,7 +3744,7 @@ function prepareRenewal(next:Game,id:string):RenewalQuote|string{
   const wait=Math.max(1,Math.ceil(remainingLineWeeks(next,job,line)));
   const work=Math.ceil(orderWeeks(next,offer,line,wait));
   if(!Number.isFinite(wait+work))return "Ripristina il percorso verso il controllo qualità.";
-  offer.dueWeeks=wait+work+BALANCE.contracts.routineBuffer;
+  offer.dueWeeks=wait+work+BALANCE.contracts.routineBuffer+offerTerms(next,offer.tier).extraWeeks;
   return {offer,start:next.week+wait+1,due:next.week+offer.dueWeeks,lineId:room.id,affected,premium};
 }
 export function renewalQuote(g:Game,id:string){
@@ -3898,7 +3947,7 @@ export function tuneOffer(g: Game, id: string, key: keyof Clauses) {
   offer.clauses[key] = !offer.clauses[key];
   offer.pay = priced(offer.basePay, offer.clauses);
   offer.quality = offer.baseQuality + (offer.clauses.tight ? 8 : 0);
-  offer.dueWeeks = spanWeeks(offer.shape, offer.batches, offer.clauses.rush) + (offer.tier === "premium" && hasTech(next, "stabilita") ? (hasMastery(next, "stabilita") ? 3 : 2) : 0);
+  offer.dueWeeks = spanWeeks(offer.shape, offer.batches, offer.clauses.rush) + offerTerms(next,offer.tier).extraWeeks;
   return next;
 }
 
@@ -3929,7 +3978,7 @@ export function deskLines(g: Game, tier: Tier): DeskLine[] {
     const busy = g.jobs.some((j) => j.roomId === room.id && j.status === "active");
     let why = "Pronta";
     if (!m) why = room.type === "sterile" ? "Manca il bioreattore" : "Manca il reattore";
-    else if (!fit) why = tier === "premium" ? "Serve il reattore GMP almeno a 2" : "Linea non adatta";
+    else if (!fit) why = tier === "premium" ? "Porta il Reattore GMP al livello 2" : "Linea non adatta";
     else if (!roomOnline(g, room)) why = "Stanza scollegata";
     else if (room.fault) why = "Guasto tecnico";
     else if (room.halt > 0) why = "In pausa";
@@ -4019,8 +4068,12 @@ function riskForLine(g:Game,offer:Offer,line?:ProductionLine,releaseLab?:Room){
   if(hasMastery(g,"gmp")&&gownOk(g))modifiers-=0.01;
   if(line?.kind==="plant"&&hasMastery(g,"scaleup"))modifiers-=0.01;
   if(line?.kind==="sterile"&&hasMastery(g,"asettico"))modifiers-=0.02;
-  if(room&&staffIn(g,room.id,"operator").some(s=>s.trait==="preciso"))modifiers-=0.012;
-  if(g.staff.some(s=>s.trait==="preciso"&&s.role==="qa"&&g.rooms.some(r=>r.id===s.roomId&&qcRoomCapacity(g,r)>0)))modifiers-=0.008;
+  if(room){
+    const ops=staffIn(g,room.id,"operator");
+    if(ops.some(s=>s.trait==="preciso"))modifiers-=0.012;
+    if(hasVeteran(g,"op_zero_waste",ops))modifiers-=0.02;
+  }
+  if(g.staff.some(s=>s.trait==="preciso"&&s.role==="qa"&&!s.course&&!s.recovery&&g.rooms.some(r=>r.id===s.roomId&&qcRoomCapacity(g,r)>0)))modifiers-=0.008;
   const qcLab=releaseLab??(line?availableQcRoutes(g,line.room.id,offer)[0]?.lab:g.rooms.find(r=>selfCheckActive(g,r)));
   if(qcLab&&selfCheckActive(g,qcLab))modifiers-=selfCheckRiskBonus(g);
   return productionRisk(offer.quality,coverage(g,room?.id),g.processes.find(p=>p.id===offer.processId)?.known??0,modifiers);
@@ -4172,11 +4225,12 @@ export function productionQueuePlan(g:Game){
 }
 
 /** Conservative planning estimate, not a guarantee: current capacity, shared QC, risk and queue. */
-export function contractForecast(g: Game, offer: Offer): ContractForecast {
+export function contractForecast(g: Game, offer: Offer, reservedLineId?:string): ContractForecast {
   const qc=qcCapacity(g,offer),plan=materialPlan(g,offer);
   const schedule=productionQueuePlan(g);
   const compatible=schedule.lines.filter(l=>fitsTier(offer.tier,l.kind,l.m));
-  const candidates=qc>0?compatible.map(line=>{
+  const usable=reservedLineId?compatible.filter(line=>line.room.id===reservedLineId):compatible;
+  const candidates=qc>0?usable.map(line=>{
     const risk=riskForLine(g,offer,line),attempts=offer.batches/(1-risk);
     const queue=schedule.loads.get(line.room.id)??0;
     const processing=orderWeeks(g,offer,line,queue);
@@ -4187,7 +4241,7 @@ export function contractForecast(g: Game, offer: Offer): ContractForecast {
   const attempts=offer.batches/(1-risk);
   const materialCost=Math.round(attempts*(offer.api*apiPrice(g)+offer.solvent*matPrice(g,"solvent")+offer.eccipient*matPrice(g,"eccipient")+offer.vials*matPrice(g,"vials")));
   const feasible=!!best&&plan.ready;
-  const blockedReason=!compatible.length?"Prepara una linea compatibile e un operatore.":qc<=0?(!rapidEligible(offer)&&qcCapacity(g)>0?"I contratti specialistici richiedono Bilancia o HPLC in QC.":"Prepara il controllo qualità e un analista."):!plan.ready?plan.detail:!best?"La linea non è operativa.":null;
+  const blockedReason=reservedLineId&&!usable.length?"La linea scelta non è compatibile con questo ordine.":!compatible.length?"Prepara una linea compatibile e un operatore.":qc<=0?(!rapidEligible(offer)&&qcCapacity(g)>0?"I contratti specialistici richiedono Bilancia o HPLC in QC.":"Prepara il controllo qualità e un analista."):!plan.ready?plan.detail:!best?"La linea non è operativa.":null;
   const expectedWeeks=feasible?Math.max(1,Math.ceil(best!.total)):null;
   const deadlineRisk=expectedWeeks===null||expectedWeeks>offer.dueWeeks;
   const expectedPenalty=offer.clauses.penalty?Math.round((deadlineRisk?latePenaltyFor(offer,g):0)+(!offer.contractKind?(1-Math.pow(1-risk,offer.batches))*offer.pay/offer.batches*BALANCE.production.scrapPenalty*difficultyProfile(g).penaltyMultiplier:0)):0;
@@ -4222,6 +4276,8 @@ export function coverage(g: Game, roomId?:string) {
   if(roomId&&operationalLevel(g,"ipc",roomId))score+=3;
   if(itemOn(g,"registro"))score+=2;
   if(!itemOn(g,"gabbia"))score-=4;
+  if(hasVeteran(g,"qa_falcon"))score+=2;
+  if(g.staff.some(s=>s.trait==="calmo"&&s.role==="qa"&&!s.course&&!s.recovery&&g.rooms.some(r=>r.id===s.roomId&&qcRoomCapacity(g,r)>0)))score+=1;
   return clamp(score,0,100);
 }
 
@@ -4502,7 +4558,7 @@ export function chainNote(g: Game, job: Job) {
   if (!room || !line) return "La linea è spenta. La data scorre lo stesso.";
   if (step === "reazione") return "In reazione. Il materiale si consuma qui.";
   if (step === "filtro") return filterOn(g, room, line.kind) ? "Nel filtro." : "Nel filtro, lento: manca il filtro in linea.";
-  return releaseReady(g) ? "In rilascio. Il QC sta firmando." : "In quarantena. Serve il QC collegato, con un analista.";
+  return releaseReady(g) ? "Controllo finale in corso." : "Lotto in attesa. Collega il laboratorio di controllo qualità e assegna un analista.";
 }
 
 function produce(g: Game, preview?:LineTurn) {
@@ -4622,7 +4678,7 @@ function produce(g: Game, preview?:LineTurn) {
     const crew=arrived.map(x=>x.member);
     const total=arrived.reduce((n,x)=>n+x.fraction,0);
     const skill=arrived.reduce((n,x)=>n+x.member.skill*x.fraction,0)/total;
-    const effectiveCrew=(BALANCE.production.crewBase+BALANCE.production.crewSkill*skill)*(crew.some(s=>s.trait==="svelto")?BALANCE.production.fastTrait:1);
+    const effectiveCrew=crewSpeed(g,crew,skill);
     const efficiency=arrived.reduce((n,x)=>n+x.fraction*serviceEfficiency(x.member,needsEnabled)*operatorFactor(g,x.member,room),0)/total;
     const effectiveVelocity=line.vel*effectiveCrew/crewMul(g,room)*efficiency;
     const supply=supplyPlan(g,room,job);
@@ -4778,7 +4834,7 @@ function produce(g: Game, preview?:LineTurn) {
         for (const op of staffIn(g, room.id, "operator")) {
           const res = grantStaffWorkXP(op, true);
           if (res.leveledUp) {
-            pushLog(g, `${op.name} sale di livello con l'esperienza: abilità ${res.newSkill}!`, "good");
+            pushLog(g, `${op.name} raggiunge il livello ${res.newSkill}.${res.veteranPerk?" Specializzazione · "+res.veteranPerk.name:""}`, "good");
             addFloating(`▲ ${op.name} L${res.newSkill}`, "gold", room.c, room.r);
           }
         }
@@ -4799,7 +4855,7 @@ function produce(g: Game, preview?:LineTurn) {
         if(!job.contractKind){
           if (blister) slice = Math.round(slice * (1 + 0.05 * blister));
           if (operationalLevel(g,"astuccio")) slice = Math.round(slice * 1.06);
-          if (commercial) slice = Math.round(slice * sellerCut(g));
+          if (commercial) slice = Math.round(slice * sellerCut(g,false));
           if (line.kind === "plant" && !line.fill) slice = Math.round(slice * BALANCE.production.unfilledGmpMultiplier);
         }
         if(job.payment) deliverMilestone(g,job.payment,job.id+":"+job.done,job.client,slice,job.batches-job.done+1);
@@ -4811,7 +4867,7 @@ function produce(g: Game, preview?:LineTurn) {
         for (const op of staffIn(g, room.id, "operator")) {
           const res = grantStaffWorkXP(op, true);
           if (res.leveledUp) {
-            pushLog(g, `${op.name} sale di livello con l'esperienza: abilità ${res.newSkill}!`, "good");
+            pushLog(g, `${op.name} raggiunge il livello ${res.newSkill}.${res.veteranPerk?" Specializzazione · "+res.veteranPerk.name:""}`, "good");
             addFloating(`▲ ${op.name} L${res.newSkill}`, "gold", room.c, room.r);
           }
         }
@@ -4823,7 +4879,8 @@ function produce(g: Game, preview?:LineTurn) {
           const client = g.clients.find((c) => c.id === job.clientId);
           if (client) {
             const warm = job.scrap === 0 && g.staff.some((member) => member.trait === "negoziatore" && member.role === "commercial" && !member.course && member.roomId);
-            client.trust = clamp(client.trust + (job.scrap > 0 ? 2 : 8) + (warm ? 1 : 0), 0, 100);
+            const explained = job.scrap > 0 && g.staff.some(s=>s.role==="commercial"&&s.trait==="chiaro"&&!s.course&&!s.recovery&&!!s.roomId&&operationalLevel(g,"sala",s.roomId)>0);
+            client.trust = clamp(client.trust + (job.scrap > 0 ? 2 : 8) + (warm || explained ? 1 : 0), 0, 100);
             client.last = g.week;
           }
           if (job.science > 0) {
@@ -4880,7 +4937,7 @@ function produce(g: Game, preview?:LineTurn) {
 }
 
 function staffSkill(g: Game, role: Role, type: RoomType) {
-  const list = g.staff.filter((s) => s.role === role && g.rooms.find((r) => r.id === s.roomId)?.type === type);
+  const list = g.staff.filter(s => s.role===role && !s.course && !s.recovery && g.rooms.some(r=>r.id===s.roomId&&r.type===type));
   if (!list.length) return 0;
   return list.reduce((sum, s) => sum + s.skill, 0) / list.length;
 }
@@ -4897,7 +4954,7 @@ export function studyDemand(g:Game){
 }
 
 export function setStudyPreference(g:Game,id:string|null):Game|string{
-  if(id!==null&&!studyDemand(g).some(p=>p.id===id))return "Scegli un progetto di scoperta o lead pronto a lavorare.";
+  if(id!==null&&!studyDemand(g).some(p=>p.id===id))return "Scegli un progetto in Scoperta o Selezione pronto a partire.";
   const next={...g};
   if(id===null)delete next.preferredStudyId;
   else next.preferredStudyId=id;
@@ -4923,12 +4980,14 @@ export function researchPlan(g:Game):ResearchPlan{
     let science=(b.baseScience+b.analyzerSciencePerLevel*level)*(score(staff)/3)*(staff.trait==="curioso"?b.curiousScience:1);
     if(hasMastery(g,"scoperta"))science*=b.discoveryMastery;
     if(hasMastery(g,"piattaforma"))science+=b.platformScience;
+    if(!program&&hasVeteran(g,"sci_breakthrough",staffIn(g,room.id,"scientist")))science*=1.10;
     let projectWork=0;
     if(program){
       projectWork=b.baseProjectWork*(0.7+b.analyzerProjectPerLevel*level)*(score(staff)/3);
       if(program.stage==="lead"&&operationalLevel(g,"sintetizzatore",room.id))projectWork*=1.2;
       projectWork*=program.modality==="biologico"?(g.focus==="biologici"?1.12:0.9):g.focus==="biologici"?0.92:1;
       if(staff.trait==="curioso")projectWork*=b.curiousProject;
+      if(staff.trait==="preciso")projectWork*=1.04;
       projects[program.id]={roomId:room.id,speed:projectWork};
       science=0;
     }
@@ -4950,6 +5009,11 @@ function indicationOf(name: string) {
 function marketMul(program: Program) {
   return 0.92 + (indicationOf(program.indication).pull - 1) * 0.35;
 }
+function clinicalVeteran(g:Game,stage:Stage,id:"clin_fast_track"|"clin_patient_care"){
+  if(stage!=="phase1"&&stage!=="phase2"&&stage!=="phase3")return false;
+  const type=stage==="phase1"?"phase1":"phase23";
+  return hasVeteran(g,id,g.staff.filter(s=>s.veteran?.id===id&&g.rooms.some(r=>r.id===s.roomId&&r.type===type)));
+}
 export function trialRisk(g: Game, program: Program) {
   const base = program.stage === "phase1" || program.stage === "phase2" || program.stage === "phase3" ? BALANCE.clinical[program.stage] : 0;
   if (!base) return 0;
@@ -4960,6 +5024,8 @@ export function trialRisk(g: Game, program: Program) {
   if (g.staff.some((member) => member.role === "clinical" && member.trait === "calmo" && !member.course && member.roomId)) chance -= 0.015;
   if (program.productProfile === "broad") chance += BALANCE.productDev.broadRiskDelta;
   else if (program.productProfile === "niche") chance += program.productProfileMastery ? BALANCE.productDev.nicheMasteryRiskDelta : BALANCE.productDev.nicheRiskDelta;
+  if (clinicalVeteran(g,program.stage,"clin_patient_care")) chance -= 0.02;
+  if (hasVeteran(g,"sci_de_risk")) chance *= 0.90;
   return clamp(chance, BALANCE.clinical.minRisk, BALANCE.clinical.maxRisk);
 }
 export function licenseValue(program: Program, g?: Game) {
@@ -4980,6 +5046,11 @@ export function researchCost(g: Game, program: Program) {
   if (program.prototypeCostMul && program.prototypeCostMul !== 1) cost = Math.round(cost * program.prototypeCostMul);
   return cost;
 }
+export function authorityBlock(g:Game,id:string) {
+  return id==="fda"&&!hasGear(g,"serial")
+    ? `Per la FDA installa ${gearDef("serial").name} in Confezionamento per tracciare le confezioni.`
+    : null;
+}
 export function researchGate(g: Game, program: Program): string | null {
   if (!program.waiting) return null;
   if (program.stage === "dossier") {
@@ -4987,14 +5058,15 @@ export function researchGate(g: Game, program: Program): string | null {
     if (g.cash < researchCost(g, program)) return "Cassa insufficiente.";
     return null;
   }
-  if (program.stage === "patent" && !g.rooms.some((r) => r.type === "phase1" && hasGear(g, "pharmacy"))) return "Prima l'unità di fase I, con la pharmacy.";
-  if (program.stage === "phase1" && !g.rooms.some((r) => r.type === "phase23" && hasGear(g, "unitdose"))) return "Prima l'unità di fase II, con l'unit dose.";
-  if (program.stage === "phase2" && !hasGear(g, "tmf")) return "La fase III chiede l'archivio TMF.";
+  if (program.stage === "patent" && !g.rooms.some((r) => r.type === "phase1" && hasGear(g, "pharmacy"))) return "Installa la Farmacia clinica nell’Unità fase I.";
+  if (program.stage === "phase1" && !g.rooms.some((r) => r.type === "phase23" && hasGear(g, "unitdose"))) return "Installa il Dosatore nell’Unità fase II/III.";
+  if (program.stage === "phase2" && !hasGear(g, "tmf")) return "Installa l’Archivio TMF nell’Unità fase II/III.";
   if (g.cash < researchCost(g, program)) return "Cassa insufficiente.";
   if ((program.modality ?? "chimica") === "biologico" && (program.stage === "phase1" || program.stage === "phase2")) {
     const missing = Math.max(0, 4 - g.vials);
-    if (missing && capOf(g, "vials") < 4) return "Il biologico vuole 4 flaconi, e lo scaffale non li tiene.";
-    if (missing && !g.autoBuy && g.cash < researchCost(g, program) + missing * matPrice(g, "vials")) return "Servono 4 flaconi per il lotto clinico.";
+    if (missing && !g.autoBuy) return "Porta le scorte a 4 flaconi o attiva il riordino automatico.";
+    if (missing && capOf(g,"vials")<4) return "Aumenta lo spazio per i flaconi. Ne servono 4.";
+    if (missing && g.cash < researchCost(g, program) + missing * matPrice(g, "vials")) return "Cassa insufficiente per passaggio e flaconi.";
   }
   return null;
 }
@@ -5004,33 +5076,40 @@ function takeVials(g: Game, n: number): string | null {
     return null;
   }
   const missing = n - g.vials;
-  if (!g.autoBuy) return "Servono 4 flaconi. Comprali o accendi il riordino.";
-  if (capOf(g, "vials") < n) return "Lo scaffale flaconi non regge 4 pezzi.";
+  if (!g.autoBuy) return "Servono 4 flaconi. Comprali o attiva il riordino automatico.";
+  if (capOf(g, "vials") < n) return "Aumenta lo spazio per i flaconi. Ne servono 4.";
   const cost = missing * matPrice(g, "vials");
-  if (g.cash < cost) return "Cassa corta per i flaconi del lotto clinico.";
+  if (g.cash < cost) return "Non hai abbastanza denaro per i flaconi.";
   postCash(g, "materials", -(cost));
   g.vials -= n - missing;
   return null;
 }
-export function labPace(g: Game, program: Program, plan=researchPlan(g)): { speed: number; need: number; text: string } {
+// Allocate the same units in the same order for previews and the whole turn.
+// Projects that cannot run, or await a decision, never hold stock.
+function clinicalSupply(g:Game) {
+  if(g.api<1||!operationalLevel(g,"imp")||!itemOn(g,"unitdose"))return new Set<string>();
+  const eligible=g.pipeline.filter(p=>!p.waiting&&(p.stage==="phase2"||(p.stage==="phase3"&&itemOn(g,"tmf"))));
+  return new Set(eligible.slice(0,g.api).map(p=>p.id));
+}
+export function labPace(g: Game, program: Program, plan=researchPlan(g), allocation?:ReadonlySet<string>): { speed: number; need: number; text: string; usesSupply?:boolean } {
   const need = STAGE_NEED[program.stage] ?? 4;
   if (program.stage === "review") return { speed: 0, need: Math.max(program.reviewLeft, 0), text: program.authority ? `${program.authority} sta leggendo.` : "In lettura." };
-  if (program.stage === "patent") return { speed: 0, need: 1, text: "Il brevetto si deposita, non si aspetta." };
+  if (program.stage === "patent") return { speed: 0, need: 1, text: "Deposita il brevetto per passare alla fase I." };
   if (["failed", "launched", "licensed", "approved"].includes(program.stage)) return { speed: 0, need: 1, text: STAGE_LABEL[program.stage] };
-  if (program.waiting) return { speed: 0, need, text: "Pagina piena. Tocca a te." };
+  if (program.waiting) return { speed: 0, need, text: "Fase completata. Scegli come proseguire." };
   let speed = 0;
   let block = "Fermo.";
   if (program.stage === "discovery" || program.stage === "lead") {
     speed=plan.projects[program.id]?.speed??0;
     if(!plan.labs.length)block="Serve un laboratorio operativo con banco e scienziato.";
-    else if(g.researchPriority==="knowledge")block="Il laboratorio è dedicato alla conoscenza. Cambia priorità per riprendere.";
+    else if(g.researchPriority==="knowledge")block="È attiva la priorità Tecnologie. Scegli Progetti per riprendere il lavoro.";
     else if(!speed)block=plan.labs.every(l=>l.ideating)?"In coda per questo turno. I laboratori preparano idee.":"In coda. I laboratori disponibili lavorano su altri progetti.";
   } else if (program.stage === "preclinical") {
     const s = staffSkill(g, "scientist", "preclinical");
     if (!g.rooms.some((r) => r.type === "preclinical")) block = "Manca la preclinica.";
     else if (!s) block = "Metti uno scienziato in preclinica.";
-    else if (!hasGear(g, "saggi")) block = "Manca la piattaforma saggi.";
-    else speed = 0.4 * (0.6 + 0.2 * itemLevel(g, "saggi")) * (hasGear(g, "toss") ? 1.25 : 0.8) * (s / 3);
+    else if (!itemOn(g, "saggi")) block = "Attiva la Piattaforma saggi nel Lab preclinico.";
+    else speed = 0.4 * (0.6 + 0.2 * itemLevel(g, "saggi")) * (itemOn(g, "toss") ? 1.25 : 0.8) * (s / 3);
     if (speed > 0 && g.staff.some((member) => member.trait === "curioso" && member.role === "scientist" && g.rooms.find((r) => r.id === member.roomId)?.type === "preclinical")) speed *= 1.08;
     if (speed > 0 && hasMastery(g, "preclinica")) speed *= 1.12;
   } else if (program.stage === "phase1") {
@@ -5038,7 +5117,7 @@ export function labPace(g: Game, program: Program, plan=researchPlan(g)): { spee
     const s = staffSkill(g, "clinical", "phase1");
     if (!home) block = "Manca l'unità di fase I.";
     else if (!s) block = "Metti un clinico in fase I.";
-    else if (!hasGear(g, "pharmacy") || !hasGear(g, "letti")) block = "Servono pharmacy e unità letti.";
+    else if (!itemOn(g, "pharmacy") || !itemOn(g, "letti")) block = "Attiva la Farmacia clinica e l’Unità letti.";
     else speed = (0.5 + 0.15 * itemLevel(g, "monitor-1") + 0.1 * home.level) * (s / 4);
     if (speed > 0 && g.staff.some((member) => member.trait === "chiaro" && member.role === "clinical" && g.rooms.find((r) => r.id === member.roomId)?.type === "phase1")) speed *= 1.06;
     if (speed > 0 && hasMastery(g, "clinica1")) speed *= 1.12;
@@ -5047,28 +5126,37 @@ export function labPace(g: Game, program: Program, plan=researchPlan(g)): { spee
     const s = staffSkill(g, "clinical", "phase23");
     if (!home) block = "Manca l'unità di fase II e III.";
     else if (!s) block = "Metti un clinico nell'unità clinica.";
-    else if (!hasGear(g, "unitdose")) block = "Manca l'unit dose.";
-    else if (program.stage === "phase3" && !hasGear(g, "tmf")) block = "La fase III vuole l'archivio TMF.";
+    else if (!itemOn(g, "unitdose")) block = "Attiva il Dosatore nell’Unità fase II/III.";
+    else if (program.stage === "phase3" && !itemOn(g, "tmf")) block = "Attiva l’Archivio TMF per la fase III.";
     else speed = (0.5 + 0.15 * itemLevel(g, "monitor-2") + 0.1 * home.level) * (s / 4);
     if (speed > 0 && program.stage === "phase2" && g.staff.some((member) => member.trait === "chiaro" && member.role === "clinical" && g.rooms.find((r) => r.id === member.roomId)?.type === "phase23")) speed *= 1.06;
     if (speed > 0 && program.stage === "phase2" && hasMastery(g, "clinica2")) speed *= 1.1;
   } else if (program.stage === "dossier") {
     const s = staffSkill(g, "regulatory", "regulatory");
     if (!g.rooms.some((r) => r.type === "regulatory")) block = "Mancano gli affari regolatori.";
-    else if (!s) block = "Metti un regolatorio sull'archivio.";
-    else if (!hasGear(g, "dossier")) block = "Manca l'archivio dossier.";
-    else speed = 0.7 * (s / 3) * (hasGear(g, "archivio-stab") ? 1.1 : 1);
+    else if (!s) block = "Assegna una persona ad Affari regolatori.";
+    else if (!itemOn(g, "dossier")) block = "Attiva l’Archivio dossier in Affari regolatori.";
+    else speed = 0.7 * (s / 3) * (itemOn(g, "archivio-stab") ? 1.1 : 1);
     if (speed > 0 && g.staff.some((member) => member.trait === "chiaro" && member.role === "regulatory" && g.rooms.find((r) => r.id === member.roomId)?.type === "regulatory")) speed *= 1.1;
   }
   if (speed <= 0) return { speed: 0, need, text: block };
+  if(clinicalVeteran(g,program.stage,"clin_fast_track"))speed*=1.10;
+  if(program.stage==="dossier"&&hasVeteran(g,"reg_ironclad"))speed*=1.12;
   if (program.prototypeSpeedMul && program.prototypeSpeedMul !== 1) speed *= program.prototypeSpeedMul;
+  // Charge only for a running study that actually benefits. The first active
+  // project has priority if two studies share a single unit of stock.
+  const usesSupply=(program.stage==="phase2"||program.stage==="phase3")&&g.api>0
+    && (allocation??clinicalSupply(g)).has(program.id);
+  if(usesSupply)speed*=1.12;
   const weeks = Math.max(1, Math.ceil(Math.max(0, need - program.progress) / speed));
-  return { speed, need, text: `Ancora circa ${weeks} ${weeks === 1 ? "settimana" : "settimane"}.` };
+  const supply=usesSupply?" Magazzino clinico attivo · +12% di avanzamento per 1 materiale base.":"";
+  return { speed, need, text: `Ancora circa ${weeks} ${weeks === 1 ? "settimana" : "settimane"}.${supply}`, usesSupply };
 }
 function research(g: Game) {
   updatePrototypeStudies(g);
   updateProductDev(g);
   const plan=researchPlan(g);
+  const allocation=clinicalSupply(g);
   g.science+=plan.science;
   for(const lab of plan.labs){
     if(!lab.ideating)continue;
@@ -5113,11 +5201,9 @@ function research(g: Game) {
         pushLog(g, program.heat >= 3 ? `${name} pubblica un analogo di ${program.code}.` : `${name} stringe su ${program.code}.`, program.heat >= 3 ? "bad" : "info");
       }
     }
-    const pace = labPace(g, program,plan);
+    const pace = labPace(g, program,plan,allocation);
     if (pace.speed <= 0) continue;
-    if ((program.stage === "phase2" || program.stage === "phase3") && hasGear(g, "imp")) {
-      if (g.api > 0) g.api -= 1;
-    }
+    if (pace.usesSupply) g.api -= 1;
     program.progress += pace.speed;
     if (program.progress >= pace.need) {
       program.progress = pace.need;
@@ -5131,7 +5217,7 @@ export function pushScience(g: Game, id: string) {
   const next = structuredClone(g) as Game;
   heal(next);
   const program = next.pipeline.find((p) => p.id === id);
-  if (!program || program.waiting || !["discovery", "lead", "preclinical", "dossier"].includes(program.stage)) return "Ora non si spinge col quaderno.";
+  if (!program || program.waiting || !["discovery", "lead", "preclinical", "dossier"].includes(program.stage)) return "Non puoi accelerare questa fase.";
   if (labPace(next, program).speed <= 0) return labPace(next, program).text;
   if (next.science < 4) return "Servono 4 punti di conoscenza.";
   next.science -= 4;
@@ -5141,17 +5227,17 @@ export function pushScience(g: Game, id: string) {
     program.progress = need;
     program.waiting = true;
     pushLog(next, `${program.code} è pronto per una decisione.`, "good");
-  } else pushLog(next, `Quaderno spinto su ${program.code}.`, "info");
+  } else pushLog(next, `Hai speso 4 punti conoscenza per accelerare ${program.code}.`, "info");
   return next;
 }
 
 export function houseGate(g: Game, id: string): string | null {
   const proc = g.processes.find((item) => item.id === id);
   if (!proc || proc.house) return proc ? "Già in casa." : "Processo assente.";
-  if (proc.known < 50) return `Noto al ${Math.round(proc.known)}%. A 50 entra in casa.`;
-  if (!researchPlan(g).labs.length) return "Serve il lab di scoperta, con banco e uno scienziato.";
+  if (proc.known < 50) return `Conosci il ${Math.floor(proc.known)}% del processo. Raggiungi il 50% per farne un tuo progetto.`;
+  if (!researchPlan(g).labs.length) return "Serve un Banco chimico attivo con uno scienziato nel Laboratorio di ricerca.";
   const active = g.pipeline.filter((item) => !["failed", "launched", "licensed"].includes(item.stage)).length;
-  if (active >= 1 + (hasTech(g, "piattaforma") ? 1 : 0)) return "La pipeline è piena.";
+  if (active >= 1 + (hasTech(g, "piattaforma") ? 1 : 0)) return "Hai raggiunto il limite di progetti in corso.";
   if (g.science < 6) return "Servono 6 punti di conoscenza.";
   if (g.cash < 80_000) return "Servono 80 mila €.";
   return null;
@@ -5184,7 +5270,7 @@ export function takeProcess(g: Game, id: string) {
     heat: 0,
     rivalId: null,
   });
-  pushLog(next, `${proc.name} entra in casa come ${code}. Parte dal lead, non dalla scoperta.`, "good");
+  pushLog(next, `${proc.name} entra in casa come ${code}. Salti la Scoperta e parti dalla Selezione.`, "good");
   markGoals(next);
   refreshChapter(next);
   return next;
@@ -5267,7 +5353,7 @@ export function startPrototypeStudy(g: Game, roomId: string, programId: string):
   if (!svc.ready) return svc.reason ?? "Laboratorio non pronto.";
   if (room.prototypeStudy) return "C’è già un confronto prototipi attivo o in attesa.";
   const program = g.pipeline.find((p) => p.id === programId && ["discovery", "lead", "preclinical"].includes(p.stage) && !p.prototypeChoice);
-  if (!program) return "Scegli un progetto in scoperta, lead o preclinica senza prototipo.";
+  if (!program) return "Scegli un progetto in Scoperta, Selezione o Preclinica senza prototipo.";
   const b = BALANCE.prototyping;
   if (g.cash < b.studyCost) return `Liquidità insufficiente (serve ${euro(b.studyCost)}).`;
   const next = structuredClone(g) as Game;
@@ -5452,7 +5538,7 @@ export function startProgram(g: Game, indication: string, modality: Modality = "
   if (!researchPlan(g).labs.length) return "Metti uno scienziato nel lab con il banco chimico.";
   const active = g.pipeline.filter((p) => !["failed", "launched", "licensed"].includes(p.stage)).length;
   const slots = 1 + (hasTech(g, "piattaforma") ? 1 : 0);
-  if (active >= slots) return "La pipeline è piena.";
+  if (active >= slots) return "Hai raggiunto il limite di progetti in corso.";
   if (g.cash < 70_000) return "Cassa insufficiente.";
   const next = structuredClone(g) as Game;
   heal(next);
@@ -5481,8 +5567,9 @@ export function startProgram(g: Game, indication: string, modality: Modality = "
 }
 
 export function reviewDuration(g:Game,baseWeeks:number){
-    const staffed = g.staff.some((s) => s.role === "regulatory" && !s.course && s.roomId);
-    const cut = (staffed ? 2 : 0) + (itemLevel(g, "dossier") >= 2 ? 2 : 0) + (hasMastery(g, "affari") ? 1 : 0);
+    const staffed = g.staff.some(s=>s.role==="regulatory" && !s.course && !s.recovery && g.rooms.some(r=>r.id===s.roomId&&r.type==="regulatory"&&roomOnline(g,r)&&!r.halt&&!r.fault));
+    const cut = (staffed ? 2 : 0) + (itemLevel(g, "dossier") >= 2 ? 2 : 0) + (hasMastery(g, "affari") ? 1 : 0)
+      + (hasVeteran(g,"reg_direct_line") ? 1 : 0);
     return Math.max(3, baseWeeks - cut);
 }
 
@@ -5506,7 +5593,8 @@ export function advanceProgram(g: Game, id: string, authorityId?: string) {
   delete program.deferred;
   if (program.stage === "dossier") {
     const authority = AUTHORITIES.find((a) => a.id === authorityId) ?? AUTHORITIES[0]!;
-    if (authority.id === "fda" && !hasGear(next, "serial")) return "La FDA chiede la serializzazione.";
+    const issue=authorityBlock(next,authority.id);
+    if(issue)return issue;
     if (next.cash < cost) return "Cassa insufficiente.";
     postCash(next, "research", -(cost));
     program.stage = "review";
@@ -5549,7 +5637,7 @@ export function advanceProgram(g: Game, id: string, authorityId?: string) {
 }
 
 export function licenseOut(g: Game, id: string) {
-  if (!hasTech(g, "licenze")) return "Prima la tecnica Licensing.";
+  if (!hasTech(g, "licenze")) return "Sblocca la tecnologia Licenze.";
   const next = structuredClone(g) as Game;
   const program = next.pipeline.find((p) => p.id === id);
   if (!program?.patented || ["failed", "launched", "licensed", "approved"].includes(program.stage)) return "Si cede solo una molecola brevettata ancora in sviluppo.";
@@ -5638,9 +5726,9 @@ export function setProductProductionMode(g: Game, productId: string, mode: Produ
   if (mode === "outsource") {
     // Cancel only queued replenishment lots; active lots finish cleanly into physical stock.
     next.jobs = next.jobs.filter((j) => !(j.ownProductId === productId && j.status === "queued"));
-    pushLog(next, `${product.code}: passaggio a Terzista esterno (margine 62%, zero consumo linee).`, "info");
+    pushLog(next, `${product.code}: vendi prima le scorte. Sulle unità fornite da altri incassi il 62% del ricavo.`, "info");
   } else {
-    pushLog(next, `${product.code}: passaggio a Produzione interna (100% margine su linee GMP/QC).`, "info");
+    pushLog(next, `${product.code}: produci in casa. Incassi il ricavo intero e paghi i costi di produzione.`, "info");
   }
   return next;
 }
@@ -5866,7 +5954,7 @@ function upkeep(g: Game) {
         const lift = roomDecorState(g,room).comfort.workMoraleLift;
         if (lift > 0) s.morale = clamp((s.morale ?? 75) + lift, 0, 100);
         if (res.leveledUp) {
-          pushLog(g, `${s.name} è cresciuto con l'esperienza: abilità ${res.newSkill}!`, "good");
+          pushLog(g, `${s.name} raggiunge il livello ${res.newSkill}.${res.veteranPerk?" Specializzazione · "+res.veteranPerk.name:""}`, "good");
           addFloating(`▲ ${s.name} Liv.${res.newSkill}`, "gold", room.c, room.r);
         }
       }
@@ -5936,8 +6024,9 @@ function worldEvent(g: Game) {
     if (g.quality < 60) {
       const weeks = hasGear(g, "generatore") ? 1 : 2;
       for (const room of g.rooms) if (room.type === "pilot" || room.type === "plant" || room.type === "sterile") room.halt = Math.max(room.halt, weeks);
-      postCash(g, "penalties", -(80_000));
-      pushLog(g, "Ispezione. Linee ferme e una multa.", "bad");
+      const fine=hasVeteran(g,"qa_bulletproof")?40_000:80_000;
+      postCash(g, "penalties", -fine);
+      pushLog(g, `Ispezione per qualità sotto 60. Linee ferme per ${weeks===1?"una settimana":"2 settimane"}. Multa di ${euro(fine)}.`, "bad");
     } else pushLog(g, "Ispezione superata.", "good");
   } else if (n === 2) {
     g.mod = { label: "Crisi dei solventi", apiMul: 1.35, demandAdd: 0, until: g.week + 5 };
@@ -6068,22 +6157,24 @@ function markGoals(g: Game) {
     addFloating(`+${euro(cash)}`, "gold", 1, 1);
     pushLog(g, `${text} Premio ${euro(cash)}.`, "good");
   };
-  if (g.tiles.flat().filter((t) => t.corridor).length >= 6) give("corr", "Il corridoio cammina.", 15_000);
-  if (hasGear(g, "scaffale")) give("wh", "Il magazzino tiene qualcosa.", 25_000);
-  if (hasGear(g, "reattore")) give("line", "Il reattore è acceso.", 30_000);
+  if (g.tiles.flat().filter((t) => t.corridor).length >= 6) give("corr", "Hai costruito almeno 6 caselle di corridoio.", 15_000);
+  if (hasGear(g, "scaffale")) give("wh", "Primo scaffale installato.", 25_000);
+  if (hasGear(g, "reattore")) give("line", "Primo reattore installato.", 30_000);
   if (g.staff.some((s) => s.role === "operator" && !s.course && s.roomId)) give("op", "Operatore in stanza.", 20_000);
   if (g.jobs.length || g.stats.batches) give("job", "Contratto firmato.", 20_000);
-  if (g.stats.batches > 0) give("batch", "Primo lotto uscito.", 40_000);
-  if (hasGear(g, "bilancia")) give("qc", "QC minimo in casa.", 15_000);
-  if (g.tech.length) give("tech", "Prima tecnica.", 15_000);
-  if (g.owned.includes("logistica")) give("lotto", "Lotto logistica aperto.", 25_000);
-  if (hasGear(g, "reattore-gmp")) give("gmp", "Impianto GMP vivo.", 50_000);
-  if (g.pipeline.length) give("pipe", "Pipeline accesa.", 40_000);
+  if (g.stats.batches > 0) give("batch", "Primo lotto consegnato.", 40_000);
+  if (hasGear(g, "bilancia")) give("qc", "Bilancia installata. Ora puoi assegnare un analista.", 15_000);
+  if (g.tech.length) give("tech", "Prima tecnologia sbloccata.", 15_000);
+  if (g.owned.includes("logistica")) give("lotto", "Hai acquistato il terreno Logistica.", 25_000);
+  if (hasGear(g, "reattore-gmp")) give("gmp", "Hai installato il Reattore GMP.", 50_000);
+  if (g.pipeline.length) give("pipe", "Hai avviato il primo progetto di ricerca.", 40_000);
   if (g.pipeline.some((p) => p.patented)) give("pat", "Brevetto depositato.", 60_000);
   if (g.stats.approvals) give("ok", "Prima approvazione.", 150_000);
   if (g.stats.launches) give("go", "Farmaco in commercio.", 120_000);
 
-  // Check achievements catalog
+  markAchievements(g);
+}
+function markAchievements(g: Game) {
   g.achievements ??= [];
   for (const ach of ACHIEVEMENTS_LIST) {
     if (!g.achievements.includes(ach.id) && ach.isUnlocked(g)) {
@@ -6290,11 +6381,10 @@ export function tick(g: Game) {
     }
   }
 
-  updateDistress(next);
-  const currentLedger = summarizeCash(next, openingCash);
-  next.pendingCash = [];
-  next.pendingBatchRevenue = 0;
+  // Both of these milestones become known at closing. Pay them in this
+  // ledger, before checking insolvency, even if next week changes the rating.
   if (next.finance) {
+    const currentLedger = summarizeCash(next, openingCash);
     const annualRevenue = [...(next.ledger ?? []).slice(-(BALANCE.finance.ledgerWeeks - 1)), currentLedger]
       .reduce((sum, entry) => sum + operationalRevenue(entry), 0);
     const cred = calculateCreditRating(annualRevenue, next.cash, next.finance.loan, next.reputation);
@@ -6303,6 +6393,11 @@ export function tick(g: Game) {
     next.finance.maxLoan = cred.maxLoan;
   }
 
+  markAchievements(next);
+  updateDistress(next);
+  const currentLedger = summarizeCash(next, openingCash);
+  next.pendingCash = [];
+  next.pendingBatchRevenue = 0;
   next.lastWeekSummary = currentLedger;
   next.ledger ??= [];
   next.ledger.push(currentLedger);
@@ -6358,13 +6453,13 @@ export function creditOffer(g: Game) {
 }
 
 export function investmentGate(g: Game, round: InvestmentRound): string | null {
-  if (round.completed) return "Round già completato.";
+  if (round.completed) return "Investimento già ricevuto.";
   const rounds = g.finance?.rounds ?? initialFinanceState().rounds;
   const index = rounds.findIndex(r=>r.id===round.id);
-  if (index>0 && !rounds.slice(0,index).every(r=>r.completed)) return "Completa prima i round precedenti.";
+  if (index>0 && !rounds.slice(0,index).every(r=>r.completed)) return "Completa prima gli investimenti precedenti.";
   if (g.stats.batches < (round.needBatches??0)) return "Servono "+round.needBatches+" lotti consegnati.";
-  if (round.needTech && !g.tech.includes(round.needTech as TechId)) return "Tecnologia richiesta: "+round.needTech+".";
-  if (round.needDrugPhase && !g.pipeline.some(p=>p.stage===round.needDrugPhase)) return "Fase R&S richiesta: "+round.needDrugPhase+".";
+  if (round.needTech && !g.tech.includes(round.needTech as TechId)) return "Sblocca "+techDef(round.needTech as TechId).name+".";
+  if (round.needDrugPhase && !g.pipeline.some(p=>p.stage===round.needDrugPhase)) return "Porta un progetto alla fase "+STAGE_LABEL[round.needDrugPhase as Stage]+".";
   if (index>0 && calculateEnterpriseValuation(g).total < round.valuationPre*BALANCE.finance.roundValuationGate)
     return "Valutazione minima: "+euro(round.valuationPre*BALANCE.finance.roundValuationGate)+".";
   if (round.id==="ipo" && !g.products.length && g.stats.licenses<2) return "Serve un prodotto lanciato o due licenze concluse.";
@@ -6382,11 +6477,11 @@ export function borrowMoney(g: Game, amount: number): Game | string {
   next.finance.creditRating = credit.rating;
   next.finance.weeklyInterestRate = credit.interestRate;
   if (next.finance.loan + amount > next.finance.maxLoan) {
-    return `La banca rifiuta: fido massimo ${euro(next.finance.maxLoan)}. Rating attuale ${next.finance.creditRating}.`;
+    return `La banca può prestarti in tutto ${euro(next.finance.maxLoan)}. Giudizio attuale · ${next.finance.creditRating}.`;
   }
   next.finance.loan += amount;
   postCash(next, "loanDraw", amount);
-  pushLog(next, `Accreditato prestito bancario di ${euro(amount)}. Fido residuo ${euro(next.finance.maxLoan - next.finance.loan)}.`, "good");
+  pushLog(next, `Hai ricevuto ${euro(amount)}. Puoi ancora chiedere ${euro(next.finance.maxLoan - next.finance.loan)}.`, "good");
   addFloating(`+${euro(amount)}`, "good", 1, 1);
   return next;
 }
@@ -6400,7 +6495,7 @@ export function repayMoney(g: Game, amount: number): Game | string {
   if (next.cash < pay) return "Cassa insufficiente per rimborsare il prestito.";
   postCash(next, "loanRepayment", -(pay));
   next.finance.loan -= pay;
-  pushLog(next, `Rimborsati ${euro(pay)} del fido bancario. Debito residuo ${euro(next.finance.loan)}.`, "good");
+  pushLog(next, `Hai restituito ${euro(pay)} alla banca. Debito residuo ${euro(next.finance.loan)}.`, "good");
   addFloating(`-${euro(pay)}`, "info", 1, 1);
   return next;
 }
@@ -6409,7 +6504,7 @@ export function acceptInvestmentRound(g: Game, roundId: string): Game | string {
   const next = structuredClone(g) as Game;
   next.finance ??= initialFinanceState();
   const round = next.finance.rounds.find((r) => r.id === roundId);
-  if (!round) return "Round non disponibile.";
+  if (!round) return "Investimento non disponibile.";
   const gate = investmentGate(next,round);
   if (gate) return gate;
   round.equityPercent = Math.round(roundEquityPercent(round)*100)/100;
@@ -6418,9 +6513,9 @@ export function acceptInvestmentRound(g: Game, roundId: string): Game | string {
   next.finance.equityOwned = dilutedFounderOwnership(next.finance.equityOwned, roundEquityPercent(round));
   if (round.id === "ipo") {
     next.finance.ipoDone = true;
-    pushLog(next, `CAMPANELLA SUONATA! Quotazione in Borsa (IPO) completata: raccolti ${euro(round.cashRaised)}!`, "good");
+    pushLog(next, `Sei in Borsa! Hai raccolto ${euro(round.cashRaised)}.`, "good");
   } else {
-    pushLog(next, `Chiuso ${round.name} con ${round.investor}: +${euro(round.cashRaised)} (ceduto ${round.equityPercent}% di quota).`, "good");
+    pushLog(next, `${investmentCopy(round).name} · ${round.investor} investe ${euro(round.cashRaised)} per il ${round.equityPercent.toLocaleString("it-IT")}% dell’azienda.`, "good");
   }
   addFloating(`+${euro(round.cashRaised)}`, "gold", 1, 1);
   return next;
@@ -6475,7 +6570,7 @@ export function extendPatent(g: Game, productId: string): Game | string {
   if (!product) return "Farmaco non trovato.";
   const {cash:cost,science:sciCost}=FORMULATION;
 
-  if (next.cash < cost) return `Servono ${euro(cost)} per i trial della nuova formulazione.`;
+  if (next.cash < cost) return `Servono ${euro(cost)} per gli studi sulla nuova formulazione.`;
   if (next.science < sciCost) return `Servono almeno ${sciCost} punti di conoscenza per la nuova formulazione.`;
 
   postCash(next, "research", -(cost));
@@ -6489,11 +6584,11 @@ export function extendPatent(g: Game, productId: string): Game | string {
 }
 
 export const LESSONS: { title: string; text: string }[] = [
-  { title: "Il campus", text: "Tocca una casella vuota. Prima il corridoio: porta la corrente. Poi la stanza, da quell'angolo verso est e verso sud." },
-  { title: "Dentro la stanza", text: "Il guscio da solo non lavora. Nel pilota servono reattore e un operatore. Il lotto passa poi dal filtro e dal rilascio: senza un analista nel QC resta in quarantena." },
-  { title: "I contratti", text: "Si firmano nell'altra linguetta. Se la linea non è pronta, la data scade lo stesso. Un lotto pulito insegna il processo di quella casa." },
-  { title: "Conoscenza e tecnologie", text: "Gli scienziati in panchina generano conoscenza. Ogni tecnologia dice cosa apre. Se la approfondisci, il rigo sotto dice il numero che cambia." },
-  { title: "Le persone", text: "Il tratto conta: preciso fa meno scarti, svelto accelera, curioso genera conoscenza. Senza un analista nel QC, la qualità scende." },
+  { title: "Il campus", text: "Tocca un terreno libero per costruire. Collega la porta alla Direzione con un corridoio per far arrivare persone e corrente." },
+  { title: "Il primo lotto", text: "Un lotto è una parte dell’ordine. Lo preparano un operatore e un reattore nel Locale pilota. Poi un analista lo controlla nel Laboratorio QC." },
+  { title: "I contratti", text: "In Contratti confronta il tempo stimato con la scadenza. Il tempo inizia a scorrere appena firmi, anche se la linea è occupata." },
+  { title: "Conoscenza e tecnologie", text: "Assegna uno scienziato al Laboratorio di ricerca con un Banco chimico attivo. Scegli la priorità Tecnologie per accumulare punti conoscenza." },
+  { title: "Le persone", text: "Scegli le persone in base al lavoro. Un operatore Preciso riduce gli scarti, uno Svelto accelera la linea. Tocca il nome per leggere il suo vantaggio." },
 ];
 
 export function advanceLesson(g: Game) {
@@ -6539,29 +6634,29 @@ export function gearNote(id: string) {
     poltrona:"Poltrona Alba di Alba Design (0 kW): 1 posto, +15% recupero energia rispetto al divano. Una per sala.",
     divano:"Due posti per le pause automatiche (0 kW). Più capienza a parità di postazioni.",
     caffe:"Con 1 kW porta poltrona e divano al 120% del recupero base. Non aggiunge posti.",
-    scaffale: "25 unità aggiuntive per livello dello scaffale e del Magazzino (0 kW). Da inutilizzabile non aumenta la capienza.",
+    scaffale: "Contiene 25 unità. Moltiplica per il livello dello scaffale e per quello del Magazzino. Deve essere collegato.",
     accettazione: "Sconto dell’8% sugli acquisti di materiali base e consumabili quando è operativo (0 kW). Richiesto per il livello 2 del Magazzino.",
     transpallet: "+10% capienza degli scaffali locali e −3 passi di trasporto sui nuovi ordini (0 kW).",
-    reattore: "Reattore principale del Locale pilota (liv. 1: 3 kW, lotti pilota; liv. 2: 50 L, 4 kW, contratti standard e +25% velocità; liv. 3: 200 L, 5 kW, +20% velocità).",
-    "reattore-gmp": "Cuore dell’Impianto GMP (6 kW). Ogni livello alza la velocità base; dal livello 2 con HPLC attivo apre i contratti premium.",
+    reattore: "Qui parte ogni lotto del Locale pilota. Al livello 2 puoi produrre anche ordini Standard. Consuma 3, 4 o 5 kW secondo il livello.",
+    "reattore-gmp": "Produce su scala industriale. Dal livello 2 puoi lavorare agli ordini Scala. Con lo strumento HPLC puoi anche riceverli.",
     bioreattore: "Cuore della Suite sterile per biologici (8 kW). Ogni livello alza la velocità base; richiede Isolatore per girare a pieno regime.",
-    hplc: "Con un analista: +1,25 unità di controllo QC/sett., +7 copertura e +4 qualità obiettivo per livello (2 kW). La capacità dipende dal personale.",
-    smistatore: "Scegli una priorità in Attività e rendimento (1 kW). Richiede strumento e analista; la capacità resta invariata.",
-    "analizzatore-rapido": "Corsia veloce per contratti ordinari e urgenti (1 kW, −25% impegno analista, 1,1 u./sett., 1,45 con padronanza). Rifiuta gli specialistici.",
-    autoverifica: "Programma una verifica da 0,9 u. analista (1 kW): −3 punti percentuali rischio scarti per 4 settimane (−4 punti e 6 sett. con padronanza).",
+    hplc: "Strumento per controllare i lotti. Ogni livello aggiunge 1,25 lotti a settimana, 7 punti di copertura e 4 di qualità obiettivo. Richiede un analista.",
+    smistatore: "Scegli quale lotto controllare per primo. Occorrono un analista e uno strumento attivo. La capacità resta uguale.",
+    "analizzatore-rapido": "Controlla fino a 1,1 lotti a settimana, 1,45 con padronanza. L’analista impiega il 25% in meno. Esclude gli ordini specialistici.",
+    autoverifica: "Dedica parte del turno dell’analista a una verifica. Riduci il rischio di scarto di 3 punti per 4 settimane, con padronanza di 4 per 6.",
     "carrello-compatto": "Risparmia altri 3 punti percentuali di tempo sulle tratte entro 6 passi (9 con padronanza; 0 kW). Richiede uno scaffale.",
-    portacampioni: "Buffer per picchi occasionali (0 kW): a QC pieno la linea prepara un lotto per la settimana successiva. Senza code non dà vantaggi.",
-    micro: "Copre i lotti sterili (evita +6 punti rischio scarti) e aggiunge +5 copertura QC per livello (2 kW). Richiede Laboratorio QC allargato.",
-    blister: "Confezionamento in blister (3 kW): necessaria per la padronanza Packaging e migliora fino a +5% per livello i lotti a tariffa variabile.",
-    astuccio: "Linea di astucciamento (2 kW): completa il reparto Confezionamento (+6% sui lotti a tariffa variabile).",
+    portacampioni: "Se tutti i laboratori sono occupati, prepara un lotto per la settimana seguente. Non serve se non c’è coda.",
+    micro: "Per i lotti sterili evita 6 punti percentuali di rischio aggiuntivo. Ogni livello aggiunge 5 punti alla copertura dei controlli.",
+    blister: "Con un operatore, ogni livello aggiunge il 2% alle nuove offerte Standard e Scala. Consuma 3 kW al livello 1.",
+    astuccio: "Con un operatore aggiunge il 2% alle nuove offerte Standard e Scala. Consuma 2 kW.",
     "lavagna-idee": "In Laboratorio, prepara una proposta alternativa in 1 turno (0 kW): la scoperta parte già dal 25% (37,5% con padronanza).",
     "banco-prototipi": "In Laboratorio di prototipazione (1 kW), prepara due preventivi costo/tempo in 1 settimana insieme al Comparatore.",
-    comparatore: "Affianca i preventivi Economico e Rapido sui progetti in scoperta, lead o preclinica (1 kW).",
+    comparatore: "Affianca i preventivi Economico e Rapido sui progetti in Scoperta, Selezione o Preclinica (1 kW).",
     "banco-prove": "Nello Studio sviluppo prodotti (1 kW), valida il profilo commerciale di una molecola in 1 settimana.",
     "simulatore-mercato": "Simula domanda e rischio tra Mercato ampio e Nicchia specialistica prima del lancio (1 kW).",
     "armadio-campioni": "Conserva fascicoli e campioni dello Studio sviluppo prodotti (0 kW), richiesto per avviare la valutazione.",
     "archivio-ricerca": "Conoscenza locale +20% (+30% con padronanza; 1 kW) quando il laboratorio non lavora a un progetto.",
-    lcms: "Analizzatore avanzato (3 kW): aggiunge +0,35 conoscenza base e +0,20 velocità progetti per livello nel laboratorio in cui è installato.",
+    lcms: "Analizzatore per la ricerca. Per livello aggiunge 0,35 alla conoscenza base o 0,20 al fattore di avanzamento dei progetti.",
     saggi: "Avvia e accelera gli studi preclinici (2 kW): ogni livello aumenta del 20–25% la velocità del Lab preclinico.",
     "monitor-1": "Monitoraggio clinico fase I (1 kW): +0,15 velocità base per livello (circa +17–20% per potenziamento).",
     "monitor-2": "Monitoraggio centrale fasi II/III (2 kW): +0,15 velocità base per livello (circa +17–20% per potenziamento).",
@@ -6572,48 +6667,48 @@ export function gearNote(id: string) {
     filtro: "Accelera del 12% l’Impianto GMP quando è operativo (2 kW).",
     "carrello-modulare": "Dopo una commessa, riduce del 20% il tempo di avvio del primo lotto successivo (−30% con padronanza; 1 kW).",
     "filtro-pilota": "Filtrazione rapida nel Locale pilota (2 kW): +8% velocità della linea.",
-    bilancia: "Con un analista: 1,4 u./sett. controllo QC e +4 copertura (0 kW). Calibrazione (liv. 2): +0,35 capacità e +6 affidabilità.",
+    bilancia: "Con un analista controlla fino a 1,4 lotti a settimana e dà 4 punti di copertura. Al livello 2 guadagni 0,35 lotti e altri 6 punti.",
     riempimento: "Accelera del 15% l’Impianto GMP quando è operativo (3 kW).",
-    isolatore: "Indispensabile in Suite sterile (4 kW): senza isolatore la velocità si dimezza e il rischio scarti sale di 10 punti.",
-    pw: "Loop acqua purificata (2 kW): obbligatorio per avviare la Suite sterile.",
-    wfi: "Loop acqua per preparazioni iniettabili (3 kW): +10% velocità Suite sterile (+5% extra con padronanza Acque).",
+    isolatore: "Senza questa protezione la Suite sterile lavora a metà velocità e il rischio di scarto aumenta di 10 punti percentuali.",
+    pw: "Il circuito porta acqua purificata alla Suite sterile. Senza di esso la linea non parte.",
+    wfi: "Il secondo circuito d’acqua accelera la Suite sterile del 10%. Con la padronanza Acque guadagni un altro 5%.",
     cip: "Lavaggio automatico dell’Impianto GMP (2 kW): −4 punti percentuali al rischio scarti sulla linea. Richiesto per il livello 2 della stanza.",
     armadietti: "Obbligatori per avviare Impianto GMP e Suite sterile (0 kW). Permettono 1 ingresso controllato a settimana (−2 punti scarti).",
     badge: "Con corrente e Armadietti permette 2 ingressi controllati a settimana (1 kW). Richiesto per il livello 2 dello Spogliatoio.",
-    sala: "Con un commerciale operativo (0 kW): 4 offerte disponibili e +8% compensi sulle nuove offerte (+11% con padronanza).",
-    climatica: "Con un analista (3 kW): +5 qualità obiettivo, +6 copertura QC e sblocca offerte premium con scadenze più lunghe.",
+    sala: "Con un commerciale ricevi fino a 4 offerte, o 5 con Rete di contatti. Aggiungi al compenso base il 5% più l’1% per livello del migliore.",
+    climatica: "Può far arrivare offerte Scala. Con un analista alza di 5 punti la qualità obiettivo e di 6 la copertura dei controlli.",
     banco: "Con uno scienziato operativo (1 kW): genera conoscenza o avanza un progetto alla volta. Base per iniziare la ricerca.",
-    sintetizzatore: "Accelera del 20% la fase Lead nei progetti di scoperta (2 kW).",
-    pharmacy: "Obbligatoria insieme all’Unità letti per avviare la fase I (1 kW).",
-    letti: "Obbligatoria insieme alla Pharmacy clinica per avviare la fase I (1 kW).",
-    unitdose: "Obbligatoria per avviare la fase II (2 kW).",
-    tmf: "Obbligatorio per avviare la fase III (0 kW).",
+    sintetizzatore: "Accelera del 20% la fase di Selezione nei progetti di scoperta (2 kW).",
+    pharmacy: "Serve per depositare il brevetto e iniziare la fase I. Aggiungi anche l’Unità letti e un clinico per far avanzare lo studio.",
+    letti: "Qui si svolge la fase I. Servono anche un clinico e la Farmacia clinica.",
+    unitdose: "Prepara le dosi per gli studi di fase II e III. Per la fase III serve anche l’Archivio TMF.",
+    tmf: "Conserva i documenti dello studio. Serve per entrare in fase III e proseguire.",
     "brevetti-desk": "Riduce del 25% il costo di deposito brevetto (0 kW).",
-    gabbia: "Evita la penalità di −4 alla copertura QC e aggiunge +3 alla qualità obiettivo del campus (1 kW).",
+    gabbia: "Separa i lotti in attesa. Evita una perdita di 4 punti di copertura dei controlli e aggiunge 3 punti alla qualità obiettivo.",
     baia: "Spedisce i farmaci proprietari a prezzo pieno (1 kW): senza Baia di carico i ricavi commerciali calano del 25%.",
-    serial: "Tracciatura obbligatoria per l’approvazione FDA (1 kW): senza Serializzazione i ricavi commerciali perdono il 10%.",
+    serial: "Traccia le confezioni. Serve per chiedere l’approvazione negli Stati Uniti ed evita di perdere il 10% dei ricavi sui tuoi farmaci.",
     scrivania: "Postazione base del direttore e dei commerciali in Direzione (0 kW).",
     agenda: "Consente di prenotare un rinnovo cliente sulla stessa linea: +5% sul compenso (+10% con padronanza; 0 kW).",
     pianificatore: "Prenota scarichi programmati in Magazzino: −8% aspettando 1 settimana o −15% con 2 settimane (−12% / −19% con padronanza; 0 kW).",
     registro: "Traccia i lotti in quarantena: +2 punti di copertura qualità del campus (0 kW).",
     allarme: "Protegge i flaconi da sbalzi termici (evita perdite del 20%) e abilita il livello 2 della Cella frigo (1 kW).",
-    gdp: "Protegge la quota di mercato dei farmaci propri fino a prezzo 130 anziché 120 (1 kW).",
+    gdp: "Registra le spedizioni. Puoi alzare il prezzo di altri 10 € prima di perdere quota di mercato. Per il profilo base il limite passa da 120 a 130 €.",
     cappa: "Aspirazione di sicurezza del Locale pilota (1 kW). Richiesta per portare la stanza al livello 2.",
     colloqui: "Postazione per colloqui in Ufficio personale (0 kW). Con Terminale candidature e un commerciale seleziona 2 candidati mirati.",
     candidature: "Terminale di ricerca in Ufficio personale (1 kW). Con Banco colloqui e un commerciale avvia selezioni mirate da 8.000 € (5.000 € con padronanza).",
     espresso: "Macchina professionale di Officine Riviera (1 kW). Con Banco servizio rapido e barista eroga pause brevi ad alto recupero.",
     "banco-rapido": "Bancone della Caffetteria (0 kW): serve 1 pausa breve a settimana per operatore (155 energia equivalente, 175 con padronanza; +3 morale). Richiede Macchina espresso.",
     hvac: "Climatizzazione di classe C per l’Impianto GMP (3 kW). Richiesta per portare l’Impianto GMP al livello 3.",
-    ipc: "Controllo in-process locale nell’Impianto GMP (1 kW): +3 punti di copertura qualità sui lotti prodotti in questa sala.",
+    ipc: "Controlla i lotti durante la produzione. Aggiunge 3 punti alla copertura dei controlli solo in questa stanza.",
     "fill-sterile": "Stazione di riempimento in camera bianca per la Suite sterile (3 kW).",
     hvacb: "Filtrazione d’aria classe B per la Suite sterile (4 kW). Richiesta per portare la Suite sterile al livello 2.",
     vestizione: "Area di preparazione asettica all’interno della Suite sterile (0 kW).",
     "archivio-stab": "Archivio dati di stabilità (0 kW): accelera del 10% la stesura del dossier regolatorio.",
     toss: "Tossicologia in vitro (2 kW): porta la velocità preclinica al 125% (senza, il Lab preclinico lavora all’80%).",
     "freezer-campioni": "Conserva i campioni biologici in preclinica (2 kW). Richiesto per portare il Lab preclinico al livello 2.",
-    biostat: "Analisi biostatistica in Unità fase II/III (1 kW): riduce di 6 punti percentuali il rischio di fallimento dei trial.",
-    pv: "Farmacovigilanza (0 kW): dimezza la perdita di reputazione (da −4 a −2) se un trial clinico si ferma.",
-    imp: "Magazzino clinico IMP (1 kW): gestisce la fornitura di API durante gli studi di fase II e III (consuma 1 unità API a settimana di trial attivo).",
+    biostat: "Analisi biostatistica in Unità fase II/III (1 kW): riduce di 6 punti percentuali il rischio di fallimento degli studi clinici.",
+    pv: "Farmacovigilanza (0 kW): dimezza la perdita di reputazione (da −4 a −2) se uno studio clinico si ferma.",
+    imp: "Negli studi di fase II e III usa 1 materiale base per progetto a settimana per accelerare del 12%. Se manca, lo studio continua al ritmo normale.",
   };
   return notes[id] ?? "Attrezzatura di reparto.";
 }
@@ -6633,13 +6728,13 @@ export function gearUpgradeNote(item: Pick<Gear, "defId" | "level">, room?: Pick
       ? `Liv. 2 (50 L): apre contratti standard, velocità +25% · ${2 + next} kW (+1 kW)`
       : `Liv. 3 (200 L): velocità +20% · ${2 + next} kW (+1 kW)`,
     "reattore-gmp": next === 2
-      ? `Liv. 2: velocità +21,4% e apre contratti premium con HPLC attivo`
+      ? `Liv. 2 · velocità +21,4%. Puoi produrre gli ordini Scala.`
       : `Liv. 3: velocità +17,6%`,
     bioreattore: next === 2 ? `Liv. 2: velocità Suite sterile +17,8%` : `Liv. 3: velocità Suite sterile +15,1%`,
-    blister: `Liv. ${next}: +5% extra sui lotti a tariffa variabile`,
-    bilancia: `Calibrazione (liv. 2): +0,35 u./sett. controllo QC e +6 affidabilità`,
-    hplc: `Liv. ${next}: +1,25 u./sett. controllo QC, +7 copertura e +4 qualità obiettivo`,
-    micro: `Liv. ${next}: +5 punti copertura QC`,
+    blister: `Liv. ${next} · +${2*next}% in totale sulle nuove offerte Standard e Scala`,
+    bilancia: `Calibrazione (liv. 2) · +0,35 lotti controllabili a settimana e +6 punti di copertura`,
+    hplc: `Liv. ${next} · +1,25 lotti controllabili a settimana, +7 copertura e +4 qualità obiettivo`,
+    micro: `Liv. ${next} · +5 punti di copertura dei controlli`,
     lcms: next === 2
       ? `Liv. 2: conoscenza base +0,35 (+25,9%), velocità progetti +0,20 (+22,2%)`
       : `Liv. 3: conoscenza base +0,35 (+20,6%), velocità progetti +0,20 (+18,2%)`,
@@ -6684,7 +6779,7 @@ export function roomLevelNote(type: RoomType, currentLevel?: number) {
     return `Moltiplica la potenza del Trasformatore (×2 al liv. 2, ×3 al liv. 3; il Gruppo elettrogeno non cambia).${reqText}${upkeep}`;
   }
   if (type === "phase1" || type === "phase23") {
-    return `Accelera i trial clinici (+0,10 velocità base per livello); al livello 3 aggiunge +1 posto clinico.${reqText}${upkeep}`;
+    return `Accelera gli studi clinici (+0,10 velocità base per livello); al livello 3 aggiunge +1 posto clinico.${reqText}${upkeep}`;
   }
   if (type === "qc" || type === "stability" || type === "discovery" || type === "preclinical" || type === "regulatory" || type === "pack") {
     return `Al livello 3 aggiunge +1 posto per il personale assegnato (liv. 2 propedeutico).${reqText}${upkeep}`;
@@ -6707,7 +6802,7 @@ export function briefOf(g: Game): Brief[] {
   const waiting = waitingProgram(g);
   if (waiting) push(`${waiting.code} aspetta una decisione.`, "research");
   const held = g.jobs.find((job) => job.status === "active" && (job.step ?? "reazione") === "rilascio" && !releaseReady(g));
-  if (held) push(`${held.client} è in quarantena.`, "deals");
+  if (held) push(`Il lotto di ${held.client} aspetta il controllo qualità.`, "deals");
   const late = g.jobs.find((job) => g.week > (job.due ?? g.week));
   if (late) push(`${late.client} è in ritardo.`, "deals");
   const power = powerReport(g);
@@ -6718,33 +6813,33 @@ export function briefOf(g: Game): Brief[] {
   const queued = g.jobs.find((job) => job.status !== "active");
   if (queued && !late) push(`${queued.client}: ${jobPace(g, queued)}`, "deals");
   const ripe = (g.processes ?? []).find((item) => !item.house && item.known >= 50);
-  if (ripe) push(`${ripe.name} è maturo.`, "deals");
+  if (ripe) push(`Puoi usare ${ripe.name} per un tuo progetto.`, "deals");
   const qa = g.staff.some((member) => member.role === "qa" && g.rooms.find((room) => room.id === member.roomId)?.type === "qc");
-  if (g.stats.batches > 0 && !qa && g.quality < 58) push("Senza analista in QC la qualità scende.", "team");
-  if (peopleWaiting(g)) push("Qualcuno in panchina ha un posto libero.", "team");
+  if (g.stats.batches > 0 && !qa && g.quality < 58) push("Assegna un analista al controllo qualità.", "team");
+  if (peopleWaiting(g)) push("Puoi assegnare una persona a un posto libero.", "team");
   const goal = GOAL_TEXT.find((item) => !g.goals.includes(item.id));
   if (goal && g.stats.batches === 0) push(goal.label, "map");
   const ready = TECH.find((tech) => !hasTech(g, tech.id) && !techGate(g, tech.id));
-  if (ready) push(`Puoi firmare ${ready.name}.`, "tech");
+  if (ready) push(`Puoi sbloccare ${ready.name}.`, "tech");
   if (goal && g.stats.batches > 0) push(goal.label, "map");
   return out.slice(0, 3);
 }
 
 export const GOAL_TEXT: { id: string; label: string }[] = [
-  { id: "corr", label: "Allunga il corridoio" },
+  { id: "corr", label: "Costruisci 6 caselle di corridoio" },
   { id: "wh", label: "Metti uno scaffale nel magazzino" },
   { id: "line", label: "Installa il reattore nel pilota" },
   { id: "op", label: "Assegna un operatore" },
-  { id: "job", label: "Firma un contratto pilota" },
+  { id: "job", label: "Firma il primo contratto" },
   { id: "batch", label: "Consegna un lotto" },
-  { id: "qc", label: "Compra la bilancia del QC" },
-  { id: "tech", label: "Sblocca una tecnica" },
-  { id: "lotto", label: "Compra il lotto logistica" },
-  { id: "gmp", label: "Accendi un impianto GMP" },
-  { id: "pipe", label: "Avvia una molecola" },
+  { id: "qc", label: "Installa Bilancia e pH nel laboratorio" },
+  { id: "tech", label: "Sblocca una tecnologia" },
+  { id: "lotto", label: "Acquista il terreno Logistica" },
+  { id: "gmp", label: "Installa il Reattore GMP" },
+  { id: "pipe", label: "Avvia il primo progetto di ricerca" },
   { id: "pat", label: "Deposita un brevetto" },
   { id: "ok", label: "Ottieni un'approvazione" },
   { id: "go", label: "Lancia il farmaco" },
 ];
 
-export const MAT_LABEL: Record<MatKey | "vials", string> = { api: "API", solvent: "Solvente", eccipient: "Eccipiente", vials: "Flaconi" };
+export const MAT_LABEL: Record<MatKey | "vials", string> = { api: "Materiali base", solvent: "Solvente", eccipient: "Eccipiente", vials: "Flaconi" };

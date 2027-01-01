@@ -4,8 +4,6 @@ import {RescueButton} from "./atelier/CampusDistress";
 import { useState, useMemo, useRef, useLayoutEffect } from "react";
 import {FinancialHistory,ProfitabilityPanel,WeekReport} from "./atelier/FinanceRecords";
 import {
-  ArrowDownRight,
-  ArrowUpRight,
   Building2,
   CheckCircle2,
   CircleDollarSign,
@@ -21,9 +19,6 @@ import {
   borrowMoney,
   repayMoney,
   acceptInvestmentRound,
-  investmentGate,
-  creditOffer,
-  workingCapital,
   canRestructure,
   acquireRival,
 } from "@/tycoon/model";
@@ -31,15 +26,13 @@ import { ProductSupplyCard } from "@/components/atelier/ProductSupplyCard";
 import { soundCash, soundClick, soundSuccess } from "@/tycoon/audio";
 import { fireConfetti } from "@/tycoon/celebrate";
 import {
-  type CreditRating,
-  type InvestmentRound,
+  investmentCopy,
   roundEquityPercent,
 } from "@/tycoon/finance";
 import {
   calculateEnterpriseValuation,
   currentRank,
   nextRank,
-  RANKS,
 } from "@/tycoon/valuation";
 import { ACHIEVEMENTS_LIST, type Achievement } from "@/tycoon/achievements";
 import { financeOverview,financeDashboard } from "@/tycoon/engine/financeOverview";
@@ -60,22 +53,29 @@ interface FinanceViewProps {
 
 type SubTab = "pnl" | "bank" | "equity" | "mna" | "achievements" | "log";
 
+const exactEuro = (amount: number) => amount.toLocaleString("it-IT") + " €";
+const percent = (value: number) => value.toLocaleString("it-IT", {maximumFractionDigits: 2}) + "%";
+const weeks = (n: number) => n === 1 ? "1 settimana" : n + " settimane";
+
 function FinancialDashboard({game,overview,onBank}:{game:Game;overview:ReturnType<typeof financeOverview>;onBank:()=>void}){
  const d=financeDashboard(game,overview);
- const labels={critical:"Liquidità negativa",early:"Avvio del campus",tight:"Riserva da monitorare",watch:"Consumo operativo di cassa",positive:"Nessun consumo medio rilevato"};
- const detail=d.status==="critical"?"Valuta le opzioni di salvataggio e finanziamento disponibili.":d.status==="early"?"Avanza di una settimana per stimare la durata della riserva.":d.status==="tight"||d.status==="watch"?"Confronta le entrate operative con gli impegni ricorrenti.":"Il dato storico non garantisce la sostenibilità degli investimenti futuri.";
+ const labels={critical:"Cassa in rosso",early:"Primo bilancio",tight:"Poca cassa",watch:"La cassa si riduce",positive:"Cassa stabile o in crescita"};
+ const detail=d.status==="critical"?"Controlla quando pagano i clienti e quali spese puoi rinviare."
+   :d.status==="early"?"Avanza di una settimana per stimare quanto durerà la cassa."
+   :d.status==="tight"||d.status==="watch"?`Al ritmo attuale la cassa copre ${overview.runway===0?"meno di una settimana":weeks(overview.health.runwayWeeks)}.`
+   :"In media gli incassi coprono le spese di gestione.";
  return <section className="aurelia-finance-dashboard book-panel" data-testid="finance-dashboard">
   <header><div><h3>Costi e riserva</h3></div><span className="aurelia-finance-status" data-status={d.status}>{labels[d.status]}</span></header>
   <p className="text-sm text-mist">{detail}</p>
   <div className="aurelia-finance-dashboard-grid" data-testid="finance-operating-metrics">
-   <div><small>Cassa al netto del debito</small><strong>{euro(d.netCash)}</strong><span>Liquidità meno capitale da rimborsare</span></div>
-   <div><small>Costi fissi attuali / sett.</small><strong>{euro(d.recurring)}</strong><span>Personale, strutture e interessi stimati</span></div>
-   <div><small>Copertura dei soli costi fissi</small><strong>{d.fixedCoverage===null?"—":d.fixedCoverage+" sett."}</strong><span>Scenario senza nuovi incassi o spese variabili</span></div>
-   <div><small>Ricavi commerciali medi / sett.</small><strong>{d.commercialAverage===null?"—":euro(d.commercialAverage)}</strong><span>{d.sampleWeeks?d.sampleWeeks+" settimane registrate":"Storico assente"}</span></div>
-   <div><small>Flusso operativo medio / sett.</small><strong>{d.operatingAverage===null?"—":euro(d.operatingAverage)}</strong><span>{d.operatingWeeks?d.operatingWeeks+" settimane con flussi disponibili":"Dati di cassa non disponibili"}</span></div>
-   <div><small>Incassi attesi entro una settimana</small><strong>{euro(d.dueNextWeek)}</strong><span>Crediti totali: {euro(d.receivables)}</span></div>
+   <div><small>Cassa meno debito</small><strong>{euro(d.netCash)}</strong><span>Quanto resterebbe dopo il rimborso</span></div>
+   <div><small>Costi fissi a settimana</small><strong>{euro(d.recurring)}</strong><span>Personale, strutture e interessi</span></div>
+   <div><small>Quanto dura la cassa</small><strong>{d.fixedCoverage===null?"—":d.fixedCoverage+" sett."}</strong><span>Con i soli costi fissi e senza incassi</span></div>
+   <div><small>Ricavi medi a settimana</small><strong>{d.commercialAverage===null?"—":euro(d.commercialAverage)}</strong><span>{d.sampleWeeks?"Ordini, vendite e licenze in "+weeks(d.sampleWeeks):"Ancora nessun dato"}</span></div>
+   <div><small>Incassi meno spese a settimana</small><strong>{d.operatingAverage===null?"—":euro(d.operatingAverage)}</strong><span>{d.operatingWeeks?"Solo gestione del campus · "+weeks(d.operatingWeeks):"Ancora nessun dato"}</span></div>
+   <div><small>Incassi entro una settimana</small><strong>{euro(d.dueNextWeek)}</strong><span>In tutto devi ricevere {euro(d.receivables)}</span></div>
   </div>
-  <div className="aurelia-finance-fixed" data-testid="finance-fixed-costs"><div><strong>Impegni ricorrenti</strong><small>Valori attuali · non includono materiali, investimenti o eventi</small></div>{[{name:"Personale",amount:overview.fixed.payroll},{name:"Strutture",amount:overview.fixed.facility},{name:"Interessi stimati",amount:d.interest}].map(row=><div key={row.name} className="aurelia-finance-fixed-row"><span>{row.name}</span><strong>{euro(row.amount)}</strong><div className="aurelia-finance-fixed-track"><i style={{width:(d.recurring>0?100*row.amount/d.recurring:0)+"%"}}/></div></div>)}</div>
+  <div className="aurelia-finance-fixed" data-testid="finance-fixed-costs"><div><strong>Costi fissi di questa settimana</strong><small>Sono esclusi materiali, investimenti ed eventi.</small></div>{[{name:"Personale",amount:overview.fixed.payroll},{name:"Strutture",amount:overview.fixed.facility},{name:"Interessi",amount:d.interest}].map(row=><div key={row.name} className="aurelia-finance-fixed-row"><span>{row.name}</span><strong>{euro(row.amount)}</strong><div className="aurelia-finance-fixed-track"><i style={{width:(d.recurring>0?100*row.amount/d.recurring:0)+"%"}}/></div></div>)}</div>
   <button type="button" className="aurelia-strategy-link" onClick={onBank}>Gestisci debito e credito</button>
  </section>;
 }
@@ -99,26 +99,30 @@ function DebtPlanner({
  const p=debtPreview(game,mode,Number(amount));
  const ratingChanged=p.ratingAfter!==p.ratingBefore;
  return <section ref={plannerRef} className="aurelia-finance-history-panel" data-testid="finance-debt-planner">
-  <h3>Simula e conferma un movimento</h3>
-  <div className="aurelia-finance-chart-switch" role="group" aria-label="Tipo di movimento">
+  <h3>Quanto pagherai?</h3>
+  <div className="aurelia-finance-chart-switch" role="group" aria-label="Prestito o rimborso">
    {(["borrow","repay"] as const).map(m=><button type="button" key={m} aria-pressed={mode===m} onClick={()=>setMode(m)}>{m==="borrow"?"Prestito":"Rimborso"}</button>)}
   </div>
   <div className="aurelia-finance-chart-detail">
    <label htmlFor="debt-amount">Importo in euro</label>
-   <input id="debt-amount" type="number" min="1" step="1" value={amount} onChange={e=>setAmount(e.target.value)} className="min-h-11 rounded-lg border border-line bg-card p-2"/>
-   <dl>
-    <div><dt>Importo effettivo</dt><dd>{euro(p.actual)}</dd></div>
-    <div><dt>Cassa dopo il movimento</dt><dd>{euro(p.cashAfter)}</dd></div>
-    <div><dt>Debito residuo</dt><dd>{euro(p.debtAfter)}</dd></div>
-    <div><dt>Interessi stimati / sett.</dt><dd>{euro(p.interestBefore)} → {euro(p.interestAfter)}</dd></div>
-   </dl>
-   {ratingChanged&&!p.gate&&<p className="text-xs text-amber" data-testid="debt-rating-impact">
-    Merito creditizio previsto: {p.ratingBefore} → {p.ratingAfter}. Prossimo turno: {euro(p.interestAfter)}, dal turno successivo: {euro(p.interestNextTurn)} / sett.
-   </p>}
-   <small>{ratingChanged&&!p.gate?"Il nuovo tasso entra in vigore dal secondo turno dopo la variazione di rating.":"Stima al tasso attuale, soggetto a variazioni del rating."}</small>
-   {p.gate&&<p className="text-amber">{p.gate}</p>}
+   <input id="debt-amount" type="number" min="1" step="1" value={amount} onChange={e=>setAmount(e.target.value)}
+     aria-invalid={!!p.gate} aria-describedby={p.gate?"debt-error":undefined} className="min-h-11 rounded-lg border border-line bg-card p-2"/>
+   {p.gate ? <p id="debt-error" role="status" className="text-amber">{p.gate}</p> : <>
+    {mode==="repay"&&Number(amount)>p.actual&&<p>Rimborsi solo quanto devi.</p>}
+    <dl aria-live="polite">
+     <div><dt>{mode==="borrow"?"Ricevi subito":"Rimborsi subito"}</dt><dd>{exactEuro(p.actual)}</dd></div>
+     <div><dt>Cassa dopo la conferma</dt><dd>{exactEuro(p.cashAfter)}</dd></div>
+     <div><dt>Debito rimasto</dt><dd>{exactEuro(p.debtAfter)}</dd></div>
+     <div className="debt-charge"><dt>Interessi a fine settimana</dt><dd data-testid="debt-this-week">{exactEuro(p.interestAfter)}</dd></div>
+     <div><dt>Interessi la prossima settimana (stima)</dt><dd data-testid="debt-next-week">{exactEuro(p.interestNextTurn)}</dd></div>
+    </dl>
+    {ratingChanged&&<p data-testid="debt-rating-impact">Giudizio previsto della banca · {p.ratingBefore} → {p.ratingAfter}</p>}
+    <small>{!p.debtAfter?"Con questo rimborso azzeri il debito.":mode==="repay"
+     ?"Il tasso resta lo stesso fino a fine settimana. Poi la banca lo ricalcola."
+     :"Il tasso offerto vale da subito su tutto il debito. A fine settimana la banca lo ricalcola."}</small>
+   </>}
    <button type="button" data-testid="debt-confirm" disabled={!!p.gate} className="min-h-11 rounded-full bg-ink text-card disabled:opacity-40" onClick={()=>{soundCash();apply(mode==="borrow"?borrowMoney(game,p.actual):repayMoney(game,p.actual));}}>
-    Conferma {mode==="borrow"?"prestito":"rimborso"}{!p.gate&&p.actual>0?` · ${euro(p.actual)}`:""}
+    Conferma {mode==="borrow"?"prestito":"rimborso"}{!p.gate&&p.actual>0?` · ${exactEuro(p.actual)}`:""}
    </button>
   </div>
  </section>;
@@ -155,7 +159,7 @@ export function FinanceView({ game, apply, productId,onStudy,reset, onDeliveries
   const overview=useMemo(()=>financeOverview(game),[game]);
   const {debt:loan,credit:ratingInfo,creditAvailable:availableCredit,health,history:ledgerHistory}=overview;
   const equityPct=game.finance?.equityOwned??100;
-  const weeklyRatePct=(ratingInfo.interestRate*100).toFixed(2);
+  const weeklyRatePct=(ratingInfo.interestRate*100).toLocaleString("it-IT",{maximumFractionDigits:3});
   // Achievements
   const unlockedAchievements = game.achievements ?? [];
   const unlockedCount = unlockedAchievements.length;
@@ -173,16 +177,16 @@ export function FinanceView({ game, apply, productId,onStudy,reset, onDeliveries
           <button type="button" className="journey-action" data-testid="cash-warning" onClick={()=>{
             if(!availableCredit){onOrders();return;}
             setSubTab("bank");requestAnimationFrame(()=>jump("finance-credit"));
-          }}>{availableCredit?"Cassa in rosso · Valuta i prestiti":"Nessun fido · Controlla gli ordini"} ›</button>)}
+          }}>{availableCredit?"Cassa in rosso · Valuta i prestiti":"Nessun prestito · Vedi ordini"} ›</button>)}
       </header>
       {receipt.lots.length>0&&<button className="cash-receipt" type="button" data-testid="finance-receipt" data-amount={receipt.paid} onClick={onDeliveries}>
         <CampusBadge name="contracts"/>
         <span><strong>Consegne · S{receipt.week}</strong>
-          <small>{receipt.lots.length===1?receipt.lots[0].client:receipt.lots.length+" lotti"}{receipt.terms>0?" · "+receipt.terms.toLocaleString("it-IT")+" € a termini":""}{receipt.stock?" · "+receipt.stock+" a magazzino":""}</small>
+          <small>{receipt.lots.length===1?receipt.lots[0].client:receipt.lots.length+" lotti"}{receipt.terms>0?" · "+receipt.terms.toLocaleString("it-IT")+" € con pagamento rinviato":""}{receipt.stock?" · "+receipt.stock+" a magazzino":""}</small>
         </span>
-        <span><small>Incasso diretto</small><strong>{receipt.paid?"+":""}{receipt.paid.toLocaleString("it-IT")} € ›</strong></span>
+        <span><small>Incasso immediato</small><strong>{receipt.paid?"+":""}{receipt.paid.toLocaleString("it-IT")} € ›</strong></span>
       </button>}
-      <div data-testid="finance-capital-summary" className="aurelia-finance-metrics"><div><span>Debito residuo</span><strong>{euro(loan)}</strong></div><div><span>Credito disponibile</span><strong>{euro(availableCredit)}</strong></div><div><span>Riserva stimata</span><strong>{game.cash<0?"Esaurita":health.burnRate>0?health.runwayWeeks+" sett.":"—"}</strong></div></div>
+      <div data-testid="finance-capital-summary" className="aurelia-finance-metrics"><div><span>Da rimborsare</span><strong>{euro(loan)}</strong></div><div><span>Puoi chiedere</span><strong>{euro(availableCredit)}</strong></div><div><span>Durata stimata</span><strong>{game.cash<0?"Esaurita":health.burnRate>0?health.runwayWeeks+" sett.":"—"}</strong></div></div>
       {/* Navigation Sub-Tabs */}
       <div className="aurelia-finance-tabs" role="group" aria-label="Sezioni bilancio">
         <SubTabBtn
@@ -224,13 +228,14 @@ export function FinanceView({ game, apply, productId,onStudy,reset, onDeliveries
       <button type="button" aria-expanded={advanced} aria-label={advanced?"Nascondi finanza avanzata":"Mostra finanza avanzata"} className="aurelia-finance-advanced self-start text-xs text-mist" onClick={()=>{if(advanced && (subTab==="equity"||(subTab==="mna"&&!game.products.length)))setSubTab("pnl");setAdvanced(!advanced);}}><span aria-hidden="true">{advanced?"−":"+"}</span>{advanced?"Riduci":"Altro"}</button>
       </div>
       {advanced&&<details className="book-rank">
-        <summary><CampusBadge name="campus"/><span>{cRank.title}<small>Quota fondatore · {equityPct}%</small></span><strong>{euro(valInfo.total)} ▾</strong></summary>
+        <summary><CampusBadge name="campus"/><span>{cRank.title}<small>La tua quota · {percent(equityPct)}</small></span><strong>{euro(valInfo.total)} ▾</strong></summary>
         <div className="book-totals">
-          <div>Impianti<strong>{euro(valInfo.facilitiesVal)}</strong></div>
-          <div>Pipeline<strong>{euro(valInfo.pipelineVal)}</strong></div>
+          <div>{valInfo.cdmoValue>valInfo.facilitiesVal?"Ordini":"Impianti"}<strong>{euro(Math.max(valInfo.cdmoValue,valInfo.facilitiesVal))}</strong></div>
+          <div>Ricerca<strong>{euro(valInfo.pipelineVal)}</strong></div>
           <div>Prodotti<strong>{euro(valInfo.commercialVal)}</strong></div>
         </div>
-        <p>{nRank?"Prossimo grado · "+nRank.title+" · "+euro(nRank.minValuation):"Grado massimo raggiunto"}</p>
+        <p>La stima usa il valore più alto fra impianti e attività per i clienti. Contano anche reputazione, cassa, fatture, anticipi e debiti.</p>
+        <p>{nRank?"Prossimo livello · "+nRank.title+" · "+euro(nRank.minValuation):"Livello massimo raggiunto"}</p>
         <div className="aurelia-finance-fixed-track"><i style={{width:(nRank?Math.max(0,Math.min(100,valInfo.total/nRank.minValuation*100)):100)+"%"}}/></div>
       </details>}
       {/* SUBTAB 1: BILANCIO P&L */}
@@ -260,10 +265,10 @@ export function FinanceView({ game, apply, productId,onStudy,reset, onDeliveries
                 <span className="text-xs font-semibold text-mist uppercase tracking-wider">
                   Banca
                 </span>
-                <h3 className="font-display text-2xl text-ink">{availableCredit?"Prendi un prestito":"Fido non disponibile"}</h3>
+                <h3 className="font-display text-2xl text-ink">{availableCredit?"Prendi un prestito":"Prestiti non disponibili"}</h3>
               </div>
               <div className="text-right">
-                <span className="text-xs text-mist block">Affidabilità</span>
+                <span className="text-xs text-mist block">Giudizio della banca</span>
                 <span className="inline-block px-3 py-1 rounded-xl bg-ink text-card font-display text-lg">
                   {ratingInfo.rating}
                 </span>
@@ -271,31 +276,31 @@ export function FinanceView({ game, apply, productId,onStudy,reset, onDeliveries
             </div>
 
             <p className="mt-2 text-sm text-mist leading-relaxed">
-              {availableCredit?"Paghi interessi ogni settimana sul debito residuo.":"La banca non concede altri prestiti. Il limite dipende da ricavi, cassa, debito e reputazione."}
+              {availableCredit?"Paghi gli interessi ogni settimana sulla cifra che devi ancora restituire.":"La banca decide quanto prestarti in base a ricavi, cassa, debito e reputazione."}
             </p>
 
             <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 gap-2.5 bg-paper/60 p-3 rounded-2xl border border-line/60">
               <div>
-                <span className="text-[11px] text-mist block">Tasso Settimanale</span>
-                <span className="font-semibold text-ink">{weeklyRatePct}% /sett</span>
+                <span className="text-[11px] text-mist block">Tasso per nuovi prestiti</span>
+                <span className="font-semibold text-ink">{weeklyRatePct}% a settimana</span>
               </div>
               <div>
-                <span className="text-[11px] text-mist block">Limite prestito</span>
-                <span className="font-semibold text-ink">{euro(ratingInfo.maxLoan)}</span>
+                <span className="text-[11px] text-mist block">Debito massimo</span>
+                <span className="font-semibold text-ink">{exactEuro(ratingInfo.maxLoan)}</span>
               </div>
               <div>
-                <span className="text-[11px] text-mist block">Debito Residuo</span>
+                <span className="text-[11px] text-mist block">Da rimborsare</span>
                 <span className={`font-semibold ${loan > 0 ? "text-amber" : "text-teal"}`}>
-                  {euro(loan)}
+                  {exactEuro(loan)}
                 </span>
               </div>
             </div>
 
             {/* Borrow Actions */}
             <div className="mt-4" data-testid="finance-credit">
-              <h4 className="text-xs font-semibold text-mist uppercase mb-2">Credito disponibile · {euro(availableCredit)}</h4>
+              <h4 className="text-xs font-semibold text-mist uppercase mb-2">Puoi chiedere · {exactEuro(availableCredit)}</h4>
               <div className="aurelia-credit-meter" role="progressbar" aria-label="Credito utilizzato" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(Math.min(100,100*loan/Math.max(1,ratingInfo.maxLoan)))}><i style={{width:Math.min(100,100*loan/Math.max(1,ratingInfo.maxLoan))+"%"}}/></div>
-              <p className="mb-2 text-xs text-mist">Interessi sul debito attuale: {euro(loan*ratingInfo.interestRate)} / sett.</p>
+              <p className="mb-2 text-xs text-mist">Interessi a fine settimana sul debito attuale · {exactEuro(overview.interest)}</p>
               <div className="grid grid-cols-3 gap-2">
                 {([10000, 50000, 200000] as const).map((preset) => (
                   <button
@@ -315,7 +320,7 @@ export function FinanceView({ game, apply, productId,onStudy,reset, onDeliveries
                 ))}
               </div>
               <small className="mt-1.5 block text-[11px] text-mist">
-                Seleziona un importo per vederne gli effetti nel simulatore qui sotto prima di confermare.
+                Scegli una cifra o scrivila qui sotto. Vedrai il costo prima di confermare.
               </small>
             </div>
 
@@ -323,7 +328,7 @@ export function FinanceView({ game, apply, productId,onStudy,reset, onDeliveries
             {loan > 0 && (
               <div className="mt-4">
                 <h4 className="text-xs font-semibold text-mist uppercase mb-2">
-                  Rimborsa debito (interessi stimati: {euro(Math.round(loan * ratingInfo.interestRate))} / sett.)
+                  Quanto vuoi restituire?
                 </h4>
                 <div className="flex flex-wrap gap-2">
                   {loan > 10000 && (
@@ -363,7 +368,7 @@ export function FinanceView({ game, apply, productId,onStudy,reset, onDeliveries
                     onClick={() => selectDebt("repay", loan)}
                     className="min-h-11 flex-1 min-w-[128px] rounded-xl bg-teal text-card font-medium text-xs px-3 hover:opacity-90 disabled:opacity-40 cursor-pointer transition-all active:scale-95 shadow-sm"
                   >
-                    Estingui debito ({euro(loan)})
+                    Rimborsa tutto ({exactEuro(loan)})
                   </button>
                 </div>
               </div>
@@ -382,15 +387,15 @@ export function FinanceView({ game, apply, productId,onStudy,reset, onDeliveries
                 <span className="text-xs font-semibold text-mist uppercase tracking-wider">
                   Investitori
                 </span>
-                <h3 className="font-display text-2xl text-ink">Raccolta di capitale</h3>
+                <h3 className="font-display text-2xl text-ink">Offerte di investimento</h3>
               </div>
               <div className="text-right">
-                <span className="text-xs text-mist block">Quota fondatore</span>
-                <span className="font-display text-2xl text-teal">{equityPct}%</span>
+                <span className="text-xs text-mist block">La tua quota</span>
+                <span className="font-display text-2xl text-teal">{percent(equityPct)}</span>
               </div>
             </div>
             <p className="mt-2 text-sm text-mist leading-relaxed">
-              Ogni investimento aumenta la cassa e riduce la tua quota. Controlla quanto ti resterà prima di accettare.
+              Gli investitori versano denaro in cambio di una parte dell’azienda. Controlla la quota che ti resta.
             </p>
           </div>
 
@@ -398,9 +403,10 @@ export function FinanceView({ game, apply, productId,onStudy,reset, onDeliveries
           <div className="space-y-2.5">
             {rounds.map((round) => {
               const alreadyTaken = round.completed;
-              const gate = investmentGate(game,round);
+              const {name, blurb} = investmentCopy(round);
+              const preview = equityPreview(game, round);
+              const {gate} = preview;
               const canTake = !alreadyTaken && !gate;
-              const preview=equityPreview(game,round);
 
               return (
                 <div
@@ -416,33 +422,33 @@ export function FinanceView({ game, apply, productId,onStudy,reset, onDeliveries
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="font-display text-lg text-ink">{round.name}</span>
+                        <span className="font-display text-lg text-ink">{name}</span>
                         {alreadyTaken && (
                           <span className="inline-flex items-center gap-1 rounded-full bg-teal/15 px-2 py-0.5 text-[10px] font-bold text-teal">
                             <CheckCircle2 className="h-3 w-3" /> Completato
                           </span>
                         )}
                       </div>
-                      <p className="text-xs text-mist mt-0.5">{round.investor} · {round.blurb}</p>
+                      <p className="text-xs text-mist mt-0.5">{round.investor} · {blurb}</p>
                     </div>
-                    <div className="text-right shrink-0">
+                    <div className="text-right">
                       <span className="font-display text-base text-teal block">
                         +{euro(round.cashRaised)}
                       </span>
                       <span className="text-[11px] text-amber">
-                        {(alreadyTaken?round.equityPercent:roundEquityPercent(round)).toFixed(2)}% post-money
+                        {alreadyTaken?"Quota ceduta":"Quota da cedere"} · {percent(alreadyTaken?round.equityPercent:roundEquityPercent(round))}
                       </span>
                     </div>
                   </div>
 
-                  {!alreadyTaken&&<div className="aurelia-finance-period mt-3" data-testid="equity-preview"><div><small>Quota fondatore dopo il round</small><strong>{preview.ownership.toFixed(2)}% → {preview.after.toFixed(2)}%</strong></div><div><small>Liquidità dopo il round</small><strong>{euro(preview.cashAfter)}</strong></div></div>}
+                  {!alreadyTaken&&<div className="aurelia-finance-period mt-3" data-testid="equity-preview"><div><small>La tua quota</small><strong>{percent(preview.ownership)} → {percent(preview.after)}</strong></div><div><small>Cassa dopo l’investimento</small><strong>{euro(preview.cashAfter)}</strong></div></div>}
                   <div className="mt-3 flex items-center justify-between text-xs pt-2 border-t border-line/40">
                     <span className="text-mist">
-                      {alreadyTaken ? "Round chiuso" : gate ?? "Requisiti soddisfatti"}
+                      {alreadyTaken ? "Offerta accettata" : gate ?? "Puoi accettare"}
                     </span>
 
                     {alreadyTaken ? (
-                      <span className="font-medium text-teal text-xs">Capitale incassato</span>
+                      <span className="font-medium text-teal text-xs">Denaro ricevuto</span>
                     ) : (
                       <button
                         type="button"
@@ -450,12 +456,12 @@ export function FinanceView({ game, apply, productId,onStudy,reset, onDeliveries
                         onClick={() => {
                           confirm({
                             icon:"finance",
-                            title: round.id === "ipo" ? `Avviare ${round.name}?` : `Accettare ${round.name}?`,
+                            title: round.id === "ipo" ? "Quotare l’azienda in Borsa?" : `Accettare l’offerta di ${round.investor}?`,
                             amount: round.cashRaised,
                             balance: preview.cashAfter,
                             investment: true,
                             action: round.id === "ipo" ? "Avvia quotazione" : "Accetta investimento",
-                            detail: `Quota fondatore: ${preview.ownership.toFixed(2)}% → ${preview.after.toFixed(2)}%. Liquidità dopo il round: ${euro(preview.cashAfter)}.`,
+                            detail: `La tua quota passa da ${percent(preview.ownership)} a ${percent(preview.after)}. In cassa avrai ${exactEuro(preview.cashAfter)}.`,
                             commit: () => {
                               if (round.id === "ipo") {
                                 soundSuccess();
@@ -491,12 +497,11 @@ export function FinanceView({ game, apply, productId,onStudy,reset, onDeliveries
           <div className="rd-market">
             <h3>I tuoi farmaci</h3>
             <p className="text-xs text-mist mb-3">
-              Modifica il prezzo dei tuoi farmaci per bilanciare margine e volume di mercato.
-              I brevetti proteggono i tuoi ricavi: alla scadenza entrano i generici concorrenti.
+              Un prezzo più alto può ridurre le vendite. Alla scadenza del brevetto arrivano i farmaci generici.
             </p>
             {game.products.length === 0 ? (
               <p className="text-xs text-mist italic">
-                Nessun farmaco ancora approvato sul mercato. Sviluppa un programma clinico nella scheda Ricerca.
+                Non hai ancora farmaci in vendita. Vai in Ricerca per svilupparne uno.
               </p>
             ) : (
               <div className="grid gap-2.5">
@@ -520,19 +525,18 @@ export function FinanceView({ game, apply, productId,onStudy,reset, onDeliveries
             <div className="flex items-center justify-between mb-2">
               <h3 className="font-display text-lg text-ink">Acquisizioni</h3>
               <span className="text-xs font-semibold text-teal">
-                La tua quota: {Math.round(game.playerShare)}%
+                Il tuo mercato · {percent(game.playerShare)}
               </span>
             </div>
             <p className="text-xs text-mist mb-3">
-              Puoi rilevare la quota commerciale di un rivale quando la tua valutazione è almeno 1,5× la sua.
-              L’acquisizione aumenta la quota entro il tetto del campus e aggiunge reputazione, senza creare nuove stanze o impianti.
+              Per acquistare un rivale, la tua azienda deve valere almeno il 50% in più. Oggi vale {exactEuro(valInfo.total)}.
             </p>
 
             <div className="space-y-2.5">
               {game.rivals.map((rival) => {
                 const acq = acquireRivalPreview(game, rival.id);
                 if (!acq) return null;
-                const { estVal, cost, minValuation, acquired: isAcquired, actualShareGain, capped, shareCap: cap, repGain, cashAfter, gate } = acq;
+                const { estVal, cost, acquired: isAcquired, shareAfter, capped, shareCap: cap, repGain, cashAfter, gate } = acq;
                 const canAcquire = !isAcquired && !gate;
 
                 return (
@@ -542,7 +546,7 @@ export function FinanceView({ game, apply, productId,onStudy,reset, onDeliveries
                         <div className="flex items-center gap-2">
                           <span className="font-semibold text-sm text-ink">{rival.name}</span>
                           <span className="text-xs font-display text-mist">
-                            Quota: {Math.round(rival.share)}%
+                            Quota di mercato · {percent(rival.share)}
                           </span>
                           {isAcquired && (
                             <span className="inline-flex items-center gap-1 rounded-full bg-teal/15 px-2 py-0.5 text-[10px] font-bold text-teal">
@@ -552,8 +556,8 @@ export function FinanceView({ game, apply, productId,onStudy,reset, onDeliveries
                         </div>
                         <p className="text-xs text-mist mt-0.5">{rival.note}</p>
                       </div>
-                      <div className="text-right shrink-0">
-                        <span className="text-xs text-mist block">Valutazione stimata</span>
+                      <div className="text-right">
+                        <span className="text-xs text-mist block">Valore stimato</span>
                         <span className="font-display text-sm text-ink">{euro(estVal)}</span>
                       </div>
                     </div>
@@ -561,23 +565,23 @@ export function FinanceView({ game, apply, productId,onStudy,reset, onDeliveries
                     <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-line">
                       <div
                         className="h-full rounded-full bg-ink"
-                        style={{ width: `${Math.min(100, (rival.share / 50) * 100)}%` }}
+                        style={{ width: `${Math.min(100, rival.share)}%` }}
                       />
                     </div>
 
                     {!isAcquired && (
                       <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-mist" data-testid={"rival-preview-" + rival.id}>
-                        <span>Quota <strong className="text-ink">+{actualShareGain}%</strong>{capped ? ` (tetto ${cap}%)` : ""}</span>
-                        <span>Reputazione <strong className="text-ink">+{repGain}</strong></span>
-                        <span>Cassa dopo <strong className="text-ink">{euro(cashAfter)}</strong></span>
+                        <span>La tua quota dopo l’acquisto <strong className="text-ink">{percent(shareAfter)}</strong>{capped ? ` (limite ${percent(cap)})` : ""}</span>
+                        <span>Reputazione <strong className="text-ink">{repGain>0?"+"+repGain:"invariata"}</strong></span>
+                        {cashAfter>=0&&<span>Cassa dopo l’acquisto <strong className="text-ink">{exactEuro(cashAfter)}</strong></span>}
                       </div>
                     )}
 
                     <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs pt-2 border-t border-line/40">
                       <span className="text-mist">
                         {isAcquired
-                          ? `Azienda fusa nel gruppo ${game.name}`
-                          : `Richiede valutazione >= ${euro(minValuation)}`}
+                          ? `Fa parte di ${game.name}`
+                          : gate ?? "Puoi procedere"}
                       </span>
 
                       {!isAcquired && (
@@ -593,9 +597,7 @@ export function FinanceView({ game, apply, productId,onStudy,reset, onDeliveries
                               balance: cashAfter,
                               purchase: true,
                               action: "Acquisisci",
-                              detail: actualShareGain > 0
-                                ? `Quota effettiva +${actualShareGain}%${capped ? ` (limitata dal tetto del campus al ${cap}%)` : ""}, reputazione +${repGain}. Nessuna nuova stanza o impianto.`
-                                : `Quota già al tetto del campus (${cap}%): otterrai solo reputazione +${repGain}. Nessuna nuova stanza o impianto.`,
+                              detail: `Quota di mercato · ${percent(game.playerShare)} → ${percent(shareAfter)}${capped ? " (limite del campus)" : ""}. Reputazione · ${game.reputation} → ${acq.repAfter}. Stanze e impianti restano gli stessi.`,
                               commit: () => {
                                 soundSuccess();
                                 fireConfetti();
@@ -609,7 +611,7 @@ export function FinanceView({ game, apply, productId,onStudy,reset, onDeliveries
                               : "bg-line/60 text-mist cursor-not-allowed"
                           }`}
                         >
-                          Acquisisci e fondi ({euro(cost)})
+                          Acquista ({exactEuro(cost)})
                         </button>
                       )}
                     </div>
@@ -709,7 +711,7 @@ export function FinanceView({ game, apply, productId,onStudy,reset, onDeliveries
                       </p>
                       {ach.rewardCash && (
                         <p className="text-[11px] text-teal font-medium mt-1">
-                          Premio: +{euro(ach.rewardCash)}
+                          Premio · +{euro(ach.rewardCash)}
                         </p>
                       )}
                     </div>

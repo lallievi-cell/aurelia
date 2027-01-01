@@ -236,3 +236,14 @@
  & [data-testid=finance-debt-planner] .aurelia-finance-chart-switch{grid-template-columns:repeat(2,minmax(0,1fr))}
  & .cash-desk .cash-rescue{width:100%;min-height:44px}
 }
+
+/* One offer list and one receipt, while there are no other orders to track. */
+@media (max-width: 700px) and (orientation: portrait) {
+  .aurelia-shell .aurelia-contract-board[data-choosing-second="true"] {
+    & > .aurelia-contract-summary,
+    & > .aurelia-contract-nav,
+    & .aurelia-contract-track .aurelia-contract-station:not([data-station="offers"]) { display: none; }
+    & .aurelia-contract-station[data-station="offers"] { flex: 0 0 100%; }
+    & .aurelia-contract-station[data-station="offers"] .aurelia-contract-token { padding-block: 12px; }
+  }
+}

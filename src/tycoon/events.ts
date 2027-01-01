@@ -1,6 +1,6 @@
 import { postCash } from "@/tycoon/engine/cash";
 import { nextRandom } from "@/tycoon/engine/foundation";
-import { clamp, type Game } from "@/tycoon/model";
+import { clamp, reserveLimits, shareCap, type Game } from "@/tycoon/model";
 import { BALANCE } from "@/tycoon/balance";
 import { addFloating } from "@/tycoon/floating";
 
@@ -9,7 +9,7 @@ const risks = {
   let_go: { threshold: 0.45, effect: "Perdi uno scienziato esperto" },
   filter_swap: { threshold: 0.5, effect: "Qualità −5", changes:(g:Game)=>{ g.quality = clamp(g.quality - 5, 0, 100); } },
   protocol_update: { threshold: 0.4, effect: "Reputazione −5", changes:(g:Game)=>{ g.reputation = clamp(g.reputation - 5, 0, 100); } },
-  self_certification: { threshold: 0.4, effect: "Conguaglio", loss: 40_000 },
+  self_certification: { threshold: 0.4, effect: "Pagamento extra", loss: 40_000 },
 };
 
 // Transfers on resolution are distinct from the cash required to pick an option.
@@ -49,35 +49,37 @@ export type DecisionEvent = {
   canTrigger: (g: Game) => boolean;
 };
 
-/* MG7.3 — copy pass in original Italian Atelier tone: warm, sharp, mildly satirical and
-   strictly honest about real game effects. IDs, triggers, costs and apply math unchanged. */
+// Do not reduce an older save's value when a positive bonus reaches the current cap.
+function gainShare(g:Game,points:number){
+  g.playerShare = Math.max(g.playerShare, Math.min(g.playerShare + points, shareCap(g)));
+}
 const definitions: DecisionEvent[] = [
   {
     id: "aifa_audit",
     title: "Bussano gli ispettori",
     category: "regulatory",
-    description: "Due ispettori in doppiopetto grigio e valigetta impeccabile aspettano al cancello: vogliono controllare registri GMP, fiale e pure la macchinetta del caffè in corridoio.",
+    description: "Due ispettori vogliono controllare i registri di produzione. Chi li accoglie?",
     canTrigger: (g) => g.week > 14 && g.stats.batches >= 2,
     choices: [
       {
         id: "hire_consultants",
-        label: "Chiama gli ex-ispettori",
+        label: "Chiama i consulenti",
         cost: 65_000,
-        blurb: "Squadra di consulenti lampo: mette in riga i faldoni e fa salire qualità e reputazione.",
+        blurb: "I consulenti sistemano i registri. Guadagni 5 punti qualità e 4 di reputazione.",
         changes: (g) => {
           g.quality = clamp(g.quality + 5, 0, 100);
           g.reputation = clamp(g.reputation + 4, 0, 100);
         },
         apply: (g) => {
           postCash(g, "event", -65_000);
-          addFloating("-65k €", "bad", 1, 1);
-          return { log: "Registri tirati a lucido: gli ispettori sono usciti sorridendo e quasi commossi.", tone: "good" };
+          addFloating("−65.000 €", "bad", 1, 1);
+          return { log: "I consulenti hanno sistemato i registri. Gli ispettori se ne vanno soddisfatti.", tone: "good" };
         },
       },
       {
         id: "trust_team",
-        label: "Si va in campo con la nostra squadra",
-        blurb: "Con un QA esperto (liv. 4+) o qualità alta (55+) fai bella figura gratis. Altrimenti rischi una multa da 40.000 €.",
+        label: "Affidati alla squadra",
+        blurb: "Eviti la multa con qualità almeno 55 o un analista di livello 4 o più. Altrimenti paghi 40.000 €.",
         changes: (g) => {
           if (auditPassed(g)) g.reputation = clamp(g.reputation + 6, 0, 100);
           else {
@@ -87,10 +89,10 @@ const definitions: DecisionEvent[] = [
         },
         apply: (g) => {
           if (auditPassed(g)) {
-            return { log: "Il team QA ha risposto a memoria perfino sui numeri di lotto: zero rilievi critici!", tone: "good" };
+            return { log: "La squadra risponde a tutte le domande. Ispezione superata!", tone: "good" };
           } else {
             postCash(g, "event", -auditFine);
-            return { log: "Qualche firma mancava davvero: prescrizioni da sanare e multa da 40.000 €.", tone: "bad" };
+            return { log: "Mancano alcune firme. Paghi una multa di 40.000 €.", tone: "bad" };
           }
         },
       },
@@ -98,16 +100,16 @@ const definitions: DecisionEvent[] = [
   },
   {
     id: "poach_attempt",
-    title: "Caccia grossa al talento",
+    title: "Un’offerta dalla concorrenza",
     category: "staff",
-    description: "Una multinazionale rivale ha offerto a uno dei tuoi scienziati di punta stipendio doppio, parcheggio coperto e il diritto sacro al secondo espresso gratis.",
+    description: "Un rivale offre il doppio dello stipendio a uno dei tuoi migliori scienziati. E il caffè gratis.",
     canTrigger: (g) => g.staff.some((s) => s.role === "scientist" && s.skill >= 4) && g.week > 20,
     choices: [
       {
         id: "counter_offer",
-        label: "Rilancia con un bonus fedeltà",
+        label: "Offri un aumento",
         cost: 40_000,
-        blurb: "Alza lo stipendio del 15%, aggiunge +2 conoscenza e blinda lo scienziato al bancone.",
+        blurb: "Paghi un premio e aumenti lo stipendio del 15%. Ottieni 2 punti di conoscenza.",
         changes: (g) => {
           const sci = g.staff.find((s) => s.role === "scientist" && s.skill >= 4);
           if (sci) {
@@ -117,14 +119,14 @@ const definitions: DecisionEvent[] = [
         },
         apply: (g) => {
           postCash(g, "event", -40_000);
-          return { log: "Controfferta accettata: resta con noi, con camice stirato e morale altissimo.", tone: "good" };
+          return { log: "L’aumento ha funzionato. Lo scienziato resta con te.", tone: "good" };
         },
       },
       {
         id: "let_go",
-        label: "Tieni il punto sul bilancio",
+        label: "Non rilanciare",
         risk: risks.let_go,
-        blurb: "Lascia che sia il ricercatore a decidere se restare.",
+        blurb: "Non spendi nulla. C’è il 55% di probabilità che lo scienziato se ne vada.",
         apply: (g) => {
           if (nextRandom(g, g.seq) > risks.let_go.threshold) {
             const sciIdx = g.staff.findIndex((s) => s.role === "scientist" && s.skill >= 4);
@@ -133,23 +135,23 @@ const definitions: DecisionEvent[] = [
               return { log: `${gone.name} ha salutato tutti e ha portato la sua pipetta preferita dalla concorrenza.`, tone: "bad" };
             }
           }
-          return { log: "Lo scienziato ha sorriso all'offerta dei rivali e l'ha usata come sottobicchiere.", tone: "good" };
+          return { log: "Lo scienziato rifiuta l’offerta. La lettera del rivale diventa un sottobicchiere.", tone: "good" };
         },
       },
     ],
   },
   {
     id: "batch_rush_emergency",
-    title: "Codice rosso in corsia",
+    title: "Consegna urgente in ospedale",
     category: "opportunity",
-    description: "Un consorzio di ospedali pediatrici è rimasto quasi a secco di un farmaco oncologico iniettabile e chiede una consegna lampo fuori calendario.",
+    description: "Negli ospedali pediatrici sta finendo un farmaco. Puoi consegnare subito un lotto extra?",
     canTrigger: (g) => g.stats.batches >= 5,
     choices: [
       {
         id: "accept_humanitarian",
         transfer: transfers.accept_humanitarian,
-        label: "Prendi il turno straordinario",
-        blurb: "Incasso immediato di 220.000 €, +1 lotto registrato e grande spinta alla reputazione.",
+        label: "Consegna il lotto",
+        blurb: "Incassi 220.000 €, registri un lotto e guadagni 8 punti di reputazione.",
         changes: (g) => {
           g.reputation = clamp(g.reputation + 8, 0, 100);
           g.stats.batches += 1;
@@ -157,118 +159,118 @@ const definitions: DecisionEvent[] = [
         },
         apply: (g) => {
           postCash(g, "batches", transfers.accept_humanitarian);
-          addFloating("+220k €", "gold", 1, 1);
-          return { log: "Casse caricate all'alba e consegna perfetta: i reparti ringraziano e la reputazione vola!", tone: "good" };
+          addFloating("+220.000 €", "gold", 1, 1);
+          return { log: "Il lotto è arrivato all’alba. L’ospedale ringrazia!", tone: "good" };
         },
       },
       {
         id: "decline_humanitarian",
-        label: "Resta sul piano ordinario",
-        blurb: "Evita la corsa fuori programma e mantieni le linee concentrate sui contratti già in corso.",
+        label: "Rifiuta la consegna",
+        blurb: "Prosegui con le consegne previste, senza costi né ricavi extra.",
         apply: () => {
-          return { log: "Richiesta declinata con garbo: la produzione resta sui ritmi pianificati.", tone: "info" };
+          return { log: "L’ospedale cerca un altro fornitore. Il tuo programma resta invariato.", tone: "info" };
         },
       },
     ],
   },
   {
     id: "green_synthesis_patent",
-    title: "La provetta sostenibile",
+    title: "Una scoperta più pulita",
     category: "science",
-    description: "Un tuo ricercatore ha trovato una via di sintesi che taglia del 60% i solventi tossici — e giura di averlo sognato durante la pausa tisana.",
+    description: "Un nuovo metodo richiede meno solvente. Lo proteggi o lo condividi?",
     canTrigger: (g) => g.science >= 8 && g.rooms.some((r) => r.type === "discovery"),
     choices: [
       {
         id: "publish_and_patent",
-        label: "Deposita il brevetto di processo",
+        label: "Proteggi la scoperta",
         cost: 50_000,
-        blurb: "Tutela industriale della ricetta: +4 conoscenza e +5 reputazione.",
+        blurb: "Ottieni 4 punti di conoscenza e 5 di reputazione.",
         changes: (g) => {
           g.science += 4;
           g.reputation = clamp(g.reputation + 5, 0, 100);
         },
         apply: (g) => {
           postCash(g, "event", -50_000);
-          return { log: "Brevetto di sintesi verde registrato: timbro lucido e prestigio garantito.", tone: "good" };
+          return { log: "Il metodo del tuo laboratorio attira l’attenzione delle altre aziende.", tone: "good" };
         },
       },
       {
         id: "open_science",
-        label: "Pubblica tutto in Open-Access",
-        blurb: "Nessun costo: grande eco scientifica con +6 conoscenza e +9 reputazione.",
+        label: "Pubblica il metodo",
+        blurb: "Senza spendere ottieni 6 punti di conoscenza e 9 di reputazione.",
         changes: (g) => {
           g.reputation = clamp(g.reputation + 9, 0, 100);
           g.science += 6;
         },
-        apply: (g) => {
-          return { log: `La rivista scientifica mette ${g.name} in copertina: mail di complimenti da mezzo continente!`, tone: "good" };
+        apply: () => {
+          return { log: "La rivista dedica la copertina alla tua scoperta!", tone: "good" };
         },
       },
     ],
   },
   {
     id: "raw_material_cartel",
-    title: "Navi ferme e solventi cari",
+    title: "Navi ferme in porto",
     category: "market",
-    description: "Un blocco nei trasporti marittimi ha trasformato i listini chimici in un tabellone del bingo: scorte ballerine e prezzi che ballano peggio.",
+    description: "Le navi sono in ritardo. Il fornitore può ancora consegnarti una scorta di materiali.",
     canTrigger: (g) => g.week > 16,
     choices: [
       {
         id: "stockpile_now",
-        label: "Riempi il magazzino subito",
+        label: "Fai scorta adesso",
         cost: 120_000,
-        blurb: "Scorta immediata di +15 solventi e +10 API prima che il listino decolli.",
+        blurb: "Ricevi 15 unità di solvente e 10 di principio attivo.",
         changes: (g) => {
           g.solvent += 15;
           g.api += 10;
         },
         apply: (g) => {
           postCash(g, "event", -120_000);
-          return { log: "Scaffali pieni fino al soffitto: per mesi non dovremo neppure guardare i listini.", tone: "good" };
+          return { log: "I materiali sono arrivati prima del blocco.", tone: "good" };
         },
       },
       {
         id: "risk_fluctuation",
-        label: "Compra solo al bisogno",
-        blurb: "Conserva liquidità adesso, ma rischi una lieve flessione di qualità (-2).",
+        label: "Aspetta la consegna",
+        blurb: "Risparmi sulla fornitura ma perdi 2 punti qualità.",
         changes: (g) => {
           g.quality = clamp(g.quality - 2, 0, 100);
         },
         apply: () => {
-          return { log: "Qualche fusto è arrivato tardi: lieve scossone sulla qualità del mese.", tone: "bad" };
+          return { log: "Il ritardo pesa sulla qualità della produzione.", tone: "bad" };
         },
       },
     ],
   },
   {
     id: "eu_innovation_grant",
-    title: "Bando Horizon Health",
+    title: "Fondi europei per la ricerca",
     category: "opportunity",
-    description: "Bruxelles apre un bando per officine biotecnologiche moderne. Moduli da compilare: soltanto 184 pagine in triplice copia, niente di spaventoso.",
+    description: "Per ricevere il contributo europeo devi pagare chi prepara la domanda. Sono solo 184 pagine.",
     canTrigger: (g) => g.reputation >= 45 && g.science >= 5,
     choices: [
       {
         id: "write_grant",
         transfer: transfers.write_grant,
-        label: "Affida il fascicolo agli esperti",
+        label: "Affida la domanda a esperti",
         cost: 30_000,
-        blurb: "Incasso a fondo perduto di 380.000 € (+350.000 € netti) e +8 conoscenza.",
+        blurb: "Anticipi 30.000 € e ricevi 380.000 €. Guadagni 350.000 € e 8 punti di conoscenza.",
         changes: (g) => {
           g.science += 8;
         },
         apply: (g) => {
           postCash(g, "event", -30_000);
           postCash(g, "grants", transfers.write_grant);
-          addFloating("+350k €", "gold", 1, 1);
-          return { log: "Bando vinto! 380.000 € sul conto e +8 conoscenza senza nemmeno un timbro storto.", tone: "good" };
+          addFloating("+350.000 €", "gold", 1, 1);
+          return { log: "Bando vinto! Dopo aver pagato gli esperti, ti restano 350.000 € in più.", tone: "good" };
         },
       },
       {
         id: "skip_grant",
-        label: "Risparmiati la burocrazia",
-        blurb: "Nessun esborso e nessuna montagna di allegati, ma niente contributo.",
+        label: "Rinuncia al contributo",
+        blurb: "Nessuna spesa e nessun contributo.",
         apply: () => {
-          return { log: "Fascicolo chiuso nel cassetto: almeno la stampante aziendale respira.", tone: "info" };
+          return { log: "Domanda archiviata. La stampante tira un sospiro di sollievo.", tone: "info" };
         },
       },
     ],
@@ -277,63 +279,63 @@ const definitions: DecisionEvent[] = [
     id: "reactor_breakdown",
     title: "Guarnizione in sciopero",
     category: "production",
-    description: "Nel cuore del lotto, una guarnizione del reattore ha deciso di andare in pensione anticipata con un soffio drammatico di vapore.",
+    description: "Una guarnizione del reattore ha ceduto. Chi la ripara?",
     canTrigger: (g) => g.week > 12 && g.rooms.some((r) => r.type === "plant" || r.type === "pilot"),
     choices: [
       {
         id: "express_repair",
-        label: "Tecnici volanti express",
+        label: "Chiama i tecnici",
         cost: 75_000,
-        blurb: "Ricambi originali consegnati al volo: linea salvata e +2 qualità.",
+        blurb: "Guadagni 2 punti qualità.",
         changes: (g) => {
           g.quality = clamp(g.quality + 2, 0, 100);
         },
         apply: (g) => {
           postCash(g, "event", -75_000);
-          addFloating("-75k €", "bad", 1, 1);
-          return { log: "Sostituzione chirurgica in poche ore: il reattore ronza di nuovo come un gatto.", tone: "good" };
+          addFloating("−75.000 €", "bad", 1, 1);
+          return { log: "La guarnizione nuova tiene. Il reattore torna a fare le fusa.", tone: "good" };
         },
       },
       {
         id: "patch_internally",
-        label: "Metti mano con la squadra interna",
-        blurb: "Nessun costo extra, ma la riparazione arrangiata lascia -4 qualità.",
+        label: "Ripara con la squadra",
+        blurb: "Risparmi sui tecnici ma perdi 4 punti qualità.",
         changes: (g) => {
           g.quality = clamp(g.quality - 4, 0, 100);
         },
         apply: () => {
-          return { log: "Tenuta sistemata con pazienza e chiavi inglesi: qualche ritocco alla qualità da recuperare.", tone: "bad" };
+          return { log: "La squadra ripara il guasto. La qualità ne risente.", tone: "bad" };
         },
       },
     ],
   },
   {
     id: "api_supplier_crisis",
-    title: "Asta lampo di principi attivi",
+    title: "Un’asta per il magazzino",
     category: "market",
-    description: "Un vecchio fornitore lombardo ha chiuso i battenti e i suoi fusti certificati di API vanno all'asta a prezzo d'occasione.",
+    description: "Un fornitore chiude e vende all’asta il principio attivo, l’ingrediente che dà effetto al farmaco.",
     canTrigger: (g) => g.week > 18,
     choices: [
       {
         id: "buy_auction",
-        label: "Rileva il lotto all'asta",
+        label: "Compra all’asta",
         cost: 90_000,
-        blurb: "Porta in magazzino +25 unità di API puro a tariffa stracciata.",
+        blurb: "Ricevi 25 unità di principio attivo.",
         changes: (g) => {
           g.api += 25;
         },
         apply: (g) => {
           postCash(g, "event", -90_000);
-          addFloating("+25 API", "gold", 1, 1);
-          return { log: "Martelletto battuto al momento giusto: +25 unità di API al sicuro in deposito!", tone: "good" };
+          addFloating("+25 principio attivo", "gold", 1, 1);
+          return { log: "Asta vinta! Hai 25 unità di principio attivo in più.", tone: "good" };
         },
       },
       {
         id: "pass_auction",
-        label: "Lascia passare l'occasione",
-        blurb: "Tieni liquida la cassa e resta sui fornitori abituali.",
+        label: "Salta l’asta",
+        blurb: "Tieni i soldi e continui con i fornitori abituali.",
         apply: () => {
-          return { log: "Asta seguita solo da lontano: il saldo di cassa resta intatto.", tone: "info" };
+          return { log: "L’asta si chiude senza offerte da parte tua.", tone: "info" };
         },
       },
     ],
@@ -342,48 +344,48 @@ const definitions: DecisionEvent[] = [
     id: "press_investigation",
     title: "Microfoni al cancello",
     category: "regulatory",
-    description: "Un cronista locale indaga sugli scarichi del distretto chimico e ha inserito la tua azienda nella lista delle «fabbriche da visitare con taccuino».",
+    description: "Un giornalista indaga sugli scarichi delle fabbriche. Vorrebbe visitare i tuoi impianti.",
     canTrigger: (g) => g.week > 22 && g.reputation > 30,
     choices: [
       {
         id: "open_doors",
-        label: "Apri le porte con perizia indipendente",
+        label: "Invita un esperto",
         cost: 45_000,
-        blurb: "Visita guidata a filtri e impianti WFI: +7 reputazione e +3 qualità.",
+        blurb: "Mostri gli impianti a un esperto indipendente. Ottieni 7 punti di reputazione e 3 di qualità.",
         changes: (g) => {
           g.reputation = clamp(g.reputation + 7, 0, 100);
           g.quality = clamp(g.quality + 3, 0, 100);
         },
         apply: (g) => {
           postCash(g, "event", -45_000);
-          return { log: "Il servizio TV elogia trasparenza e filtri impeccabili: pubblicità d'oro!", tone: "good" };
+          return { log: "L’esperto elogia i controlli durante la visita. Ottima pubblicità!", tone: "good" };
         },
       },
       {
         id: "no_comment",
-        label: "Tieni le tapparelle abbassate",
-        blurb: "Nessuna spesa, ma il «no comment» costa -4 reputazione.",
+        label: "Rifiuta l’intervista",
+        blurb: "Non spendi nulla ma perdi 4 punti di reputazione.",
         changes: (g) => {
           g.reputation = clamp(g.reputation - 4, 0, 100);
         },
         apply: () => {
-          return { log: "Il silenzio stampa alimenta chiacchiere di paese: reputazione in lieve calo.", tone: "bad" };
+          return { log: "Il silenzio alimenta i sospetti. La reputazione cala.", tone: "bad" };
         },
       },
     ],
   },
   {
     id: "union_strike",
-    title: "Turni notturni e caffè scarso",
+    title: "Turni di notte e caffè scarso",
     category: "staff",
-    description: "I tecnici di linea hanno steso uno striscione ordinatissimo davanti ai reattori: chiedono un accordo vero su turni notturni e welfare.",
+    description: "La squadra del turno di notte chiede una mensa aperta anche dopo mezzanotte.",
     canTrigger: (g) => g.staff.length >= 4 && g.week > 15,
     choices: [
       {
         id: "sign_pact",
-        label: "Firma accordo welfare e mensa",
+        label: "Apri la mensa di notte",
         cost: 35_000,
-        blurb: "Regala +25 morale a tutta la squadra e +4 qualità.",
+        blurb: "Ogni persona guadagna fino a 25 punti di morale. La qualità sale di 4 punti.",
         changes: (g) => {
           for (const s of g.staff) {
             s.morale = Math.min(100, (s.morale ?? 75) + 25);
@@ -392,88 +394,89 @@ const definitions: DecisionEvent[] = [
         },
         apply: (g) => {
           postCash(g, "event", -35_000);
-          return { log: "Stretta di mano, brioche calde in sala relax e morale dei reparti schizzato in alto.", tone: "good" };
+          return { log: "Le brioche calde conquistano anche il turno di notte.", tone: "good" };
         },
       },
       {
         id: "hard_line",
-        label: "Applica il contratto base",
-        blurb: "Risparmia la spesa, ma ogni dipendente perde 20 punti di morale.",
+        label: "Mantieni gli orari",
+        blurb: "Non spendi nulla. Ogni persona perde fino a 20 punti di morale.",
         changes: (g) => {
           for (const s of g.staff) {
-            s.morale = Math.max(20, (s.morale ?? 75) - 20);
+            const morale = s.morale ?? 75;
+            s.morale = Math.min(morale, Math.max(20, morale - 20));
           }
         },
         apply: () => {
-          return { log: "Lo striscione è sceso, i musi lunghi no: il morale scende di brutto.", tone: "bad" };
+          return { log: "La mensa resta chiusa di notte. La squadra è delusa.", tone: "bad" };
         },
       },
     ],
   },
   {
     id: "cleanroom_contamination",
-    title: "Polvere ribelle in camera bianca",
+    title: "Polvere nella sala sterile",
     category: "regulatory",
-    description: "I sensori ottici della suite sterile ISO 5 hanno pizzicato troppe particelle vaganti — sospetto numero uno: un guanto ribelle o un'ondata di sfortuna.",
+    description: "I sensori segnalano troppa polvere nella sala che deve restare sterile. Quanto spendi per intervenire?",
     canTrigger: (g) => g.rooms.some((r) => r.type === "sterile"),
     choices: [
       {
         id: "h2o2_fumigation",
-        label: "Ciclo completo al perossido",
+        label: "Pulisci tutta la sala",
         cost: 50_000,
-        blurb: "Decontaminazione certificata e taratura HEPA: +6 qualità.",
+        blurb: "La pulizia completa migliora la qualità fino a 6 punti.",
         changes: (g) => {
           g.quality = clamp(g.quality + 6, 0, 100);
         },
         apply: (g) => {
           postCash(g, "event", -50_000);
-          return { log: "Camera bianca lucida come uno specchio: zero particelle e qualità su!", tone: "good" };
+          return { log: "La sala torna pulita. I sensori danno il via libera.", tone: "good" };
         },
       },
       {
         id: "filter_swap",
-        label: "Cambio filtri rapido",
+        label: "Cambia solo i filtri",
         cost: 15_000,
         risk: risks.filter_swap,
-        blurb: "Sostituisci solo i filtri e riavvia subito la linea.",
+        blurb: "Hai una probabilità su due di perdere fino a 5 punti qualità.",
         apply: (g) => {
           postCash(g, "event", -15_000);
           if (nextRandom(g, g.seq) > risks.filter_swap.threshold) {
             risks.filter_swap.changes(g);
-            return { log: "Il ritocco rapido non è bastato: qualche fiala finisce negli scarti.", tone: "bad" };
+            return { log: "Il cambio dei filtri non basta. La qualità cala.", tone: "bad" };
           }
-          return { log: "I nuovi filtri hanno riportato i sensori in riga senza drammi.", tone: "info" };
+          return { log: "Con i nuovi filtri i sensori tornano alla normalità.", tone: "info" };
         },
       },
     ],
   },
   {
     id: "ai_drug_design",
-    title: "Cervelli di silicio in provetta",
+    title: "Un aiuto per la ricerca",
     category: "science",
-    description: "Una startup di Zurigo offre un software predittivo pieno di grafici scintillanti: promette di scovare molecole promosse prima che finisca il pranzo.",
+    description: "Una piccola azienda di Zurigo ti offre un programma per confrontare le molecole.",
     canTrigger: (g) => g.rooms.some((r) => r.type === "discovery") && g.week > 25,
     choices: [
       {
         id: "license_ai",
-        label: "Licenza software e server GPU",
+        label: "Compra il programma",
         cost: 80_000,
-        blurb: "Accelera il lavoro del laboratorio e aggiunge subito +10 conoscenza.",
+        blurb: "Ricevi subito 10 punti di conoscenza. La velocità dei progetti resta invariata.",
         changes: (g) => {
           g.science += 10;
         },
         apply: (g) => {
           postCash(g, "event", -80_000);
-          addFloating("+10 Sci", "gold", 1, 1);
-          return { log: "Server accesi, ventole allegre: la libreria molecolare guadagna subito +10 conoscenza!", tone: "good" };
+          addFloating("+10 conoscenza", "gold", 1, 1);
+          return { log: "La squadra prova il programma e guadagna 10 punti di conoscenza.", tone: "good" };
         },
       },
       {
         id: "stick_to_bench",
-        label: "Resta fedele al bancone",
-        blurb: "Nessun abbonamento: si prosegue con quaderno a quadretti e chimica classica.",
+        label: "Tieni i tuoi strumenti",
+        blurb: "Nessuna spesa o conoscenza extra.",
         apply: () => {
-          return { log: "Niente abbonamenti cloud: la squadra si gode il silenzio del laboratorio.", tone: "info" };
+          return { log: "La squadra continua con gli strumenti di sempre.", tone: "info" };
         },
       },
     ],
@@ -482,232 +485,232 @@ const definitions: DecisionEvent[] = [
     id: "energy_crisis",
     title: "Bolletta ad alta tensione",
     category: "production",
-    description: "Le tariffe elettriche sono schizzate in orbita e i gruppi frigo del WFI non accettano di fare la pennichella pomeridiana.",
+    description: "Sale il prezzo dell’elettricità. Paghi l’aumento o finanzi un progetto di energia solare?",
     canTrigger: (g) => g.week > 20,
     choices: [
       {
         id: "solar_rooftop",
-        label: "Pannelli solari sul tetto",
+        label: "Finanzia i pannelli solari",
         cost: 95_000,
-        blurb: "Investimento green d'immagine che porta subito +4 reputazione.",
+        blurb: "Guadagni 4 punti di reputazione. La potenza del campus resta uguale.",
         changes: (g) => {
           g.reputation = clamp(g.reputation + 4, 0, 100);
         },
         apply: (g) => {
           postCash(g, "event", -95_000);
-          addFloating("-95k €", "bad", 1, 1);
-          return { log: "Tetto blu scintillante: i visitatori fotografano il campus e la reputazione sale!", tone: "good" };
+          addFloating("−95.000 €", "bad", 1, 1);
+          return { log: "I pannelli fanno un figurone con i visitatori.", tone: "good" };
         },
       },
       {
         id: "absorb_bills",
         transfer: transfers.absorb_bills,
-        label: "Ingoia il conguaglio",
-        blurb: "Paga la maggiorazione secca di 25.000 € senza aprire cantieri.",
+        label: "Paga l’aumento",
+        blurb: "Vengono addebitati subito 25.000 €, anche se vai in rosso.",
         apply: (g) => {
           postCash(g, "event", transfers.absorb_bills);
-          return { log: "Conguaglio pagato con un sospirone (-25.000 €).", tone: "bad" };
+          return { log: "Hai pagato i 25.000 € in più in bolletta.", tone: "bad" };
         },
       },
     ],
   },
   {
     id: "clinical_adverse_event",
-    title: "Allerta dal reparto clinico",
+    title: "Una segnalazione dall’ospedale",
     category: "science",
-    description: "Uno degli ospedali partner segnala effetti lievi su due volontari. Niente panico, ma serve rispondere prima che il comitato etico aggrotti il sopracciglio.",
+    description: "Due volontari segnalano disturbi lievi durante uno studio. Il comitato che li tutela vuole una risposta.",
     canTrigger: (g) => g.pipeline.some((p) => p.stage.startsWith("phase")),
     choices: [
       {
         id: "deep_audit",
-        label: "Rifai i test di tossicità",
+        label: "Ripeti i controlli",
         cost: 60_000,
-        blurb: "Controllo esemplare e trasparente: +5 qualità e +3 reputazione.",
+        blurb: "Ottieni 5 punti qualità e 3 di reputazione.",
         changes: (g) => {
           g.quality = clamp(g.quality + 5, 0, 100);
           g.reputation = clamp(g.reputation + 3, 0, 100);
         },
         apply: (g) => {
           postCash(g, "event", -60_000);
-          return { log: `Tutto chiarito su dosaggio e dati: il comitato applaude il rigore di ${g.name}.`, tone: "good" };
+          return { log: "Il comitato apprezza la precisione dei nuovi controlli.", tone: "good" };
         },
       },
       {
         id: "protocol_update",
-        label: "Aggiorna solo la scheda posologica",
+        label: "Aggiorna i documenti",
         risk: risks.protocol_update,
-        blurb: "Invia la scheda aggiornata al comitato per la revisione.",
+        blurb: "Non anticipi nulla. Hai il 60% di probabilità di perdere fino a 5 punti di reputazione.",
         apply: (g) => {
           if (nextRandom(g, g.seq) > risks.protocol_update.threshold) {
             risks.protocol_update.changes(g);
-            return { log: "Richiamo formale del comitato etico: reputazione un po' ammaccata.", tone: "bad" };
+            return { log: "Il comitato ti richiama. La reputazione cala.", tone: "bad" };
           }
-          return { log: "Scheda approvata senza intoppi: sospiro di sollievo generale.", tone: "info" };
+          return { log: "Il comitato accetta i documenti aggiornati.", tone: "info" };
         },
       },
     ],
   },
   {
     id: "university_spin_off",
-    title: "Tesoro dimenticato in ateneo",
+    title: "Una proposta dall’università",
     category: "science",
-    description: "Un trio di ricercatori universitari ha in mano un inibitore promettente, ma zero spazio per produrlo oltre la libreria del corridoio.",
+    description: "Tre ricercatori ti offrono i diritti su una scoperta. Il rettore ha già ordinato il caffè.",
     canTrigger: (g) => g.science >= 10 && g.week > 30,
     choices: [
       {
         id: "buy_patent_rights",
-        label: "Rileva i diritti del brevetto",
+        label: "Compra i diritti",
         cost: 130_000,
-        blurb: "Porta subito +12 conoscenza e +6 reputazione nel portfolio scientifico.",
+        blurb: "Ricevi 12 punti di conoscenza e 6 di reputazione. I progetti in corso restano gli stessi.",
         changes: (g) => {
           g.science += 12;
           g.reputation = clamp(g.reputation + 6, 0, 100);
         },
         apply: (g) => {
           postCash(g, "event", -130_000);
-          addFloating("+12 Sci", "gold", 1, 1);
-          return { log: `Firma messa in aula magna: +12 conoscenza e nuovo brevetto di casa ${g.name}!`, tone: "good" };
+          addFloating("+12 conoscenza", "gold", 1, 1);
+          return { log: "Accordo firmato in aula magna! La squadra acquisisce nuove conoscenze.", tone: "good" };
         },
       },
       {
         id: "pass_deal",
-        label: "Rimani sulle molecole interne",
-        blurb: "Nessun esborso: concentrazione totale sui progetti già aperti.",
+        label: "Rifiuta la proposta",
+        blurb: "Ti concentri sui progetti aperti, senza spese extra.",
         apply: () => {
-          return { log: "Proposta salutata con un caffè in rettorato: si resta concentrati sulle linee interne.", tone: "info" };
+          return { log: "Niente accordo. Resta il caffè con il rettore.", tone: "info" };
         },
       },
     ],
   },
   {
     id: "fda_priority_voucher",
-    title: "Corsia preferenziale FDA",
+    title: "Una vetrina negli Stati Uniti",
     category: "opportunity",
-    description: "Un fondo biotech in uscita mette sul mercato un ambito «Priority Review Voucher» — il lasciapassare più chiacchierato del settore.",
+    description: "Puoi presentare la tua azienda a nuovi clienti americani. Vale la spesa?",
     canTrigger: (g) => g.week > 35 && g.stats.batches >= 8,
     choices: [
       {
         id: "buy_voucher",
-        label: "Acquista il voucher",
+        label: "Prenota la presentazione",
         cost: 180_000,
-        blurb: "Visibilità internazionale immediata: +4% quota di mercato e +8 reputazione.",
+        blurb: "Guadagni fino a 4 punti di quota di mercato e 8 di reputazione.",
         changes: (g) => {
-          g.playerShare = clamp(g.playerShare + 4, 0, 50);
+          gainShare(g, 4);
           g.reputation = clamp(g.reputation + 8, 0, 100);
         },
         apply: (g) => {
           postCash(g, "event", -180_000);
-          addFloating("Accesso prioritario", "gold", 1, 1);
-          return { log: "Voucher in cassaforte: i buyer d'oltreoceano chiedono subito la brochure!", tone: "good" };
+          addFloating("Nuovi clienti", "gold", 1, 1);
+          return { log: "Dopo la presentazione i clienti americani vogliono conoscerti.", tone: "good" };
         },
       },
       {
         id: "pass_voucher",
-        label: "Procedi per la strada normale",
-        blurb: "Risparmia i 180.000 € e lascia parlare il curriculum dei lotti.",
+        label: "Rinuncia alla vetrina",
+        blurb: "Tieni i soldi e prosegui con il piano attuale.",
         apply: () => {
-          return { log: "Niente scorciatoie costose: si avanza passo dopo passo col lavoro pulito.", tone: "info" };
+          return { log: "La presentazione salta. Il programma resta invariato.", tone: "info" };
         },
       },
     ],
   },
   {
     id: "rival_counterfeit",
-    title: "Pasticcio in casa del rivale",
+    title: "Un rivale in difficoltà",
     category: "market",
-    description: "Il concorrente numero uno ha finito in prima pagina per fiale poco trasparenti — letteralmente. I suoi clienti cercano un porto sicuro.",
+    description: "Un concorrente è finito sui giornali per un problema di qualità. I suoi clienti cercano alternative.",
     canTrigger: (g) => g.rivals.length > 0 && g.week > 25,
     choices: [
       {
         id: "campaign_trust",
-        label: "Lancia la campagna affidabilità",
+        label: "Fai pubblicità",
         cost: 40_000,
-        blurb: "Strappa +3% di quota di mercato al rivale principale.",
+        blurb: "La tua quota di mercato sale fino a 3 punti. Quella del primo rivale scende fino a 3 punti.",
         changes: (g) => {
-          g.playerShare = clamp(g.playerShare + 3, 0, 50);
+          gainShare(g, 3);
           if(!g.rivals.length)return;
           const topRival = g.rivals.reduce((prev, curr) => (curr.share > prev.share ? curr : prev), g.rivals[0]!);
-          topRival.share = clamp(topRival.share - 3, 5, 50);
+          topRival.share = Math.min(topRival.share, Math.max(topRival.share - 3, 5));
         },
         apply: (g) => {
           postCash(g, "event", -40_000);
-          return { log: "Centralino bollente! I clienti del concorrente distratto hanno trovato il nostro numero.", tone: "good" };
+          return { log: "Il centralino squilla. I clienti del concorrente hanno trovato il tuo numero!", tone: "good" };
         },
       },
       {
         id: "low_profile",
-        label: "Resta elegante e in silenzio",
-        blurb: "Nessuna spesa: il fair play ti porta comunque +2 reputazione.",
+        label: "Evita commenti",
+        blurb: "Guadagni 2 punti di reputazione senza spendere.",
         changes: (g) => {
           g.reputation = clamp(g.reputation + 2, 0, 100);
         },
-        apply: (g) => {
-          return { log: `${g.name} non infierisce e il settore apprezza lo stile.`, tone: "good" };
+        apply: () => {
+          return { log: "I clienti apprezzano la tua discrezione.", tone: "good" };
         },
       },
     ],
   },
   {
     id: "hospital_network_pact",
-    title: "Alleanza coi policlinici",
+    title: "Una mano ai giovani medici",
     category: "opportunity",
-    description: "Una rete di ospedali universitari cerca una CDMO affidabile disposta a sostenere giovani medici ricercatori nelle malattie rare.",
+    description: "Gli ospedali universitari cercano fondi per tre giovani medici che studiano le malattie rare.",
     canTrigger: (g) => g.reputation >= 40 && g.week > 20,
     choices: [
       {
         id: "fund_fellowship",
-        label: "Finanzia 3 borse cliniche",
+        label: "Finanzia tre borse",
         cost: 55_000,
-        blurb: "Rafforza la partnership medica: +6 conoscenza e +5 reputazione.",
+        blurb: "Ottieni 6 punti di conoscenza e 5 di reputazione.",
         changes: (g) => {
           g.science += 6;
           g.reputation = clamp(g.reputation + 5, 0, 100);
         },
         apply: (g) => {
           postCash(g, "event", -55_000);
-          return { log: "Tre borse di ricerca firmate: +6 conoscenza e ottime relazioni con i primari!", tone: "good" };
+          return { log: "I tre medici possono continuare gli studi sulle malattie rare.", tone: "good" };
         },
       },
       {
         id: "standard_agreement",
-        label: "Accordo base senza borse",
-        blurb: "Nessuna spesa anticipata: stretta di mano formale e si riparte.",
+        label: "Rinuncia alle borse",
+        blurb: "Non sostieni spese extra.",
         apply: () => {
-          return { log: "Accordo ordinario archiviato in buona compagnia.", tone: "info" };
+          return { log: "Gli ospedali cercheranno altri finanziatori.", tone: "info" };
         },
       },
     ],
   },
   {
     id: "tax_rd_credit",
-    title: "Buste verdi sui crediti R&S",
+    title: "Controllo sulle spese di ricerca",
     category: "regulatory",
-    description: "L'ufficio tributario vuole vederci chiaro sui conti delle provette: serve dimostrare che le spese di ricerca erano davvero ricerca e non merende.",
+    description: "Il fisco ti chiede di giustificare le spese di ricerca. Chi prepara i documenti?",
     canTrigger: (g) => g.week > 30 && g.science >= 8,
     choices: [
       {
         id: "hire_expert_certifier",
         transfer: transfers.hire_expert_certifier,
-        label: "Chiama un perito certificatore",
+        label: "Incarica un esperto",
         cost: 35_000,
-        blurb: "Blinda i fascicoli e sblocca subito 90.000 € di rimborso (+55.000 € netti).",
+        blurb: "Paghi 35.000 € per ottenere un rimborso di 90.000 €. Ti restano 55.000 € in più.",
         apply: (g) => {
           postCash(g, "event", -35_000);
           postCash(g, "grants", transfers.hire_expert_certifier);
-          return { log: "Perizia blindata: 90.000 € di crediti R&S incassati senza nemmeno un'obiezione.", tone: "good" };
+          return { log: "Il fisco approva il rimborso. Dopo le spese guadagni 55.000 €.", tone: "good" };
         },
       },
       {
         id: "self_certification",
-        label: "Presenta la documentazione interna",
+        label: "Usa i tuoi registri",
         risk: risks.self_certification,
-        blurb: "Usa i registri aziendali. Se il controllo fallisce, paghi un conguaglio.",
+        blurb: "Nessun anticipo. Hai il 60% di probabilità di dover pagare 40.000 €.",
         apply: (g) => {
           if (nextRandom(g, g.seq) > risks.self_certification.threshold) {
             postCash(g, "event", -risks.self_certification.loss);
-            return { log: "Qualche timbro fuori riga: concordato chiuso pagando 40.000 €.", tone: "bad" };
+            return { log: "I registri sono incompleti. Paghi 40.000 € in più.", tone: "bad" };
           }
-          return { log: "Cartelle ordinate al millimetro: pratica chiusa senza un centesimo di extra.", tone: "good" };
+          return { log: "I conti tornano. La verifica si chiude senza spese.", tone: "good" };
         },
       },
     ],
@@ -715,16 +718,16 @@ const definitions: DecisionEvent[] = [
   // M5.4b — 10 nuovi dilemmi contestuali ai sistemi reali M4–M5.3
   {
     id: "partnership_milestone_dinner",
-    title: "Cena di chiusura con il partner",
+    title: "A cena con il cliente",
     category: "opportunity",
-    description: "I referenti dell’accordo attivo in Sala incontri propongono una serata di allineamento anticipato: un modo elegante per consolidare fiducia e qualità.",
+    description: "Il cliente vuole fare il punto sull’accordo in corso. Lo inviti a cena o gli scrivi?",
     canTrigger: (g) => g.partnership?.status === "active",
     choices: [
       {
         id: "host_executive_dinner",
-        label: "Organizza la serata in campus",
+        label: "Offri la cena",
         cost: 28_000,
-        blurb: "Investimento relazionale: +5 reputazione, +3 qualità e +1 sett. extra alla scadenza dell’accordo.",
+        blurb: "Guadagni 5 punti di reputazione e 3 di qualità. Hai una settimana in più per completare l’accordo.",
         changes: (g) => {
           g.reputation = clamp(g.reputation + 5, 0, 100);
           g.quality = clamp(g.quality + 3, 0, 100);
@@ -733,48 +736,48 @@ const definitions: DecisionEvent[] = [
         apply: (g) => {
           postCash(g, "event", -28_000);
           addFloating("+1 sett. accordo", "gold", 1, 1);
-          return { log: "Cena impeccabile: il partner concede una settimana in più di margine sull’accordo!", tone: "good" };
+          return { log: "Tra la cena e il dolce, il cliente ti concede una settimana in più.", tone: "good" };
         },
       },
       {
         id: "send_slide_deck",
-        label: "Invia solo il report settimanale",
-        blurb: "Nessun costo: il partner apprezza comunque la trasparenza (+2 reputazione).",
+        label: "Invia il riepilogo",
+        blurb: "Guadagni 2 punti di reputazione senza spese extra.",
         changes: (g) => {
           g.reputation = clamp(g.reputation + 2, 0, 100);
         },
         apply: () => {
-          return { log: "Slide pulite e numeri chiari: accordo confermato senza spese extra.", tone: "info" };
+          return { log: "Il cliente apprezza il riepilogo. La scadenza resta invariata.", tone: "info" };
         },
       },
     ],
   },
   {
     id: "reserve_grid_surge",
-    title: "Sbalzo di rete sulla linea esterna",
+    title: "Uno sbalzo di corrente",
     category: "production",
-    description: "Il gestore elettrico avvisa di una manutenzione improvvisa in zona: il tuo Accumulatore in Centralina può coprire il picco oppure puoi noleggiare energia d’emergenza.",
+    description: "La rete elettrica avrà uno sbalzo. Servono almeno 3 unità di carica per evitare un calo di reputazione.",
     canTrigger: (g) => g.rooms.some((r) => r.type === "power" && r.slots.some((s) => s.item?.defId === "accumulatore")),
     choices: [
       {
         id: "charge_reserve_boost",
-        label: "Ricarica rapida della riserva",
+        label: "Ricarica la riserva",
         cost: 22_000,
-        blurb: "Allinea gli inverter e porta l’Accumulatore a +4 kW·sett. di carica (entro il limite) e +2 qualità.",
+        blurb: "Aggiungi fino a 4 unità di carica e guadagni 2 punti qualità.",
         changes: (g) => {
           const pwr = g.rooms.find((r) => r.type === "power" && r.slots.some((s) => s.item?.defId === "accumulatore"));
-          if (pwr) pwr.reserveCharge = Math.min(BALANCE.reserve.masteryMaxCharge, (pwr.reserveCharge ?? 0) + 4);
+          if (pwr) pwr.reserveCharge = Math.min(reserveLimits(g).maxCharge, (pwr.reserveCharge ?? 0) + 4);
           g.quality = clamp(g.quality + 2, 0, 100);
         },
         apply: (g) => {
           postCash(g, "event", -22_000);
-          return { log: "Accumulatori tirati a lucido: campus blindato anche contro i picchi serali.", tone: "good" };
+          return { log: "La centralina è pronta per lo sbalzo.", tone: "good" };
         },
       },
       {
         id: "ride_with_existing_charge",
-        label: "Affidati alla carica già accumulata",
-        blurb: "Nessun esborso: se hai accumulatore carico non succede nulla, altrimenti lieve calo di reputazione (-1).",
+        label: "Usa la carica attuale",
+        blurb: "Sotto 3 unità di carica perdi un punto di reputazione. Con almeno 3 eviti il calo.",
         changes: (g) => {
           const pwr = g.rooms.find((r) => r.type === "power" && r.slots.some((s) => s.item?.defId === "accumulatore"));
           if ((pwr?.reserveCharge ?? 0) < 3) g.reputation = clamp(g.reputation - 1, 0, 100);
@@ -782,117 +785,117 @@ const definitions: DecisionEvent[] = [
         apply: (g) => {
           const pwr = g.rooms.find((r) => r.type === "power" && r.slots.some((s) => s.item?.defId === "accumulatore"));
           if ((pwr?.reserveCharge ?? 0) >= 3) {
-            return { log: "La riserva interna ha assorbito lo sbalzo senza far battere ciglio a una sola bilancia.", tone: "good" };
+            return { log: "La riserva basta per superare lo sbalzo.", tone: "good" };
           }
-          return { log: "Piccolo sfarfallio nei corridoi: niente danni, ma qualche telefonata di troppo.", tone: "bad" };
+          return { log: "Le luci tremolano. Qualche cliente chiama per protestare.", tone: "bad" };
         },
       },
     ],
   },
   {
     id: "workshop_spare_parts_offer",
-    title: "Cassa d’occasione per l’Officina",
+    title: "Ricambi in offerta",
     category: "production",
-    description: "Un fornitore storico di valvole e guarnizioni chiude il magazzino trimestrale e propone un kit completo scontato per la tua Officina manutenzione.",
+    description: "Un fornitore offre all’officina uno sconto su valvole e guarnizioni.",
     canTrigger: (g) => g.rooms.some((r) => r.type === "workshop"),
     choices: [
       {
         id: "buy_spare_kit",
-        label: "Ritira il kit di ricambi",
+        label: "Compra i ricambi",
         cost: 25_000,
-        blurb: "Scorta strategica di guarnizioni e sensori: +3 qualità e +2 reputazione operativa.",
+        blurb: "Guadagni 3 punti qualità e 2 di reputazione.",
         changes: (g) => {
           g.quality = clamp(g.quality + 3, 0, 100);
           g.reputation = clamp(g.reputation + 2, 0, 100);
         },
         apply: (g) => {
           postCash(g, "event", -25_000);
-          return { log: "Armadio ricambi pieno: le linee girano con la dolcezza di un orologio svizzero.", tone: "good" };
+          return { log: "I nuovi pezzi arrivano in officina. I tecnici ringraziano.", tone: "good" };
         },
       },
       {
         id: "skip_spare_kit",
-        label: "Tieni lo scaffale leggero",
-        blurb: "Conservi cassa e ordini solo i pezzi strettamente necessari quando servono.",
-        apply: () => ({ log: "Offerta declinata con ordine: nessun fermo di capitale in officina.", tone: "info" }),
+        label: "Rimanda l’acquisto",
+        blurb: "Mantieni le scorte attuali senza spendere.",
+        apply: () => ({ log: "Acquisto rimandato al prossimo ordine.", tone: "info" }),
       },
     ],
   },
   {
     id: "prototype_benchmark_leak",
-    title: "Confronto esterno sui prototipi",
+    title: "I tuoi prototipi in copertina",
     category: "science",
-    description: "Una rivista di ingegneria farmaceutica vuole raccontare il metodo di prototipazione del tuo campus con un dossier fotografico sui tuoi banchi.",
+    description: "Una rivista vuole raccontare come nascono i tuoi prototipi. Quanto spazio le dedichi?",
     canTrigger: (g) => g.rooms.some((r) => r.type === "proto"),
     choices: [
       {
         id: "commission_proto_feature",
-        label: "Co-produci il caso studio tecnico",
+        label: "Finanzia il servizio",
         cost: 30_000,
-        blurb: "Ottima vetrina per talenti e partner: +5 conoscenza e +4 reputazione.",
+        blurb: "Guadagni 5 punti di conoscenza e 4 di reputazione.",
         changes: (g) => {
           g.science += 5;
           g.reputation = clamp(g.reputation + 4, 0, 100);
         },
         apply: (g) => {
           postCash(g, "event", -30_000);
-          addFloating("+5 Scienza", "gold", 1, 1);
-          return { log: "Articolo uscito in prima pagina: domande di collaborazione già in arrivo!", tone: "good" };
+          addFloating("+5 conoscenza", "gold", 1, 1);
+          return { log: "I tuoi prototipi finiscono in copertina!", tone: "good" };
         },
       },
       {
         id: "short_quote_only",
-        label: "Concedi solo una breve intervista",
-        blurb: "Nessun costo: visibilità discreta con +2 conoscenza.",
+        label: "Rilascia un’intervista",
+        blurb: "Guadagni 2 punti di conoscenza senza spese.",
         changes: (g) => {
           g.science += 2;
         },
         apply: () => {
-          return { log: "Due colonne pulite e zero distrazioni per il Laboratorio di prototipazione.", tone: "info" };
+          return { log: "La rivista pubblica una breve intervista alla squadra.", tone: "info" };
         },
       },
     ],
   },
   {
     id: "devstudio_focus_group",
-    title: "Tavolo medici sullo sviluppo prodotti",
+    title: "Cosa ne pensano i medici?",
     category: "science",
-    description: "Un gruppo di farmacisti e clinici offre una sessione dedicata per validare posizionamento e confezione delle prossime molecole nello Studio sviluppo prodotti.",
+    description: "Medici e farmacisti possono aiutarti a capire chi comprerebbe i tuoi prossimi prodotti.",
     canTrigger: (g) => g.rooms.some((r) => r.type === "devstudio"),
     choices: [
       {
         id: "run_full_focus_group",
-        label: "Prenota la sessione completa",
+        label: "Organizza l’incontro",
         cost: 35_000,
-        blurb: "Dati freschi dal campo: +4 conoscenza, +2% quota di mercato e +3 reputazione.",
+        blurb: "Guadagni 4 punti di conoscenza, fino a 2 punti di quota di mercato e 3 di reputazione.",
         changes: (g) => {
           g.science += 4;
-          g.playerShare = clamp(g.playerShare + 2, 0, 50);
+          gainShare(g, 2);
           g.reputation = clamp(g.reputation + 3, 0, 100);
         },
         apply: (g) => {
           postCash(g, "event", -35_000);
-          return { log: "Osservazioni preziosissime: il piano commerciale dei prossimi lanci è ora cristallino.", tone: "good" };
+          return { log: "I consigli dei medici aiutano a trovare nuovi clienti.", tone: "good" };
         },
       },
       {
         id: "email_survey",
-        label: "Manda un questionario rapido",
-        blurb: "Gratis: raccogli spunti essenziali con +2 conoscenza.",
+        label: "Invia un questionario",
+        blurb: "Guadagni 2 punti di conoscenza senza spendere.",
         changes: (g) => {
           g.science += 2;
         },
         apply: () => {
-          return { log: "Qualche risposta sintetica ma utile: il simulatore di mercato ringrazia.", tone: "info" };
+          return { log: "Dalle risposte arrivano idee utili per i prossimi prodotti.", tone: "info" };
         },
       },
     ],
   },
   {
     id: "qc_rapid_calibration_check",
-    title: "Gara tra corsie al Controllo qualità",
+    title: "Un confronto tra laboratori",
     category: "regulatory",
-    description: "Il laboratorio di riferimento regionale invita i tuoi analisti a un confronto incrociato su standard rapidi e procedure di autoverifica.",
+    description: "Il laboratorio regionale invita i tuoi analisti a confrontare i risultati dei controlli di qualità.",
     canTrigger: (g) =>
       g.rooms.some(
         (r) =>
@@ -902,9 +905,9 @@ const definitions: DecisionEvent[] = [
     choices: [
       {
         id: "enter_ring_trial",
-        label: "Partecipa con campioni certificati",
+        label: "Partecipa alla prova",
         cost: 18_000,
-        blurb: "Ottima prova esterna: +4 qualità, +3 reputazione e +1 conoscenza.",
+        blurb: "Guadagni 4 punti qualità, 3 di reputazione e uno di conoscenza.",
         changes: (g) => {
           g.quality = clamp(g.quality + 4, 0, 100);
           g.reputation = clamp(g.reputation + 3, 0, 100);
@@ -912,29 +915,29 @@ const definitions: DecisionEvent[] = [
         },
         apply: (g) => {
           postCash(g, "event", -18_000);
-          return { log: "Analisi allineate allo 0,1% con lo standard regionale: il QC esulta!", tone: "good" };
+          return { log: "Ottimo risultato nel confronto con il laboratorio regionale!", tone: "good" };
         },
       },
       {
         id: "observe_results",
-        label: "Leggi solo il bollettino finale",
-        blurb: "Nessun costo: resti concentrato sui lotti interni senza spendere campioni.",
-        apply: () => ({ log: "Report archiviato in bacheca per il prossimo aggiornamento del laboratorio.", tone: "info" }),
+        label: "Leggi i risultati",
+        blurb: "Non partecipi alla prova e non spendi nulla.",
+        apply: () => ({ log: "Il laboratorio ha ricevuto i risultati del confronto.", tone: "info" }),
       },
     ],
   },
   {
     id: "wellness_ergonomics_day",
-    title: "Giornata del benessere in campus",
+    title: "Una giornata per la squadra",
     category: "staff",
-    description: "Tra Centro benessere e Sala giochi, il team propone una mezza giornata dedicata a ergonomia, tornei amichevoli e tisane della casa.",
+    description: "Tra un turno e l’altro, il personale propone una giornata di giochi e relax al campus.",
     canTrigger: (g) => g.rooms.some((r) => r.type === "wellness" || r.type === "arcade"),
     choices: [
       {
         id: "sponsor_wellness_day",
-        label: "Finanzia la giornata completa",
+        label: "Finanzia la giornata",
         cost: 20_000,
-        blurb: "Tutto lo staff recupera +25 energia e +8 morale, più +3 reputazione.",
+        blurb: "Ogni persona recupera fino a 25 punti energia e 8 di morale. Guadagni 3 punti di reputazione.",
         changes: (g) => {
           for (const member of g.staff) {
             member.energy = clamp((member.energy ?? 80) + 25, 0, 100);
@@ -944,65 +947,65 @@ const definitions: DecisionEvent[] = [
         },
         apply: (g) => {
           postCash(g, "event", -20_000);
-          return { log: "Sorrisi in ogni corridoio: clima splendido e personale ricaricato al massimo!", tone: "good" };
+          return { log: "Una giornata di giochi e riposo rimette in forze la squadra.", tone: "good" };
         },
       },
       {
         id: "keep_regular_breaks",
-        label: "Resta sulle pause ordinarie",
-        blurb: "Nessuna spesa: lieve recupero naturale (+3 morale al team).",
+        label: "Mantieni le pause",
+        blurb: "Ogni persona recupera fino a 3 punti di morale senza spese extra.",
         changes: (g) => {
           for (const member of g.staff) member.morale = clamp((member.morale ?? 75) + 3, 0, 100);
         },
         apply: () => {
-          return { log: "Un brindisi con espresso e biscotti durante il cambio turno: semplice ed efficace.", tone: "info" };
+          return { log: "Biscotti al cambio turno. Un piccolo gesto che fa piacere.", tone: "info" };
         },
       },
     ],
   },
   {
     id: "own_product_pharmacy_boom",
-    title: "Richiesta boom nelle farmacie",
+    title: "Una vetrina in farmacia",
     category: "market",
-    description: "Una catena di farmacie indipendenti chiede un rifornimento straordinario dei tuoi prodotti propri per metterli in vetrina per tutto il mese.",
+    description: "Le farmacie vogliono mettere in vetrina il tuo primo farmaco. Aumenti le scorte?",
     canTrigger: (g) => g.products.length > 0 && g.week > 20,
     choices: [
       {
         id: "express_pharmacy_stock",
-        label: "Prepara un lotto extra immediato",
+        label: "Aumenta le scorte",
         cost: 42_000,
-        blurb: "Aggiunge +24 unità alle scorte del primo prodotto proprio (entro il tetto) e +2% quota di mercato.",
+        blurb: "Ricevi fino a 24 unità del primo farmaco e fino a 2 punti di quota di mercato.",
         changes: (g) => {
           const prod = g.products[0];
           if (prod) prod.stock = Math.min(BALANCE.ownProduct.maxStock, (prod.stock ?? 0) + 24);
-          g.playerShare = clamp(g.playerShare + 2, 0, 50);
+          gainShare(g, 2);
         },
         apply: (g) => {
           postCash(g, "event", -42_000);
           addFloating("Rifornimento", "gold", 1, 1);
-          return { log: "Vetrine piene in decine di farmacie: scorte rafforzate e marchio più riconosciuto!", tone: "good" };
+          return { log: "Le farmacie mettono il tuo primo prodotto in vetrina.", tone: "good" };
         },
       },
       {
         id: "keep_standard_allocation",
-        label: "Mantieni le consegne ordinarie",
-        blurb: "Nessun costo: lasci che la produzione interna e il terzista seguano la soglia impostata.",
-        apply: () => ({ log: "Allocazione regolare confermata: nessun picco imprevisto sul magazzino.", tone: "info" }),
+        label: "Mantieni le consegne",
+        blurb: "Lasci invariata la fornitura, senza spese aggiuntive.",
+        apply: () => ({ log: "Le consegne continuano come previsto.", tone: "info" }),
       },
     ],
   },
   {
     id: "own_product_stockout_press",
-    title: "Scaffali vuoti sotto i riflettori",
+    title: "Scaffali vuoti in farmacia",
     category: "market",
-    description: "Alcune farmacie segnalano attese sui tuoi prodotti propri rimasti temporaneamente senza scorte. Serve rassicurare i pazienti in fretta.",
+    description: "Le farmacie aspettano un rifornimento. Un’altra azienda può consegnare subito il farmaco più scarso.",
     canTrigger: (g) => g.products.some((p) => (p.stockoutWeeks ?? 0) >= 1),
     choices: [
       {
         id: "emergency_contract_batch",
-        label: "Acquista un ponte dal terzista",
+        label: "Compra da un’altra azienda",
         cost: 38_000,
-        blurb: "Riempie subito +20 unità sul prodotto più scarso (entro il tetto) e recupera +3 reputazione.",
+        blurb: "Ricevi fino a 20 unità del farmaco con meno scorte e 3 punti di reputazione.",
         changes: (g) => {
           const low = g.products.slice().sort((a, b) => (a.stock ?? 0) - (b.stock ?? 0))[0];
           if (low) low.stock = Math.min(BALANCE.ownProduct.maxStock, (low.stock ?? 0) + 20);
@@ -1010,35 +1013,35 @@ const definitions: DecisionEvent[] = [
         },
         apply: (g) => {
           postCash(g, "event", -38_000);
-          return { log: "Fornitura ponte arrivata in tempo record: scaffali ripristinati e clienti sollevati!", tone: "good" };
+          return { log: "Il fornitore consegna in tempo. I clienti tirano un sospiro di sollievo.", tone: "good" };
         },
       },
       {
         id: "transparent_apology",
-        label: "Comunica la data del prossimo lotto",
-        blurb: "Nessuna spesa: eviti costi extra ma perdi leggermente reputazione (-2).",
+        label: "Avvisa dei ritardi",
+        blurb: "Non spendi nulla ma perdi 2 punti di reputazione.",
         changes: (g) => {
           g.reputation = clamp(g.reputation - 2, 0, 100);
         },
         apply: () => {
-          return { log: "Avviso onesto inviato alle farmacie: qualcuno aspetta, qualcun altro prova un rivale.", tone: "bad" };
+          return { log: "Le farmacie ricevono il tuo avviso. Alcuni clienti preferiscono un rivale.", tone: "bad" };
         },
       },
     ],
   },
   {
     id: "receiving_dock_discount",
-    title: "Finestra lampo al molo arrivi",
+    title: "Un corriere in anticipo",
     category: "production",
-    description: "Il tuo Pianificatore arrivi ha individuato uno slot libero di un corriere locale carico di materie prime certificate a prezzo ribassato.",
+    description: "Si è liberato un posto per una consegna. Vuoi approfittarne per fare scorta di materiali?",
     canTrigger: (g) =>
       g.rooms.some((r) => r.type === "warehouse" && r.slots.some((s) => s.item?.defId === "pianificatore")),
     choices: [
       {
         id: "grab_dock_bundle",
-        label: "Blocca lo scarico agevolato",
+        label: "Prenota la consegna",
         cost: 55_000,
-        blurb: "Rifornimento immediato: +12 API, +12 solventi e +10 eccipienti pronti in magazzino.",
+        blurb: "Ricevi 12 unità di principio attivo, 12 di solvente e 10 di eccipiente.",
         changes: (g) => {
           g.api += 12;
           g.solvent += 12;
@@ -1046,15 +1049,15 @@ const definitions: DecisionEvent[] = [
         },
         apply: (g) => {
           postCash(g, "event", -55_000);
-          addFloating("+34 materie", "gold", 1, 1);
-          return { log: "Scarico lampo perfetto: magazzino rimpinguato con un bel risparmio sul listino!", tone: "good" };
+          addFloating("+34 materiali", "gold", 1, 1);
+          return { log: "Il corriere ha consegnato i materiali in magazzino.", tone: "good" };
         },
       },
       {
         id: "leave_dock_free",
-        label: "Lascia libera la finestra",
-        blurb: "Nessun esborso: il magazzino continua con il piano ordinario degli arrivi.",
-        apply: () => ({ log: "Finestra lasciata libera per gli arrivi già prenotati.", tone: "info" }),
+        label: "Lascia il posto libero",
+        blurb: "Mantieni gli arrivi programmati senza costi extra.",
+        apply: () => ({ log: "Restano confermate le consegne già prenotate.", tone: "info" }),
       },
     ],
   },
@@ -1074,3 +1077,9 @@ export const DECISION_EVENTS: DecisionEvent[] = definitions.map(event=>({
     }};
   })
 }));
+
+// The saved ID is authoritative. Old snapshots can still contain stale wording.
+export function decisionStory(saved: {id:string;title:string;description:string}){
+  const event=DECISION_EVENTS.find(row=>row.id===saved.id)??saved;
+  return {title:event.title,description:event.description};
+}

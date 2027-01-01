@@ -13,16 +13,20 @@ export const SCENARIOS = {
   officina: {
     name: "L’officina",
     focus: "Scegli fra una linea più veloce e controlli più affidabili.",
-    badges: ["Prima commessa", "Di parola", "Conti in ordine"],
+    firstStar: "Consegna 3 lotti. Installa il Filtro in linea o calibra la Bilancia.",
+    badges: ["Primi passi", "Di parola", "Conti in ordine"],
   },
   crescita: {
     name: "Campus in crescita",
     focus: "Dai alla squadra il tempo di riposare e imparare senza rallentare le consegne.",
+    firstStar: "Consegna 3 lotti. Una persona deve recuperare energia in un’area di pausa.",
     badges: ["Pausa meritata", "Si torna in aula", "Squadra affiatata"],
   },
   fabbrica: {
     name: "Fabbrica in fermento",
     focus: "Fai lavorare più linee senza intasare il controllo qualità.",
+    firstStar:
+      "Consegna 4 lotti in tutto. Nelle ultime 4 settimane consegna da almeno 2 linee diverse.",
     badges: ["Doppia linea", "A pieno ritmo", "Niente ingorghi"],
   },
   sandbox: {
@@ -134,7 +138,31 @@ export type Objective = {
   current: number;
   target: number;
   met: boolean;
+  detail?: string;
 };
+
+/** The two periods shown in the panel are the same ones used for the award. */
+function surplusGoal(run: ScenarioRun): Objective {
+  const pairs = [run.recent.slice(-4, -2), run.recent.slice(-2)];
+  const results = pairs.map((pair) => (pair.length === 2 ? pair[0].net + pair[1].net : null));
+  const current = results.filter((net) => net !== null && net > 0).length;
+  const detail = results
+    .flatMap((net, i) => {
+      if (net === null) return [];
+      const end = run.week - (i === 0 ? 2 : 0);
+      const outcome = net > 0 ? "in utile" : net < 0 ? "in perdita" : "in pareggio";
+      return [`Settimane ${end - 1}–${end} ${outcome}.`];
+    })
+    .join(" ");
+  return {
+    id: "officina.surplus",
+    label: "Coppie di settimane in utile sulle ultime 4",
+    current,
+    target: 2,
+    met: current === 2,
+    detail,
+  };
+}
 
 /** Shared by the HUD and the award check. Each level keeps its own stable objective IDs. */
 export function scenarioObjectives(run: ScenarioRun, game: Game): Objective[][] {
@@ -147,11 +175,11 @@ export function scenarioObjectives(run: ScenarioRun, game: Game): Objective[][] 
     target,
     met: current >= target,
   });
-  const lots = (n: number) => goal("deliveries-" + n, "Consegne ai clienti", deliveries, n);
+  const lots = (n: number) => goal("deliveries-" + n, "Lotti consegnati ai clienti", deliveries, n);
   const punctual = (n: number) =>
     goal(
       "punctual-" + n,
-      "Consegne puntuali nelle ultime " + n,
+      "Lotti puntuali tra gli ultimi " + n + " consegnati",
       onTime.slice(-n).filter(Boolean).length,
       n === 5 ? 4 : 8,
     );
@@ -159,72 +187,60 @@ export function scenarioObjectives(run: ScenarioRun, game: Game): Objective[][] 
     ? Math.floor(game.staff.reduce((sum, s) => sum + (s.morale ?? 75), 0) / game.staff.length)
     : 0;
   const team = (target: number) =>
-    goal("morale-" + target, "Morale medio della squadra", morale, target);
+    goal("morale-" + target, "Morale medio di tutta la squadra", morale, target);
   if (id === "officina") {
-    // Payments are intermittent. Each half of the same four-week window must cover costs.
-    const positivePairs = [recent.slice(-2), recent.slice(-4, -2)].filter(
-      (pair) => pair.length === 2 && pair[0].net + pair[1].net > 0,
-    ).length;
     return [
       [
         lots(3),
-        goal("upgrade", "Installa il filtro pilota o calibra la bilancia", Number(run.upgraded), 1),
-      ],
-      [lots(10), goal("cash", "Mantieni la cassa sopra zero", game.cash, 1), punctual(5)],
-      [
-        lots(20),
-        punctual(10),
-        team(70),
         goal(
-          "surplus",
-          "Periodi in utile nelle ultime 4 settimane, a coppie di 2",
-          positivePairs,
-          2,
+          "upgrade",
+          "Installa il Filtro in linea o calibra la Bilancia",
+          Number(run.upgraded),
+          1,
         ),
       ],
+      [
+        lots(10),
+        goal("cash", "Chiudi la settimana con la cassa sopra zero", game.cash, 1),
+        punctual(5),
+      ],
+      [lots(20), punctual(10), team(70), surplusGoal(run)],
     ];
   }
   if (id === "crescita") {
     const breaks = (n: number) =>
-      goal("rest-" + n, "Pause effettive in uno spazio di ristoro", run.visits, n);
+      goal("rest-" + n, "Pause in cui qualcuno recupera energia", run.visits, n);
+    const training = (key: string, n: number) => ({
+      ...goal(key, "Corsi completati in Aula", run.courses, n),
+      detail: "Due allievi insieme valgono due corsi. Chi fa da tutor è escluso.",
+    });
     return [
       [lots(3), breaks(1)],
-      [lots(8), breaks(2), goal("training", "Corsi completati in aula", run.courses, 1), team(70)],
-      [
-        lots(15),
-        breaks(3),
-        goal("training-2", "Corsi completati in aula", run.courses, 2),
-        team(75),
-        punctual(10),
-      ],
+      [lots(8), breaks(2), training("training", 1), team(70)],
+      [lots(15), breaks(3), training("training-2", 2), team(75), punctual(10)],
     ];
   }
   const lines = recent.flatMap((week) => week.lines);
   const perLine = new Map<string, number>();
   for (const line of lines) perLine.set(line, (perLine.get(line) ?? 0) + 1);
   const flow = (level: number) =>
-    goal(
-      "lines-" + level,
-      "Linee diverse con consegne nelle ultime 4 settimane",
-      perLine.size,
-      2,
-    );
+    goal("lines-" + level, "Linee che hanno consegnato nelle ultime 4 settimane", perLine.size, 2);
   const regular = [...perLine.values()].filter((count) => count >= 2).length;
   return [
     [lots(4), flow(1)],
     [
       lots(15),
-      goal("lines-2", "Linee con almeno 2 consegne ciascuna nelle ultime 4 settimane", regular, 2),
+      goal("lines-2", "Linee con almeno 2 lotti consegnati nelle ultime 4 settimane", regular, 2),
       punctual(5),
     ],
     [
       lots(20),
       flow(3),
-      goal("pace-5", "Consegne nelle ultime 4 settimane", lines.length, 5),
+      goal("pace-5", "Lotti consegnati nelle ultime 4 settimane", lines.length, 5),
       punctual(10),
       goal(
         "queue",
-        "Settimane consecutive con al massimo un lotto in coda al QC",
+        "Settimane di fila con al massimo un lotto in attesa di controllo",
         recent.reduce((n, w) => (w.waiting > 1 ? 0 : n + 1), 0),
         4,
       ),
@@ -290,6 +306,8 @@ export function advanceScenario(run: ScenarioRun, career: Career, previous: Game
   if (previous.stats.batches + lines.length !== next.stats.batches) return unchanged;
 
   const visits = Object.values(report.staffLoungeVisits ?? {}).filter((v) => v.rest > 0).length;
+  // Each student who completes a course counts once. Two students can finish
+  // together, and the same person can complete another course in a later week.
   const courses = next.staff.filter((s) => {
     if (s.course?.modules !== 2 || (s.course.mode === "tutor" && s.course.second)) return false;
     const before = previous.staff.find((p) => p.id === s.id)?.course;

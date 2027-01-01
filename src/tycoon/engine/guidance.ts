@@ -116,7 +116,7 @@ export function roomIssue(g:Game,room:Room):{title:string;detail:string;tone:Cam
   const required=machines[room.type];
   if(required){
     const installed=room.slots.map((s,i)=>({s,i})).filter(({s})=>s.item&&required.includes(s.item.defId));
-    if(!installed.length)return {missing:"gear",title:"Manca l'attrezzatura",detail:room.type==="qc"?"Installa una bilancia o un HPLC.":room.type==="discovery"?"Installa un banco di ricerca.":"Installa il macchinario di produzione.",tone:"warning"};
+    if(!installed.length)return {missing:"gear",title:"Manca l'attrezzatura",detail:room.type==="qc"?"Installa Bilancia e pH per controllare i lotti.":room.type==="discovery"?"Installa il Banco chimico.":"Installa il macchinario di produzione.",tone:"warning"};
     if(!installed.some(({i})=>gearOn(g,room.id,i)))return {missing:"power",title:"Attrezzatura spenta",detail:"Controlla corrente e collegamenti del campus.",tone:"warning"};
   }
   const role=roomDef(room.type).role;
@@ -140,7 +140,7 @@ function productionBlock(s:ReturnType<typeof productionStatus>,step=0){
 function setupHint(g:Game,room:Room):CampusHint|null{
   const pilot=room.type==="pilot",role=pilot?"operator":"qa",step=pilot?2:5;
   const tone=g.jobs.length?"warning":"next";
-  const open=pilot?"Apri pilota":"Apri QC";
+  const open=pilot?"Apri pilota":"Apri laboratorio";
   const issue=roomIssue(g,room);
   if(!roomOnline(g,room))return hint(issue.title,issue.detail,open,"map",pilot?1:4,"warning",room.id);
   if(room.fault||room.halt>0)return hint(issue.title,issue.detail,open,"map",step,"warning",room.id);
@@ -175,7 +175,7 @@ export function campusHint(g:Game,playing=false):CampusHint{
       const lab=setupHint(g,qc);
       if(lab)return lab;
       const issue=roomIssue(g,qc);
-      return hint(issue.title,issue.detail,"Apri QC","map",5,"warning",qc.id);
+      return hint(issue.title,issue.detail,"Apri laboratorio","map",5,"warning",qc.id);
     }
     const job=g.jobs.find(j=>j.intro)??g.jobs[0];
     if(!job)return g.offers.some(o=>o.intro&&o.expires>=g.week)
@@ -204,7 +204,7 @@ export const INTRO_OBJECTIVES=[
  {label:"Strumenti",description:"Reattore pilota alimentato"},
  {label:"Operatore",description:"Operatore assegnato al pilota"},
  {label:"Controllo",description:"Controllo qualità collegato"},
- {label:"Squadra",description:"Strumento QC attivo e analista assegnato"},
+ {label:"Squadra",description:"Strumento di controllo attivo e analista assegnato"},
  {label:"Ordine",description:"Ordine accettato o già consegnato"},
  {label:"Lotto",description:"Primo lotto consegnato"},
  {label:"Crescita",description:"Primo investimento registrato o percorso precedente superato"},

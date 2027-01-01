@@ -1,6 +1,7 @@
 import {type ReactNode,useLayoutEffect,useMemo,useRef,useState} from "react";
 import {ArrowLeft,ChevronLeft,ChevronRight,Coins,LockKeyhole,Pause,TriangleAlert,Trophy} from "lucide-react";
 import {currentDecisionChoices,decisionAffordable,type Game,type PendingDecisionState} from "@/tycoon/model";
+import {decisionStory} from "@/tycoon/events";
 import {decisionPreview} from "@/tycoon/engine/decisionPreview";
 import {signed} from "@/tycoon/engine/decisionReceipt";
 import {CampusBadge} from "./atelier/CampusBadge";
@@ -42,9 +43,9 @@ function Effects({plan}:{plan:Forecast}){
 
 function Summary({plan}:{plan:Forecast}){
  return <span className="decision-money">
-   <strong data-net={Math.sign(plan.net)}>{plan.net?(plan.transfer&&plan.cost?"Netto ":"")+signed(plan.net)+" €":plan.risk?.loss?"0 € se va bene":!plan.changes.length&&!plan.risk?"Nessuna variazione":"Cassa invariata"}</strong>
-   {plan.missing>0?<span className="decision-short"><LockKeyhole size={14}/>Mancano {cash(plan.missing)}</span>:
-     !!plan.cost&&plan.transfer>0&&<span>Anticipo {cash(plan.cost)}</span>}
+   {!!plan.cost&&plan.transfer>0&&<span>Anticipi {cash(plan.cost)}</span>}
+   <strong data-net={Math.sign(plan.net)}>{plan.net?(plan.transfer&&plan.cost?"Guadagno netto ":"")+signed(plan.net)+" €":plan.risk?.loss?"Nessun anticipo":"Nessuna spesa"}</strong>
+   {plan.missing>0&&<span className="decision-short"><LockKeyhole size={14}/>Mancano {cash(plan.missing)}</span>}
  </span>;
 }
 
@@ -53,9 +54,9 @@ function Settlement({plan,game}:{plan:Forecast;game:Game}){
  return <div className="decision-outlook">
    <div className="alert-recap">
     <div>Cassa attuale <b>{cash(game.cash)}</b></div>
-    {!!plan.cost&&<div>Anticipo <b>−{cash(plan.cost)}</b></div>}
+    {!!plan.cost&&<div>{plan.transfer>0?"Anticipo":"Costo"} <b>−{cash(plan.cost)}</b></div>}
     {!!plan.transfer&&<div>{plan.transfer>0?"Incasso":"Addebito"} <b>{signed(plan.transfer)} €</b></div>}
-    <div className="alert-total" data-red={plan.balance<0}>{risk?.loss?"Senza conguaglio":"Saldo finale"} <b>{cash(plan.balance)}</b></div>
+    <div className="alert-total" data-red={plan.balance<0}>{risk?.loss?"Cassa se va bene":"Cassa dopo la scelta"} <b>{cash(plan.balance)}</b></div>
    </div>
    <div className="decision-impact">
     {!!plan.changes.length&&<Effects plan={plan}/>}
@@ -63,7 +64,7 @@ function Settlement({plan,game}:{plan:Forecast;game:Game}){
       <strong><TriangleAlert size={18}/> Rischio {risk.odds}%</strong>
       <div aria-hidden="true"><i style={{width:risk.odds+"%"}}/></div>
       <span>{risk.downside}</span>
-      {!!risk.loss&&<b>Saldo se paghi · {cash(plan.minimum)}</b>}
+      {!!risk.loss&&<b>Cassa se paghi · {cash(plan.minimum)}</b>}
     </div>}
     {plan.minimum<0&&!plan.missing&&<strong className="decision-short">{plan.balance<0?"Cassa in rosso dopo la scelta":"Rischi di finire in rosso"}</strong>}
     {!plan.changes.length&&!risk&&!plan.net&&<p>La cassa e i valori del campus restano invariati.</p>}
@@ -80,6 +81,7 @@ export function DecisionModal({game,decision,onSelect,onDefer,deliveryWaiting,re
  const [selection,select]=useState<number|null>(null);
  const trigger=useRef<{id:string;top:number}|null>(null);
  const start=useRef<{x:number;y:number}|null>(null);
+ const story=decisionStory(decision);
  const choices=currentDecisionChoices(game);
  const plans=useMemo(()=>choices.map(c=>decisionPreview(game,c)),[game,choices]);
  const choice=selection===null?undefined:choices[selection];
@@ -124,29 +126,29 @@ export function DecisionModal({game,decision,onSelect,onDefer,deliveryWaiting,re
      const dx=p.clientX-origin.x;
      if(Math.abs(dx)>=50&&Math.abs(dx)>Math.abs(p.clientY-origin.y)*1.6)turn(dx<0?1:-1);
    }}>
-   <header><CampusBadge name={badge}/><div><small>{category} · S{game.week} <Pause size={12} fill="currentColor"/> In pausa</small>
-    <h2 id="decision-title" tabIndex={-1}>{decision.title}</h2></div></header>
+   <header><CampusBadge name={badge}/><div><small>{category} · Sett. {game.week} <Pause size={12} fill="currentColor"/> In pausa</small>
+    <h2 id="decision-title" tabIndex={-1}>{story.title}</h2></div></header>
    <div className="alert-content">
      {recovery}
      {deliveryWaiting&&<div className="alert-next"><Trophy size={17}/> A seguire · Prima consegna</div>}
      {selection!==null&&choice&&plan?<div className="decision-review" data-selected={choice.id} aria-live="polite">
        <div className="decision-turn">
          <OptionArrow back disabled={selection===0} turn={turn}/>
-         <div><small>Opzione {String.fromCharCode(65+selection)} · {selection+1}/{choices.length}</small><h3>{choice.label}</h3></div>
+         <div><small>Opzione {selection+1} di {choices.length}</small><h3>{String.fromCharCode(65+selection)} · {choice.label}</h3></div>
          <OptionArrow disabled={selection===choices.length-1} turn={turn}/>
        </div>
-       {choice.id==="trust_team"&&<p>{plan.transfer<0?"Qualità sotto 55 e nessun analista di livello 4 o superiore. La multa è certa.":"Requisiti superati grazie alla qualità o a un analista esperto. Nessuna multa."}</p>}
        <Summary plan={plan}/>
+       {choice.id==="trust_team"&&<p>{plan.transfer<0?"Paghi la multa. La qualità è sotto 55 e manca un analista di livello 4 o più.":"Nessuna multa. Basta qualità 55 o un analista di livello 4 o più."}</p>}
        <Settlement plan={plan} game={game}/>
      </div>:<>
-       <p className="decision-story">{decision.description}</p>
+       <p className="decision-story">{story.description}</p>
        <div className="alert-context"><span>Confronta le opzioni</span><strong><Coins size={16}/> {cash(game.cash)}</strong></div>
        {choices.map((c,i)=>{
          const forecast=plans[i]!;
          return <button type="button" className="event-option" key={c.id} data-testid="event-choice" data-choice-id={c.id} disabled={forecast.missing>0}
            onClick={()=>{trigger.current={id:c.id,top:ref.current!.scrollTop};select(i);}}>
-           <span className="decision-option-title"><i>{String.fromCharCode(65+i)}</i><strong>{c.label}</strong>{forecast.missing?<LockKeyhole size={18}/>:<ChevronRight size={20}/>}</span>
            <Summary plan={forecast}/>
+           <span className="decision-option-title"><i>{String.fromCharCode(65+i)}</i><strong>{c.label}</strong>{forecast.missing?<LockKeyhole size={18}/>:<ChevronRight size={20}/>}</span>
            <Effects plan={forecast}/>
            {forecast.risk&&<small><TriangleAlert size={16}/> {forecast.risk.odds}% · {forecast.risk.downside}</small>}
          </button>;
@@ -159,7 +161,7 @@ export function DecisionModal({game,decision,onSelect,onDefer,deliveryWaiting,re
    </div>
    {selection!==null&&choice&&plan&&<div className="alert-actions">
      <button type="button" onClick={()=>select(null)}><ArrowLeft size={17}/> Indietro</button>
-     <button type="button" className="alert-primary" disabled={!!plan.missing} data-testid="confirm-event" onClick={()=>onSelect(choice.id)}>Conferma {String.fromCharCode(65+selection)}</button>
+     <button type="button" className="alert-primary" disabled={!!plan.missing} data-testid="confirm-event" onClick={()=>onSelect(choice.id)}>{choice.label}</button>
    </div>}
  </dialog>;
 }

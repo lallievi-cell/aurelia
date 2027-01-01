@@ -1,6 +1,6 @@
 import {useHireOffer} from "./StaffDecisions";
 import {useLayoutEffect,useRef,type ReactNode} from "react";
-import {assign,ROLE_LABEL,TRAIT_LABEL,TRAIT_NOTE,type Game,type Staff} from "@/tycoon/model";
+import {assign,ROLE_LABEL,TRAIT_LABEL,traitNote,type Game,type Staff} from "@/tycoon/model";
 import {recruitmentOverview} from "@/tycoon/engine/recruitmentOverview";
 import {roomHireQuote} from "@/tycoon/engine/roomHire";
 import {staffVacancies} from "@/tycoon/engine/staffVacancies";
@@ -56,7 +56,7 @@ export function RoomRecruitment({game,job,portrait,apply,onStaff,onManage,onTeam
         <div className="staff-photo">{portrait(m)}<b>Liv. {m.skill}</b></div>
         <div className="staff-identity"><strong>{m.name}</strong><span>{TRAIT_LABEL[m.trait]}</span></div>
         <div className="staff-skill" aria-label={"Abilità "+m.skill+" su 6"}>{Array.from({length:6},(_,i)=><i key={i} data-filled={i<m.skill}/>)}</div>
-        <p>{TRAIT_NOTE[m.trait]}</p>
+        <p>{traitNote(m)}</p>
         <dl>
          {offer?<><div><dt>Cassa dopo l’assunzione</dt><dd>{weeklyPay(offer.remainingCash)}</dd></div>
            <div><dt>Candidatura valida per</dt><dd>{offer.weeks} sett.</dd></div></>:<div><dt>Disponibilità</dt><dd>Immediata</dd></div>}

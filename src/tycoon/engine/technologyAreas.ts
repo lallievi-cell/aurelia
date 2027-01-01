@@ -24,6 +24,12 @@ type Row = ReturnType<typeof technologyOverview>["rows"][number];
 const normalize = (s:string) => s.normalize("NFD").replace(/\p{M}/gu,"").toLocaleLowerCase("it").trim();
 
 const TECH_KEYWORDS: Partial<Record<TechId, string[]>> = {
+  commerciale: ["piu offerte", "piu ordini", "vendite", "piu clienti"],
+  selezione: ["assumere", "assunzioni", "assumi", "nuove persone", "candidati"],
+  classeC: ["grandi ordini", "produzione industriale", "scala industriale", "linea grande"],
+  affari: ["documenti", "invio domanda", "dossier", "autorita", "autorizzazione"],
+  packaging: ["confezioni", "scatole", "spedizioni", "packaging"],
+  gmp: ["norme di produzione", "come aumentare la qualita", "come migliorare la qualita"],
   manutenzione: ["riparazione", "riparazioni", "guasto", "guasti", "officina", "usura", "fermo linea"],
   "interventi-coordinati": ["riparazione", "riparazioni", "guasto", "guasti", "due guasti", "officina", "giro doppio"],
   analitica: ["meno scarti", "scarti", "controllo qualita", "difetti", "hplc"],
@@ -31,10 +37,10 @@ const TECH_KEYWORDS: Partial<Record<TechId, string[]>> = {
   stabilita: ["meno scarti", "scarti", "qualita", "conservazione"],
   rapida: ["controllo veloce", "coda qc", "rilascio rapido", "meno attesa"],
   piattaforma: ["secondo progetto", "due progetti", "piu progetti", "parallelo", "pipeline"],
-  clinica1: ["farmacia", "farmacia clinica", "unita fase 1", "fase i", "primo farmaco", "brevetto"],
-  clinica2: ["fase ii", "trial clinici", "farmaco", "pazienti"],
+  clinica1: ["pharmacy", "farmacia", "farmacia clinica", "unita fase 1", "fase i", "primo farmaco", "brevetto"],
+  clinica2: ["unit dose", "magazzino imp", "fase ii", "trial clinici", "farmaco", "pazienti"],
   clinica3: ["fase iii", "trial clinici", "farmaco", "approvazione"],
-  scoperta: ["primo farmaco", "laboratorio ricerca", "molecole", "conoscenza", "punti conoscenza"],
+  scoperta: ["lead", "come fare ricerca", "generare conoscenza", "primo farmaco", "laboratorio ricerca", "molecole", "conoscenza", "punti conoscenza"],
   ideazione: ["nuove idee", "progetti", "lavagna", "molecole"],
   licenze: ["vendere brevetto", "cedere progetto", "incassare ricerca", "licensing"],
   lancio: ["vendere farmaco", "farmaco proprio", "fda", "serializzazione", "mercato"],

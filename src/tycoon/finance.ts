@@ -32,9 +32,9 @@ export type FinanceState = {
 export const INITIAL_ROUNDS: InvestmentRound[] = [
   {
     id: "pre_seed",
-    name: "Business Angels",
+    name: "Avvio del laboratorio",
     investor: "Milano Bio-Angels",
-    blurb: "Capitale iniziale per avviare il laboratorio senza debiti bancari.",
+    blurb: "Apri il laboratorio senza chiedere un prestito.",
     equityPercent: 8,
     valuationPre: 3_000_000,
     cashRaised: 300_000,
@@ -43,9 +43,9 @@ export const INITIAL_ROUNDS: InvestmentRound[] = [
   },
   {
     id: "seed",
-    name: "Seed Venture",
+    name: "Espansione del campus",
     investor: "Lombardia Innovazione Fund",
-    blurb: "Fondi per espandere il campus e acquistare i primi reattori industriali.",
+    blurb: "Amplia il campus e acquista nuovi impianti.",
     equityPercent: 10,
     valuationPre: 7_500_000,
     cashRaised: 850_000,
@@ -54,9 +54,9 @@ export const INITIAL_ROUNDS: InvestmentRound[] = [
   },
   {
     id: "series_a",
-    name: "Serie A - CDMO Scaleup",
+    name: "Più ordini dai clienti",
     investor: "Pan-European Life Sciences",
-    blurb: "Accelerazione della capacità GMP e avvio dei primi studi preclinici.",
+    blurb: "Aumenta la produzione per i clienti e avvia i primi studi in laboratorio.",
     equityPercent: 12,
     valuationPre: 18_000_000,
     cashRaised: 2_500_000,
@@ -65,9 +65,9 @@ export const INITIAL_ROUNDS: InvestmentRound[] = [
   },
   {
     id: "series_b",
-    name: "Serie B - Pipeline Discovery",
+    name: "Sviluppo dei tuoi farmaci",
     investor: "Geneva Biotech Capital",
-    blurb: "Finanziamento massiccio per portare la prima molecola proprietaria in clinica.",
+    blurb: "Finanzia gli studi clinici sul tuo primo farmaco.",
     equityPercent: 12,
     valuationPre: 45_000_000,
     cashRaised: 6_000_000,
@@ -76,9 +76,9 @@ export const INITIAL_ROUNDS: InvestmentRound[] = [
   },
   {
     id: "pre_ipo",
-    name: "Round Mezzanino / Pre-IPO",
+    name: "Preparazione alla Borsa",
     investor: "Sovereign Wealth Pharma Fund",
-    blurb: "Consolidamento patrimoniale prima della quotazione sui mercati globali.",
+    blurb: "Rafforza le finanze dell’azienda prima della quotazione.",
     equityPercent: 8,
     valuationPre: 120_000_000,
     cashRaised: 12_000_000,
@@ -87,9 +87,9 @@ export const INITIAL_ROUNDS: InvestmentRound[] = [
   },
   {
     id: "ipo",
-    name: "IPO - Quotazione in Borsa",
+    name: "Quotazione in Borsa",
     investor: "Piazza Affari & Euronext",
-    blurb: "Offerta pubblica iniziale: la tua azienda diventa una Public Company quotata.",
+    blurb: "Offri al pubblico una parte delle azioni dell’azienda.",
     equityPercent: 18,
     valuationPre: 250_000_000,
     cashRaised: 45_000_000,
@@ -97,6 +97,12 @@ export const INITIAL_ROUNDS: InvestmentRound[] = [
     completed: false,
   },
 ];
+
+/** Existing saves keep their financial terms and use the latest player-facing labels. */
+export function investmentCopy(round: InvestmentRound) {
+  const { name, blurb } = INITIAL_ROUNDS.find(entry => entry.id === round.id) ?? round;
+  return { name, blurb };
+}
 
 export function initialFinanceState(): FinanceState {
   return {
@@ -108,6 +114,11 @@ export function initialFinanceState(): FinanceState {
     rounds: structuredClone(INITIAL_ROUNDS),
     ipoDone: false,
   };
+}
+
+// Existing debt keeps the rate set by the last draw or week close until the next draw or close.
+export function currentLoanRate(finance: FinanceState | undefined, offeredRate: number) {
+  return finance?.loan ? finance.weeklyInterestRate ?? offeredRate : offeredRate;
 }
 
 export function calculateCreditRating(revenuePastYear: number, cash: number, debt: number, reputation: number): { rating: CreditRating; interestRate: number; maxLoan: number } {

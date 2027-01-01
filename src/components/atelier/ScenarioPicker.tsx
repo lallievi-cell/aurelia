@@ -1,13 +1,7 @@
 import { useRef } from "react";
 import { Check, ChevronRight, Flag, Infinity as Sandbox, LockKeyhole, Map, Star, X } from "lucide-react";
-import { CAMPUSES, SCENARIOS, canStartScenario, type CampusId, type Career, type ScenarioId } from "@/tycoon/engine/scenarios";
+import { CAMPUSES, SCENARIOS, canStartScenario, type Career, type ScenarioId } from "@/tycoon/engine/scenarios";
 import "./scenarioPicker.css";
-
-const firstStar: Record<CampusId, string> = {
-  officina: "Fai 3 consegne e installa il filtro pilota o calibra la bilancia.",
-  crescita: "Fai 3 consegne e concedi una pausa in uno spazio di ristoro.",
-  fabbrica: "Fai 4 consegne totali. Usa 2 linee nelle ultime 4 settimane.",
-};
 
 type Props = {
   career: Career;
@@ -53,7 +47,7 @@ export function ScenarioPicker({ career, selected, onChoose }: Props) {
           <span aria-label={total + " stelle su 9"}><Star aria-hidden="true" />{total} / 9</span>
           <button type="button" aria-label="Chiudi campagna" onClick={() => panel.current?.close()}><X /></button>
         </header>
-        <p>La prima stella apre il campus successivo.</p>
+        <p>La prima stella sblocca il campus successivo.</p>
         <div className="scenario-path">
           {CAMPUSES.map((id, i) => {
             const available = canStartScenario(id, career);
@@ -70,8 +64,8 @@ export function ScenarioPicker({ career, selected, onChoose }: Props) {
                   <strong>{SCENARIOS[id].name}</strong>
                   {available
                     ? <RecordStars count={career[id] ?? 0} />
-                    : <span className="scenario-lock"><LockKeyhole aria-hidden="true" />{SCENARIOS[CAMPUSES[i - 1]].name} · 1 stella</span>}
-                  <span>{firstStar[id]}</span>
+                    : <span className="scenario-lock"><LockKeyhole aria-hidden="true" />Serve 1 stella in «{SCENARIOS[CAMPUSES[i - 1]].name}»</span>}
+                  <span>{SCENARIOS[id].firstStar}</span>
                 </span>
                 {available && <ChevronRight className="scenario-next" aria-hidden="true" />}
               </button>
@@ -83,7 +77,7 @@ export function ScenarioPicker({ career, selected, onChoose }: Props) {
             <Flag aria-hidden="true" /><span>Partita classica<small>Senza stelle</small></span>
           </button>
           <button type="button" aria-pressed={selected === "sandbox"} data-testid="foundation-scenario-sandbox" onClick={() => choose("sandbox")}>
-            <Sandbox aria-hidden="true" /><span>Sandbox<small>Senza insolvenza</small></span>
+            <Sandbox aria-hidden="true" /><span>Sandbox<small>Puoi giocare anche in rosso</small></span>
           </button>
         </div>
       </dialog>

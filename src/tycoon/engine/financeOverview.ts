@@ -1,3 +1,4 @@
+import {currentLoanRate} from "@/tycoon/finance";
 import {creditOffer,weeklyFixedCost,workingCapital,type Game} from "@/tycoon/model";
 import {analyzeFinancialHealth,type WeekLedger} from "@/tycoon/ledger";
 /** Keep current balances, closed-week results and unclosed cash movements separate. */
@@ -6,18 +7,18 @@ export function financeOverview(g:Game){
  const last:WeekLedger|null=g.lastWeekSummary??history[history.length-1]??null;
  const health=analyzeFinancialHealth(g.cash,history);
  const debt=g.finance?.loan??0,credit=creditOffer(g),working=workingCapital(g),fixed=weeklyFixedCost(g);
+ const interest=Math.round(debt*currentLoanRate(g.finance,credit.interestRate));
  const pending=(g.pendingCash??[]).reduce((sum,t)=>sum+t.amount,0);
  const revenue=last?last.revenue.batches+last.revenue.commerce+last.revenue.licenses+last.revenue.goals+last.revenue.grants:null;
  const expenses=last?last.expenses.payroll+last.expenses.upkeep+last.expenses.materials+last.expenses.penalties+last.expenses.research+last.expenses.interest+(last.expenses.other??0):null;
  const flow=last?.cashFlow??null;
  const reconciliation=last&&flow&&last.cashStart!==undefined?last.cashEnd-last.cashStart-flow.total:null;
- return {cash:g.cash,debt,netCash:g.cash-debt,creditAvailable:Math.max(0,credit.maxLoan-debt),credit,working,fixed,pending,last,history,health,hasHistory:history.length>0,runway:history.length&&health.burnRate>0?health.runwayWeeks:null,revenue,expenses,flow,reconciliation,legacy:!!last&&!flow,periodCount:history.length};
+ return {cash:g.cash,debt,interest,netCash:g.cash-debt,creditAvailable:Math.max(0,credit.maxLoan-debt),credit,working,fixed,pending,last,history,health,hasHistory:history.length>0,runway:history.length&&health.burnRate>0?health.runwayWeeks:null,revenue,expenses,flow,reconciliation,legacy:!!last&&!flow,periodCount:history.length};
 }
 
 /** Present observed and estimated quantities without treating the credit line as cash. */
 export function financeDashboard(g:Game,overview=financeOverview(g)){
- const {cash,history,health,fixed,debt,credit,working,last}=overview;
- const interest=Math.round(debt*credit.interestRate);
+ const {cash,history,health,fixed,interest,working,last}=overview;
  const recurring=fixed.total+interest;
  const fixedCoverage=recurring>0?Math.max(0,Math.floor(cash/recurring)):null;
  const sample=history.slice(-12),n=sample.length;

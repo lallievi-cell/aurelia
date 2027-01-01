@@ -322,51 +322,54 @@ function playCampus(id, career, initial, limit, manage) {
   return earned.map((r) => r.week);
 }
 
-test("M6.0 · a real classroom and lounge spread the three awards over separate weeks", () => {
-  const base = model.newGame("Aurelia benchmark", "sintesi", 2);
-  base.rngState = load("src/tycoon/engine/foundation.ts").seedFromString("1");
-  const { buyCalibrationLounge } = load("src/tycoon/engine/starterCalibration.ts");
-  let enrolled = 0;
-  const weeks = playCampus("crescita", { officina: 1 }, base, 75, (game, apply) => {
-    if (game().stats.batches && !game().firstImprovement) apply(buyIntroUpgrade(game(), "speed"));
-    if (
-      game().stats.batches &&
-      !model.hasTech(game(), "formazione") &&
-      !model.techGate(game(), "formazione")
-    ) {
-      apply(model.buyTech(game(), "formazione"));
-      const room = apply(model.placeRoom(game(), "classroom", 0, 5)).rooms.at(-1);
-      for (const tile of model.connectionPlan(game(), room) ?? [])
-        apply(model.placeCorridor(game(), tile.c, tile.r));
-      apply(model.installGear(game(), room.id, 0, "docente"));
-      apply(model.installGear(game(), room.id, 1, "lavagna-aula"));
-      apply(buyCalibrationLounge(game(), "sofa"));
-    }
-    if (game().jobs.length) return;
-    if (
-      model.hasTech(game(), "formazione") &&
-      enrolled < 2 &&
-      !game().staff.some((s) => s.course)
-    ) {
-      const room = game().rooms.find((r) => r.type === "classroom");
-      const student = game().staff.find((s) => s.role === ["operator", "qa"][enrolled]);
-      apply(model.startCourse(game(), room.id, student.id));
-      enrolled++;
-    }
-    const best = game()
-      .offers.filter((o) => o.tier === "pilota" && model.contractKind(o) !== "rush")
-      .map((o) => ({ o, f: model.contractForecast(game(), o) }))
-      .filter(({ f }) => f.feasible && !f.deadlineRisk)
-      .sort(
-        (a, b) =>
-          Number(!!b.o.intro) - Number(!!a.o.intro) ||
-          (b.f.margin ?? -100) - (a.f.margin ?? -100) ||
-          a.o.id.localeCompare(b.o.id),
-      )[0];
-    if (best) apply(model.acceptOffer(game(), best.o.id));
+// Both opening choices must still earn three stars within the original horizon.
+for (const improvement of ["speed", "quality"]) {
+  test(`M6.0 · a real classroom and lounge spread the three awards over separate weeks · ${improvement}`, () => {
+    const base = model.newGame("Aurelia benchmark", "sintesi", 2);
+    base.rngState = load("src/tycoon/engine/foundation.ts").seedFromString("1");
+    const { buyCalibrationLounge } = load("src/tycoon/engine/starterCalibration.ts");
+    let enrolled = 0;
+    const weeks = playCampus("crescita", { officina: 1 }, base, 75, (game, apply) => {
+      if (game().stats.batches && !game().firstImprovement) apply(buyIntroUpgrade(game(), improvement));
+      if (
+        game().stats.batches &&
+        !model.hasTech(game(), "formazione") &&
+        !model.techGate(game(), "formazione")
+      ) {
+        apply(model.buyTech(game(), "formazione"));
+        const room = apply(model.placeRoom(game(), "classroom", 0, 5)).rooms.at(-1);
+        for (const tile of model.connectionPlan(game(), room) ?? [])
+          apply(model.placeCorridor(game(), tile.c, tile.r));
+        apply(model.installGear(game(), room.id, 0, "docente"));
+        apply(model.installGear(game(), room.id, 1, "lavagna-aula"));
+        apply(buyCalibrationLounge(game(), "sofa"));
+      }
+      if (game().jobs.length) return;
+      if (
+        model.hasTech(game(), "formazione") &&
+        enrolled < 2 &&
+        !game().staff.some((s) => s.course)
+      ) {
+        const room = game().rooms.find((r) => r.type === "classroom");
+        const student = game().staff.find((s) => s.role === ["operator", "qa"][enrolled]);
+        apply(model.startCourse(game(), room.id, student.id));
+        enrolled++;
+      }
+      const best = game()
+        .offers.filter((o) => o.tier === "pilota" && model.contractKind(o) !== "rush")
+        .map((o) => ({ o, f: model.contractForecast(game(), o) }))
+        .filter(({ f }) => f.feasible && !f.deadlineRisk)
+        .sort(
+          (a, b) =>
+            Number(!!b.o.intro) - Number(!!a.o.intro) ||
+            (b.f.margin ?? -100) - (a.f.margin ?? -100) ||
+            a.o.id.localeCompare(b.o.id),
+        )[0];
+      if (best) apply(model.acceptOffer(game(), best.o.id));
+    });
+    assert.ok(weeks[0] < weeks[1] && weeks[1] < weeks[2], weeks.join(", "));
   });
-  assert.ok(weeks[0] < weeks[1] && weeks[1] < weeks[2], weeks.join(", "));
-});
+}
 
 test("M6.0 · a prepared two-line factory can meet all targets with actual offers", () => {
   // Capacity fixture, not a balance test. No deliveries or awards granted up front.

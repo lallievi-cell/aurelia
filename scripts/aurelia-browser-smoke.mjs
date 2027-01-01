@@ -408,12 +408,18 @@ async function run(profile){
     await page.getByTestId("production-overview").getByText("Nessun ordine bloccato.",{exact:true}).waitFor({state:"visible"});
     result.steps.push("production-overview");
     await snap("02-order");
-    await page.getByTestId("simulation-speed").click();
-    await page.getByTestId("simulation-speed").click();
+    // On a slow software renderer, checking the scene while running at 4×
+    // can finish the lot before the test has even tried to pause it.
     await next();
-    await checkScene(page);
     await page.getByRole("button",{name:"Metti in pausa",exact:true}).click();
-    const pausedWeek=(await read(page)).week;
+    await checkScene(page);
+    const paused = await read(page);
+    const pausedWeek = paused.week;
+    assert.equal(paused.stats.batches,0,"pause the first order before delivery");
+    const speed = page.getByTestId("simulation-speed");
+    await speed.click();
+    await speed.click();
+    assert.equal(await speed.getAttribute("aria-label"),"Velocità 4×");
     await page.waitForTimeout(2800);
     assert.equal((await read(page)).week,pausedWeek,"paused clock cannot advance");
     result.steps.push("pause");
@@ -457,7 +463,17 @@ async function run(profile){
     await page.getByRole("button",{name:"Contratti",exact:true}).click();
     const deliveryBoard=page.getByTestId("contracts-console");
     if(await deliveryBoard.getAttribute("data-view")==="management")await deliveryBoard.getByRole("button",{name:"Torna alla bacheca",exact:true}).click();
-    await deliveryBoard.getByTestId("board-deliveries").click();
+    // After the first release the narrow board keeps the receipt instead of
+    // duplicating the report shortcut above the offers.
+    const receipt = deliveryBoard.getByTestId("board-delivery");
+    const reportShortcut = deliveryBoard.getByTestId("board-deliveries");
+    const compact = name === "mobile" && g.offers.length > 0;
+    if (compact) {
+      assert.equal(await deliveryBoard.getAttribute("data-choosing-second"), "true");
+      assert.equal(await reportShortcut.isVisible(), false);
+    }
+    const reportTrigger = compact ? receipt : reportShortcut;
+    await reportTrigger.click();
     const deliveryDeck=deliveryBoard.getByTestId("contract-deliveries");
     await deliveryDeck.waitFor({state:"visible"});
     const report=g.productionReport;
@@ -466,6 +482,8 @@ async function run(profile){
     assert.equal(Number(await deliveryDeck.getByTestId("delivery-cash").getAttribute("data-amount")),report.deliveries.filter(l=>l.paidNow).reduce((n,l)=>n+l.amount,0));
     assert.equal(Number(await deliveryDeck.getByTestId("delivery-terms").getAttribute("data-amount")),report.deliveries.filter(l=>!l.paidNow).reduce((n,l)=>n+l.amount,0));
     await page.keyboard.press("Escape");
+    await deliveryDeck.waitFor({state:"hidden"});
+    await page.waitForFunction(el => document.activeElement === el, await reportTrigger.elementHandle());
     result.steps.push("actual-delivery-report");
     await page.getByRole("button",{name:"Campus",exact:true}).click();
     await checkScene(page);

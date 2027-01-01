@@ -1,6 +1,7 @@
 import {
   TARGET_STOCK_PRESETS,
   FORMULATION,
+  extendPatent,
   formulationPrice,
   listPrice,
   productDemandAt,
@@ -13,7 +14,9 @@ import {
   type Product,
 } from "@/tycoon/model";
 import { soundCash, soundClick } from "@/tycoon/audio";
-import { extendPatent } from "@/tycoon/model";
+import { BALANCE } from "@/tycoon/balance";
+
+const externalPercent = Math.round(BALANCE.ownProduct.outsourceMarginMul * 100);
 
 export function ProductSupplyCard({
   game,
@@ -53,7 +56,7 @@ export function ProductSupplyCard({
         : info.inQueue
           ? "Lotto in coda"
           : info.mode === "outsource"
-            ? "Terzista (62%)"
+            ? "Produzione esterna"
             : info.lowStock
               ? "Scorta bassa"
               : "Scorta coperta";
@@ -119,12 +122,13 @@ export function ProductSupplyCard({
               );
             })}
           </div>
-          <p>Domanda stimata a parità di mercato. Le vendite dipendono anche dalle scorte e dalla modalità di fornitura.</p>
+          <p>Sotto ogni prezzo vedi la domanda stimata in unità alla settimana.</p>
           <details key={product.patentLeft + "-" + product.price} className="rd-license">
-            <summary>Nuova formulazione · +{FORMULATION.weeks} sett.</summary>
+            <summary>Prolunga il brevetto di {FORMULATION.weeks} sett.</summary>
             <p>
-              Brevetto residuo da {product.patentLeft ?? 0} a {(product.patentLeft ?? 0) + FORMULATION.weeks} sett. Il prezzo
-              passa a {euro(formulationPrice(product.price))}.
+              Con la nuova formulazione il brevetto dura altre {(product.patentLeft ?? 0) + FORMULATION.weeks} settimane
+              da oggi e il prezzo diventa {euro(formulationPrice(product.price))}. Alla scadenza arrivano i farmaci
+              equivalenti e perdi fino a 3 punti di quota di mercato.
             </p>
             <button
               type="button"
@@ -164,7 +168,7 @@ export function ProductSupplyCard({
           <p className="text-xs text-mist">
             {(product.modality ?? "chimica") === "biologico" ? "Biologico" : "Chimica"} · Prezzo{" "}
             <strong className="whitespace-nowrap">{euro(product.price)}</strong>
-            {product.patentLeft ? ` · Brevetto ${product.patentLeft} sett.` : " · Generici"}
+            {product.patentLeft ? ` · Brevetto ${product.patentLeft} sett.` : " · Brevetto scaduto"}
           </p>
         </div>
         <span className={"whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-bold " + statusTone}>
@@ -175,9 +179,9 @@ export function ProductSupplyCard({
       {/* Stock bar & compact metrics */}
       <div className="grid gap-1.5">
         <div className="flex items-baseline justify-between gap-2 text-xs">
-          <span className="text-mist">Scorte fisiche</span>
+          <span className="text-mist">Scorte disponibili</span>
           <strong className="whitespace-nowrap text-ink">
-            {info.stock} / {info.targetStock} u
+            {info.stock} / {info.targetStock} unità
           </strong>
         </div>
         <div
@@ -203,16 +207,16 @@ export function ProductSupplyCard({
         </div>
         <div className="grid grid-cols-3 gap-1.5 pt-0.5 text-center text-xs">
           <div className="rounded-lg bg-white/80 px-2 py-1">
-            <small className="block text-[10px] uppercase tracking-wide text-mist">Domanda registrata</small>
-            <strong className="whitespace-nowrap">{info.weeklyDemand} u/sett.</strong>
+            <small className="block text-[10px] uppercase tracking-wide text-mist">Domanda</small>
+            <strong className="whitespace-nowrap">{info.weeklyDemand} unità/sett.</strong>
           </div>
           <div className="rounded-lg bg-white/80 px-2 py-1">
             <small className="block text-[10px] uppercase tracking-wide text-mist">Vendute</small>
-            <strong className="whitespace-nowrap">{info.lastSold} u</strong>
+            <strong className="whitespace-nowrap">{info.lastSold} unità</strong>
           </div>
           <div className="rounded-lg bg-white/80 px-2 py-1">
-            <small className="block text-[10px] uppercase tracking-wide text-mist">Copertura</small>
-            <strong className="whitespace-nowrap">{info.mode === "outsource" ? "Auto" : `${info.weeksCover} sett.`}</strong>
+            <small className="block text-[10px] uppercase tracking-wide text-mist">Autonomia</small>
+            <strong className="whitespace-nowrap">{`${info.weeksCover} sett.`}</strong>
           </div>
         </div>
       </div>
@@ -234,7 +238,7 @@ export function ProductSupplyCard({
               : "border-line bg-white text-ink hover:border-[#1d6f5a]")
           }
         >
-          Interna (100%)
+          Produci in casa
         </button>
         <button
           type="button"
@@ -251,13 +255,15 @@ export function ProductSupplyCard({
               : "border-line bg-white text-ink hover:border-[#9a6b1b]")
           }
         >
-          Terzista (62%)
+          Affida a un terzista
         </button>
       </div>
       <p className="text-[11px] leading-snug text-mist" data-testid={"product-supply-rule-" + product.id}>
         {info.mode === "outsource"
-          ? "Vendi prima le tue scorte al 100%. Sulle unità mancanti incassi il 62% del ricavo lordo, senza occupare linee."
-          : `Produci sui tuoi impianti (100% del ricavo lordo). Passando a Terzista vendi prima le tue scorte e incassi il 62% sulle mancanti${info.inQueue ? "; il rifornimento in coda verrebbe annullato" : ""}${info.inProduction ? "; il lotto già in linea continua fino al termine" : ""}.`}
+          ? `Vendi prima le tue scorte a ricavo pieno. Un’altra azienda copre il resto senza usare le tue linee. Su quelle vendite incassi il ${externalPercent}% del ricavo.`
+          : `Vendi le tue scorte a ricavo pieno e paghi i costi di produzione. Se un’altra azienda copre la domanda in più, su quelle vendite incassi il ${externalPercent}%.`}
+        {info.mode === "inhouse" && info.inQueue && " Se passi al terzista, annulli il rifornimento in coda."}
+        {info.inProduction && " Il lotto già in produzione verrà completato."}
       </p>
       {(() => {
         const supplyJob = game.jobs.find((j) => j.ownProductId === product.id && (j.status === "active" || j.status === "queued"));
@@ -276,7 +282,7 @@ export function ProductSupplyCard({
 
       {info.mode === "inhouse" && (
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-          <span className="text-mist">Soglia riordino automatico</span>
+          <span className="text-mist">Riordino automatico sotto</span>
           <div className="flex items-center gap-1">
             {TARGET_STOCK_PRESETS.map((preset) => (
               <button
@@ -295,7 +301,7 @@ export function ProductSupplyCard({
                     : "border-line bg-white text-mist hover:text-ink")
                 }
               >
-                {preset} u
+                {preset} unità
               </button>
             ))}
           </div>

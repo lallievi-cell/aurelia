@@ -71,7 +71,7 @@ export function SaveRecovery({ game, slot, career, conflict, retry }: Props) {
         onClick={() => {
           if (!retry())
             setFeedback(
-              conflict ? "Slot cambiato. Conserva una copia." : "Verifica spazio e permessi.",
+              conflict ? "Il salvataggio è cambiato. Conserva una copia." : "Verifica spazio e permessi.",
             );
         }}
       >

@@ -1,4 +1,5 @@
-import {gearDef,gearOn,hasGear,hasTech,launchProduct,ROLE_LABEL,roomDef,roomOnline,staffIn,techDef,techGate,type Game,type Program,type RoomType,type Stage,type TechId} from "@/tycoon/model";
+import {gearDef,gearOn,hasGear,hasTech,labPace,launchProduct,ROLE_LABEL,roomDef,roomOnline,staffIn,techDef,techGate,type Game,type Program,type RoomType,type Stage,type TechId} from "@/tycoon/model";
+import {withoutFloating} from "@/tycoon/floating";
 import {researchDossier} from "@/tycoon/engine/researchDossier";
 
 // A room used while a phase runs is not necessarily required to pay for entry.
@@ -29,6 +30,7 @@ export type WorkReadiness={
  missingItems:string[];
  unpoweredItems:string[];
  missingStaffRole:string|null;
+ delay?:string;
 };
 
 function missingFacility(g:Game,facility?:Facility){
@@ -70,6 +72,20 @@ export function workReadiness(g:Game,stage?:Stage):WorkReadiness|null{
  return results.find(r=>r.ready)??results.find(r=>!r.offline)??results[0]!;
 }
 
+// Funding a study puts it back into the real queue, in its original pipeline
+// position. Preview only the allocation, without spending cash or rolling risk.
+function nextWork(g:Game,p:Program,stage:Stage):WorkReadiness|null{
+ const facility=workReadiness(g,stage);
+ if(!facility?.ready||stage!=="lead")return facility;
+ const next={...p,stage,waiting:false,progress:0};
+ delete next.deferred;
+ const pace=labPace({...g,pipeline:g.pipeline.map(row=>row.id===p.id?next:row)},next);
+ if(pace.speed>0)return facility;
+ return {...facility,ready:false,delay:g.researchPriority==="knowledge"
+   ?"Hai scelto Tecnologie. Passa a Progetti per far avanzare la ricerca."
+   :pace.text};
+}
+
 export function researchPath(g:Game,p:Program,d=researchDossier(g,p)){
  const terminal=["failed","launched","licensed","approved","review"].includes(p.stage);
  const required=terminal?null:missingFacility(g,p.waiting?entry[p.stage]:running[p.stage]);
@@ -77,7 +93,7 @@ export function researchPath(g:Game,p:Program,d=researchDossier(g,p)){
  const facility=required??prepare;
  const license=d.canLicense&&!!d.licenseBlock?"licenze":null;
  const fda=p.waiting&&p.stage==="dossier"&&!hasGear(g,"serial")&&!hasTech(g,"lancio")?"lancio":null;
- const nextStageWork=!terminal&&p.waiting&&d.step?workReadiness(g,d.step.stage):null;
+ const nextStageWork=!terminal&&p.waiting&&d.step?nextWork(g,p,d.step.stage):null;
  return {facility,preparation:!!prepare,license,fda,nextStageWork,
    shortfall:p.waiting&&d.step?Math.max(0,d.cost+d.vialCost-g.cash):0} as const;
 }
@@ -88,7 +104,8 @@ export function researchTechPreview(g:Game,id:TechId){
 }
 
 export function launchSupplyPreview(g:Game,programId:string){
- const launched=launchProduct(g,programId);
+ // The command uses a cloned game, but launch and goal notifications share a live queue.
+ const launched=withoutFloating(()=>launchProduct(g,programId));
  if(launched===g||launched.products.length<=g.products.length)return null;
  const existingIds=new Set(g.products.map(p=>p.id));
  const product=launched.products.find(p=>!existingIds.has(p.id))??launched.products.at(-1)!;

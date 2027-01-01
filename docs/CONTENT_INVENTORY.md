@@ -1,5 +1,9 @@
 # Content inventory — source audit, 2026-12-15
 
+## UX8.4 · 1 gennaio 2027
+
+**31 stanze**, **102 attrezzature**, **51 tecnologie**, **34 decorazioni**, **22 supporti**, **53 voci di glossario**, **29 eventi** con 58 alternative. Restano 139 ingombri. [Glossario](implementation/UX8.4-glossario.md) e [verifica di nomi e vantaggi](implementation/UX8.4.md). La crescita del glossario riguarda assunzione, turni, credito, consegna, stelle e lavoro per conto di clienti.
+
 ## M5b.1 · 30 dicembre 2026
 
 **31 stanze**, **102 attrezzature**, **51 tecnologie**, **34 decorazioni**, **22 supporti**, **47 voci di glossario** e **29 eventi decisionali**. I 139 ingombri includono le varianti di livello. [Costi, dipendenze e verifiche](implementation/M5b.1.md).

@@ -153,7 +153,7 @@ export const DECOR_CATALOG: readonly RoomDecorDef[] = [
     tech: null,
     cost: 1_900,
     weight: 1.5,
-    blurb: "Comfort stanza · Contenitori chiusi sanificabili idonei anche a GMP e laboratori.",
+    blurb: "Comfort stanza · Contenitori chiusi sanificabili idonei anche alla produzione e ai laboratori.",
   },
   {
     id: "targa-qualita",
@@ -164,7 +164,7 @@ export const DECOR_CATALOG: readonly RoomDecorDef[] = [
     tech: "gmp",
     cost: 2_600,
     weight: 1.8,
-    blurb: "Comfort + qualità · Checklist lavabile (+1 qualità obiettivo per GMP/Lab attivo, max +2).",
+    blurb: "Comfort + qualità · Lista dei controlli lavabile. Aggiunge 1 punto alla qualità obiettivo per reparto idoneo attivo, fino a 2 punti.",
   },
   {
     id: "stampa-botanica",
@@ -209,13 +209,13 @@ export const DECOR_CATALOG: readonly RoomDecorDef[] = [
     id: "mappa-campus", name: "Mappa del campus", category: "ordine",
     zone: "all", placement: "wall", tech: "acquisti",
     cost: 2_100, weight: 1.6,
-    blurb: "Comfort stanza · Planimetria a colori del tuo campus, idonea anche a GMP e laboratori.",
+    blurb: "Comfort stanza · Planimetria a colori del tuo campus, idonea anche alla produzione e ai laboratori.",
   },
   {
     id: "colonna-prisma", name: "Colonna Prisma", category: "arte",
     zone: "all", placement: "floor", tech: "scoperta",
     cost: 3_800, weight: 2.3,
-    blurb: "Comfort stanza · Scultura di cristallo compatta, idonea anche a GMP e laboratori.",
+    blurb: "Comfort stanza · Scultura di cristallo compatta, idonea anche alla produzione e ai laboratori.",
   },
   { id: "portaschede", name: "Portaschede", category: "ordine", zone: "discovery", placement: "wall", tech: "ideazione", cost: 1500, weight: 0, blurb: "Indicatore · Ambra durante il lavoro, verde con proposta pronta (non altera il comfort)." },
   { id: "poster-intuizioni", name: "Poster delle intuizioni", category: "arte", zone: "all", placement: "wall", tech: "ideazione", cost: 750, weight: 0, blurb: "Solo estetico · Lampadina incorniciata su fondo blu per chi vive di notti in bianco." },

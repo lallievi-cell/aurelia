@@ -2,9 +2,9 @@
 
 ## Consegna tra gameplay e grafica · 1 gennaio 2027
 
-**Base verificata** · [`7a34c58` pubblicata](https://github.com/lallievi-cell/aurelia/actions/runs/53101333472). Include [TECH.8 #329](https://github.com/lallievi-cell/aurelia/pull/329), [G3.6 #335](https://github.com/lallievi-cell/aurelia/pull/335) e [UX8.3a–c](implementation/UX8.3-verifica.md). Restano da provare le prestazioni su GPU fisica. Il catalogo in gioco è a 51 tecnologie e 31 stanze.
+**Base verificata** · [`87e54e8` pubblicata](https://github.com/lallievi-cell/aurelia/actions/runs/53112797355). Include [TECH.8 #329](https://github.com/lallievi-cell/aurelia/pull/329), [G3.6 #335](https://github.com/lallievi-cell/aurelia/pull/335) e [UX8.3a–c](implementation/UX8.3-verifica.md). Restano da provare le prestazioni su GPU fisica. Il catalogo in gioco è a 51 tecnologie e 31 stanze.
 
-**Gameplay** · [UX8.3d.1 #340 pubblicata](https://github.com/lallievi-cell/aurelia/actions/runs/53106067638). [UX8.3d.2 #341](https://github.com/lallievi-cell/aurelia/pull/341) integrata in `50be8e7` ([Pages](https://github.com/lallievi-cell/aurelia/actions/runs/53108145565)). [UX8.3d.3](implementation/UX8.3d.3.md) su `fix/ux83d3-personale-turni` usa in esclusiva `model.ts`, `AureliaGame.tsx` e `DEVELOPMENT_STATUS.md`, oltre alla gestione del personale e al dialogo di conferma. Nessun intervento su 3D o TECH. Controllare PR, rami, integrazione e Pages prima di passare a UX8.4 su un altro ramo. Partire da E09 nel bilancio e coordinare in seguito R3 con TECH. Un solo responsabile alla volta su ciascun file esclusivo della sezione 4.
+**Gameplay** · [Ordini #340](https://github.com/lallievi-cell/aurelia/pull/340), [costruzione #341](https://github.com/lallievi-cell/aurelia/pull/341) e [personale #342](https://github.com/lallievi-cell/aurelia/pull/342) pubblicati. Il ramo `feat/ux84-linguaggio-giocatori` per [UX8.4](implementation/UX8.4.md) usa in esclusiva `model.ts`, `AureliaGame.tsx` e `DEVELOPMENT_STATUS.md`. Include il ritorno dai requisiti nel Catalogo filtrato dopo TECH.8. Lascia invariati scena, grafica e ingombri. Prima di aprire UX8.5 su un altro ramo ricontrollare le PR, i file condivisi, l’integrazione e la pubblicazione su Pages. Un solo responsabile alla volta su ciascun file esclusivo della sezione 4.
 
 ### Storico delle consegne pubblicate
 

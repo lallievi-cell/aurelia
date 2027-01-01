@@ -85,7 +85,7 @@ export function GlossaryLink({
 const labels: Record<GlossaryFilter, string> = {
   starter: "Per iniziare",
   all: "Tutte le voci",
-  qualita: "Qualità e QC",
+  qualita: "Qualità e controlli",
   produzione: "Produzione",
   personale: "Personale",
   contratti: "Contratti e finanza",
@@ -135,8 +135,8 @@ export function CampusGlossaryModal(props: Props) {
   return props.open ? createPortal(<Atlas {...props} />, document.body) : null;
 }
 
-type Page = { id: GlossaryTermId; top: number; numbers: boolean };
-const pageFor = (id: GlossaryTermId): Page => ({ id, top: 0, numbers: false });
+type Page = { id: GlossaryTermId; top: number; expanded: boolean };
+const pageFor = (id: GlossaryTermId): Page => ({ id, top: 0, expanded: false });
 
 function Atlas({ origin, activeTerm, note, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -214,7 +214,7 @@ function Atlas({ origin, activeTerm, note, onClose }: Props) {
     const saved = {
       ...current,
       top: detail.current?.scrollTop ?? 0,
-      numbers: !!detail.current?.querySelector("details")?.open,
+      expanded: !!detail.current?.querySelector("details")?.open,
     };
     setTrail([...trail.slice(0, -1), saved, pageFor(id)]);
   }
@@ -275,15 +275,17 @@ function Atlas({ origin, activeTerm, note, onClose }: Props) {
             aria-label="Cerca nel glossario"
             enterKeyHint="search"
             placeholder={
-              filter && filter !== "all" ? "Cerca in questa sezione" : "Cerca una voce o una sigla"
+              filter && filter !== "all" ? "Cerca in questa sezione" : "Cerca «perdo soldi» o «QC»"
             }
             value={query}
             onChange={(e) => changeSearch(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.nativeEvent.isComposing) {
                 const first = list.current?.querySelector<HTMLButtonElement>(".atlas-entry");
-                search.current?.blur();
-                first?.click();
+                if (first) {
+                  search.current?.blur();
+                  first.click();
+                }
               }
             }}
           />
@@ -312,7 +314,7 @@ function Atlas({ origin, activeTerm, note, onClose }: Props) {
                 <img src={brandAsset("campus-sunrise.webp")} alt="" />
                 <span>
                   <strong>Per iniziare</strong>
-                  <small>{counts.get("starter")} voci per il primo lotto</small>
+                  <small>{counts.get("starter")} voci per le prime settimane</small>
                 </span>
                 <ChevronRight />
               </button>
@@ -363,7 +365,7 @@ function Atlas({ origin, activeTerm, note, onClose }: Props) {
                 <div className="atlas-empty">
                   <Search size={32} />
                   <strong>Nessuna voce trovata</strong>
-                  <p>Prova una parola più breve o una sigla come QC.</p>
+                  <p>Prova con una parola come «guasto», «stipendi» o «corrente».</p>
                   <button type="button" onClick={() => selectTopic("all")}>
                     Mostra tutte le voci
                   </button>
@@ -402,28 +404,25 @@ function Atlas({ origin, activeTerm, note, onClose }: Props) {
                 <section className="atlas-tip">
                   <h4>
                     <Lightbulb size={20} fill="#ffdb4e" />
-                    Cosa fare nel campus
+                    Cosa puoi fare
                   </h4>
                   <p>{entry.tip}</p>
                 </section>
               </div>
               <div>
-                {entry.example && (
-                  <section className="atlas-example">
-                    <h4>Un esempio</h4>
-                    <p>{entry.example}</p>
-                  </section>
-                )}
-                {entry.numbers && (
-                  <details open={current.numbers}>
+                {(entry.example || entry.numbers) && (
+                  <details open={current.expanded}>
                     <summary>
-                      Valori e soglie <ChevronDown size={18} />
+                      {entry.example
+                        ? entry.numbers
+                          ? "Esempio e dettagli"
+                          : "Un esempio"
+                        : "Più dettagli"}
+                      <ChevronDown size={18} />
                     </summary>
-                    <p>{entry.numbers}</p>
+                    {entry.example && <p className="atlas-example">{entry.example}</p>}
+                    {entry.numbers && <p>{entry.numbers}</p>}
                   </details>
-                )}
-                {entry.aliases?.length && (
-                  <p className="atlas-aliases">{entry.aliases.join(" · ")}</p>
                 )}
                 {entry.related?.length && (
                   <section className="atlas-related">

@@ -758,7 +758,7 @@ try{
    assert.ok(await mapViewport.evaluate(el=>el.scrollLeft>0));
    await page.keyboard.press("Home");
    assert.equal(await mapViewport.evaluate(el=>el.scrollLeft),0);
-   const route=research.getByRole("group",{name:"Capitoli della pipeline"});
+   const route=research.getByRole("group",{name:"Fasi dei progetti"});
    await route.getByRole("button",{name:"Clinica",exact:true}).click();
    assert.ok(await research.getByTestId("research-map-scroll").evaluate(el=>el.scrollLeft>0));
    await research.getByRole("group",{name:"Azioni ricerca"}).getByRole("button",{name:"Nuovo progetto",exact:true}).click();
@@ -834,7 +834,7 @@ try{
    assert.equal(await lifecycle.getAttribute("open"),"");
    assert.equal(await clinicalStage.isVisible(),true);
    assert.equal(await research.getByRole("group",{name:"Vista ricerca"}).getByRole("button",{name:"Gestione",exact:true}).getAttribute("aria-pressed"),"true");
-   assert.ok(await research.getByTestId("research-pipeline").getByRole("heading",{name:"Pipeline di sviluppo",exact:true}).isVisible());
+   assert.ok(await research.getByTestId("research-pipeline").getByRole("heading",{name:"Progetti di ricerca",exact:true}).isVisible());
    const researchOverflow=await research.evaluate(el=>el.scrollWidth>el.clientWidth+2);
    assert.equal(researchOverflow,false,"research workspace must not overflow horizontally");
    await capture(page,p,"research-overview");
