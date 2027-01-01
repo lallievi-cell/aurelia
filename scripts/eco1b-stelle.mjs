@@ -1,5 +1,7 @@
 // First run node scripts/eco1b-fixture.mjs /tmp/starts
 // node scripts/eco1b-stelle.mjs /tmp/starts > docs/implementation/eco1b/stelle.json
+// Optional follow-up from the actual third star, in a separate replay.
+// node scripts/eco1b-stelle.mjs /tmp/starts --follow > docs/implementation/eco1b/dopo-stella.json
 // Observation only. No changes to the game's thresholds, inputs or awards.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -68,7 +70,7 @@ function operate(g, id) {
   return next;
 }
 
-function replay(c, id) {
+function replay(c, id, follow = false) {
   const close = installStorage();
   try {
     const json = readFileSync(join(dir, key(c) + "-" + id + ".json"), "utf8");
@@ -98,6 +100,16 @@ function replay(c, id) {
         const net = g.scenario.recent.reduce((s, r) => s + r.net, 0);
         const reserve = 2 * m.weeklyFixedCost(g).total;
         if (!star) star = { week: g.week, cash: g.cash, net, reserve };
+        if (follow) {
+          // Include only weeks strictly after the award. No change to the policy.
+          const future = [];
+          for (let i = 0; i < horizon && !g.distress.bankrupt; i++) {
+            g = operate(g, id);
+            const ledger = g.lastWeekSummary;
+            future.push(operationalRevenue(ledger) - ledger.expenses.total);
+          }
+          return { star, future };
+        }
         if (net > 0) profitable ??= g.week;
         if (g.cash >= reserve) solvent ??= g.week;
         if (net > 0 && g.cash >= reserve) {
@@ -158,29 +170,69 @@ function summarize(all) {
   };
 }
 
-const rows = withoutFloating(() =>
-  careers.map((c, i) => {
-    const r = { ...c };
-    for (const id of ids) r[id] = replay(c, id);
-    if ((i + 1) % 10 === 0) console.error("Carriere confrontate", i + 1);
-    return r;
-  }),
-);
-assert.equal(rows.length, 80);
-const summary = Object.fromEntries(ids.map((id) => [id, summarize(rows.map((r) => r[id]))]));
-console.log(
-  await format(
-    JSON.stringify({
-      method: [
-        "Venti mercati incrociati con i due indirizzi e le due difficoltà. Ottanta posizioni per campus alla seconda stella, ottenute con eco1b-fixture. Incluse le partite in cui seconda e terza stella arrivano insieme.",
-        "Ordini pilota non urgenti a margine più alto in Crescita. Due ordini alla volta in Fabbrica, preferendo più lotti e potenziando le macchine con oltre un milione in cassa. Nessuna priorità speciale. La prova applica le regole effettive della campagna senza imporre nuove condizioni.",
-        "star indica la prima terza stella effettiva. net è la somma delle vendite operative meno tutte le spese delle ultime quattro settimane. Esclusi premi, finanziamenti e acquisti di immobili o attrezzature. reserve copre due settimane ai costi fissi correnti. I due controlli sono net > 0 e cassa almeno pari a reserve.",
-        "profitable e solvent indicano la prima settimana che soddisfa tutti gli obiettivi normali e il rispettivo controllo. joint richiede entrambi nello stesso turno. Ogni partita termina al primo esito congiunto, al fallimento o dopo 24 settimane dalla seconda stella. I valori nulli sono esiti non osservati entro quel limite. Un ritardo pari a zero include le stelle simultanee.",
-        "Nessun adattamento delle scelte ai requisiti ipotetici. La riserva e il risultato operativo delle ultime quattro settimane non rappresentano l’utile cumulato dell’intera carriera.",
-      ],
-      summary,
-      rows,
+if (process.argv.includes("--follow")) {
+  const reference = JSON.parse(readFileSync("docs/implementation/eco1b/stelle.json", "utf8"));
+  const rows = withoutFloating(() =>
+    careers.map((c, i) => {
+      const { star, future } = replay(c, "crescita", true);
+      assert.deepEqual(star, reference.rows[i].crescita.star);
+      assert.equal(future?.length, horizon);
+      const total = future.reduce((sum, n) => sum + n, 0);
+      return [i, star.net, total, ...future];
     }),
-    { parser: "json", printWidth: 100 },
-  ).then((s) => s.trimEnd()),
-);
+  );
+  function count(negative) {
+    const group = rows.filter(([, net]) => net < 0 === negative);
+    return {
+      positions: group.length,
+      positiveAfter: group.filter(([, , total]) => total > 0).length,
+      negativeAfter: group.filter(([, , total]) => total < 0).length,
+    };
+  }
+  console.log(
+    JSON.stringify(
+      {
+        method:
+          "Crescita, azioni e indice delle 80 posizioni di stelle.json. Escluse le settimane fino alla stella dal risultato successivo. Il saldo include solo ricavi operativi meno spese. Nessuna nuova condizione di vittoria.",
+        columns: [
+          "index",
+          "netLastFourAtStar",
+          "netNext24",
+          ...Array.from({ length: horizon }, (_, i) => "week" + (i + 1)),
+        ],
+        negativeAtStar: count(true),
+        nonnegativeAtStar: count(false),
+        rows,
+      },
+      null,
+      2,
+    ),
+  );
+} else {
+  const rows = withoutFloating(() =>
+    careers.map((c, i) => {
+      const r = { ...c };
+      for (const id of ids) r[id] = replay(c, id);
+      if ((i + 1) % 10 === 0) console.error("Carriere confrontate", i + 1);
+      return r;
+    }),
+  );
+  assert.equal(rows.length, 80);
+  const summary = Object.fromEntries(ids.map((id) => [id, summarize(rows.map((r) => r[id]))]));
+  console.log(
+    await format(
+      JSON.stringify({
+        method: [
+          "Venti mercati incrociati con i due indirizzi e le due difficoltà. Ottanta posizioni per campus alla seconda stella, ottenute con eco1b-fixture. Incluse le partite in cui seconda e terza stella arrivano insieme.",
+          "Ordini pilota non urgenti a margine più alto in Crescita. Due ordini alla volta in Fabbrica, preferendo più lotti e potenziando le macchine con oltre un milione in cassa. Nessuna priorità speciale. La prova applica le regole effettive della campagna senza imporre nuove condizioni.",
+          "star indica la prima terza stella effettiva. net è la somma delle vendite operative meno tutte le spese delle ultime quattro settimane. Esclusi premi, finanziamenti e acquisti di immobili o attrezzature. reserve copre due settimane ai costi fissi correnti. I due controlli sono net > 0 e cassa almeno pari a reserve.",
+          "profitable e solvent indicano la prima settimana che soddisfa tutti gli obiettivi normali e il rispettivo controllo. joint richiede entrambi nello stesso turno. Ogni partita termina al primo esito congiunto, al fallimento o dopo 24 settimane dalla seconda stella. I valori nulli sono esiti non osservati entro quel limite. Un ritardo pari a zero include le stelle simultanee.",
+          "Nessun adattamento delle scelte ai requisiti ipotetici. La riserva e il risultato operativo delle ultime quattro settimane non rappresentano l’utile cumulato dell’intera carriera.",
+        ],
+        summary,
+        rows,
+      }),
+      { parser: "json", printWidth: 100 },
+    ).then((s) => s.trimEnd()),
+  );
+}

@@ -64,7 +64,18 @@ Restano **10, 5 e 2,5 secondi** a 1×, 2× e 4× sul sito. Una settimana di 12 s
 
 Con tutte le scelte fisse si arriva alla terza stella di Crescita in 80 partite su 80. In Equilibrio 17 chiudono i 24 turni con un risultato operativo negativo. Una [seconda prova con la condotta storica](eco1b/stelle.json) osserva il momento della stella. In 21 su 80 il netto delle ultime quattro settimane è negativo, con cassa positiva. Richiedere risultato positivo e riserva per due settimane ritarderebbe quelle stelle da uno a quattro turni, mediana due. In Fabbrica 72 ottengono la stella entro la finestra, tutte in attivo e tre con riserva insufficiente. Sette restano aperte e una fallisce. La riserva escluderebbe un altro caso entro la finestra.
 
-**ECO.1c.** Mettere alla prova il requisito con pagamenti distanti, guasti e recuperi prima di applicarlo. Conservare le stelle ottenute. Nessun aumento del prezzo delle tecnologie. Resta da misurare quanto frutta accumulare conoscenza per fare molti acquisti insieme. [Programma di verifica](../ROADMAP_GAMEPLAY_V32.md#eco1--il-costo-di-cambiare-strada).
+### Il risultato alla stella anticipa quello successivo?
+
+[Altre 24 settimane in Crescita](eco1b/dopo-stella.json), con la stessa condotta storica e le stesse 80 terze stelle. Il confronto parte dal primo turno successivo al premio. Contiamo i ricavi operativi meno le spese, escludendo il premio. Le due finestre non si sovrappongono.
+
+| Ultime quattro settimane alla stella | Posizioni | 24 settimane successive in attivo | 24 settimane successive in perdita |
+|---|---:|---:|---:|
+| In perdita | 21 | 18 | 3 |
+| In attivo | 59 | 43 | 16 |
+
+Un requisito di utile positivo bloccherebbe temporaneamente 18 campus che poi chiudono in attivo e lascerebbe passare 16 dei 19 che poi chiudono in perdita. Nel mercato 79, Biologici Standard, il risultato passa da −3.652 € nei quattro turni a +484.643 € nei 24 successivi. Nel 671, Sintesi Standard, passa da +18.069 € a −306.152 €. Le finestre hanno lunghezze diverse. Il confronto riguarda il segno del risultato. Il campione non è omogeneo per difficoltà, con 19 casi inizialmente negativi in Standard e due in Sfida. Questi dati non dimostrano che sia meglio perdere denaro.
+
+**ECO.1c.** Scartare il solo saldo degli ultimi quattro turni come requisito. Confrontare invece percorsi con pagamenti distanti, guasti, recuperi e periodi senza lavoro. Conservare le stelle ottenute. Nessun aumento del prezzo delle tecnologie. Resta da misurare quanto frutta accumulare conoscenza per fare molti acquisti insieme. [Programma di verifica](../ROADMAP_GAMEPLAY_V32.md#eco1--il-costo-di-cambiare-strada).
 
 ## Riproduzione
 
@@ -75,4 +86,11 @@ dir=$(mktemp -d)
 node scripts/eco1b-fixture.mjs "$dir" 35 80
 node scripts/eco1b-carriere.mjs contrasts "$dir" 35
 node --test scripts/eco1b-priority.test.mjs
+```
+
+Per la verifica dopo la stella, su tutte le posizioni, rieseguire con una cartella completa.
+
+```sh
+node scripts/eco1b-fixture.mjs "$dir"
+node scripts/eco1b-stelle.mjs "$dir" --follow
 ```
