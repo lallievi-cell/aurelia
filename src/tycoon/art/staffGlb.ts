@@ -11,7 +11,8 @@ import type { WorkSample } from "./staffWorkMotion.ts";
 import { workContactPerformance } from "./staffWorkContact.ts";
 import { SeatItems,seatPerformance,needsFreeHands } from "./seatPerformance.ts";
 import { staffFace } from "./staffFace.ts";
-import { strideState, stridePerformance, updateStride } from "./staffStride.ts";
+import { balanceState, balancePerformance, updateBalance } from "./staffBalance.ts";
+import { strideState, stridePerformance, updateStride, followPlant } from "./staffStride.ts";
 import { carryPerformance, walkPerformance } from "./staffPerformance.ts";
 import { staffWalkStyle, type WalkStyle } from "./staffIdentity.ts";
 import { assembleStaffSkin, staffMotion } from "./staffSkin.ts";
@@ -74,6 +75,8 @@ type Instance = {
   stepLength: number;
   walkPhase: number;
   stride: ReturnType<typeof strideState>;
+  balance: ReturnType<typeof balanceState>;
+  torso?: ReturnType<typeof balancePerformance>;
   travel?: ReturnType<typeof stridePerformance>;
   carry: "L" | "R" | null;
   loaded?: ReturnType<typeof carryPerformance>;
@@ -364,6 +367,7 @@ export class StaffGlbLayer {
       stepLength: WALK_CYCLE * props.bodyScaleZ,
       walkPhase: agent.rig.seed % 1,
       stride: previous?.stride ?? strideState(),
+      balance: previous?.balance ?? balanceState(),
       carry: vis.Prop_Briefcase ? "L" : vis.Prop_RepairKit ? "R" : null,
       // The light clipboard keeps the normal stride but still occupies a palm.
       occupiedHand: vis.Prop_Briefcase || vis.Prop_Clipboard ? "L" : vis.Prop_RepairKit ? "R" : null,
@@ -487,6 +491,7 @@ export class StaffGlbLayer {
       inst.gesture?.reset();
       inst.seat?.reset();
       inst.loaded?.reset();
+      inst.torso?.reset();
       inst.travel?.reset();
       const next = this.actionFor(inst, choice.clip);
       if (!next) continue;
@@ -515,8 +520,14 @@ export class StaffGlbLayer {
         next.setEffectiveTimeScale(choice.speed * (acting?.speed ?? 1) * Math.max(0, playbackRate));
       }
 
-      updateStride(inst.stride, dt, dx, dz, agent.group.rotation.y, advance, inst.stepLength,
-        choice.clip === "Walk", reduced || (changed && !dt));
+      // The guide is an angle, never a change to distance, timing or the
+      // authoritative path. Keep measuring speed on the actual displacement.
+      const walking=choice.clip==="Walk",snap=reduced||(changed&&!dt);
+      updateStride(inst.stride,dt,dx,dz,agent.group.rotation.y,advance,inst.stepLength,walking,snap,agent.rig.walkFocus);
+      followPlant(inst.stride,inst.walkPhase,advance,dx,dz,agent.group.rotation.y,inst.clone.scale,snap);
+      const independent=!visitor&&!cue&&!data.workContact&&!data.cafeGesture&&!data.serviceGesture&&
+        !data.seatKind&&!data.counterKind&&!data.socialGesture&&(walking||choice.clip==="Idle");
+      updateBalance(inst.balance,dt,dt?distance/dt:0,walking,snap||!independent);
 
       // Fade from the *current* weights so an interrupted turn or short
       // stop never exposes a frame of the rest pose. Preserve weights on
@@ -553,6 +564,10 @@ export class StaffGlbLayer {
         if (walkWeight) {
           inst.travel ??= stridePerformance(inst.skeleton);
           inst.travel.pose(inst.stride, inst.walkPhase, walkWeight);
+        }
+        if(independent&&!reduced&&(walkWeight||inst.balance.flex)){
+          inst.torso??=balancePerformance(inst.skeleton);
+          inst.torso.pose(inst.balance,walkWeight*inst.stride.lean);
         }
         if(inst.occupiedHand){
           inst.loaded??=carryPerformance(inst.clone,inst.skeleton,inst.occupiedHand,!inst.carry);

@@ -91,6 +91,7 @@ import { equipmentFootprint } from "@/tycoon/engine/equipmentFootprints";
 import { entranceAudit, ROOM_TILE_SIZE, EQUIPMENT_WORLD_SCALE } from "@/tycoon/engine/interiorGeometry";
 import { staffPresentation, type StaffPresentation } from "@/tycoon/engine/staffPresentation";
 import { planStaffStance,isStaffStanceClear,type BoundsXZ,type PointXZ } from "@/tycoon/art/staffStance";
+import { walkBend } from "./art/staffBalance.ts";
 import { bookTransfer,planTraffic,sampleTraffic,type TrafficPlan,type TrafficTrip,type LiveCrossing } from "@/tycoon/art/staffTraffic";
 import { posePassing,type PassingCue } from "@/tycoon/art/staffPassing";
 import { STEPS_PER_WEEK } from "@/tycoon/engine/staffMotion";
@@ -4079,6 +4080,7 @@ export class ThreeCampus {
     for(const agent of this.staffAgents){
       const row=agent.presentation,previous=agent.routePlayback;
       if(!row||!previous||!this.currentGame)continue;
+      agent.rig.walkFocus=undefined;
       posePassing(agent.rig,null);poseServiceGesture(agent.rig,null);
       previousPoses.set(agent.id,captureStaffPose(agent.rig));
       if(!previous.pending.length)agent.traffic=undefined;
@@ -4233,7 +4235,10 @@ export class ThreeCampus {
       if(!moving&&!blockedLocal&&!previous.pending.length&&(this.seatAssigned(agent,row,time,reduced,realDelta)||this.serveEspresso(agent,row,time,reduced)))continue;
       if(moving){
         agent.workingTime=0;agent.reachAge=0;
-        agent.group.rotation.y=turnStaff(agent.group.rotation.y,Math.atan2(movement.x,movement.z),traffic?realDelta*this.staffSpeed:realDelta,reduced);
+        const heading=Math.atan2(movement.x,movement.z);
+        const bend=traffic&&!reduced?walkBend(traffic.plan,traffic.clock,heading,weekDurationMs(1)/1000/STEPS_PER_WEEK):undefined;
+        agent.rig.walkFocus=bend?.look;
+        agent.group.rotation.y=turnStaff(agent.group.rotation.y,bend?.hips??heading,traffic?realDelta*this.staffSpeed:realDelta,reduced);
         walk(movement.length(),time);
       }else{
         const station=this.staffStances.get(agent.id)?.station;
@@ -4308,7 +4313,8 @@ export class ThreeCampus {
             data.subject=visit.gear??visit.key;
             if(sample.direction){
               const angle=stop.angle+(sample.direction<0?Math.PI:0);
-              agent.group.rotation.y=turnStaff(agent.group.rotation.y,angle,realDelta,false);
+              agent.rig.walkFocus=sample.bend?.look;
+              agent.group.rotation.y=turnStaff(agent.group.rotation.y,sample.bend?.hips??angle,realDelta,false);
               walk(agent.group.position.distanceTo(priorVisual),routine.age);
               data.ambientGesture="walk";
               continue;

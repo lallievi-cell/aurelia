@@ -6,6 +6,7 @@ import {isStaffStanceClear,type BoundsXZ,type PointXZ} from "./staffStance.ts";
 import {leisureClear,type LeisureSpot} from "./staffLeisure.ts";
 import {DINING_SECONDS} from "./diningChair.ts";
 import {DESK_SECONDS} from "./deskSeating.ts";
+import {localBend} from "./staffBalance.ts";
 import {idleBeat} from "./staffIdle.ts";
 
 type Person=Pick<Staff,"id"|"trait"|"role"|"energy"|"morale"|"roomId">;
@@ -173,7 +174,8 @@ export function sampleRoutine(visits:readonly Visit[],age:number,seed:number,tem
   if(!window&&visits.length>1&&t>=timing(visits[0]!).period){t-=timing(visits[0]!).period;index=1;}
   const visit=visits[index]!;
   const {travel,dwell,rest,period}=timing(visit);
-  const u=t*(window?Math.max(1,period/window.duration):1)-rest;
+  const rate=window?Math.max(1,period/window.duration):1;
+  const u=t*rate-rest;
   const direction=u<0?0:u<travel?1:u<travel+dwell?0:u<2*travel+dwell?-1:0;
   // Ease the first and last steps without leaving the collision-checked
   // polyline or shifting the agreed time of the next conversation.
@@ -184,12 +186,13 @@ export function sampleRoutine(visits:readonly Visit[],age:number,seed:number,tem
   const fraction=travel>0?eased/(travel-ramp):0;
   const offset=visit.length*(leg>travel/2?1-fraction:fraction);
   const stop=sampleIdleRoute(visit.route,offset);
+  const bend=localBend(visit.route,stop,direction,visit.length*rate/(travel-ramp||1));
   const edge=Math.min(u-travel,travel+dwell-u);
   // The desk timeline eases each phase separately and runs in reverse on exit.
   const weight=visit.seat&&visit.gear==="tavolo-mensa"?Math.min(1,Math.max(0,edge/DINING_SECONDS)):
     visit.contact&&visit.gear==="scrivania"?Math.min(1,Math.max(0,edge/DESK_SECONDS)):
     smooth(edge/(visit.seat?1.05:visit.contact?.72:.46));
-  return {beat:idleBeat(time,seed,false),visit,stop,direction,weight,progress:Math.min(1,Math.max(0,(u-travel)/dwell))};
+  return {beat:idleBeat(time,seed,false),visit,stop,bend,direction,weight,progress:Math.min(1,Math.max(0,(u-travel)/dwell))};
 }
 
 export function pairedCue(gesture:string,strength:number,phase:number,room:RoomType):AmbientActivity|null{
