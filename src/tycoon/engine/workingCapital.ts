@@ -1,5 +1,5 @@
 import { postCash, type CashState } from "@/tycoon/engine/cash";
-export type Receivable = { id: string; client: string; amount: number; dueWeek: number };
+export type Receivable = { memoryClientId?: string; id: string; client: string; amount: number; dueWeek: number };
 export type ContractPayment = { advanceRemaining: number; delayWeeks: number };
 export type WorkingCapitalState = CashState & { receivables?: Receivable[]; pendingBatchRevenue?: number };
 

@@ -26,6 +26,18 @@ Per lo stesso ritardo l’accordo a obiettivi sostituisce la perdita ordinaria c
 
 La ricevuta mostra l’effetto dell’ordine e dell’eventuale accordo chiuso con esso, già limitato alla variazione reale. Gli scarti precedenti e le pressioni di mercato hanno voci proprie. Il Diario conserva le ultime 40 voci. I concorrenti acquisiti escono dalla competizione e restano nella storia finanziaria. Una decisione segue la società nominata, anche se la classifica cambia. [Prove e limiti di WORLD.1a](implementation/WORLD.1a.md).
 
+## WORLD.1b · Memoria del cliente
+
+«Come è andata l’ultima volta?» Il nome dell’azienda in offerta, nell’ordine, alla consegna e in Gestione apre [la stessa scheda](implementation/WORLD.1b.md). La lettura sospende il tempo e lascia invariata la scelta di velocità. In primo piano compaiono la richiesta, la fiducia attuale, l’ultima chiusura e l’ordine o la proposta raggiungibili. Senza occasioni aperte si può solo leggere e tornare. La firma resta diretta.
+
+Ogni consegna a un cliente alza il valore consegnato e il numero di lotti. L’ultimo lotto accettato conta un ordine, puntuale anche nella settimana limite. Si conservano gli ultimi cinque esiti e i totali dell’intero periodo osservato. Il cambiamento di fiducia alla chiusura è quello della ricevuta. La fiducia odierna tiene conto anche dei fatti successivi. Le scorte interne restano escluse.
+
+L’incassato è la parte di quel valore già pagata. Per i contratti con anticipo si attribuisce la sola quota del lotto consegnato. Il saldo entra nell’incassato quando la fattura viene pagata. Gli importi precedenti alla rilevazione restano separati. Alla prima apertura di una partita senza storico, si conserva la fiducia e si indica la settimana iniziale. Si contano solo le consegne osservate, anche quando si conclude un ordine iniziato in precedenza.
+
+Se il tempo stimato coincide con tutte le settimane concesse, la bacheca, il bilancio e la scheda segnalano «Tempi stretti». L’offerta permette di ispezionare il punto critico. Il preventivo non detrae ancora una penale. L’ordine introduttivo resta protetto.
+
+Budget e sensibilità descrivono i personaggi. Le condizioni effettive compaiono nella proposta. WORLD.1c deve tradurre queste differenze in scelte commerciali osservabili. WORLD.2 introdurrà i livelli di relazione.
+
 ## Eventi, conseguenze e Radio Campus · 1 gennaio 2027
 
 [UX8.8](implementation/UX8.8.md) porta il catalogo a 37 eventi, due risposte per ciascuno. Restano almeno sette settimane tra le decisioni e cinque tra gli annunci radio. La Radio dispone di 30 battute indipendenti e 21 argomenti legati al turno con tre varianti ciascuno. Non richiede una risposta.

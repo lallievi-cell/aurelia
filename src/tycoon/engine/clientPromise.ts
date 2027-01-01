@@ -90,9 +90,11 @@ export function promiseReceipt(result?: PromiseResult) {
     late && quality
       ? "Consegna il prossimo ordine in tempo e senza scarti."
       : late
-        ? "Consegna il prossimo ordine in tempo per recuperare."
+        ? result.delta < 0
+          ? "Consegna il prossimo ordine in tempo per recuperare."
+          : "Rispetta la data del prossimo ordine."
         : quality && result.repeated
-          ? "Consegna il prossimo ordine senza scarti per recuperare."
+          ? "Per il prossimo ordine punta a una consegna senza scarti."
           : "";
   return { text: reason + agreement + " · " + trustText(result.delta), recovery };
 }

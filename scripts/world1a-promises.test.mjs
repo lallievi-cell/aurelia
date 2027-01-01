@@ -166,6 +166,10 @@ test("Accordo · ritardo, proroga e saturazione della fiducia si applicano una v
   assert.equal(end.partnership.status, "failed");
   assert.equal(trust(end), 28);
   assert.equal(lot(end).promise.delta, -6);
+  const memory = reopen(end).clients.find((c) => c.id === "oster").memory;
+  assert.equal(memory.history[0].kind, "agreement");
+  assert.equal(memory.history[0].delta, -6);
+  assert.deepEqual(memory.history[0].promise, lot(end).promise);
   assert.equal(end.cash, close(final(1)).cash - 5000);
   assert.match(customerReceipt(end).detail, /Accordo scaduto · Fiducia −6/);
   const template = partnership(1);

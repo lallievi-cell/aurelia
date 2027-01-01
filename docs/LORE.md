@@ -17,7 +17,24 @@
 | Monteluce | «Abbiamo bisogno di contarci anche la prossima settimana.» | Accettare margine minore per continuità | Distinguere fornitura, reputazione pubblica e consegna solidale su scorte vere |
 | Nara | «Il nuovo ufficio è ancora la cucina. Ma abbiamo un investitore.» | Scommettere su una startup prima che cresca | Mostrare questo testo solo dopo il finanziamento. Il rinvio lascia un’offerta piccola |
 
-Ogni profilo prevede marchio, referente, ritratto e reazione brevi. **Sofia Bellini** è la proposta per Nara. L’accordo grafico precede la produzione degli asset. Unico nome per marchio in elenco, ricevuta, mappa e Gazzetta. La battuta riguarda le abitudini d’ufficio. Niente ironia sui malati. Ripetere una notizia con altre parole non la rende un evento diverso.
+### Referenti e marchi in WORLD.1b
+
+Le [schede visibili](../src/tycoon/engine/clientDirectory.ts) usano questi nomi di fantasia e monogrammi. La tabella sopra descrive situazioni da provare. Per esempio, Sofia parla della cucina e non annuncia un finanziamento mai ricevuto. Le nuove reazioni e le condizioni speciali degli altri otto clienti restano in progetto.
+
+| ID | Azienda | Referente | Marchio provvisorio |
+|---|---|---|---|
+| lumen | Lumen | Iris Valli | L |
+| oster | Oster & Vale | Vera Keller | OV |
+| marrow | Marrow | Nadia Serra | M |
+| siena | Siena Labs | Bruno Bardi | SL |
+| quill | Quill | Enzo Pini | Q |
+| nord | Nordlicht | Liv Bauer | NL |
+| petra | Petra Bio | Fatima Conti | PB |
+| ilex | Ilex | Dario Fabbri | I |
+| monte | Monteluce | Agnese Mori | ML |
+| nara | Nara | Sofia Bellini | N |
+
+Coordinare i ritratti originali, i loghi e le espressioni con grafica. Mantenere il medesimo ID nel profilo e sulla mappa. La battuta riguarda le abitudini d’ufficio. Niente ironia sui malati. Ripetere una notizia con altre parole non la rende un evento diverso.
 
 Le descrizioni storiche sotto restano materiale narrativo. In particolare, per Petra distinguere requisito e riduzione del rischio. Il testo in gioco deve derivare dall’effetto verificato.
 

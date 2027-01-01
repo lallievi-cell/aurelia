@@ -1,5 +1,9 @@
 # Content inventory — source audit, 2026-12-15
 
+## WORLD.1b · 1 gennaio 2027
+
+[Dieci profili](LORE.md) per i dieci ID già presenti. [Catalogo dei testi](../src/tycoon/engine/clientDirectory.ts) con un referente, un monogramma, una battuta e preferenze per cliente. Nessun nuovo cliente, rivale, evento, nodo, oggetto o asset 3D. Le condizioni contrattuali sono quelle della firma.
+
 ## WORLD.0 · censimento del 1 gennaio 2027
 
 [Audit giocabile](implementation/WORLD.0.md) su `a654d8a`. [Definizioni in model.ts](../src/tycoon/model.ts). Nessuna nuova voce nel catalogo di gioco in questo passaggio.

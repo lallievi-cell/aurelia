@@ -14,7 +14,9 @@
 
 **[WORLD.1a · Promesse](implementation/WORLD.1a.md)** · Oster valuta la data, Marrow ricorda gli scarti. La scheda apre la stanza a rischio. La ricevuta spiega il cambiamento di fiducia e il Diario conserva l’esito. Una società acquisita resta nello storico.
 
-**Prossimo passaggio · WORLD.1b.** Collegare lo stesso profilo a offerta, consegna e Gestione. Partire da Oster e Marrow, dall’ultimo fatto registrato e dalla prossima occasione. Prima di ampliare il catalogo misurare se chi gioca sa ricostruire il risultato senza spiegazioni esterne. Seguire la [specifica v3.2](ROADMAP_GAMEPLAY_V32.md).
+**[WORLD.1b · Memoria](implementation/WORLD.1b.md)** · Dal nome si ritrovano scadenza, esito e prossima occasione. Lo storico resta disponibile quando la ricevuta esce dal Diario. Totali e incassi sono del singolo campus. Il profilo resta facoltativo.
+
+**Prossimo passaggio · WORLD.1c.** Rendere riconoscibili le scelte dei dieci committenti anche nelle offerte, nei rinnovi e negli accordi. Prima risolvere la compatibilità per Nordlicht e Petra a 31 e 32 di fiducia e a catalogo occupato. Poi misurare se chi gioca sa spiegare la differenza tra due offerte senza consultare il glossario. Seguire la [specifica v3.2](ROADMAP_GAMEPLAY_V32.md).
 
 **Catalogo attivo** · [51 tecnologie, 31 stanze, 102 attrezzature](CONTENT_INVENTORY.md), tre scenari da tre stelle e Sandbox. Il test tecnico a 75 nodi misura la capacità dell’albero. I 24 sblocchi e le 7 stanze restanti sono ancora da sviluppare.
 

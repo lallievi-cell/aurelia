@@ -1,0 +1,101 @@
+{
+  "reference": "656996c",
+  "seeds": [
+    42,
+    79,
+    116,
+    153,
+    190,
+    227,
+    264,
+    301,
+    338,
+    375,
+    412,
+    449,
+    486,
+    523,
+    560,
+    597,
+    634,
+    671,
+    708,
+    745
+  ],
+  "policies": [
+    "routine",
+    "rushFirst"
+  ],
+  "horizons": [
+    52,
+    104,
+    260
+  ],
+  "totals": {
+    "turns": 10400,
+    "signed": 2593,
+    "decisions": 544,
+    "lots": 4580,
+    "closed": 2567,
+    "onTime": 2524,
+    "earned": 731563375,
+    "collected": 731563375,
+    "cashChecks": 120,
+    "imports": 120,
+    "reloads": 886,
+    "afterDiaryEviction": 766,
+    "maxMemoryBytesAtCheckpoints": 8290
+  },
+  "afterPromise": {
+    "lumen": {
+      "signedAgain": 581,
+      "diary": 461,
+      "profile": 581
+    },
+    "oster": {
+      "signedAgain": 74,
+      "diary": 15,
+      "profile": 74
+    },
+    "marrow": {
+      "signedAgain": 68,
+      "diary": 10,
+      "profile": 68
+    },
+    "siena": {
+      "signedAgain": 128,
+      "diary": 51,
+      "profile": 128
+    },
+    "quill": {
+      "signedAgain": 489,
+      "diary": 379,
+      "profile": 489
+    },
+    "nord": {
+      "signedAgain": 93,
+      "diary": 33,
+      "profile": 93
+    },
+    "petra": {
+      "signedAgain": 65,
+      "diary": 16,
+      "profile": 65
+    },
+    "ilex": {
+      "signedAgain": 81,
+      "diary": 33,
+      "profile": 81
+    },
+    "monte": {
+      "signedAgain": 87,
+      "diary": 24,
+      "profile": 87
+    },
+    "nara": {
+      "signedAgain": 499,
+      "diary": 377,
+      "profile": 499
+    }
+  }
+}

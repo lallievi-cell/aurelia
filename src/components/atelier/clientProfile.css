@@ -1,0 +1,320 @@
+/* One entry point per customer, independent of order controls. */
+.aurelia-shell button.client-name-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 44px;
+  max-width: 100%;
+  margin-block: -5px;
+  padding: 0;
+  color: inherit;
+  text-align: left;
+  font: inherit;
+  line-height: 1.13;
+  background: none;
+  box-shadow: none;
+  border: none;
+}
+.client-name-link span {
+  overflow-wrap: anywhere;
+}
+.client-name-link svg {
+  flex: none;
+  opacity: 0.8;
+}
+.client-name-link:hover span {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.client-seal {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 45px;
+  height: 45px;
+  border-radius: 50%;
+  font:
+    700 19px/1 Fraunces,
+    Georgia,
+    serif;
+  letter-spacing: -0.04em;
+  color: #fff;
+  background: radial-gradient(circle at 45% 7%, #ffffff35, transparent 58%), var(--client-ink);
+  border: 2px solid #fff4d2;
+  box-shadow:
+    inset 0 0 0 2px var(--client-ink),
+    inset 0 0 0 3px #fff3bd9c,
+    0 3px #0e39452b;
+}
+.aurelia-shell button.dispatch-client.client-tile {
+  position: relative;
+  cursor: pointer;
+  color: #104361;
+  padding: 10px 6px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.client-tile strong {
+  margin-top: 5px;
+  font-size: 1rem;
+}
+.client-tile-arrow {
+  position: absolute;
+  top: 10px;
+  right: 7px;
+}
+.client-tile-trust {
+  color: #116551;
+  font-size: 0.81rem;
+}
+.client-tile small {
+  font-size: 0.77rem;
+  color: #406679;
+}
+.client-tile:hover {
+  filter: brightness(0.97);
+}
+.client-profile {
+  --navy: #0d405f;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 23px;
+  color: var(--navy);
+  background: #e9f8fc;
+  font-family: var(--game-type, Nunito, sans-serif);
+  box-shadow:
+    0 6px 0 #083853,
+    0 13px 32px #05253866;
+  width: min(440px, calc(100vw - 24px));
+  max-width: none;
+  max-height: none;
+}
+.client-profile::backdrop {
+  background: #052b48ad;
+  backdrop-filter: blur(3px);
+}
+.client-paper {
+  max-height: calc(100dvh - 34px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  border: 2px solid #9ed5e4;
+  border-radius: inherit;
+  overflow: hidden;
+}
+.client-profile header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 15px 13px;
+  color: #fff;
+  background: linear-gradient(145deg, #fff1, transparent 60%), var(--client-ink);
+  border-bottom: 4px solid #73ddcf;
+}
+.client-profile header .client-seal {
+  height: 56px;
+  width: 56px;
+  font-size: 23px;
+}
+.client-profile header h2 {
+  margin: 0;
+  color: white;
+  font: 1000 clamp(20px, 5.6vw, 25px)/1.07 var(--game-type, Nunito, sans-serif);
+  overflow-wrap: anywhere;
+}
+.client-profile header p {
+  margin: 4px 0 0;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #faf3db;
+}
+.client-profile header button {
+  flex: none;
+  margin-left: auto;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: #fff1;
+  border: 1px solid #fff8;
+  color: white;
+}
+.client-body {
+  padding: 15px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  line-height: 1.35;
+  font-size: 14px;
+  font-weight: 650;
+  background: linear-gradient(#fff9, transparent);
+}
+.client-priority,
+.client-profile h3,
+.client-depth dl > div,
+.client-depth summary {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+.client-priority {
+  font-size: 15px;
+  font-weight: 900;
+  color: var(--client-ink);
+}
+.client-priority span {
+  color: #136152;
+}
+.client-profile blockquote {
+  margin: 8px 0 16px;
+  font:
+    700 19px/1.26 Fraunces,
+    Georgia,
+    serif;
+  color: var(--client-ink);
+}
+.client-latest,
+.client-depth {
+  background: white;
+  border: 1px solid #afcfdb;
+  border-radius: 15px;
+  padding: 12px;
+  box-shadow: 0 2px 0 #0f456415;
+}
+.client-profile h3 {
+  margin: 0 0 7px;
+  font: 950 15px/1.25 var(--game-type, Nunito, sans-serif);
+  color: var(--navy);
+}
+.client-profile h3 span {
+  font-size: 12px;
+  font-weight: 800;
+  color: #386077;
+}
+.client-latest strong {
+  color: #11604e;
+  font-weight: 950;
+}
+.client-latest[data-setback="true"] strong {
+  color: #933c0c;
+}
+.client-body p {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: #335a70;
+}
+.client-next {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0 16px;
+  padding: 10px 12px;
+  text-align: left;
+  line-height: 1.26;
+  border-radius: 15px;
+  border: 1px solid #cf8610;
+  color: #54300b;
+  background: linear-gradient(#fff1ab, #ffc24a);
+  box-shadow:
+    0 3px #b56717,
+    inset 0 2px #fff9;
+}
+.client-next strong {
+  display: block;
+  font-weight: 950;
+  font-size: 16px;
+}
+.client-next small {
+  display: block;
+  font-weight: 800;
+  font-size: 13px;
+  margin-top: 3px;
+}
+.client-next svg {
+  flex: none;
+}
+.client-next svg:last-child {
+  margin-left: auto;
+}
+.client-body p.client-no-order {
+  margin: 13px 0;
+  text-align: center;
+}
+.client-depth {
+  padding: 0;
+}
+.client-depth summary {
+  list-style: none;
+  cursor: pointer;
+  align-items: center;
+  min-height: 48px;
+  font-weight: 950;
+  font-size: 15px;
+  padding: 8px 12px;
+}
+.client-depth summary::-webkit-details-marker {
+  display: none;
+}
+.client-depth[open] summary svg {
+  transform: rotate(180deg);
+}
+.client-depth section {
+  border-top: 1px dashed #adcbd6;
+  padding: 12px;
+}
+.client-depth dl {
+  margin: 6px 0 0;
+}
+.client-depth dl > div {
+  padding: 5px 0;
+}
+.client-depth dt {
+  font-size: 13px;
+  color: #38586c;
+}
+.client-depth dd {
+  margin: 0 0 0 auto;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+.client-history {
+  padding: 0;
+  margin: 6px 0 0;
+  list-style: none;
+}
+.client-history li {
+  display: grid;
+  gap: 3px;
+  padding: 8px 0;
+  border-top: 1px solid #d5e9f1;
+  font-size: 13px;
+}
+.client-history strong {
+  font-weight: 900;
+}
+.client-profile :is(button, summary):focus-visible,
+.aurelia-shell :is(.client-name-link, .client-tile):focus-visible {
+  outline: 3px solid #f29321;
+  outline-offset: 1px;
+}
+@media (max-height: 490px) {
+  .client-profile header {
+    padding: 6px 12px;
+  }
+  .client-profile header .client-seal {
+    height: 42px;
+    width: 42px;
+    font-size: 17px;
+  }
+  .client-profile header p {
+    margin: 0;
+  }
+  .client-body {
+    padding: 10px 14px;
+  }
+}

@@ -10,7 +10,7 @@ Questa è una storia che vogliamo rendere possibile. Si deve capire dal campus c
 
 Su `a654d8a` sono presenti 51 tecnologie, 31 stanze, 102 attrezzature, 37 dilemmi con 74 risposte, 93 testi radio, 10 clienti e 3 rivali. I primi tre scenari hanno obiettivi e nove stelle sulla mappa di fondazione. Sandbox ha progressione separata. [UX8.8](implementation/UX8.8.md) è pubblicata. ANIM.4 riguarda la scena. [WORLD.0](implementation/WORLD.0.md) misura il comportamento di questa versione.
 
-**Il prossimo lavoro di gioco è WORLD.1b, la memoria dei clienti.** [WORLD.1a](implementation/WORLD.1a.md) ha introdotto le promesse per le nuove firme. Vedere lo [stato delle pubblicazioni](DEVELOPMENT_STATUS.md) prima di intervenire sul ramo successivo. I criteri di prova restano obiettivi fino alla misurazione. La comprensione da parte di nuovi giocatori richiede un playtest umano.
+**Il prossimo lavoro di gioco è WORLD.1c, le scelte dei dieci clienti.** [WORLD.1a](implementation/WORLD.1a.md) ha introdotto le promesse per le nuove firme. [WORLD.1b](implementation/WORLD.1b.md) rende disponibile l’ultimo esito anche se la ricevuta è uscita dal Diario. Controllare lo [stato delle pubblicazioni](DEVELOPMENT_STATUS.md) prima di intervenire sul ramo successivo. Restano aperti il confronto con grafica sui ritratti e la prova con nuovi giocatori.
 
 ### Ordine delle consegne
 
@@ -60,7 +60,7 @@ Una riga può richiedere più PR. Scomporla per esperienze complete, ciascuna ve
 
 ### WORLD.1b–d · Dal nome alla persona
 
-- **1b · Memoria.** Dal nome nelle offerte, nella consegna e in Gestione si apre lo stesso profilo. Prima vista con marchio, referente, una priorità e ultimo fatto. Dettaglio facoltativo con dimensione, specialità, disponibilità economica per fasce, sensibilità a prezzo, tempo e qualità, storico, contratti, puntualità, fatturato realizzato e prossima occasione. Separare maturato, incassato e ancora dovuto. I dati mancanti hanno una data d’inizio. Ritratto, logo e reazioni sono originali e concordati con grafica.
+- **1b · Memoria.** Dal nome in offerta, ordine, consegna e Gestione si apre lo stesso profilo. Referente, iniziali, priorità, ultimo fatto e prossima occasione, con un dettaglio facoltativo. A ogni nuova firma dopo una promessa, [2.165 esiti ritrovati su 2.165](implementation/world1b/continuita.json) contro 1.399 nel solo Diario. La verifica umana riguarda come si interpreta un ritardo e se si riconosce dove intervenire. Per loghi, ritratti e reazioni illustrate usare gli ID concordati in [LORE](LORE.md) dopo l’allineamento con grafica.
 - **1c · Dieci comportamenti.** Applicare le [schede dei clienti](LORE.md) a offerte, rinnovi, accordi e reazioni. I vincoli inderogabili precedono le preferenze. Un cliente freddo può proporre una prova compatibile, senza pagare già come un partner. Verificare Nordlicht e Petra a fiducia 31 e 32, anche se tutti i clienti compatibili sono occupati.
 - **1d · Crescita del catalogo, rinviata a M8.** Dopo avere validato i dieci profili e L’officina, introdurre piccoli gruppi per scenario fino a **24–30 clienti** se ciascuno cambia una decisione. Tenere un gruppo locale riconoscibile. Per ogni nuovo cliente scrivere l’offerta che gli altri non farebbero, una reazione, un limite, una battuta, un’occasione di ritorno e il caso in cui non può comparire.
 
