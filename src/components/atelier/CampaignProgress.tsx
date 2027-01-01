@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from "react";
-import { Check, ChevronRight, Clock3, Trophy, X } from "lucide-react";
+import { Check, ChevronRight, Clock3, Trophy, X, Wrench, AlertTriangle, PackageCheck, Coffee } from "lucide-react";
+import { customerReceipt, urgentAction, type UrgentAction } from "@/tycoon/engine/turnNews";
 import { campaignTip, factoryLines, type CampaignLink } from "@/tycoon/engine/campaignAdvice";
 import { euro } from "@/tycoon/model";
 import type { CampusGame } from "@/tycoon/engine/scenarioProgress";
@@ -108,6 +109,31 @@ function Goal({ game, goal, pending }: { game: CampusGame; goal: Objective; pend
   );
 }
 
+function WeekHighlights({game,priority}:{game:CampusGame;priority?:UrgentAction}){
+  const receipt=customerReceipt(game);
+  const visits=game.productionReport?.week===game.week ? game.productionReport.staffLoungeVisits : undefined;
+  const person=game.scenario?.id==="crescita"&&game.staff.find(s=>(visits?.[s.id]?.rest??0)>0);
+  return <>
+    {priority&&<section data-testid="turn-priority" className="turn-story" data-kind={priority.kind}>
+      <i>{priority.kind==="fault"?<Wrench/>:<AlertTriangle/>}</i>
+      <div>
+        <strong>{priority.title}</strong>
+        {"deadline" in priority&&priority.deadline&&<b>{priority.deadline}</b>}
+        <p>{priority.body}</p>
+      </div>
+    </section>}
+    {receipt&&<section data-testid="turn-receipt" className="turn-story" data-kind="delivery">
+      <i><PackageCheck/></i>
+      <div><strong>{receipt.message}</strong><b>{receipt.detail}</b></div>
+    </section>}
+    {person&&<section className="turn-story" data-kind="rest">
+      <i><Coffee/></i><div><strong>{person.name} ha fatto una pausa</strong>
+        <p>Il tempo di riposo conta per la stella.</p>
+      </div>
+    </section>}
+  </>;
+}
+
 type ProgressProps = {
   game: CampusGame;
   career?: Career;
@@ -115,10 +141,11 @@ type ProgressProps = {
   unsaved?: boolean;
   onClose: () => void;
   onVisit?: (link: CampaignLink) => void;
+  onUrgent?: (action: UrgentAction) => void;
   onStartNext?: (campus: CampusId) => void;
 };
 
-export function CampaignProgress({ game, career, rewards = [], unsaved, onClose, onVisit, onStartNext }: ProgressProps) {
+export function CampaignProgress({ game, career, rewards = [], unsaved, onClose, onVisit, onUrgent, onStartNext }: ProgressProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
     const el = dialog.current;
@@ -136,17 +163,18 @@ export function CampaignProgress({ game, career, rewards = [], unsaved, onClose,
   const {link} = tip;
   const unlocked = rewards.find(r => r.unlock)?.unlock;
   const celebrating = rewards.length > 0 && !unsaved;
+  const priority=celebrating&&onUrgent ? urgentAction(game) : undefined;
   const best = career?.[id] ?? 0;
   const next = stars < 3 ? badges.at(stars) : undefined;
   return (
     <dialog ref={dialog} className="campaign-progress" data-testid="campaign-objectives" data-campus={id}
-      data-stars={stars} data-celebrating={celebrating} aria-labelledby="campaign-title"
+      data-stars={stars} data-celebrating={celebrating} data-priority={priority?.kind} aria-labelledby="campaign-title"
       onCancel={event => { event.preventDefault(); onClose(); }}
       onKeyDown={event => event.stopPropagation()}>
       <header>
         <img src={brandAsset("campus-sunrise.webp")} alt="" />
         <div>
-          <p>{celebrating ? "Nuovo traguardo!" : next ? "Campagna" : "Campus completato"}</p>
+          <p>{celebrating ? "Nuovo traguardo! · Sett. "+game.week : next ? "Campagna" : "Campus completato"}</p>
           <h2 id="campaign-title">{name}</h2>
           <Stars count={stars} earned={celebrating ? rewards.length : 0} />
           <span className="sr-only">{stars} {stars === 1 ? "stella ottenuta" : "stelle ottenute"} su 3</span>
@@ -160,11 +188,13 @@ export function CampaignProgress({ game, career, rewards = [], unsaved, onClose,
       </header>
       <div className="campaign-body">
         {celebrating ? (
+          <>
+          <WeekHighlights game={game} priority={priority}/>
           <section className="campaign-prize" data-testid="campaign-reward">
             <Trophy aria-hidden="true" />
             <p>{rewards.length === 1 ? "Distintivo ottenuto" : "Distintivi ottenuti"}</p>
             <h3>{rewards.map(r => r.badge).join(" · ")}</h3>
-            {unlocked && (onStartNext ?
+            {unlocked && (onStartNext && !priority ?
               <button type="button" className="campaign-unlock" data-testid="campaign-start-next"
                 data-unlock={unlocked} onClick={() => onStartNext(unlocked)}>
                 <span aria-hidden="true" />
@@ -175,6 +205,7 @@ export function CampaignProgress({ game, career, rewards = [], unsaved, onClose,
             )}
             <p>{next ? `Prossima stella · ${next}` : "Hai tutte e tre le stelle! Puoi continuare a gestire il campus."}</p>
           </section>
+          </>
         ) : <>
           {unsaved && <p role="status" className="campaign-unsaved">I progressi di questa partita non sono ancora salvati.</p>}
           {next && <>
@@ -195,11 +226,14 @@ export function CampaignProgress({ game, career, rewards = [], unsaved, onClose,
         </>}
       </div>
       <footer>
+        {priority&&onUrgent&&<button type="button" data-testid="turn-action" onClick={()=>onUrgent(priority)}>
+          {priority.action}<ChevronRight aria-hidden="true"/>
+        </button>}
         {!celebrating && next && link && onVisit && <button type="button" data-testid={"campaign-visit-" + link.to} onClick={() => onVisit(link)}>
           <CampusBadge name={services[link.to].icon} />{services[link.to].title}<ChevronRight />
         </button>}
         <button type="button" data-testid="campaign-continue" onClick={onClose}>
-          {celebrating || !next ? "Continua a giocare" : "Chiudi"}
+          {priority?"Chiudi":celebrating || !next ? "Continua a giocare" : "Chiudi"}
         </button>
       </footer>
     </dialog>

@@ -218,6 +218,7 @@ import {
   setSessionSlot,
   type SaveSlotId,
 } from "@/tycoon/save";
+import { customerReceipt, turnCue, urgentAction, type UrgentAction } from "@/tycoon/engine/turnNews";
 import { startCampus, stepCampus, type CampusGame } from "@/tycoon/engine/scenarioProgress";
 import { SCENARIOS, type CampusId, type ScenarioId, type ScenarioReward } from "@/tycoon/engine/scenarios";
 import { energyOf,moraleOf } from "@/tycoon/engine/staffNeeds";
@@ -301,6 +302,14 @@ function removal(game:Game,result:Game|string,name:string,ask:(c:CampusChoice)=>
   ask({title:"Rimuovere "+name+"?",action:"Rimuovi",amount:result.cash-game.cash,icon:"campus",balance:result.cash,detail,
    commit:()=>{apply(result);soundCash();done();}});
 }
+
+// Keep the subscription stable while reading only the last committed render.
+function useCampusCallback<Args extends unknown[]>(fn:(...args:Args)=>void) {
+  const callback=useRef(fn);
+  useLayoutEffect(()=>{callback.current=fn;},[fn]);
+  return useCallback((...args:Args)=>callback.current(...args),[]);
+}
+
 export function AureliaGame() {
   const [game, setGame] = useState<CampusGame | null>(null);
   // null = closed, [] = reviewing objectives, otherwise a freshly saved award.
@@ -425,24 +434,67 @@ export function AureliaGame() {
   const gameRef = useRef<CampusGame | null>(null);
   const activeSlotRef = useRef<SaveSlotId>("slot-1");
   const [avenueSession]=useState(createAvenueSession);
-  const deliveryCursor=useRef<{week:number;batches:number}|null>(null);
-  const outcomeCursor=useRef<Program[]|null>(null);
+  const draft=!!(placement||placementMode||movingRoomId||showingRoutes);
+  const lastCampus=useRef<CampusGame|null>(null);
   const [seenOutcome,setSeenOutcome]=useState<ResearchOutcome|undefined>();
   const [outcomes,setOutcomes]=useState<ResearchOutcome[]>([]);
-  useEffect(()=>{
-    if(!game){outcomeCursor.current=null;setOutcomes([]);setSeenOutcome(undefined);return;}
-    const previous=outcomeCursor.current;outcomeCursor.current=game.pipeline.map(p=>({...p}));
-    if(!previous)return;
-    const events=researchOutcomes(previous,game.pipeline,game.week,game.products);
-    if(!events.length)return;
-    const ordered=[...events].reverse();
-    setOutcomes(old=>[...ordered,...old].slice(0,20));
-    const newest=ordered[0]!,tone=outcomeTone(newest.kind);
-    if(tab!=="research")notify(newest.code+" · "+RESEARCH_OUTCOME_LABEL[newest.kind],tone,"research");
-    else if(tone==="warning")soundWarning();
-    if(tone==="success")soundSuccess();
-    if(events.some(e=>e.kind==="launched"))fireConfetti();
-  },[game?.pipeline]);
+  // One transition, one foreground cue. Restoring a slot only seeds the cursor.
+  const reportChanges=useCampusCallback(()=>{
+    const previous=lastCampus.current;
+    lastCampus.current=game;
+    if(!previous||!game||previous===game)return;
+    const week=game.week;
+    const advanced=week===previous.week+1;
+    const results=researchOutcomes(previous.pipeline,game.pipeline,week,game.products).reverse();
+    const newest=results[0];
+    const research=newest&&outcomeTone(newest.kind);
+    if(newest)setOutcomes(old=>[...results,...old].slice(0,20));
+    if(!advanced){
+      if(newest){
+        if(tab!=="research")notify(newest.code+" · "+RESEARCH_OUTCOME_LABEL[newest.kind],research,"research");
+        else if(research==="warning")soundWarning();
+        if(research==="success")soundSuccess();
+        if(results.some(e=>e.kind==="launched")&&!document.hidden)fireConfetti();
+      }
+      return;
+    }
+    const report=game.productionReport?.week===week?game.productionReport:undefined;
+    if(report&&gateActivity(week,report.deliveries.length,game.rooms))avenueSession.report(week);
+    const award=!!campaignPanel?.length;
+    const receipt=customerReceipt(game);
+    const first=firstDeliveryMilestone({week:previous.week,batches:previous.stats.batches},game);
+    const partnership=previous.partnership?.status==="active"&&game.partnership?.status==="completed";
+    const priority=urgentAction(game);
+    const urgent=!!priority||!!game.pendingDecision||!!game.distress?.bankrupt;
+    const quiet=urgent||award||unsaved;
+    if(quiet)feed.clearNotice();
+    const ticker=game.campusTicker;
+    if(ticker?.week===week){
+      const tone=ticker.tone==="bad"?"warning":ticker.tone==="good"?"success":"info";
+      feed.post({week,message:ticker.text,tone,kind:"radio"},quiet||!!newest||!!receipt||partnership);
+    }
+    if(partnership)feed.post({week,message:"Accordo completato",detail:game.partnership?.clientName,tone:"success",kind:"general"},quiet);
+    if(newest&&tab!=="research")feed.post({week,message:newest.code+" · "+RESEARCH_OUTCOME_LABEL[newest.kind],tone:research,kind:"research"},quiet);
+    if(first){
+      feed.post({week,message:first.lots===1?"Lotto consegnato":first.lots+" lotti consegnati",tone:"success",kind:"delivery",milestone:first});
+    }
+    // Same saved summary in the inbox and journal. No second toast behind a prize.
+    const highlights=game.log.filter(l=>l.week===week&&l.news&&l.news.kind!=="radio");
+    for(const entry of highlights.slice().reverse()){
+      const news=entry.news!;
+      if(first&&news.kind==="delivery")continue;
+      feed.post({week,message:entry.text,kind:news.kind,roomId:news.roomId,detail:news.detail,
+        tone:entry.tone==="bad"?"warning":"success"},quiet||news.kind==="fault");
+    }
+    if(unsaved||document.hidden)return;
+    const cue=turnCue(game,{reward:award,first:!!first,delivered:!!receipt,paid:!!receipt?.paid,
+      partnership,research,transfer:!!report?.handoffs?.length});
+    const play={decision:soundDecision,warning:soundWarning,milestone:soundMilestone,partnership:soundPartnership,
+      success:soundSuccess,cash:soundCash,transfer:soundTransfer,tick:()=>blip(460),none:()=>{}};
+    play[cue]();
+    if(!quiet&&!first&&(game.chapter!==previous.chapter||(game.achievements?.length??0)>(previous.achievements?.length??0)))fireConfetti(true);
+  });
+  useEffect(()=>{reportChanges();},[game,reportChanges]);
   gameRef.current = game;
   activeSlotRef.current = currentSlot;
 
@@ -477,62 +529,9 @@ export function AureliaGame() {
     }
   });
 
-  useEffect(()=>{
-    if(!game){deliveryCursor.current=null;return;}
-    const previous=deliveryCursor.current;
-    deliveryCursor.current={week:game.week,batches:game.stats.batches};
-    // Do not celebrate a saved delivery again on initial load or when opening a room.
-    if(!previous||game.week<=previous.week)return;
-    const report=game.productionReport;
-    if(report?.week===game.week&&gateActivity(game.week,report.deliveries.length,game.rooms))avenueSession.report(game.week);
-    if(report?.week===game.week&&report.handoffs?.length)soundTransfer();
-    if(game.stats.batches<=previous.batches)return;
-    const {lots:deliveries,paid,terms:deferred}=deliverySummary(game);
-    if(!deliveries.length)return;
-    if(paid>0)soundCash();else soundSuccess();
-    const receipt=[paid>0?"Incassati +"+euro(paid):null,deferred>0?"Valore a termini "+euro(deferred):null].filter(Boolean).join(" · ");
-    const milestone=firstDeliveryMilestone(previous,game);
-    if(milestone)soundMilestone();
-    notify(deliveries.length===1?"Lotto consegnato":deliveries.length+" lotti consegnati","success","delivery",receipt||undefined,milestone??undefined);
-  },[screen,game?.week,game?.stats.batches]);
-
-  const decisionCursor=useRef<string|null|undefined>(undefined);
-  useEffect(()=>{
-    if(!game){decisionCursor.current=undefined;return;}
-    const id=game.pendingDecision?.id??null;
-    if(decisionCursor.current===undefined){decisionCursor.current=id;return;}
-    if(id&&id!==decisionCursor.current)soundDecision();
-    decisionCursor.current=id;
-  },[screen,!!game,game?.pendingDecision?.id]);
-
-  const partnershipCursor=useRef<string|null|undefined>(undefined);
-  useEffect(()=>{
-    if(!game){partnershipCursor.current=undefined;return;}
-    const status=game.partnership?.status??null;
-    if(partnershipCursor.current===undefined){partnershipCursor.current=status;return;}
-    if(partnershipCursor.current==="active"&&status==="completed"){
-      soundPartnership();
-      notify("Partnership completata!","success","general",game.partnership?.clientName);
-    }
-    partnershipCursor.current=status;
-  },[screen,!!game,game?.partnership?.status]);
-
-  const tickerCursor=useRef<string|null|undefined>(undefined);
-  useEffect(()=>{
-    if(!game){tickerCursor.current=undefined;return;}
-    const key=game.campusTicker?`${game.campusTicker.week}:${game.campusTicker.text}`:null;
-    if(tickerCursor.current===undefined){tickerCursor.current=key;return;}
-    if(key&&key!==tickerCursor.current&&game.campusTicker){
-      const tone=game.campusTicker.tone==="bad"?"warning":game.campusTicker.tone==="good"?"success":"info";
-      feed.post({week:game.campusTicker.week,message:game.campusTicker.text,tone,kind:"radio"});
-    }
-    tickerCursor.current=key;
-  },[screen,!!game,game?.campusTicker?.week,game?.campusTicker?.text]);
-
   // Keyboard shortcuts (Space = play/pause, 1/2/4 = speed)
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if(campaignPanel||glossaryOpen||mapChoicesOpen||e.repeat||document.querySelector("dialog.campus-confirm[open]"))return;
+  const onKeyDown = useCampusCallback((e: KeyboardEvent) => {
+      if(campaignPanel||feed.open||toast?.milestone||glossaryOpen||mapChoicesOpen||e.repeat||document.querySelector("dialog.campus-confirm[open]"))return;
       if(e.key==="Escape"){
         if(gameRef.current?.pendingDecision)return;
         if(screen!=="play")return;
@@ -551,7 +550,7 @@ export function AureliaGame() {
       if (e.code === "Space") {
         e.preventDefault();
         unlockAudio();
-        if(!activeResize&&!placement&&!activeEquipmentMove&&!activeDecorMove&&!movingRoomId&&canAdvance(gameRef.current))setPlaying((p) => !p);
+        if(!draft&&!document.hidden&&canAdvance(gameRef.current))setPlaying((p) => !p);
       } else if (e.key === "1") {
         setSpeed(1);
       } else if (e.key === "2") {
@@ -559,10 +558,11 @@ export function AureliaGame() {
       } else if (e.key === "3" || e.key === "4") {
         setSpeed(4);
       }
-    };
+  });
+  useEffect(() => {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [screen,campaignPanel,glossaryOpen,mapChoicesOpen,showGuide,unsaved,tab,movingRoomId,roomId,cell,staffId,placement,activeResize,activeEquipmentMove,activeDecorMove,showingRoutes]);
+  }, [onKeyDown]);
 
   // Unlock WebAudio on the first user gesture so lounge music can start right away without requiring Play.
   useEffect(()=>{
@@ -572,7 +572,7 @@ export function AureliaGame() {
     return ()=>{window.removeEventListener("pointerdown",unlock);window.removeEventListener("keydown",unlock);};
   },[]);
   // One authoritative tick per timeout. Never catch up after a hidden tab or pause.
-  const simulationBlocked=unsaved||!!campaignPanel||!canAdvance(game);
+  const simulationBlocked=draft||unsaved||!!campaignPanel||!canAdvance(game);
   useEffect(()=>{
     const musicActive=screen==="play"&&!!game;
     const ambientActive=musicActive&&!glossaryOpen&&!showGuide&&!feed.open&&playing&&!simulationBlocked&&tab==="map";
@@ -596,21 +596,26 @@ export function AureliaGame() {
   useEffect(()=>{
     if(simulationBlocked&&playing)setPlaying(false);
   },[simulationBlocked,playing]);
+  // Keep the current week’s timer when a panel rerenders, but read the latest
+  // save token, modal and draft state at the instant the timer fires.
+  const paused=!!(choice||directory||showGuide||glossaryOpen||mapChoicesOpen||feed.open||
+    !booted||screen!=="play"||!playing||simulationBlocked||!game);
+  const automaticWeek=useCampusCallback(()=>{
+    if(paused)return;
+    const previous=gameRef.current;
+    if(document.hidden||!canAdvance(previous)){setPlaying(false);return;}
+    const stepped=advanceWeek(previous);
+    const broken=stepped.log.some(e=>e.week===stepped.week&&e.news?.kind==="fault");
+    if(broken||!canAdvance(stepped)||shouldPauseForDelivery(previous,stepped)||shouldPauseForDistress(previous,stepped))setPlaying(false);
+    gameRef.current=stepped;
+    persist(stepped);
+    setGame(stepped);
+  });
   useEffect(() => {
-    if (choice || directory || showGuide || glossaryOpen || mapChoicesOpen || feed.open || !booted || screen!=="play" || !playing || simulationBlocked || activeResize || !game || document.hidden) return;
-    const timer=window.setTimeout(()=>{
-      const previous=gameRef.current;
-      if(document.hidden||!canAdvance(previous)){setPlaying(false);return;}
-      const stepped=advanceWeek(previous);
-      if(!canAdvance(stepped)||shouldPauseForDelivery(previous,stepped)||shouldPauseForDistress(previous,stepped))setPlaying(false);
-      if(stepped.chapter!==previous.chapter||(stepped.achievements?.length??0)>(previous.achievements?.length??0))fireConfetti(true);
-      gameRef.current=stepped;
-      persist(stepped);
-      setGame(stepped);
-      blip(460);
-    },weekDurationMs(speed));
+    if(paused||document.hidden)return;
+    const timer=window.setTimeout(automaticWeek,weekDurationMs(speed));
     return ()=>window.clearTimeout(timer);
-  },[choice,directory,showGuide,glossaryOpen,mapChoicesOpen,feed.open,booted,screen,playing,speed,game?.week,simulationBlocked,!!activeResize]);
+  },[paused,speed,game?.week,automaticWeek]);
 
   function advanceWeek(previous:CampusGame) {
     return stepCampus(previous,previous.scenario ? getCareer() : {});
@@ -630,7 +635,6 @@ export function AureliaGame() {
       setPlaying(false);
       setShowGuide(false);
       setCampaignPanel(rewards);
-      soundMilestone();
     }
     return result;
   }
@@ -638,10 +642,8 @@ export function AureliaGame() {
   function resetUiSelection() {
     setCampaignPanel(null);
     feed.reset();
-    deliveryCursor.current=null;
+    lastCampus.current=null;
     avenueSession.reset();
-    tickerCursor.current=partnershipCursor.current=decisionCursor.current=undefined;
-    outcomeCursor.current=null;
     setOutcomes([]);setSeenOutcome(undefined);
     squad.current=freshSquad();
     setOrderEntry(null);setReturnOrder(null);setStudyTrip(null);setTechSession(DEFAULT_TECH_SESSION);setMarketTarget(null);setReturnStudy(null);setIndication(INDICATIONS[0]!);
@@ -803,7 +805,7 @@ export function AureliaGame() {
     gameRef.current=next;
     const {saved}=persist(next);
     setGame(next);
-    blip();
+    if(previous?.week===next.week)blip();
     if(!saved)return;
     if(previous&&next.week===previous.week){
       const built=next.rooms.find(r=>!previous.rooms.some(p=>p.id===r.id));
@@ -903,7 +905,7 @@ export function AureliaGame() {
     setMovingRoomId(null);setRoomReturnTab(null);setEquipmentPreview(null);setRoomId(id);setServiceEntry(id);setTab("map");
   }
   const inspectStaff=(id:string)=>{if(!game.staff.some(s=>s.id===id))return;soundClick();setRoomId(null);setCell(null);setSlotSelection(null);setBuildPreviewType(null);setBuildTarget(null);setEquipmentPreview(null);setMovingRoomId(null);setStaffId(id);setTab("map");};
-  const advancing=playing&&!simulationBlocked&&!activeResize&&!choice&&!directory&&!mapChoicesOpen;
+  const advancing=playing&&!simulationBlocked&&!choice&&!directory&&!mapChoicesOpen;
   const running=advancing&&!feed.open&&!showGuide&&!glossaryOpen;
   const nextHint=campusHint(game,advancing);
   const introMask=introObjectiveMask(game);
@@ -918,7 +920,6 @@ export function AureliaGame() {
   };
   const openGrowth=!game.guideHidden&&upgrades.length>0?visitGrowth:undefined;
   const lastNet = game.lastWeekSummary?.net ?? 0;
-  const draft=!!(placement||placementMode||movingRoomId||showingRoutes);
   // An explicit visit can reopen a dismissed drawer without changing tabs.
   const openDecision=(id:string)=>{
     setStudyTrip(null);
@@ -939,9 +940,24 @@ export function AureliaGame() {
     if(other)openDecision(other.id);
     else setTab("map");
   };
+  const inspectBreakdown=(id:string)=>{
+    if(draft||!game.rooms.some(r=>r.id===id&&r.fault))return;
+    setPlaying(false);feed.close();setCampaignPanel(null);
+    if(room?.id===id)setRoomVisit(v=>v+1);
+    visitRoom(id);
+  };
+  const handleUrgent=(action:UrgentAction)=>{
+    if(gameRef.current!==game||draft)return;
+    setCampaignPanel(null);setPlaying(false);
+    if(action.kind==="fault"){inspectBreakdown(action.id);return;}
+    if(action.kind==="research"){openDecision(action.id);return;}
+    if(action.kind==="cash"){setTab("world");return;}
+    setOrderEntry({kind:"job",id:action.id});setBoardVisit(v=>v+1);setTab("deals");
+  };
   const followHint=()=>{
     setShowGuide(false);
     if(draft)return;
+    if(nextHint.roomId&&game.rooms.some(r=>r.id===nextHint.roomId&&r.fault)){inspectBreakdown(nextHint.roomId);return;}
     if(nextHint.intent==="power"){setDirectory("power");return;}
     setStaffId(null);setSlotSelection(null);setRoomReturnTab(null);setRouteLine(null);setEquipmentPreview(null);
     if(room&&room.id===nextHint.roomId)setRoomVisit(v=>v+1);
@@ -999,7 +1015,7 @@ export function AureliaGame() {
       <GlossaryContext.Provider value={openGlossary}>
       <CampusConfirmation.Provider value={requestChoice}>
       {campaignPanel&&!game.pendingDecision&&!game.distress?.bankrupt&&(
-        <CampaignProgress game={game} rewards={campaignPanel} career={getCareer()} unsaved={unsaved}
+        <CampaignProgress game={game} onUrgent={handleUrgent} rewards={campaignPanel} career={getCareer()} unsaved={unsaved}
           onClose={()=>setCampaignPanel(null)}
           onStartNext={startAnother}
           onVisit={link=>{
@@ -1022,14 +1038,14 @@ export function AureliaGame() {
         });
       }} visit={visitRoom}/>}
       {choice&&<CampusConfirm choice={choice} close={()=>requestChoice(null)}/>}
-      {feed.open&&<CampusNews resumeSpeed={advancing&&!showGuide?speed:null} items={feed.items} log={game.log} close={feed.close} onGrowth={openGrowth}/>}
+      {feed.open&&<CampusNews resumeSpeed={advancing&&!showGuide?speed:null} items={feed.items} game={game} radio={feed.radio} toggleRadio={feed.toggleRadio} onRepair={draft?undefined:inspectBreakdown} close={feed.close} onGrowth={openGrowth}/>}
       {recovery&&!game.pendingDecision&&!game.distress?.bankrupt ? recovery : <AtelierCommandDeck onNews={feed.show} unread={feed.unread} company={game.name} chapter={game.chapter} year={yearOf(game.week)} week={game.week}
         cash={euro(game.cash)} net={(lastNet>=0?"+":"")+euro(lastNet)} negative={lastNet<0}
-        running={running} building={!!placement||showGuide} blocked={simulationBlocked||!!placement||showGuide} speed={speed} science={Math.floor(game.science)}
+        running={running} building={!!placement||showGuide} blocked={simulationBlocked||showGuide} speed={speed} science={Math.floor(game.science)}
         api={`${game.api}/${capOf(game,"api")}`} energy={`${power?.demand??0}/${power?.supply??0}`} energyWarning={(power?.off.length??0)>0}
         onFinance={()=>{soundClick();setTab("world");}}
-        onStep={()=>{if(activeResize||placement||campaignPanel||!canAdvance(gameRef.current)||running)return;soundClick();apply(advanceWeek(gameRef.current));}}
-        onPlay={()=>{if(activeResize||placement)return;soundClick();unlockAudio();if(canAdvance(gameRef.current))setPlaying(v=>!v);}}
+        onStep={()=>{if(simulationBlocked||feed.open||document.hidden||!canAdvance(gameRef.current)||running)return;unlockAudio();apply(advanceWeek(gameRef.current));}}
+        onPlay={()=>{if(simulationBlocked||feed.open||document.hidden)return;soundClick();unlockAudio();if(canAdvance(gameRef.current))setPlaying(v=>!v);}}
         onSpeed={()=>{soundClick();unlockAudio();setSpeed(v=>v===1?2:v===2?4:1);}}/>}
 
 
@@ -1282,7 +1298,9 @@ export function AureliaGame() {
 
         {glossaryNode}
 
-        {toast&&!unsaved&&!choice&&!directory&&!feed.open&&!glossaryOpen&&!game.pendingDecision&&!game.distress?.bankrupt&&(!showGuide||toast.milestone)&&
+        {toast&&!campaignPanel&&!unsaved&&!choice&&!directory
+          &&(!draft||!["radio","delivery","star"].includes(toast.kind))
+          &&(!separateWarning||toast.kind!=="radio")&&!feed.open&&!glossaryOpen&&!game.pendingDecision&&!game.distress?.bankrupt&&(!showGuide||toast.milestone)&&
           <CampusFeedback key={toast.id} event={toast} onNews={feed.show} onDismiss={()=>feed.dismiss(toast.id)} onGrowth={openGrowth}
             onOrders={game.offers.length?()=>{
               feed.dismiss(toast.id);setPlaying(false);setShowGuide(false);
@@ -1892,7 +1910,7 @@ function RoomPanel({
       const supply=panel.querySelector('[data-testid="room-supply"]');
       if(supply)scrollToRoomSection(panel,supply);
     }else if(openService){
-      const target=panel.querySelector(".aurelia-tab-panel > .campus-course, [data-testid=welfare-service], [data-testid=course-progress]");
+      const target=panel.querySelector("[data-testid=line-service]")??panel.querySelector(".aurelia-tab-panel > .campus-course, [data-testid=welfare-service], [data-testid=course-progress]");
       if(target)scrollToRoomSection(panel,target);
     }
   },[id,installedCount]);
@@ -1935,7 +1953,6 @@ function RoomPanel({
   const capacityLabel=(n:number)=>n.toLocaleString("it-IT",{maximumFractionDigits:2});
   const operational=room.slots.filter((s,i)=>s.item&&gearOperational(game,id,i)).length;
   const presentations=new Map(staffPresentation(game).filter(p=>p.roomId===id).map(p=>[p.staffId,p]));
-  const poseLabels={walking:"In arrivo",blocked:"Percorso bloccato",idle:"In attesa",waiting:"In attesa",ready:"Pronto alla postazione",working:"In lavorazione",support:"Supporto operativo",resting:"In pausa"} as const;
   const { comfort } = roomDecorState(game, room);
   const powerActive=online&&room.halt===0&&!room.fault;
   const suppliedKw=powerActive?room.slots.reduce((sum,s)=>{
@@ -2143,7 +2160,7 @@ function RoomPanel({
                   <span className="min-w-0 flex-1">
                     <button type="button" className="aurelia-crew-name min-h-9 text-left text-teal" data-testid={"inspect-staff-"+s.id} onClick={()=>onStaff(s.id)}>{s.name}</button>
                     <span className="block text-xs text-mist">{TRAIT_LABEL[s.trait]} · abilità {s.skill}</span>
-                    <span data-testid={"room-staff-state-"+s.id} data-pose={presentations.get(s.id)?.pose??"idle"} className="aurelia-crew-state">{poseLabels[presentations.get(s.id)?.pose??"idle"]}</span>
+                    <span data-testid={"room-staff-state-"+s.id} data-pose={presentations.get(s.id)?.pose??"idle"} className="aurelia-crew-state">{crewStatus(game,s,presentations.get(s.id)?.pose)}</span>
                   </span>
                   {s.booking ? <small>Turno prenotato</small> : <button type="button" className="aurelia-game-btn is-secondary aurelia-btn-compact" data-testid={`unassign-${s.role}`} onClick={() => { soundClick(); apply(assign(game, s.id, null)); }}>
                     Togli
@@ -2203,7 +2220,7 @@ function RoomPanel({
               }
               const spec = gearDef(item.defId);
               const on = gearOn(game, id, index);
-              const gearState=!online?"Scollegata":room.halt>0?"In pausa":!on?"Senza corrente":gearOperational(game,id,index)?"Operativa":item.defId==="portacampioni"||item.defId==="smistatore"||item.defId==="autoverifica"?"Verifica strumenti e analisti":"In attesa di personale";
+              const gearState=!online?"Scollegata":room.fault?"Guasto alla linea":room.halt>0?"In pausa":!on?"Senza corrente":gearOperational(game,id,index)?"Operativa":item.defId==="portacampioni"||item.defId==="smistatore"||item.defId==="autoverifica"?"Verifica strumenti e analisti":"In attesa di personale";
               const selected=pick===index,upgradeBlock=canUpgradeGear(game,id,index);
               const upgradeNote=item.level<spec.maxLevel?gearUpgradeNote(item,room):null;
               const kwValue=spec.supply>0?`+${spec.supply*item.level*(spec.id==="trasformatore"?room.level:1)} kW`:spec.kw>0?`${spec.id==="reattore"?2+item.level:spec.kw} kW`:"0 kW";
@@ -3230,7 +3247,7 @@ function Research({ game, apply, postpone, market,onInspectOrder,returnStudy,see
     <div data-view={researchView} data-testid="research-console" onClickCapture={e=>{if(!researchDrawer&&e.target instanceof Element){const btn=e.target.closest("button");if(btn)lastControl.current=btn;}}} className="aurelia-science-console atelier-console atelier-research aurelia-research-workbench mx-auto grid w-full min-w-0 gap-4">
       <div className="aurelia-research-command"><div className="aurelia-research-command-title"><AtelierIcon name="research"/><div><strong>Direzione scientifica</strong><small>{active}/{slots} programmi · {Math.floor(game.science)} conoscenza</small></div></div><div role="group" aria-label="Vista ricerca" className="aurelia-atlas-switch"><button type="button" aria-pressed={researchView==="map"} onClick={()=>{setResearchView("map");setResearchDrawer(null);}}>Progetti</button><button type="button" aria-pressed={researchView==="planning"} onClick={()=>{setResearchView("planning");setResearchDrawer(null);}}>Gestione</button></div></div>
       {researchView==="map"?<>
-       <div className="aurelia-research-navigation"><div className="aurelia-research-map-toolbar" role="group" aria-label="Azioni ricerca"><button type="button" onClick={()=>setResearchDrawer("new")}><AtelierIcon name="research"/>Nuovo progetto</button><button type="button" onClick={()=>setResearchDrawer("labs")}><AtelierIcon name="build"/>Laboratori <small>{overview.plan.labs.length}</small></button><button type="button" onClick={()=>setResearchDrawer("archive")}><AtelierIcon name="contracts"/>Archivio <small>{map.archived.length}</small></button><button type="button" className="aurelia-research-outcomes-button" data-unread={!!latestOutcome&&seenOutcome!==latestOutcome} onClick={showOutcomes}><AtelierIcon name="quality"/>Esiti <small>{outcomes.length}</small></button></div>
+       <div className="aurelia-research-navigation"><div className="aurelia-research-map-toolbar" role="group" aria-label="Azioni ricerca"><button type="button" onClick={()=>setResearchDrawer("new")}><AtelierIcon name="research"/>Nuovo progetto</button><button type="button" onClick={()=>setResearchDrawer("labs")}><AtelierIcon name="build"/>Laboratori <small>{overview.plan.labs.length}</small></button><button type="button" onClick={()=>setResearchDrawer("archive")}><AtelierIcon name="contracts"/>Archivio <small>{map.archived.length}</small></button><button type="button" className="aurelia-research-outcomes-button" aria-label={"Esiti di questa sessione · "+outcomes.length} title="Esiti di questa sessione" data-unread={!!latestOutcome&&seenOutcome!==latestOutcome} onClick={showOutcomes}><AtelierIcon name="quality"/>Esiti <small>{outcomes.length}</small></button></div>
        <MapChoices kind="science" label="Fasi dei progetti" title="Fasi della ricerca" current={chapter}
          items={chapterChoices}
          choose={id=>{const target=chapters.find(g=>g.id===id);if(target)focusStage(target.stages[0].stage);}}/></div>
@@ -3257,7 +3274,7 @@ function Research({ game, apply, postpone, market,onInspectOrder,returnStudy,see
          </header>
          {researchDrawer==="new"?newProjectForm:
           researchDrawer==="labs"?<ResearchCapacity compact={false} selected={labId} select={setLabId} game={game} apply={apply} onRoom={onRoom} onProject={openProject}/>:
-          researchDrawer==="outcomes"?<ResearchOutcomeDeck outcomes={outcomes} onProject={openProject} archive={()=>navigate("archive")}/>:
+          researchDrawer==="outcomes"?<ResearchOutcomeDeck programs={game.pipeline} outcomes={outcomes} onProject={openProject} archive={()=>navigate("archive")}/>:
           researchDrawer==="archive"?<ResearchArchive market={market} onInspectOrder={onInspectOrder} game={game} apply={apply} programs={map.archived.map(row=>row.program)} onProject={openProject} filter={archiveFilter} setFilter={setArchiveFilter}/>:
           selected?<StudyPage postpone={postpone} onRoom={onRoom} openTech={id=>visitTech(id,selected.program)} game={game} program={selected.program} apply={decide(selected.program)}/>:
           archivedSelected?<ArchivedResearchProgram market={market} onInspectOrder={onInspectOrder} game={game} program={archivedSelected.program} outcome={outcomes.find(o=>o.id===archivedSelected.program.id)} apply={apply}/>:
@@ -3869,6 +3886,13 @@ function StaffCareerPanel({game,member,apply,compact=false,portrait=false}:{game
  </section>;
 }
 const staffPoseLabel={walking:"In arrivo",blocked:"Percorso bloccato",idle:"In attesa",waiting:"In attesa",ready:"Pronto alla postazione",working:"In lavorazione",support:"Supporto operativo",resting:"In pausa"} as const;
+function crewStatus(game:Game,member:Game["staff"][number],pose:keyof typeof staffPoseLabel="idle"){
+ if(pose!=="blocked"||game.staffMotion?.[member.id]?.state==="blocked")return staffPoseLabel[pose];
+ const room=game.rooms.find(r=>r.id===member.roomId);
+ if(room?.fault)return "Linea ferma per guasto";
+ if(room?.halt)return "Reparto in pausa";
+ return "Attività ferma";
+}
 function StaffInspector({game,member,apply,onRoom,onTeam,showCareer=true,attireOverride,journey,traceVisible,toggleTrace}:{journey?:ReturnType<typeof staffJourney>;traceVisible?:boolean;toggleTrace?:()=>void;game:Game;member:Game["staff"][number];apply:(g:Game|string)=>void;onRoom:(id:string)=>void;onTeam:()=>void;showCareer?:boolean;attireOverride?:StaffAttire}){
  const row=staffPresentation(game).find(p=>p.staffId===member.id);
  const assigned=game.rooms.find(r=>r.id===member.roomId);
@@ -3882,7 +3906,7 @@ function StaffInspector({game,member,apply,onRoom,onTeam,showCareer=true,attireO
  return <div data-testid="staff-inspector" data-staff-id={member.id} className="grid gap-3">
   <section className="aurelia-room-status grid gap-2">
    {member.qualification&&<strong className="text-sm">◆ Qualifica · {roomDef(member.qualification).name}</strong>}
-   <div className="aurelia-staff-context-hero" data-testid="staff-context-hero" data-pose={row?.pose??"idle"}><PersonnelPortrait game={game} member={member} attireOverride={attireOverride}/><div className="aurelia-staff-context-copy"><p className="aurelia-room-kicker">{ROLE_LABEL[member.role]} · Livello {member.skill}</p><strong className="aurelia-staff-context-name">{member.name}</strong><p data-testid="staff-inspector-pose" className="aurelia-staff-context-pose" data-pose={row?.pose??"idle"}>{member.course?courseStatus(game,member):staffPoseLabel[row?.pose??"idle"]}</p><p className="staff-now">{journey?.access||(journey?.upcoming?journey.title:dutyOf(game,member))}</p></div></div>
+   <div className="aurelia-staff-context-hero" data-testid="staff-context-hero" data-pose={row?.pose??"idle"}><PersonnelPortrait game={game} member={member} attireOverride={attireOverride}/><div className="aurelia-staff-context-copy"><p className="aurelia-room-kicker">{ROLE_LABEL[member.role]} · Livello {member.skill}</p><strong className="aurelia-staff-context-name">{member.name}</strong><p data-testid="staff-inspector-pose" className="aurelia-staff-context-pose" data-pose={row?.pose??"idle"}>{member.course?courseStatus(game,member):crewStatus(game,member,row?.pose)}</p><p className="staff-now">{journey?.access||(journey?.upcoming?journey.title:dutyOf(game,member))}</p></div></div>
    {journey?.trace&&toggleTrace&&<AtelierCommand data-testid="show-staff-route" aria-pressed={traceVisible} glyph="campus" className="staff-route-btn" onClick={toggleTrace}>{traceVisible?"Torna al dipendente":journey.upcoming?"Mostra percorso":"Mostra tragitto del turno"}</AtelierCommand>}
    <div className="aurelia-room-indicators"><div data-level={energy>=60?"good":energy>=30?"mid":"low"}><span>Energia</span><strong>{energy}%</strong><span className="aurelia-room-meter" aria-hidden="true"><i style={{width:energy+"%"}}/></span></div><div data-level={morale>=60?"good":morale>=30?"mid":"low"}><span>Morale</span><strong>{morale}%</strong><span className="aurelia-room-meter" aria-hidden="true"><i style={{width:morale+"%"}}/></span></div><div><span>Abilità</span><strong>{member.skill}/6</strong></div></div>
    <GlossaryLink term="energia" note={member.name+" · Energia "+energy+"% · Morale "+morale+"%"} label="Come funzionano le pause?"/>
@@ -4162,7 +4186,7 @@ function PersonnelDeck({squad,game,apply,onRoom,onStaff,onManage,onRecruit,onWel
     const career=staffCareer(game,s);
     return <button key={s.id} type="button" className="aurelia-personnel-token" data-testid={"personnel-token-"+s.id} data-pose={pose} aria-pressed={s.id===selected} onClick={e=>{origin.current=e.currentTarget;setSelected(s.id);}}>
      <span className="staff-bust"><PersonnelPortrait game={game} member={s}/></span>
-     <span className="aurelia-personnel-copy"><strong>{s.name}</strong><small>{ROLE_LABEL[s.role]} · {TRAIT_LABEL[s.trait]}</small><span className="aurelia-personnel-pose" data-pose={pose}>{s.course?"Formazione":s.recovery?"Recupero":staffPoseLabel[pose]}</span><small>{room?campusRoomName(game,room):"Non assegnato"}</small><span className="aurelia-personnel-rank" data-testid={"personnel-rank-"+s.id}><AtelierIcon name={s.veteran?"quality":"staff"}/><b>Liv. {s.skill}</b><small>{s.veteran?"Veterano":career.max?"Max":Math.round(career.progress)+"% XP"}</small></span></span>
+     <span className="aurelia-personnel-copy"><strong>{s.name}</strong><small>{ROLE_LABEL[s.role]} · {TRAIT_LABEL[s.trait]}</small><span className="aurelia-personnel-pose" data-pose={pose}>{s.course?"Formazione":s.recovery?"Recupero":crewStatus(game,s,pose)}</span><small>{room?campusRoomName(game,room):"Non assegnato"}</small><span className="aurelia-personnel-rank" data-testid={"personnel-rank-"+s.id}><AtelierIcon name={s.veteran?"quality":"staff"}/><b>Liv. {s.skill}</b><small>{s.veteran?"Veterano":career.max?"Max":Math.round(career.progress)+"% XP"}</small></span></span>
      <span className="aurelia-personnel-meters"><span title="Energia"><small>Energia {Math.round(energyOf(s))}%</small><i><b style={{width:energyOf(s)+"%"}}/></i></span><span title="Morale"><small>Morale {Math.round(moraleOf(s))}%</small><i><b style={{width:moraleOf(s)+"%"}}/></i></span></span>
     </button>;
    })}
@@ -4210,7 +4234,6 @@ function Team({ entry,squad,game, apply,onRoom,onBuildSite,onStaff,staffRoomId }
   const vacancies=staffVacancies(game,role),vacantCount=vacancies.reduce((n,r)=>n+r.assignableVacant,0);
   const recruitment=recruitmentOverview(game,role,recruitSort);
   const waiting=recruitment.rows;
-  const stateLabel={walking:"In arrivo",blocked:"Percorso bloccato",idle:"In attesa",waiting:"In attesa",ready:"Pronto alla postazione",working:"In lavorazione",support:"Supporto operativo",resting:"In pausa"} as const;
   const target=staffRoomId&&vacancies.find(v=>v.id===staffRoomId);
   if(view==="call"&&target)return <RoomRecruitment onRoom={onRoom} game={game} job={target} portrait={member=><PersonnelPortrait game={game} member={member}/>}
     apply={apply} onStaff={onStaff} onManage={()=>{
@@ -4276,7 +4299,7 @@ function Team({ entry,squad,game, apply,onRoom,onBuildSite,onStaff,staffRoomId }
               <b className="crew-level">Lv. {member.skill}</b>
             </div>
             <div className="mt-2 grid grid-cols-2 gap-2 text-xs" data-testid="staff-needs"><div><span>Energia · {Math.round(energyOf(member))}%</span><span className="aurelia-room-meter" aria-hidden="true"><i style={{width:energyOf(member)+"%"}}/></span></div><div><span>Morale · {Math.round(moraleOf(member))}%</span><span className="aurelia-room-meter" aria-hidden="true"><i style={{width:moraleOf(member)+"%"}}/></span></div></div>
-            <div className="aurelia-staff-assignment" data-testid={"staff-assignment-"+member.id}><span>{destination?campusRoomName(game,destination):"Non assegnato"}</span><strong data-pose={pose}>{stateLabel[pose]}</strong></div>
+            <div className="aurelia-staff-assignment" data-testid={"staff-assignment-"+member.id}><span>{destination?campusRoomName(game,destination):"Non assegnato"}</span><strong data-pose={pose}>{crewStatus(game,member,pose)}</strong></div>
             <p className="mt-2 text-sm">{dutyOf(game, member)}</p>
             <p className="text-sm text-mist">{traitNote(member)}</p>
             <div className="aurelia-staff-seats mt-2 flex flex-wrap gap-1">

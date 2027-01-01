@@ -440,13 +440,21 @@ export function ResearchCapacity({
 
 export function ResearchOutcomeDeck({
   outcomes,
+  programs,
   onProject,
   archive,
 }: {
   outcomes: ResearchOutcome[];
+  programs?: readonly Program[];
   onProject: (id: string) => void;
   archive: () => void;
 }) {
+  const saved = programs?.filter((p) => ["failed", "launched", "licensed"].includes(p.stage)).length;
+  // Only the most recent result can still call for an action. A later
+  // submission is visible in the project even before it produces an outcome.
+  const current = (o: ResearchOutcome) =>
+    outcomes.find((entry) => entry.id === o.id) === o &&
+    (!programs || programs.some((p) => p.id === o.id && p.stage === o.to));
   return (
     <section className="lab-command" data-testid="research-outcomes">
       <div className="lab-title">
@@ -477,13 +485,13 @@ export function ResearchOutcomeDeck({
             <ChevronRight size={19} />
           </button>
           {o.authority && (o.kind === "approved" || o.kind === "returned") && <b>{o.authority}</b>}
-          {o.kind === "returned" && <p>Puoi inviare di nuovo la domanda a pagamento.</p>}
-          {o.kind === "approved" && <p>Apri il progetto per mettere il farmaco in vendita.</p>}
+          {o.kind === "returned" && current(o) && <p>Puoi inviare di nuovo la domanda a pagamento.</p>}
+          {o.kind === "approved" && current(o) && <p>Apri il progetto per mettere il farmaco in vendita.</p>}
           {o.kind === "failed" && <p>Lo sviluppo di questa molecola si è concluso.</p>}
           {o.kind === "licensed" && <p>Hai incassato la licenza. Il progetto prosegue in un’altra azienda.</p>}
           {o.product && (
             <p>
-              Prezzo al lancio · {o.product.price}% del prezzo base · brevetto residuo {o.product.patentLeft} sett.
+              Al lancio · {o.product.price}% del prezzo base · {o.product.patentLeft} settimane di brevetto
             </p>
           )}
         </article>
@@ -491,8 +499,12 @@ export function ResearchOutcomeDeck({
       {!outcomes.length && (
         <div className="lab-shell lab-empty">
           <ResearchArtwork stage="review" glyph="quality" />
-          <strong>In attesa di risultati</strong>
-          <p>Qui trovi gli esiti delle domande, i progetti interrotti, le licenze e i lanci di questa sessione.</p>
+          <strong>Nessun nuovo esito</strong>
+          <p>{saved
+            ? saved === 1
+              ? "Hai già un progetto concluso. Lo ritrovi nell’archivio."
+              : "Hai già " + saved + " progetti conclusi. Li ritrovi nell’archivio."
+            : "Qui vedrai i risultati delle domande, i progetti interrotti, le licenze e i lanci di questa sessione."}</p>
         </div>
       )}
       <button type="button" className="lab-light" onClick={archive}>
@@ -524,9 +536,9 @@ export function ArchivedResearchProgram({
         </div>
         {outcome ? (
           <small>Sett. {outcome.week} · {STAGE_LABEL[outcome.from]} → {STAGE_LABEL[outcome.to]}</small>
-        ) : program.stage === "licensed" ? (
-          <p>Hai incassato la licenza. Il progetto prosegue in un’altra azienda.</p>
         ) : null}
+        {program.stage === "licensed" && <p>Hai ceduto i diritti. Le vendite future spettano a un’altra azienda.</p>}
+        {program.stage === "failed" && <p>Lo sviluppo si è fermato prima del lancio.</p>}
       </div>
       {product&&<button className="lab-gold" data-testid={"visit-market-"+product.id} type="button" onClick={()=>market(product.id)}>
         <CampusBadge name="finance"/> Mercato · Regola prezzo <ChevronRight size={17}/>

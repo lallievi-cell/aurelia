@@ -1,0 +1,23 @@
+# UX8.6 · Le persone nelle scelte e la storia della ricerca
+
+## Criteri prima della modifica
+
+- **PE09 e PE10** · Il confronto fra le due offerte deve identificare la persona che potrebbe lasciare il campus. Il suo ritratto, il costo attuale e il rischio devono riferirsi alla stessa persona usata dal gioco. Prima della conferma distinguere una spesa che porta il saldo sotto zero da una perdita soltanto possibile. Mantenere due tocchi e il testo dell’azione scelta.
+- **Rientro** · Se una persona lascia davvero il campus durante una lezione condivisa, il collega deve poter tornare al lavoro. Nessuna liquidazione per una partenza spontanea. Se l’offerta viene rifiutata, il corso continua. Il diario conserva il titolo corretto anche dopo il rinvio di un evento con testo superato.
+- **Ricerca** · La cronologia mostra gli ultimi 20 esiti osservati nella sessione. Evitare suggerimenti scaduti, ad esempio un invito al lancio quando il prodotto è già in vendita. Dopo la ricarica distinguere una sessione appena iniziata dai progetti già conclusi. L’archivio dei progetti è disponibile anche senza lo storico della sessione.
+- **Compatibilità** · Usare identità, incarichi, cronologia e progetti esistenti. Nessuna modifica al formato dei salvataggi, alle probabilità o ai costi. Controllare i registri preesistenti, i limiti di cassa, il rientro, la ricarica e le schermate in Chromium.
+
+## Cosa cambia per chi gioca
+
+- **Colloqui e decisioni.** UX8.4 aveva già distinto i vantaggi dei 12 abbinamenti fra ruolo e tratto. La prima riga di ogni opzione mostrava già la spesa e il pulsante di conferma usava il verbo scelto. Questi comportamenti restano invariati. Adesso un avviso nel confronto distingue il saldo negativo certo dalla possibilità di andare in rosso. L’ispezione indica chi evita la multa se la qualità è inferiore a 55.
+- **Un’offerta dalla concorrenza.** La scheda mostra il volto, il nome e la paga settimanale della persona interessata. Se la persona sta seguendo una lezione in coppia, prima di confermare «Non rilanciare» si vede anche chi rischia di interrompere il corso. Se la persona parte, il collega torna al suo posto senza ricevere un aumento di livello. La quota già pagata non viene rimborsata. Se la persona resta in squadra, i due continuano la lezione.
+- **Diario.** Il rinvio riprende il titolo attuale del dilemma. Per un evento uscito dal catalogo resta il titolo del salvataggio. La scelta risolta conserva il nome e l’esito anche dopo la riapertura.
+- **Ricerca.** L’invito a lanciare il farmaco o a ripresentare la domanda compare solo se l’esito è il più recente di quel progetto e la fase coincide ancora. Prezzo e durata del brevetto negli esiti si riferiscono al lancio. Dopo la riapertura, il pannello vuoto indica quanti progetti sono conclusi e permette di aprire l’Archivio. Il dossier recupera lo stato salvato senza inventare la settimana del passaggio.
+
+## Controlli ripetibili
+
+- `node --test scripts/ux86-choices.test.mjs scripts/ux84-events.test.mjs scripts/ux84-veterans.test.mjs` · 32 prove superate. Le quattro nuove prove coprono i 12 testi dei tratti, le due posizioni al banco, la partenza e il rientro dopo il caricamento, la permanenza con e senza aumento e il rinvio a 14.999 € rispetto alla soglia di 15.000 €.
+- `node --test --test-name-pattern='decision|UI6.2' scripts/aurelia-engine.test.mjs` · 12 prove superate, incluse le 58 anteprime con due semi del generatore casuale. Il saldo effettivo coincide con quello previsto per l’esito estratto. Aprire il confronto lascia invariato il generatore.
+- `node scripts/ux86-choices.mjs test-results/ux86/scelte 390 844` · Chromium sulla build Pages. Impostare `AURELIA_TEST_URL` se la pagina si trova altrove rispetto a `http://127.0.0.1:8080/aurelia/`. Le prove usano partite pilota preparate subito prima della decisione o dell’esito di ricerca. Le scelte, l’avanzamento, il lancio, i salvataggi e la riapertura avvengono nell’interfaccia. Il controllo automatico cerca errori di pagina e contenuti che eccedono la larghezza dei pannelli.
+
+Le otto schermate controllate a 390×844 e 320×640 comprendono offerta, diario dopo la ricarica, saldo negativo certo, perdita possibile, ispezione, esiti dopo il lancio, ripresa e dossier archiviato. Nessun errore di pagina o sforamento orizzontale nei pannelli controllati. Con 12.000 € in cassa la bolletta porta il saldo a −13.000 €. Nel controllo delle spese di ricerca, con 35.000 € e un rischio del 60%, la perdita possibile porta a −5.000 €. Con qualità 54 e un analista di livello 4 la squadra evita la multa. Un controllo aggiuntivo a 320×640 ha verificato la conferma con entrambi i nomi durante il corso e il rientro avviato dopo la partenza.

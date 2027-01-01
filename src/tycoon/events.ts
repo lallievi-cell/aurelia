@@ -1,6 +1,6 @@
 import { postCash } from "@/tycoon/engine/cash";
 import { nextRandom } from "@/tycoon/engine/foundation";
-import { clamp, reserveLimits, shareCap, type Game } from "@/tycoon/model";
+import { clamp, reserveLimits, shareCap, removeStaffMember, type Game } from "@/tycoon/model";
 import { BALANCE } from "@/tycoon/balance";
 import { addFloating } from "@/tycoon/floating";
 
@@ -119,7 +119,8 @@ const definitions: DecisionEvent[] = [
         },
         apply: (g) => {
           postCash(g, "event", -40_000);
-          return { log: "L’aumento ha funzionato. Lo scienziato resta con te.", tone: "good" };
+          const person=g.staff.find(s=>s.role==="scientist"&&s.skill>=4);
+          return { log: person ? person.name+" accetta l’aumento e resta in squadra." : "Offerta registrata.", tone: "good" };
         },
       },
       {
@@ -131,11 +132,13 @@ const definitions: DecisionEvent[] = [
           if (nextRandom(g, g.seq) > risks.let_go.threshold) {
             const sciIdx = g.staff.findIndex((s) => s.role === "scientist" && s.skill >= 4);
             if (sciIdx >= 0) {
-              const gone = g.staff.splice(sciIdx, 1)[0]!;
+              const gone = g.staff[sciIdx]!;
+              removeStaffMember(g, gone);
               return { log: `${gone.name} ha salutato tutti e ha portato la sua pipetta preferita dalla concorrenza.`, tone: "bad" };
             }
           }
-          return { log: "Lo scienziato rifiuta l’offerta. La lettera del rivale diventa un sottobicchiere.", tone: "good" };
+          const person=g.staff.find(s=>s.role==="scientist"&&s.skill>=4);
+          return { log: person ? person.name+" rifiuta l’offerta del rivale e resta in squadra." : "Nessuno lascia la squadra.", tone: "good" };
         },
       },
     ],
