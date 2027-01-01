@@ -1,14 +1,35 @@
 # Aurelia · Espansione della campagna
 
-**Ordine attivo.** [M6.0](implementation/M6.0.md) è già pubblicata. [UX8 e recupero R1](ROADMAP_INTERFACCIA.md) precedono M5b.2. I pacchetti di contenuto e i loro obiettivi restano nel [piano v3.1](PIANO_INTEGRAZIONE_V31.md).
+## Ordine attivo · 1 gennaio 2027
 
-**Aggiornamento del 30 dicembre.** Per I4 e I5 fanno fede i [prezzi e vincoli integrati](implementation/M5b.1.md#prezzi-e-vincoli-della-versione-integrata). La campagna v3.1 consolida le stanze a 38 mantenendo le 75 tecnologie. Con M5b.1 il catalogo arriva rispettivamente a 31 e 51. Le cifre nelle schede iniziali restano proposte storiche.
+**Disponibile in [`8bcd01e`](https://github.com/lallievi-cell/aurelia/actions/runs/53015805258)** · 51 tecnologie, 31 stanze, 102 attrezzature. [M5b.1](implementation/M5b.1.md#prezzi-e-vincoli-della-versione-integrata) e [M6.0](implementation/M6.0.md) sono pubblicate. L’officina, Campus in crescita e Fabbrica in fermento hanno nove stelle complessive. Sandbox resta separata. Il completamento delle tre mappe e i successivi tre campus restano da realizzare.
+
+**Prima del nuovo contenuto** · [UX8.3d](implementation/UX8.3-verifica.md) → [UX8.4–7](ROADMAP_INTERFACCIA.md). Solo dopo il collaudo, ripartire da P3 e P4. Confrontare due partite equivalenti con e senza automazione, misurando fermi, costi, consegne e interventi richiesti. Il vantaggio deve restare comprensibile anche lasciando agire il campus.
+
+| Tappa prevista | Decisione o prova | Tecnologie / stanze cumulative |
+|---|---|---:|
+| M5b.2 · P3, P4 | Quale linea supervisionare e quando cambiare commessa | 53 / 32 |
+| M5b.3 · Q3, R7 | Affidare le verifiche specialistiche e stimare la domanda nello Studio | 55 / 33 |
+| M5b.4 · L3, L4 | Tenere scorte vicino alle linee e unire spedizioni senza doppio consumo | 57 / 34 |
+| M5c.1 · P5, Q5 | Dedicare una linea e distribuire i carichi di controllo | 59 / 35 |
+| M5c.2 · R5, R6 | Condividere il rischio con un partner e finanziare due progetti | 61 / 36 |
+| M5c.3 · R8, L5 | Scegliere anticipo o royalty, seguire il rientro dei contenitori | 63 / 36 |
+| M5c.4 · C4, C5 | Promuovere il marchio e servire territori con le scorte effettive | 65 / 37 |
+| M6.1–3 · L’officina | Completare mappa e percorso da 1 a 3 stelle, provare sconfitta, recupero, rigioco e salvataggi prima di espandere | 65 / 37 |
+| M6a.1 · I6, P6 | Spostare i consumi senza creare una coda peggiore | 67 / 37 |
+| M6a.2 · P7, Q6, L6 | Finiture, certificazioni e logistica inversa | 70 / 37 |
+| M6a.3 · C3, C7 | Gestire visite e incontri con spazi e persone condivisi | 72 / 38 |
+| M6b · C6, C8, C9 | Confrontare gare e vendite dirette, organizzare demo e gestire reclami | 75 / 38 |
+
+Il traguardo di 75 riguarda il catalogo. M7 accompagna l’intero ciclo. Dopo la prima mappa completa e il collaudo di M7, M8 completa i campus 2 e 3 e aggiunge Nuova frontiera, Sfida dei biologici e Campus dei sogni. M9 verifica tutte le stelle, i salvataggi precedenti, le prestazioni, l’accessibilità e la pubblicazione. [Criteri di uscita](ROADMAP.md) · [Specifiche per pacchetto e proprietà dei file](PIANO_INTEGRAZIONE_V31.md).
+
+## Base storica delle proposte
 
 21 dicembre 2026 · Revisione prima della M3.4j · [GDD](GDD.md) · [Inventario giocabile](CONTENT_INVENTORY.md) · [Piano storico](PIANO_ESPANSIONE.md)
 
 **Decisione di design.** La campagna parte dalla base M3.4i. Alle 31 tecnologie mancanti per arrivare a 60 si aggiungono 15 percorsi facoltativi. Le schede con † indicano queste aggiunte. Il traguardo di 75 è un riferimento per il bilanciamento. I primi scenari presentano solo una parte del catalogo. Non occorre comprare tutto per vincere.
 
-| Categoria | Base M3.4i | Proposte | Traguardo |
+| Categoria | Base M3.4i | Proposte iniziali | Ipotesi del 21 dicembre |
 |---|---:|---:|---:|
 | Tecnologie | 29 | 46 | 75 |
 | Stanze | 22 | 19 | 41 |
@@ -18,7 +39,7 @@
 
 Le 69 attrezzature comprendono già mobili funzionali. I 46 oggetti aggiuntivi sono contati a parte e una sola volta. Le finiture e le varianti di colore non contano come oggetti. Se due proposte finiscono per svolgere lo stesso lavoro, unirle e aggiornare i totali.
 
-**Avanzamento M5.4 + Roadmap v3.1** · Implementati R2, S3, I1, I2, [S1 e S2](implementation/M4a.2.md), [P2 e S4](implementation/M4a.3.md), [S5 e S7](implementation/M4a.4.md), [C1](implementation/M4a.5.md), [L2](implementation/M4b.1.md), [Q2 e Q4](implementation/M4b.2.md), [S6 e S8](implementation/M4b.3.md), [C2 e I3](implementation/M4b.4.md), [R3 e R4](implementation/M5a.md), [M5.3 · Ponte Fabbrica ↔ Prodotti propri](implementation/M5.3.md) e **[M5.4 · Gioco Vivo](implementation/M5.4.md)**. La tabella sopra conserva la base M3.4i; lo stato corrente è nell’[inventario](CONTENT_INVENTORY.md) (**30 stanze, 49 tecnologie, 26 restanti, 47 voci di glossario, 29 eventi decisionali**). Dal 25 dicembre 2026 vale la revisione **[PIANO_INTEGRAZIONE_V31.md](PIANO_INTEGRAZIONE_V31.md)**: politiche persistenti zero micro-clic, consolidamento **41 → 38 stanze** (`R7` in `devstudio`, `C7` in `meeting`, `C8` con `C3` in `visitors`), prossimo pacchetto **`M5b.1` (`I4 + I5`)**.
+**Avanzamento M5.4 + Roadmap v3.1** · Implementati R2, S3, I1, I2, [S1 e S2](implementation/M4a.2.md), [P2 e S4](implementation/M4a.3.md), [S5 e S7](implementation/M4a.4.md), [C1](implementation/M4a.5.md), [L2](implementation/M4b.1.md), [Q2 e Q4](implementation/M4b.2.md), [S6 e S8](implementation/M4b.3.md), [C2 e I3](implementation/M4b.4.md), [R3 e R4](implementation/M5a.md), [M5.3 · Ponte Fabbrica ↔ Prodotti propri](implementation/M5.3.md) e **[M5.4 · Gioco Vivo](implementation/M5.4.md)**. La tabella sopra conserva la base M3.4i. Lo [stato attuale](CONTENT_INVENTORY.md) include anche I4 e I5. Dal 25 dicembre la revisione [v3.1](PIANO_INTEGRAZIONE_V31.md) consolida tre attività in spazi condivisi. Dei 19 edifici candidati, 16 contano come stanze aggiuntive rispetto alle 22 di M3.4i. I prezzi delle schede sono proposte storiche, per i nodi pubblicati fanno fede i vincoli integrati.
 
 ## Ordine di lavoro
 
@@ -32,9 +53,11 @@ Le fasi indicano quando sviluppare una funzione. In partita valgono le dipendenz
 | M5a | R3 → R4 | Portare una proposta alla scelta del prodotto e confrontarla con la licenza anticipata. |
 | **M5.3 · Implementato** | Ponte **Fabbrica ↔ Prodotti propri** *(prerequisito C4–C6)* | Nessuna vendita senza scorte fisiche; scelta interna (linee GMP/QC) vs terzista esterno (62%); salvataggi legacy sicuri. |
 | **M5.4 · Implementato** | **Gioco Vivo** | 3 strategie calibrate su 52/104/260 sett. (0/18 bancarotte); 29 dilemmi con cooldown 7 sett.; 22 annunci PA; 5 cue WebAudio + musica procedurale. |
-| **M5b · Prossimo (`M5b.1`)** | `I4 → I5` · `P3 → P4` · `Q3 → R7` *(in `devstudio`)* · `L3 → L4` | Politiche persistenti zero micro-clic; verifica colli di bottiglia e conservazione scorte, energia e tempo. *(Parallelizzabile con `M6.0`.)* |
+| M5b.1 · Pubblicato | `I4 → I5` | Riserva automatica e riparazioni abbinate. |
+| M6.0 · Pubblicato | Scenari **1–3 stelle** e Sandbox | Progressione persistente con record e quattro slot. |
+| **M5b.2–4 · Dopo UX8** | `P3 → P4` · `Q3 → R7` (in `devstudio`) · `L3 → L4` | Misurare i colli di bottiglia, la conservazione di scorte ed energia e il tempo risparmiato dalle politiche persistenti. |
 | M5c | `P5 → Q5` · `R5 → R6` · `R8 → L5` · `C4 → C5` *(su scorte M5.3)* | Gestire due progetti e seguire una vendita dalla disponibilità fisica al pagamento, senza doppio incasso. |
-| M6.0 | Scenari **1–3 stelle** + Sandbox | Progressione multi-campus persistente e obiettivi chiari. |
+| M6.1–3 | Rifinire gli obiettivi esistenti, la mappa e il finale di L’officina | Ripetere da 1 a 3 stelle senza ricompense duplicate. |
 | M6a | `I6 → P6` · `P7 → Q6 → L6` · `C3 → C7` *(in `meeting`)* | Verificare risorse condivise, visite, accessi vietati, resi e ritardi. |
 | M6b | `C6 → C8` *(in `visitors`)* `→ C9` | Confrontare una gara con vendite dirette e osservare il costo di un reclamo → **75/75 tecnologie, 38 stanze**. |
 
@@ -45,9 +68,9 @@ Le fasi indicano quando sviluppare una funzione. In partita valgono le dipendenz
 3. **M4a.1 · Monitoraggio e manutenzione, implementato.** Prima quadro consumi e scelta delle utenze, poi Officina. Un tecnico raggiunge il guasto solo se il percorso è libero. Il preventivo esterno mantiene praticabile un campus piccolo. Confrontare tempo fermo e costo su una serie identica di guasti.
 4. **M4a.2 · Formazione condivisa, implementato.** Confrontare assenze, quote e avanzamento individuale con simulatore, tutor e banco a coppie. Il rientro di ciascuno dipende dal posto nel reparto di origine.
 
-## Le 19 stanze candidate
+## Le 19 proposte iniziali e i tre riusi v3.1
 
-Per ogni stanza, verificare che esista una coda, un servizio o una decisione indipendente. Se mancano, riusare una stanza esistente. Per esempio il Centro visitatori gestisce accessi e percorsi, lo Showroom presenta un prodotto e la Sala conferenze impegna una platea e un relatore.
+Per ogni stanza verificare che esista una coda, un servizio o una decisione indipendente. R7, C7 e C8 aggiungono attività in spazi condivisi. Le tre righe di riuso non incrementano il totale delle stanze.
 
 | Fase | Nodo | Stanza | Primo acquisto |
 |---|---|---|---|
@@ -63,13 +86,13 @@ Per ogni stanza, verificare che esista una coda, un servizio o una decisione ind
 | M5b | P3 | Centro di automazione | Console automatica |
 | M5b | Q3 | Sala verifiche | Stazione specialistica |
 | M5b | L3 | Deposito intermedio | Rastrelliera di transito |
-| M5b | R7 | Centro di simulazione | Postazione scenari |
+| M5b | R7 | Riuso dello Studio sviluppo prodotti | Proiettore comparativo |
 | M5c | P5 | Reparto specialistico | Postazione dedicata |
 | M5c | R6 | Ufficio gestione progetti | Tavolo portafoglio |
 | M5c | C5 | Centro distribuzione | Tavolo territori |
 | M6a | C3 | Centro visitatori | Banco reception |
-| M6a | C7 | Sala conferenze | Podio multimediale |
-| M6b | C8 | Showroom aziendale | Isola dimostrativa |
+| M6a | C7 | Riuso della Sala incontri | Podio multimediale |
+| M6b | C8 | Riuso del Centro visitatori | Isola dimostrativa |
 
 ## Come leggere le schede
 
@@ -157,7 +180,7 @@ M5b · Richiede R3 + I1 · 115 / 13 (k€ / punti)
 
 Uno scienziato rinuncia a un turno di ricerca per confrontare domanda bassa e alta. Le previsioni conservano un intervallo di incertezza.
 
-- **Nuova** · Centro di simulazione · Postazione scenari, Proiettore comparativo.
+- **Riuso** · Quarto posto nello Studio sviluppo prodotti (`devstudio`) con Proiettore comparativo.
 - Archivio ipotesi · richiama le ipotesi dell'ultima simulazione.
 - In scena · Due curve divergono su uno schermo ad arco.
 
@@ -549,7 +572,7 @@ M6a · Richiede C2 + S2 · 150 / 16 (k€ / punti)
 
 Un relatore tiene un evento per più partner. Occupa tempo del personale e richiede una platea, diversamente da un incontro bilaterale.
 
-- **Nuova** · Sala conferenze · Podio multimediale, Regia eventi.
+- **Riuso** · Sala incontri (`meeting`) con Podio multimediale e Regia eventi.
 - Pannello relatori · identifica il relatore prenotato.
 - In scena · Platea con posti contati e relatore sul palco.
 
@@ -559,7 +582,7 @@ M6b · Richiede C3 + C4 · 180 / 20 (k€ / punti)
 
 Una guida presenta un prodotto disponibile ai visitatori. Una richiesta commerciale richiede una successiva trattativa.
 
-- **Nuova** · Showroom aziendale · Isola dimostrativa, Chiosco catalogo.
+- **Riuso** · Centro visitatori di C3 (`visitors`) con Isola dimostrativa e Chiosco catalogo.
 - Teche prodotti · permette di scegliere il modello esposto.
 - In scena · Modello esposto, gruppo in sosta e richiesta al commerciale.
 

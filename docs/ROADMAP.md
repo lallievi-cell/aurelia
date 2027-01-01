@@ -1,12 +1,18 @@
 # AURELIA — Master roadmap v3.1
 
-## Priorità grafica · albero delle tecnologie
+## Stato del gioco · 1 gennaio 2027
 
-[TECH.1–8](ROADMAP_TECH.md) precede G3. [Prima consegna congiunta](implementation/TECH.1-2.md) per controlli, miniature e nuova disposizione dei rami. [TECH.3](implementation/TECH.3.md) distingue il costo del percorso da quello del nodo con tre distanze di lettura. [TECH.4](implementation/TECH.4.md) introduce cornici e simboli di stato per le 51 tecnologie. [TECH.5](implementation/TECH.5.md) aggiunge i percorsi interattivi e il ritorno all’obiettivo. [TECH.6](implementation/TECH.6.md) (online in `c1c806e`, [PR #327](https://github.com/lallievi-cell/aurelia/pull/327)) mostra le anteprime, gli effetti e il prezzo di ogni sblocco separato dalla ricerca. [TECH.7](implementation/TECH.7.md) (online in `4019ac8`, [PR #328](https://github.com/lallievi-cell/aurelia/pull/328)) aggiunge animazioni una tantum, suoni e fascia di conferma compatta con pulsanti rapidi. [TECH.8](implementation/TECH.8.md) chiude le verifiche software su prestazioni, scalabilità a 75 tecnologie, recupero e salvataggi, con misuratore `?prestazioni=1` pronto per smartphone fisico. Prossime tappe: **UX8.3** (gameplay) o **G3**.
+**Prossimo lavoro di gameplay · UX8.3d, due ordini e una sola scorta.** Nella [versione pubblicata](https://github.com/lallievi-cell/aurelia/actions/runs/53015805258) il confronto promette che entrambe le linee sono pronte. Solo una può lavorare. Seguire la [verifica delle PR #336–338](implementation/UX8.3-verifica.md) e ripetere la prova nel browser prima e dopo la correzione. Conservare la possibilità di affidare le linee al campus.
 
-## Percorso gestionale · UX8 prima di M5b.2 · 30 dicembre 2026
+**Catalogo attivo** · [51 tecnologie, 31 stanze, 102 attrezzature](CONTENT_INVENTORY.md), tre scenari da tre stelle e Sandbox. Il test tecnico a 75 nodi misura la capacità dell’albero. I 24 sblocchi e le 7 stanze restanti sono ancora da sviluppare.
 
-**[UX8.2 · Dal terreno al primo incasso](implementation/UX8.2.md)** porta la proposta in mappa, attrezzatura e personale nella stanza e una scelta nella ricevuta. Verificare la pubblicazione e il nuovo conteggio in Classica e L’officina prima di passare a **UX8.3**, con due reparti simili e un ordine bloccato.
+### Grafica e albero tecnologico
+
+[TECH.1–8](ROADMAP_TECH.md) precede G3. [Prima consegna congiunta](implementation/TECH.1-2.md) per controlli, miniature e nuova disposizione dei rami. [TECH.3](implementation/TECH.3.md) distingue il costo del percorso da quello del nodo con tre distanze di lettura. [TECH.4](implementation/TECH.4.md) introduce cornici e simboli di stato per le 51 tecnologie. [TECH.5](implementation/TECH.5.md) aggiunge i percorsi interattivi e il ritorno all’obiettivo. [TECH.6](implementation/TECH.6.md) (online in `c1c806e`, [PR #327](https://github.com/lallievi-cell/aurelia/pull/327)) mostra le anteprime, gli effetti e il prezzo di ogni sblocco separato dalla ricerca. [TECH.7](implementation/TECH.7.md) (online in `4019ac8`, [PR #328](https://github.com/lallievi-cell/aurelia/pull/328)) aggiunge animazioni una tantum, suoni e fascia di conferma compatta con pulsanti rapidi. [TECH.8](implementation/TECH.8.md) chiude le verifiche software su prestazioni, scalabilità a 75 tecnologie, recupero e salvataggi, con misuratore `?prestazioni=1` pronto per smartphone fisico. [G3.6](implementation/G3.6.md) completa i controlli software della [Riviera](ROADMAP_RIVIERA_G3.md). Restano il collaudo fisico e il salto ai prerequisiti fuori filtro in Catalogo (R3).
+
+## Percorso gestionale · UX8 prima di M5b.2
+
+Il primo tratto punta a ridurre lettura e tocchi. Le verifiche successive riguardano il campus avanzato. Un ordine deve poter essere seguito dalla causa del blocco al comando utile e di nuovo alla commessa, con un risultato che corrisponde alla previsione.
 
 | Stato | Percorso |
 |---|---|
@@ -14,11 +20,14 @@
 | Audit UX8.0 eseguito | [Risultati, immagini e 50 schede](implementation/UX8.0.md) · [62 misure](implementation/ux8/misure.csv). Il rapporto conserva la versione iniziale, prima di R1. |
 | [R1/U01](implementation/UX8-R1.md) integrato | [#309](https://github.com/lallievi-cell/aurelia/pull/309) con [G2.2](implementation/G2.2.md) in [50e9a1b](https://github.com/lallievi-cell/aurelia/commit/50e9a1b0dfe2ef78c81d2cb36588eddab9429dcc). [Pubblicazione cumulativa](https://github.com/lallievi-cell/aurelia/actions/runs/52799110752). |
 | [UX8.1](implementation/UX8.1.md) e G2.3 | [#311](https://github.com/lallievi-cell/aurelia/pull/311) integrata in [030c7b2](https://github.com/lallievi-cell/aurelia/commit/030c7b22cc6b1da0cd93c39f84a5dbe6d25f4368) · [Pages UX8.1](https://github.com/lallievi-cell/aurelia/actions/runs/52803481124). [#312](https://github.com/lallievi-cell/aurelia/pull/312) porta le nuove stanze in [5c51cd3](https://github.com/lallievi-cell/aurelia/commit/5c51cd3e13c72bfeebddd0215ea557ad1b6291a1) · [Pages cumulativo](https://github.com/lallievi-cell/aurelia/actions/runs/52804406729). |
-| Prossimi interventi | UX8.3 azioni ricorrenti → UX8.4 testi ed effetti affidabili → UX8.5 progressione → UX8.6 personalità → UX8.7 collaudo. [Consegne, criteri di uscita e prove con persone](ROADMAP_INTERFACCIA.md). |
-| Dopo UX8 | M5b.2 Automazione e Linee flessibili → M5b.3–4 → M5c → M6a/M6b. Le 24 tecnologie e le 7 stanze ancora previste portano da 51 a 75 e da 31 a 38. [Dipendenze v3.1](PIANO_INTEGRAZIONE_V31.md). |
-| Fino al rilascio | Completare mappe, identità e progressione dei primi tre campus, poi i campus 4–6. M7 e G2 proseguono in parallelo su file distinti. M8 espande la campagna per singolo campus. M9 verifica bilanciamento, prestazioni e migrazione. [Audit gameplay](AUDIT_GAMEPLAY.md). |
+| [UX8.2](implementation/UX8.2.md) pubblicata | [#313](https://github.com/lallievi-cell/aurelia/pull/313) in `47878bb`. Dal terreno al primo incasso, allestimento e personale nella stanza. |
+| UX8.3a–c pubblicate | [Squadra e linee](implementation/UX8.3a.md) → [scorte, bilancio e ricerca](implementation/UX8.3b.md) → [costruzione e touch](implementation/UX8.3c.md). [Eccezioni riprodotte e prove mancanti](implementation/UX8.3-verifica.md). |
+| Prima di UX8.4 | **UX8.3d** in consegne separate. Ordine e materiali condivisi → ampliamento e corridoi → posti e congedi. |
+| Poi | UX8.4 attendibilità di costi, ricerca e testi → UX8.5 progressione e scelte → UX8.6 ritmo e personalità → UX8.7 collaudo umano e tecnico. [Criteri di uscita](ROADMAP_INTERFACCIA.md). |
+| Dopo UX8 | M5b.2 Automazione e Linee flessibili → M5b.3–4 → M5c → completare L’officina (M6.1–3) → M6a/M6b. [Passaggi fino a 75 tecnologie e 38 stanze](CAMPAGNA_75.md) e [politiche v3.1](PIANO_INTEGRAZIONE_V31.md). |
+| Fino al rilascio | M7 accompagna sviluppo e accessibilità. Dopo la prima mappa completa, M8 caratterizza i campus 2 e 3 ed estende la campagna ai campus 4–6. M9 verifica bilanciamento, prestazioni, migrazioni e pubblicazione. [Criteri per i sei campus](AUDIT_GAMEPLAY.md). |
 
-**Passaggio Multi-AI.** Sul ramo `feat/ux81-start-resume` tenere il menù, i salvataggi e `AureliaGame.tsx` separati dal lavoro su stanze e anteprime del ramo grafico `art/g2-3-architettura`. Verificare [consegna e responsabilità](PIANO_INTEGRAZIONE_V31.md) prima di intervenire sui file condivisi. Le sequenze seguenti conservano lo storico e i criteri delle fasi.
+**Passaggio Multi-AI.** Rami distinti da `main` aggiornato. Controllare PR e [proprietà dei file](PIANO_INTEGRAZIONE_V31.md) prima di intervenire sul gioco. Coordinare esplicitamente le modifiche a Catalogo, HUD e componenti condivisi. Le sequenze seguenti conservano lo storico e i criteri delle fasi.
 
 ## Priorità storiche del 25 dicembre 2026 (v3.1)
 
@@ -38,8 +47,8 @@ Ultima implementazione [M5.4](implementation/M5.4.md) (*Gioco Vivo*: calibrazion
 12. **M5a · Implementato** · R3 Prototipi e R4 Sviluppo prodotto. Laboratorio di prototipazione con confronto preventivi Economico/Rapido e Studio sviluppo prodotti con scelta Mercato ampio/Nicchia specialistica e 5 decori *Sviluppo*.
 13. **M5.3 · Implementato** · Ponte **Fabbrica ↔ Prodotti propri** (scorte fisiche, produzione interna su linee GMP/QC con riordino automatico vs terzista esterno al 62%, migrazione salvataggi legacy, `ProductSupplyCard` 1-tap, badge `Prodotto proprio` in Contratti). Prerequisito per `C4/C5/C6` soddisfatto.
 14. **M5.4 · Implementato** · **Gioco Vivo**: calibrazione 3 strategie su 52/104/260 sett. (0/18 bancarotte, 0 errori riconciliazione), 10 nuovi eventi contestuali M4–M5.3 (29 totali, cooldown 7 sett.), 22 annunci Radio Campus non modali, 5 cue WebAudio + musica lounge procedurale.
-15. **M5b.1 · Prossimo pacchetto prioritario** · **`I4 · Rete campus` + `I5 · Interventi coordinati`** (politiche persistenti zero micro-clic). *(Parallelizzabile con il modulo puro **`M6.0`** `src/tycoon/engine/scenarios.ts`.)*
-16. **M5b.2–4 → M5c → M6.0 → M6a/M6b** · Restanti 6 tech `M5b`, 8 tech `M5c` su scorte reali, infrastruttura **Scenari 1–3 stelle + Sandbox (`M6.0`)** e ultimi 10 nodi fino a **75/75 tecnologie e 38 stanze**. Vedi [PIANO_INTEGRAZIONE_V31.md](PIANO_INTEGRAZIONE_V31.md).
+15. **[M5b.1](implementation/M5b.1.md) e [M6.0](implementation/M6.0.md) pubblicati** · Rete campus, interventi coordinati, tre scenari e Sandbox.
+16. **Contenuto dopo UX8** · 6 tecnologie M5b, 8 M5c su scorte reali, 7 M6a e 3 M6b. Vedi [piano v3.1](PIANO_INTEGRAZIONE_V31.md).
 
 ## Storico
 
