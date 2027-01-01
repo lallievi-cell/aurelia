@@ -10,7 +10,7 @@ Questa è una storia che vogliamo rendere possibile. Si deve capire dal campus c
 
 Su `a654d8a` sono presenti 51 tecnologie, 31 stanze, 102 attrezzature, 37 dilemmi con 74 risposte, 93 testi radio, 10 clienti e 3 rivali. I primi tre scenari hanno obiettivi e nove stelle sulla mappa di fondazione. Sandbox ha progressione separata. [UX8.8](implementation/UX8.8.md) è pubblicata. ANIM.4 riguarda la scena. [WORLD.0](implementation/WORLD.0.md) misura il comportamento di questa versione.
 
-**Il prossimo lavoro di gioco è WORLD.1a, la promessa di Oster & Vale.** Le fasi successive all’audit sono proposte da implementare e collaudare. I numeri nei criteri di prova sono obiettivi di progetto fino alla misurazione. Nessuna valutazione di qualità deriva dal numero di funzionalità.
+**Il prossimo lavoro di gioco è WORLD.1b, la memoria dei clienti.** [WORLD.1a](implementation/WORLD.1a.md) ha introdotto le promesse per le nuove firme. Vedere lo [stato delle pubblicazioni](DEVELOPMENT_STATUS.md) prima di intervenire sul ramo successivo. I criteri di prova restano obiettivi fino alla misurazione. La comprensione da parte di nuovi giocatori richiede un playtest umano.
 
 ### Ordine delle consegne
 
@@ -55,6 +55,8 @@ Una riga può richiedere più PR. Scomporla per esperienze complete, ciascuna ve
 | Ritardo e accordo a obiettivi nella stessa settimana | Distinguere le cause, accorpare lo stesso inadempimento, applicare i limiti e spiegare il saldo netto |
 | Fiducia 0 o 100, scadenza estesa, riapertura prima e dopo l’incasso | Nessun guadagno fantasma e nessun doppio effetto. Stesso esito dopo riapertura e a velocità diverse |
 | Avvio senza commerciali, cliente indisponibile o crisi | Primo ordine protetto, almeno una proposta praticabile quando il campus può lavorare, recupero senza prestito obbligatorio |
+
+**Risultato di WORLD.1a.** Con due lotti e gli stessi incassi, a S11 Oster passa da 34 a 42 se la data è S11, da 34 a 31 se è S10. Le [prove abbinate](implementation/world1a/economia.json) mostrano un vantaggio economico delle urgenze già nella versione precedente. In WORLD.2 confrontare anche due linee e un collo di bottiglia nei controlli, alternando le priorità. Valutare margine, ritardi, probabilità di rinnovo e fiducia recuperata prima di intervenire sui premi.
 
 ### WORLD.1b–d · Dal nome alla persona
 

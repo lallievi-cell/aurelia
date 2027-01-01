@@ -1,0 +1,48 @@
+.aurelia-offer .promise-quote {
+  margin-top: .5rem;
+  font-size: .82rem;
+  line-height: 1.35;
+  color: #35564d;
+}
+.promise-quote strong {
+  font: 700 .97rem/1.35 Fraunces, Georgia, serif;
+  color: #174e42;
+}
+.aurelia-offer .promise-risk {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  width: 100%;
+  min-height: 44px;
+  text-align: left;
+  font-size: .8rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.promise-risk span { font-size: 1.35rem }
+.promise-job {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  font-weight: 700;
+  font-size: .81rem;
+  line-height: 1.3;
+}
+.promise-job .atelier-icon { width: 17px; height: 17px }
+.aurelia-job-active .promise-job { color: #ffda92 }
+.aurelia-job-queued .promise-job { color: #68460e }
+.promise-outcome {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 3px;
+  border-top: 1px dashed #829883;
+  padding-top: 8px;
+  color: #21573d;
+  font-size: .86rem;
+  line-height: 1.35;
+}
+.promise-outcome[data-recovery=true] { color: #773914 }
+.promise-outcome span { font-size: .8rem; color: #493c2d }

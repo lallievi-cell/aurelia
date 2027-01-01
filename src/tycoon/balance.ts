@@ -17,6 +17,7 @@ export const BALANCE = {
     baseChargeRate: 3, masteryChargeRate: 4,
     baseDrawCap: 6, masteryDrawCap: 9,
   },
+  clientTrust: { clean: 8, recovered: 2, staff: 1, scrapLoss: 2, dateLoss: 3 },
   partnership: {
     meetingCost: 6_000,
     baseBatches: 3, volumeExtraBatches: 1,

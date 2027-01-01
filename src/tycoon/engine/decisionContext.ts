@@ -1,3 +1,4 @@
+import { decisionRival } from "@/tycoon/engine/activeRivals";
 import { BALANCE } from "@/tycoon/balance";
 import { campusRoomName, gearOn, lotId, type Game, type Room } from "@/tycoon/model";
 import { eventStockFits } from "@/tycoon/engine/decisionStock";
@@ -128,9 +129,14 @@ const anchors: Record<string, (g: Game) => Anchor | undefined> = {
     const p = windowProduct(g);
     if (p) return fact(p.id, p.code + " · " + p.lastSold + " unità vendute");
   },
+  rival_counterfeit: (g) => {
+    const rival = decisionRival(g, "rival_counterfeit");
+    if (rival) return fact(rival.id, rival.name);
+  },
   poach_attempt: (g) => {
+    const rival = decisionRival(g, "poach_attempt");
     const s = g.staff.find((s) => s.role === "scientist" && s.skill >= 4);
-    if (s) return fact(s.id, s.name);
+    if (rival && s) return fact(s.id + "/" + rival.id, s.name + " · " + rival.name);
   },
   clinical_adverse_event: (g) => {
     const p = g.pipeline.find(
@@ -216,5 +222,13 @@ export function decisionRelevant(g: Game, id: string, saved?: { key: string; wee
   if (!eventStockFits(g, id)) return false;
   if (!Object.hasOwn(anchors, id)) return !saved;
   const anchor = decisionContext(g, id);
-  return !!anchor && (!saved || (saved.week === g.week && saved.key === anchor.key));
+  if (!anchor) return false;
+  // Old saves only pinned the employee, or nobody. Do not silently substitute
+  // a new competitor if one was acquired before the player reopened the alert.
+  if (g.pendingDecision?.id === id && (id === "poach_attempt" || id === "rival_counterfeit")) {
+    if (!saved) return !g.rivals.some((r) => r.acquired);
+    if (id === "poach_attempt" && anchor.key === saved.key + "/" + decisionRival(g, id)?.id)
+      return saved.week === g.week && !g.rivals.some((r) => r.acquired);
+  }
+  return !saved || (saved.week === g.week && saved.key === anchor.key);
 }

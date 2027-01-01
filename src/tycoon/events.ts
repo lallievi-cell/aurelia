@@ -1,3 +1,4 @@
+import { decisionRival } from "@/tycoon/engine/activeRivals";
 import { campusDecisions } from "@/tycoon/engine/campusDecisions";
 import { decisionRelevant, emptyShelf, hospitalStock, windowProduct } from "@/tycoon/engine/decisionContext";
 import { addEventStock } from "@/tycoon/engine/decisionStock";
@@ -630,17 +631,17 @@ const definitions: DecisionEvent[] = [
     title: "Un rivale in difficoltà",
     category: "market",
     description: "Un concorrente è finito sui giornali per un problema di qualità. I suoi clienti cercano alternative.",
-    canTrigger: (g) => g.rivals.length > 0 && g.week > 25,
+    canTrigger: (g) => g.week > 25,
     choices: [
       {
         id: "campaign_trust",
         label: "Fai pubblicità",
         cost: 40_000,
-        blurb: "La tua quota di mercato sale fino a 3 punti. Quella del primo rivale scende fino a 3 punti.",
+        blurb: "La tua quota di mercato sale fino a 3 punti. Il concorrente può perdere fino a 3 punti.",
         changes: (g) => {
+          const topRival = decisionRival(g, "rival_counterfeit");
+          if (!topRival) return;
           gainShare(g, 3);
-          if(!g.rivals.length)return;
-          const topRival = g.rivals.reduce((prev, curr) => (curr.share > prev.share ? curr : prev), g.rivals[0]!);
           topRival.share = Math.min(topRival.share, Math.max(topRival.share - 3, 5));
         },
         apply: (g) => {
@@ -742,7 +743,12 @@ const definitions: DecisionEvent[] = [
         changes: (g) => {
           g.reputation = clamp(g.reputation + 5, 0, 100);
           g.quality = clamp(g.quality + 3, 0, 100);
-          if (g.partnership && g.partnership.status === "active") g.partnership.dueWeek += 1;
+          const agreement = g.partnership;
+          if (agreement?.status === "active") {
+            agreement.dueWeek += 1;
+            const job = g.jobs.find((j) => j.partnershipId === agreement.id);
+            if (job?.promise) job.due = agreement.dueWeek;
+          }
         },
         apply: (g) => {
           postCash(g, "event", -28_000);
@@ -1035,7 +1041,7 @@ const definitions: DecisionEvent[] = [
           g.reputation = clamp(g.reputation - 2, 0, 100);
         },
         apply: () => {
-          return { log: "Le farmacie ricevono il tuo avviso. Alcuni clienti preferiscono un rivale.", tone: "bad" };
+          return { log: "Le farmacie ricevono il tuo avviso. Alcuni clienti rinunciano all’ordine.", tone: "bad" };
         },
       },
     ],

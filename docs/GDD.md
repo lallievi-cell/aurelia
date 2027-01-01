@@ -10,6 +10,22 @@ La [roadmap v3.2](ROADMAP_GAMEPLAY_V32.md) governa l’ordine. Le seguenti sono 
 4. I concorrenti attivi seguono intenti riconoscibili e capacità limitate. Il ritiro di un rivale interrompe le pressioni future. Il Diario conserva i fatti passati. La Gazzetta e la Radio derivano dai risultati e non fanno avanzare il gioco.
 5. Le persone e gli spazi mostrano l’effetto delle scelte. Un giocatore può arrivare alla prima stella senza aprire un profilo, leggere il giornale, microgestire le relazioni o conoscere il settore. Gli approfondimenti offrono scelte ulteriori. La storia nasce da una decisione, da un vincolo e dalla possibilità di reagire.
 
+## WORLD.1a · Promesse commerciali
+
+La data valida è l’ultima concordata. Fino alla fine della settimana promessa la consegna è puntuale. Il cliente valuta l’ordine quando accetta l’ultimo lotto. Il compenso continua a maturare per ciascun lotto. Un incasso differito non scatena una seconda valutazione. Nuove firme e rinnovi fissano la priorità alla firma, incluso un preventivo già sul tavolo. Il primo ordine guidato e le firme prive di versione conservano la regola precedente.
+
+| Esito alla chiusura | Oster & Vale | Marrow | Altri clienti |
+|---|---:|---:|---:|
+| In tempo, senza scarti | +8 | +8 | +8 |
+| In tempo, dopo uno o più scarti | +2 | 0 | +2 |
+| Tardi, indipendentemente dagli scarti | −3 | 0 | 0 |
+
+Ogni tentativo scartato costa già 2 punti al momento del controllo. La tabella riporta solo il saldo ordinario alla chiusura. In tempo il commerciale negoziatore può aggiungere 1 punto su un ordine pulito, il commerciale chiaro può recuperarne 1 dopo uno scarto se il servizio è operativo. In ritardo non si attivano questi premi né la proposta immediata di una nuova fornitura. La fiducia resta tra 0 e 100.
+
+Per lo stesso ritardo l’accordo a obiettivi sostituisce la perdita ordinaria con la sua perdita di 6 punti. Si applica alla prima settimana oltre il termine anche se l’ordine è ancora aperto. Alla consegna successiva non si ripete. In tempo si somma il premio di accordo di 6 punti, 9 con la padronanza, entro il limite. La cena sposta anche la data dell’ordine collegato per le nuove firme. Le penali in denaro restano quelle firmate.
+
+La ricevuta mostra l’effetto dell’ordine e dell’eventuale accordo chiuso con esso, già limitato alla variazione reale. Gli scarti precedenti e le pressioni di mercato hanno voci proprie. Il Diario conserva le ultime 40 voci. I concorrenti acquisiti escono dalla competizione e restano nella storia finanziaria. Una decisione segue la società nominata, anche se la classifica cambia. [Prove e limiti di WORLD.1a](implementation/WORLD.1a.md).
+
 ## Eventi, conseguenze e Radio Campus · 1 gennaio 2027
 
 [UX8.8](implementation/UX8.8.md) porta il catalogo a 37 eventi, due risposte per ciascuno. Restano almeno sette settimane tra le decisioni e cinque tra gli annunci radio. La Radio dispone di 30 battute indipendenti e 21 argomenti legati al turno con tre varianti ciascuno. Non richiede una risposta.
