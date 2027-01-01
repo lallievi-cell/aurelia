@@ -1,5 +1,11 @@
 # AURELIA — Master Game Design Document v3.1
 
+## Personale e turni · 1 gennaio 2027
+
+[UX8.3d.3](implementation/UX8.3d.3.md) chiarisce come incastrare un incarico stabile fra due turni. Deve esserci posto oggi e dopo il cambio. Un sostituto uscente e il collega che subentra possono usare la stessa postazione in settimane diverse. Una prenotazione che occupa l'ultimo posto impedisce di assegnare un'altra persona al reparto. Si può comunque assumere senza incarico se ci sono fondi e spazio in Direzione.
+
+Prima di congedare una persona in formazione o recupero, mostrare il reparto di origine e la copertura. Il costo dell’attività interrotta è già stato pagato. L’unico nuovo addebito è la liquidazione di due stipendi settimanali. Se il corso è condiviso, la spesa indicata è quella dell’intero corso. Mostrare anche chi interrompe la lezione con il collega. Nei vecchi salvataggi privi della cifra esatta indicare soltanto che non c’è rimborso.
+
 ## Prima consegna · 30 dicembre 2026
 
 [UX8.2](implementation/UX8.2.md) propone il punto di costruzione e mostra la stanza vuota. Le attrezzature sono a parte. Prima della conferma distinguere spesa immediata, eventuale premio già maturabile e paga settimanale. Per portare il primo reparto in attività privilegiare chi è già in squadra, poi proporre un candidato con il relativo costo. Assumere per la stanza è una sola decisione, revocabile prima della conferma. Nessuna assunzione parziale se il posto è diventato indisponibile.

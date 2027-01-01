@@ -1,3 +1,4 @@
+import {bookedRoomNotice} from "@/tycoon/engine/staffVacancies";
 import {stockDestination,type StockRequest} from "@/tycoon/engine/lineSupplies";
 import { networkStatus, lessonDesk, gearDef,gearOn,roomOnline,roomDef,staffIn,powerReport,productionStatus,materialReadiness,qcServiceBudget,rapidEligible,loungeSeats,roomProductionCapacity,roomTransferPerformance,type Game,type Room } from "@/tycoon/model";
 export type RoomDiagnosticAction={kind:"section";section:"room-connection"|"room-equipment-section"|"room-crew-section";label:string}|{kind:"room";roomId:string;label:string;stock?:StockRequest}|{kind:"workspace";tab:"team"|"deals"|"world"|"tech";label:string};
@@ -34,7 +35,10 @@ export function roomDiagnostics(g:Game,room:Room):RoomDiagnostic[]{
  const off=powerReport(g).off.filter(s=>s.roomId===room.id);
  if(off.length)add("power","warning","Attrezzature senza corrente",off.map(s=>gearDef(room.slots[s.index]!.item!.defId).name).join(", ")+".",roomAction(g,"power","Apri centralina",{kind:"workspace",tab:"tech",label:"Controlla tecnologie"}));
  const role=roomDef(room.type).role,crew=staffIn(g,room.id,role??undefined);
- if(role&&!crew.length)add("staff","blocked","Personale mancante","Assegna "+roomDef(room.type).roleLabel.toLowerCase()+" alla stanza.",crewAction);
+ if(role&&!crew.length){
+   const notice=bookedRoomNotice(g,room);
+   add("staff","blocked",notice?.title??"Personale mancante",notice?.detail??("Assegna "+roomDef(room.type).roleLabel.toLowerCase()+" alla stanza."),crewAction);
+ }
  if(role&&crew.length&&crew.every(s=>g.staffMotion?.[s.id]?.state==="blocked"))add("staff-route","blocked","Personale bloccato","Il percorso verso la stanza non è percorribile.",crewAction);
  else if(room.controlledAccess&&crew.some(s=>g.staffMotion?.[s.id]?.access?.phase==="queue"))add("changing-queue","advice","Coda allo spogliatoio","Il limite di ingressi è condiviso fra i reparti. Controlla la capacità dello spogliatoio.",roomAction(g,"gown","Apri spogliatoio",crewAction));
  else if(role&&crew.length&&crew.every(s=>["walking","blocked"].includes(g.staffMotion?.[s.id]?.state??"")))add("staff-arrival","advice","Personale in arrivo","Attendi il completamento degli spostamenti.",crewAction);

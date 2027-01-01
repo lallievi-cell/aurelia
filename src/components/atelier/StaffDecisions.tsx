@@ -1,20 +1,45 @@
 import {useLayoutEffect,useRef} from "react";
 import {useCampusConfirm} from "./CampusConfirm";
-import {hire, hireCost, headroom, campusRoomName, ROLE_LABEL, type Game, type Room, type Staff} from "@/tycoon/model";
+import {dismissalQuote} from "@/tycoon/engine/staffDismissal";
+import {dismiss, hire, hireCost, headroom, campusRoomName, ROLE_LABEL, type Game, type Room, type Staff} from "@/tycoon/model";
 import {hireForRoom,roomHireQuote} from "@/tycoon/engine/roomHire";
-import {soundCash} from "@/tycoon/audio";
+import {soundCash,soundClick} from "@/tycoon/audio";
 import "./staffDecisions.css";
 
 export const exactPay=(n:number)=>n.toLocaleString("it-IT")+" €";
 
-/** A single offer, regardless of which door the candidate came through. */
-export function useHireOffer(game:Game,apply:(value:Game|string)=>void){
- const confirm=useCampusConfirm();
+function useCurrentGame(game:Game){
  const current=useRef<Game|null>(null);
  useLayoutEffect(()=>{
    current.current=game;
    return ()=>{current.current=null;};
  },[game]);
+ return current;
+}
+
+export function useDismissal(game:Game,apply:(value:Game|string)=>void){
+ const confirm=useCampusConfirm();
+ const current=useCurrentGame(game);
+ return (member:Staff)=>{
+   const {cost,balance,department,detail}=dismissalQuote(game,member);
+   let committed=false;
+   confirm({
+     title:"Congedare "+member.name+"?",balance,amount:-cost,icon:"staff",action:"Congeda",department,detail,
+     commit:()=>{
+       if(committed||!current.current)return;
+       committed=true;
+       if(current.current!==game){apply("La squadra è cambiata. Controlla di nuovo il profilo.");return;}
+       soundClick();
+       apply(dismiss(game,member.id));
+     }
+   });
+ };
+}
+
+/** A single offer, regardless of which door the candidate came through. */
+export function useHireOffer(game:Game,apply:(value:Game|string)=>void){
+ const confirm=useCampusConfirm();
+ const current=useCurrentGame(game);
  return (person:Staff,done?:()=>void,room?:Room)=>{
    const quote=room ? roomHireQuote(game,person.id,room.id) : null;
    if(typeof quote==="string"){apply(quote);return;}
@@ -37,13 +62,4 @@ export function useHireOffer(game:Game,apply:(value:Game|string)=>void){
     }
    });
  };
-}
-
-export function OfficeLimit({game,open}:{game:Game;open:(id:string)=>void}){
- const office=game.rooms.find(r=>r.type==="hq");
- if(!office||game.staff.length<headroom(game))return null;
- return <button type="button" className="office-limit is-gold" data-testid="staff-open-office" onClick={()=>open(office.id)}>
-   <span>Direzione piena · {game.staff.length}/{headroom(game)}</span>
-   <b>{office.level<3?"Amplia":"Livello massimo"} →</b>
- </button>;
 }

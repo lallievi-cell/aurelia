@@ -203,3 +203,13 @@
    & .aurelia-header,& .aurelia-dock{display:none}
  }
 }
+
+.campus-hud .campus-confirm .staff-dismiss-department,
+.campus-hud .aurelia-vacancy-row .staff-handover {
+ background:#fff1ca;color:#694109;border:1px solid #e8ba5c;border-radius:12px;
+ padding:7px 9px;font:900 14px/1.2 var(--game-type);overflow-wrap:anywhere;
+}
+.campus-hud .campus-confirm .staff-dismiss-department:not(:last-of-type){margin-bottom:8px}
+.campus-hud .aurelia-vacancy-row .staff-handover{
+ background:#ecfffa;border-color:#76cfbf;color:#0a544d;font-size:13px;
+}
