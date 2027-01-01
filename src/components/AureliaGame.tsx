@@ -261,6 +261,7 @@ import { promiseFor, promiseTerms, promiseReceipt, type PromiseResult } from "@/
 import "./contractBoard.css";
 import "./atelier/clientPromise.css";
 import { ClientDirectory, type ClientVisit } from "./atelier/clientVisit";
+import { ClientLoad, ReleaseReservation } from "./atelier/Portfolio";
 import { ClientName, ClientProfile, ClientTile } from "./atelier/ClientProfile";
 import { changeText, flexTerms, rankLabels, standing } from "@/tycoon/engine/clientRelationship";
 import { dealText, reactionText } from "@/tycoon/engine/clientOffers";
@@ -765,7 +766,8 @@ export function AureliaGame() {
     const found=()=>{
       unlockAudio();
       const legacy=new URLSearchParams(window.location.search).get("campus")==="legacy";
-      const fresh=newGame(name,quick?"sintesi":focus,legacy?1:2,mode);
+      const marketSeed=globalThis.crypto.getRandomValues(new Uint32Array(1))[0]!;
+      const fresh=newGame(name,quick?"sintesi":focus,legacy?1:2,mode,marketSeed);
       const career=getCareer();
       const founded=scenario?startCampus(fresh,scenario,career):fresh;
       if(!founded){
@@ -1028,7 +1030,7 @@ export function AureliaGame() {
       <GlossaryContext.Provider value={openGlossary}>
       <CampusConfirmation.Provider value={requestChoice}>
       <ClientDirectory.Provider value={visitClient}>
-      {clientVisit&&<ClientProfile game={game} visit={clientVisit} close={()=>visitClient(null)}
+      {clientVisit&&<ClientProfile game={game} apply={apply} visit={clientVisit} close={()=>visitClient(null)}
         go={entry=>{setOrderEntry(entry);setBoardVisit(v=>v+1);setTab("deals");}}/>}
       {campaignPanel&&!game.pendingDecision&&!game.distress?.bankrupt&&(
         <CampaignProgress game={game} onUrgent={handleUrgent} rewards={campaignPanel} career={getCareer()} unsaved={unsaved}
@@ -2810,7 +2812,7 @@ function Deals({ game, apply, onRoom, onGlossary, ...links }: JourneyLinks & { g
     setSection(id);
     lanes.current?.querySelectorAll(".atelier-lane").forEach(lane=>{lane.scrollTop=0});
   }
-  const clients = game.clients ?? [];
+  const clients = [...(game.clients ?? [])].sort((a,b)=>Number(!!standing(b).suspended)-Number(!!standing(a).suspended));
   const flow=productionOverview(game,turn);
   const jobs = [...game.jobs].sort((a, b) => (a.status === b.status ? (a.due ?? 0) - (b.due ?? 0) : a.status === "active" ? -1 : 1));
   const quotes=new Map(game.offers.map(o=>[o.id,contractForecast(game,o)]));
@@ -2859,6 +2861,7 @@ function Deals({ game, apply, onRoom, onGlossary, ...links }: JourneyLinks & { g
 
       <section data-testid="contract-clients" className="aurelia-deals-section grid gap-2">
         <h3 className="font-display text-2xl">Clienti</h3>
+        <ClientLoad game={game}/>
         <div className="dispatch-clients">
           {clients.map((client) => (
             <ClientTile key={client.id} client={client}>
@@ -2942,7 +2945,7 @@ function JobCard({ game, turn, job, apply, onRoom,onFinance,onDispatch,onStock }
   const late = game.week > (job.due ?? game.week);
   const commitment=job.promise&&<p data-testid="job-promise" className="promise-job">
     <AtelierIcon name={late||status.blocked?"warning":job.promise==="quality-v1"?"quality":"clock"}/>
-    {job.extraWeek?"Settimana extra · ":""}{job.promise==="quality-v1"?"Senza scarti":job.promise==="date-v1"?"La data conta":"Consegna promessa"} · {late?"Scadenza superata":"Settimana "+job.due}
+    {job.recoveryOrder?"Prova di rientro · ":job.extraWeek?"Settimana extra · ":""}{job.promise==="quality-v1"?"Senza scarti":job.promise==="date-v1"?"La data conta":"Consegna promessa"} · {late?"Scadenza superata":"Settimana "+job.due}
   </p>;
   const room = game.rooms.find((r) => r.id === job.roomId);
   const lines = deskLines(game, job.tier).filter((line) => line.fit);
@@ -2987,7 +2990,7 @@ function JobCard({ game, turn, job, apply, onRoom,onFinance,onDispatch,onStock }
       <p className={`mt-1 text-sm ${late||status.blocked ? "text-amber" : "text-mist"}`}>{dueLabel(game, job)} · {status.detail}</p>
       {supplies}
       {status.blocked&&action}
-      {reservedRenewal(job)?<p data-testid="reserved-line" className="mt-2 text-sm font-bold">Rinnovo · prossima finestra riservata su {lines.find(l=>l.id===job.prefer)?.name??"linea in attesa"}</p>:lines.length ? (
+      {reservedRenewal(job)?<><p data-testid="reserved-line" className="mt-2 text-sm font-bold">Rinnovo · prossima finestra riservata su {lines.find(l=>l.id===job.prefer)?.name??"linea in attesa"}</p><ReleaseReservation game={game} job={job} apply={apply}/></>:lines.length ? (
         <button type="button" className="journey-action" data-testid="compare-job" onClick={onDispatch}>
           <AtelierIcon name="reactor"/> {lines.find(line=>line.id===job.prefer)?.name??"Prima linea libera"} · Confronta ›
         </button>
@@ -3062,6 +3065,7 @@ function Letter({game,offer:original,estimate:standard,open,apply,toggle,signed,
     {open&&<div className="mt-2 grid gap-2 border-t border-line pt-2 text-sm">
       {alternative&&<p>Il cliente ti lascia scegliere fino alla firma. In {original.dueWeeks} settimane incassi {exactPay(original.pay)}, in {alternative.dueWeeks} settimane {exactPay(alternative.pay)}.</p>}
       {queue&&<p>La stima confronta i prossimi quattro turni con e senza questo ordine, a parità di squadra e attrezzature.</p>}
+      {game.jobs.length>0&&<ClientLoad game={game} offer={offer}/>}
       <p>Ricavo totale <strong>{exactPay(offer.pay)}</strong></p>
       <p>Per ogni lotto · {(["api","solvent","eccipient","vials"] as const).filter(k=>offer[k]>0).map(k=>MAT_LABEL[k]+" "+offer[k]).join(" · ")}</p>
       <p>Rischio di scarto per lotto · {(estimate.risk*100).toFixed(1).replace(".",",")}%</p>

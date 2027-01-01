@@ -52,7 +52,9 @@ export function selectClient(
   draw: (seed: number) => number,
   urgentLine: () => boolean,
 ) {
-  const free = g.clients.filter((c) => !customerBusy(g, c.id));
+  const free = g.clients.filter(
+    (c) => !c.memory?.relationship?.suspended && !customerBusy(g, c.id),
+  );
   const eligible = free.filter(
     (c) => compatibleClient(c.id, tier) && (c.id !== "ilex" || (kind === "rush" && urgentLine())),
   );
@@ -79,7 +81,7 @@ export function selectClient(
   return position && pool.includes(position) ? position : pool[Math.floor(ticket * pool.length)];
 }
 
-export type ClientChannel = "offer" | "renewal" | "return" | "agreement";
+export type ClientChannel = "offer" | "renewal" | "return" | "agreement" | "recovery";
 export function clientDealFor(
   client: Client,
   kind: ContractKind,
@@ -233,7 +235,7 @@ export function closingReaction(
   followed: boolean,
   standing: number,
 ): ClientReaction | undefined {
-  if (job.intro || !job.promise) return;
+  if (job.intro || job.recoveryOrder || !job.promise) return;
   const deal = job.clientDeal;
   if (trialDeal(deal)) return needsTrial(client) ? "trialAgain" : "trialPassed";
   if (deal === "learning" && job.science === rules.quillScience) return "learned";

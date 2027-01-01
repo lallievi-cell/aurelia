@@ -6,6 +6,7 @@ import "./world1a-rivals.test.mjs";
 import "./world1b-memory.test.mjs";
 import "./world1c-clients.test.mjs";
 import "./world2a-relationships.test.mjs";
+import "./world2b-portfolio.test.mjs";
 import "./ux8-research.test.mjs";
 import "./ux8-reserve.test.mjs";
 import "./ux81-save.test.mjs";
@@ -4581,13 +4582,24 @@ test("C1 reservation survives reload and precedes a pinned order even after sell
   assert.equal(next.renewalDelivered,true);
   assert.equal(model.masteryGate(next,"rinnovi"),null);
 });
-test("C1 demolition releases only the reservation and preserves the signed order",()=>{
+for(const legacy of [false,true])test(legacy
+  ?"C1 legacy demolition releases only the reservation and preserves the signed order"
+  :"WORLD.2b demolition requires release and preserves the signed order",()=>{
   const {g,source,line}=renewalCampus();
   let next=model.signRenewal(g,source);
+  if(legacy)delete next.jobs.at(-1).releaseFee;
+  next=model.normalize(JSON.parse(JSON.stringify(next)));
   const renewal=next.jobs.at(-1);
   for(let i=0;i<15&&next.jobs.some(j=>j.id===source);i++)next=model.tick(next);
   const {c,r}=serviceRoom(next,line);
-  next=model.removeRoom(model.removeGear(next,line,0),line);
+  next=model.removeGear(next,line,0);
+  if(!legacy){
+    assert.match(model.removeRoom(next,line),/rinnovo/);
+    const cash=next.cash;
+    next=model.releaseRenewal(next,renewal.id);
+    assert.equal(next.cash,cash-renewal.releaseFee);
+  }
+  next=model.removeRoom(next,line);
   assert.equal(typeof next,"object",String(next));
   assert.equal(model.reservedRenewal(next.jobs.find(j=>j.id===renewal.id)),false);
   next=model.placeRoom(next,"pilot",c,r);

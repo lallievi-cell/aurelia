@@ -328,6 +328,12 @@ test("WORLD.2a · la sala incontri concede una o due settimane senza ricalcolare
     assert.equal(q.dueWeek, plain.dueWeek + i);
     assert.equal(q.milestoneBonus, plain.milestoneBonus);
     assert.equal(q.baseOrderPay, plain.baseOrderPay);
+    const { partnershipImpact } = load("src/tycoon/engine/clientPortfolio.ts");
+    const before = structuredClone(g);
+    const forecast = partnershipImpact(g, room, c.id, ["fastTrack"]);
+    assert.deepEqual(g, before);
+    assert.equal(forecast.share.lots, q.targetBatches);
+    assert.equal(forecast.due, q.dueWeek);
     const signed = reopen(checked(m.signPartnership(g, room, c.id, ["fastTrack"])));
     assert.equal(signed.jobs.at(-1).due, q.dueWeek);
     assert.equal(signed.partnership.dueWeek, q.dueWeek);

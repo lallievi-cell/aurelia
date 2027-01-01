@@ -1,3 +1,5 @@
+import { Commitment } from "./Portfolio";
+import { partnershipImpact } from "@/tycoon/engine/clientPortfolio";
 import { partnerText } from "@/tycoon/engine/clientOffers";
 import { promiseFor, promiseTerms } from "@/tycoon/engine/clientPromise";
 import {ServiceTitle} from "./ServiceTitle";
@@ -55,6 +57,9 @@ export function PartnershipPanel({
         : null,
     [game, room.id, selectedClientId, clauses, svc.active],
   );
+  const impact = useMemo(() => quote && typeof quote !== "string" && !quote.block
+    ? partnershipImpact(game, room.id, selectedClientId, clauses) : undefined,
+    [game, room.id, selectedClientId, clauses, quote]);
 
   const toggleClause = (c: PartnershipClause) =>
     setClauses((prev) => (prev.includes(c) ? prev.filter((x) => x !== c) : [...prev, c]));
@@ -262,6 +267,7 @@ export function PartnershipPanel({
               {quote.relationshipWeeks>0&&<p data-testid="agreement-loyalty">
                 La scadenza include {quote.relationshipWeeks===1?"una settimana":"due settimane"} in più per gli accordi rispettati.
               </p>}
+              <Commitment impact={impact} agreement/>
               <p data-testid="partner-policy">{partnerText(quote.client)}</p>
               <p>{promiseTerms(promiseFor({clientId:selectedClientId})!, true)}</p>
               <button

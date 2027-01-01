@@ -1,6 +1,13 @@
 import { useContext, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { Award, Handshake, ChevronDown, ChevronRight, Clock3, PackageCheck, X } from "lucide-react";
-import { contractForecast, TIER_LABEL, type Client, type Game } from "@/tycoon/model";
+import {
+  clientRecoveryQuote,
+  signRecovery,
+  contractForecast,
+  TIER_LABEL,
+  type Client,
+  type Game,
+} from "@/tycoon/model";
 import { clientPolicy, reactionText } from "@/tycoon/engine/clientOffers";
 import { clientIdentity } from "@/tycoon/engine/clientDirectory";
 import {
@@ -73,7 +80,9 @@ export function ClientTile({ client, children }: { client: Client; children: Rea
     >
       <Seal id={client.id} />
       <strong>{client.name}</strong>
-      <small>{rankLabels[standing(client).level]}</small>
+      <small>
+        {standing(client).suspended ? "Ordini sospesi" : rankLabels[standing(client).level]}
+      </small>
       <span className="client-tile-trust">{trustLabel(client)}</span>
       {children}
       <ChevronRight className="client-tile-arrow" aria-hidden="true" size={17} />
@@ -89,6 +98,7 @@ function resultOf(row: ClientClosure) {
   return { text: outcome + " · " + trustText(row.delta), recovery: "" };
 }
 const kindLabel = {
+  recovery: "Prova di rientro",
   guided: "Primo ordine",
   agreement: "Accordo",
   renewal: "Rinnovo",
@@ -111,7 +121,7 @@ function Latest({ client }: { client: Client }) {
           {reactionText(row.promise?.reaction) && (
             <p data-testid="client-reaction">{reactionText(row.promise?.reaction)}</p>
           )}
-          {result.recovery ? (
+          {result.recovery && !standing(client).suspended ? (
             <p>{result.recovery}</p>
           ) : (
             <p>
@@ -147,7 +157,9 @@ function ClientDetails({ game, client }: { game: Game; client: Client }) {
             Le nostre consegne <span>Dalla settimana {m.since}</span>
           </h3>
           {m.partial && <p>Contiamo solo i lotti consegnati dalla ripresa della partita.</p>}
-          {hasTerms(relation.rank) ? (
+          {relation.suspended ? (
+            <p>Le nuove offerte riprendono dopo una promessa mantenuta.</p>
+          ) : hasTerms(relation.rank) ? (
             <p>
               Nuovi ordini ordinari da più lotti · puoi scambiare parte del compenso per una
               settimana in più. Nei rinnovi la settimana è gratuita.
@@ -248,7 +260,9 @@ function NextContact({
   game,
   visit,
   follow,
+  apply,
 }: {
+  apply: (value: Game | string) => void;
   game: Game;
   visit: ClientVisit;
   follow: (e: Entry) => void;
@@ -262,6 +276,50 @@ function NextContact({
     .sort((a, b) => a.expires - b.expires);
   const offer = offers.find((o) => from?.kind === "offer" && o.id === from.id) ?? offers[0];
   const job = jobs.find((j) => from?.kind === "job" && j.id === from.id) ?? jobs[0];
+  if (!job && !offer && game.clients.find((c) => c.id === id)?.memory?.relationship?.suspended) {
+    const q = clientRecoveryQuote(game, id);
+    if (typeof q === "string")
+      return (
+        <p data-testid="client-next" className="client-no-order">
+          {q}
+        </p>
+      );
+    const { offer: trial, estimate, due } = q;
+    return (
+      <section className="client-trial" data-testid="client-next">
+        <h3>Una seconda occasione</h3>
+        <p>
+          Un lotto · {TIER_LABEL[trial.tier]} · entro S{due}
+          {estimate.profit !== null && (
+            <span className="block">
+              {estimate.profit < 0 ? "Perdita stimata" : "Guadagno stimato"}{" "}
+              {money(Math.abs(estimate.profit))}
+            </span>
+          )}
+        </p>
+        {(estimate.serviceRisk || estimate.deadlineRisk || estimate.tightDeadline) && (
+          <p>Controlla la linea. Rischi un ritardo.</p>
+        )}
+        <button
+          type="button"
+          className="client-next"
+          data-testid="accept-recovery"
+          onClick={() => {
+            const next = signRecovery(game, id);
+            apply(next);
+            if (typeof next !== "string") follow({ kind: "job", id: next.jobs.at(-1)!.id });
+          }}
+        >
+          <PackageCheck aria-hidden="true" />
+          <span>
+            <strong>Accetta la prova · {money(trial.pay)}</strong>
+            <small>Consegna prevista in {estimate.expectedWeeks} sett.</small>
+          </span>
+          <ChevronRight aria-hidden="true" />
+        </button>
+      </section>
+    );
+  }
   if (!job && !offer)
     return (
       <p className="client-no-order" data-testid="client-next">
@@ -306,7 +364,9 @@ export function ClientProfile({
   visit,
   close,
   go,
+  apply,
 }: {
+  apply: (value: Game | string) => void;
   game: Game;
   visit: ClientVisit;
   close: () => void;
@@ -366,22 +426,28 @@ export function ClientProfile({
             className="client-rank"
             data-testid="client-rank"
             data-rank={relation.rank}
-            data-review={relation.review}
+            data-review={relation.review || relation.suspended}
           >
             <Badge size={23} aria-hidden="true" />
             <div>
-              <strong>{relation.label}</strong>
-              <p data-testid="client-next-step">{relation.next}</p>
+              <strong>{relation.suspended ? "Ordini sospesi" : relation.label}</strong>
+              <p data-testid="client-next-step">
+                {relation.suspended &&
+                game.jobs.some((j) => j.clientId === client.id && j.due < game.week)
+                  ? "Termina il lavoro in ritardo. Poi potrai proporre una prova."
+                  : relation.next}
+              </p>
             </div>
           </section>
           <blockquote>«{info.quote}»</blockquote>
-          {clientPolicy(client) && (
+          {!relation.suspended && clientPolicy(client) && (
             <p data-testid="client-policy" className="client-policy">
               {clientPolicy(client)}
             </p>
           )}
           <Latest client={client} />
           <NextContact
+            apply={apply}
             game={game}
             visit={visit}
             follow={(entry) => {

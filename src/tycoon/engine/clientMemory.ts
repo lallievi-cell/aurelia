@@ -19,7 +19,7 @@ export type ClientClosure = {
   lots: number;
   scrap: number;
   delta: number;
-  kind: "guided" | "order" | "renewal" | "agreement";
+  kind: "guided" | "order" | "renewal" | "agreement" | "recovery";
   promise?: PromiseResult;
 };
 
@@ -71,7 +71,7 @@ function validClosure(h: ClientClosure, since: number, week: number) {
     !h.lots ||
     !count(h.scrap) ||
     !change(h.delta) ||
-    !["guided", "order", "renewal", "agreement"].includes(h.kind)
+    !["guided", "order", "renewal", "agreement", "recovery"].includes(h.kind)
   )
     return false;
   const p = h.promise;
@@ -159,13 +159,15 @@ export function recordClientWeek(previous: Game, next: Game) {
       due: job.due,
       lots: job.batches,
       scrap: job.scrap,
-      kind: job.intro
-        ? "guided"
-        : job.partnershipId
-          ? "agreement"
-          : job.renewalOf
-            ? "renewal"
-            : "order",
+      kind: job.recoveryOrder
+        ? "recovery"
+        : job.intro
+          ? "guided"
+          : job.partnershipId
+            ? "agreement"
+            : job.renewalOf
+              ? "renewal"
+              : "order",
       delta: lot.promise?.delta ?? lot.legacyTrustDelta ?? 0,
       ...(lot.promise ? { promise: { ...lot.promise } } : {}),
     });
@@ -173,6 +175,13 @@ export function recordClientWeek(previous: Game, next: Game) {
     const row = m.history[0]!;
     const previousLoss = !!job.partnershipId && job.due + 1 < next.week;
     settleRelationship(client, before, row, previousLoss);
+    if (lot.promise && row.promise?.contactChange) {
+      lot.promise.contactChange = row.promise.contactChange;
+      if (row.promise.contactChange === "paused") {
+        delete row.promise.reaction;
+        delete lot.promise.reaction;
+      }
+    }
     if (lot.promise && row.promise?.relationshipChange)
       lot.promise.relationshipChange = row.promise.relationshipChange;
   }
@@ -189,7 +198,14 @@ export function recordClientWeek(previous: Game, next: Game) {
     const c = next.clients.find((client) => client.id === p.clientId);
     if (c?.memory) {
       const change = changeText(settleRelationship(c, standing(c)));
-      if (change) alert = p.clientName + " · " + change;
+      if (change)
+        alert =
+          p.clientName +
+          " · " +
+          change +
+          (standing(c).suspended
+            ? " Nuovi ordini sospesi. Completa l’accordo scaduto, poi riapri la scheda cliente."
+            : "");
     }
   }
   // Immediate follow-ons are generated before all deliveries have settled.

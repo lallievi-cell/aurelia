@@ -20,7 +20,9 @@
 
 **[WORLD.2a · La fiducia si guadagna](implementation/WORLD.2a.md)** · Cinque livelli. Una consegna completa può cambiare la prossima offerta. Prima della firma si possono scambiare euro per tempo e vedere una possibile coda in laboratorio. In Fabbrica, Sintesi 6, sfalsare le firme porta la terza stella da S179 a S130.
 
-**Prossimo passaggio · WORLD.2b.** Confrontare la scelta di pochi partner e quella di tanti clienti. Rendere visibili capacità occupata, occasioni perse e uscita. Prevedere un modo per riconquistare chi ha smesso di chiamare. WORLD.1d resta con M8.
+**[WORLD.2b · A chi dare la precedenza?](implementation/WORLD.2b.md)** · Prima di firmare vedi il lavoro impegnato e i possibili ritardi. Puoi liberare una linea pagando il premio o recuperare un cliente con una piccola consegna. Nelle nuove partite il mercato cambia dopo il primo lotto. [20 mercati](implementation/world2b/varieta.json) diversi danno ancora le stesse due stelle nelle stesse settimane a parità di strategia.
+
+**Prossimo passaggio · WORLD.2c.** Rendere giocabili due futuri di Nara e verificare quando conviene lasciare libera la linea. Prima di M5b.2, [ECO.1](ROADMAP_GAMEPLAY_V32.md#eco1--il-costo-di-cambiare-strada) confronta percorsi di ricerca alternativi. Il lancio completa 51 tecnologie su 51 in 12 prove su 12. Valutare le rinunce nel corso della campagna prima di aggiungere altri nodi.
 
 **Catalogo attivo** · [51 tecnologie, 31 stanze, 102 attrezzature](CONTENT_INVENTORY.md), tre scenari da tre stelle e Sandbox. Il test tecnico a 75 nodi misura la capacità dell’albero. I 24 sblocchi e le 7 stanze restanti sono ancora da sviluppare.
 

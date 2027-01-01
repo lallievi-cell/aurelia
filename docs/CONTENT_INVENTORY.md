@@ -1,5 +1,9 @@
 # Content inventory — source audit, 2026-12-15
 
+## WORLD.2b · 1 gennaio 2027
+
+[Prova di rientro](implementation/WORLD.2b.md) · variante privata di un contratto ordinario, un lotto alla tariffa di prova esistente. Riutilizza i dieci clienti, la Direzione, il Locale pilota o la Suite e i normali controlli. Nessun nuovo contenuto da disegnare o posizionare. I 51 nodi, i relativi costi e i 51 approfondimenti restano invariati.
+
 ## WORLD.2a · 1 gennaio 2027
 
 I dieci clienti conservano gli stessi ID. [Cinque livelli](implementation/WORLD.2a.md) in `clientRelationship.ts` applicano termini agli ordini ordinari, ai rinnovi e agli accordi esistenti. Nessun nuovo tipo di contratto, prodotto, ruolo, stanza, attrezzatura o tecnologia. Restano disponibili i preventivi precedenti.
