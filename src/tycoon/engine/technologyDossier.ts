@@ -1,4 +1,4 @@
-import {GEAR,ROOMS,campusParcels,TECH,roomDef,hasTech,DECOR_CATALOG,type Game,type TechId} from "@/tycoon/model";
+import {GEAR,ROOMS,campusParcels,TECH,roomDef,roomInitialPlaces,hasTech,DECOR_CATALOG,type Game,type TechId} from "@/tycoon/model";
 import type {DecorZone} from "@/tycoon/engine/roomComfort";
 
 const DECOR_ZONE_LABEL: Record<DecorZone, string> = {
@@ -32,7 +32,10 @@ export function technologyDossier(g:Game,id:TechId){
  const tech=TECH.find(t=>t.id===id)!;
  const unlocks:TechnologyUnlock[]=[];
  for(const p of campusParcels(g))if(p.tech===id)unlocks.push({id:"parcel-"+p.id,kind:"parcel",name:p.name,detail:(p.c1-p.c0)+" × "+(p.r1-p.r0)+" caselle",cost:p.cost});
- for(const r of ROOMS)if(r.tech===id)unlocks.push({id:"room-"+r.type,kind:"room",name:r.name,detail:r.w+" × "+r.h+" caselle · "+r.anchors+" postazioni",cost:r.shell,roomType:r.type});
+ for(const r of ROOMS)if(r.tech===id){
+  const places=roomInitialPlaces(g,r);
+  unlocks.push({id:"room-"+r.type,kind:"room",name:r.name,detail:r.w+" × "+r.h+" caselle · "+places+" postazioni",cost:r.shell,roomType:r.type});
+ }
  for(const gear of GEAR){
   if(gear.tech===id)unlocks.push({id:"gear-"+gear.id,kind:"equipment",name:gear.name,detail:roomDef(gear.room).name,cost:gear.cost,assetId:gear.id,roomType:gear.room});
   for(const [level,required] of Object.entries(gear.levelTech??{}))if(required===id)unlocks.push({id:"upgrade-"+gear.id+"-"+level,kind:"upgrade",level:Number(level),name:gear.id==="reattore"?(level==="2"?"Reattore 50 L":"Reattore 200 L"):gear.name+" liv. "+level,detail:roomDef(gear.room).name+" · livello "+level,cost:null,assetId:gear.id,roomType:gear.room});

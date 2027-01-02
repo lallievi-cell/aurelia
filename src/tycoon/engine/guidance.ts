@@ -2,7 +2,7 @@ import { stoppedLine } from "@/tycoon/engine/turnNews";
 import { campusNavigation } from "@/tycoon/engine/navigation";
 import { introUpgrades } from "@/tycoon/engine/session";
 import { bookedRoomNotice } from "@/tycoon/engine/staffVacancies";
-import { verificationStatus, researchArrival, difficultyProfile, wellnessService, meetingService, prototypeService, devStudioService, serviceBlock, classroomService, canPlace, deskLines, gearOn, loungeSeats, releaseReady, roomOnline, staffIn, roomDef, productionStatus,
+import { verificationStatus, researchArrival, difficultyProfile, wellnessService, meetingService, prototypeService, devStudioService, marketStudyStatus, serviceBlock, classroomService, canPlace, deskLines, gearOn, loungeSeats, releaseReady, roomOnline, staffIn, roomDef, productionStatus,
   waitingProgram, type Game, type Room, type RoomType, type BriefTab } from "@/tycoon/model";
 
 export type CampusHint={title:string; detail:string; action:string; tab:BriefTab; roomId?:string; staffRoomId?:string;
@@ -67,6 +67,11 @@ export function roomIssue(g:Game,room:Room):{title:string;detail:string;tone:Cam
     return {title:"Prototipazione pronta",detail:"Avvia un confronto su un progetto R&S attivo.",tone:"good"};
   }
   if(room.type==="devstudio"){
+    if(g.marketStudy?.roomId===room.id){
+      const {block}=marketStudyStatus(g);
+      return block?{title:"Confronto sospeso",detail:block,tone:"warning"}:
+        {title:"Confronto prezzi",detail:"Lo Studio prepara le stime per sei settimane.",tone:"good"};
+    }
     const svc=devStudioService(g,room);
     if(!svc.ready)return {title:"Studio non pronto",detail:svc.reason??"Completa dotazioni e assegna uno scienziato.",tone:"warning"};
     if(svc.study&&!svc.study.done)return {title:"Valutazione in corso",detail:`Analisi commerciale per ${svc.study.programCode}.`,tone:"good"};

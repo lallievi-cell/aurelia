@@ -49,6 +49,7 @@ export const TECHNOLOGY_PORTRAITS:Record<TechId,PortraitSpec>={
  utilities:{props:pair("generatore","trasformatore"),accent:"#ebc276",motif:"Distribuzione elettrica"},
  ideazione:{props:[p("lavagna-idee")],accent:"#f5bf61",motif:"Idee in riserva"},
  prototipi:{props:pair("banco-prototipi","comparatore"),accent:"#5cc4b4",motif:"Preventivi a confronto"},
+ "scenari-mercato":{props:[p("proiettore-comparativo")],accent:"#70e0bf",motif:"Confronto dei prezzi nello Studio"},
  "sviluppo-prodotto":{props:pair("banco-prove","simulatore-mercato"),accent:"#6bb2dc",motif:"Profilo mercato e rischio"},
  memoria:{props:[p("archivio-ricerca")],accent:"#68c9bc",motif:"Memoria scientifica"},
  scoperta:{props:[p("lcms")],accent:"#b7b2e2",motif:"Scoperta molecolare"},

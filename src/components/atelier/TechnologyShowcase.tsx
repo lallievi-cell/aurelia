@@ -8,7 +8,7 @@ import { automationStatus, verificationStatus, campusDimensions, campusParcels, 
 import type { technologyDossier, TechnologyUnlock } from "@/tycoon/engine/technologyDossier";
 import { technologyArea } from "@/tycoon/engine/technologyAreas";
 import { loungeBuildCell } from "@/tycoon/engine/guidance";
-import { automationQuote, verificationQuote, flexibleLineQuote, technologyOffer, type TechnologyOffer } from "@/tycoon/engine/technologyOffer";
+import { automationQuote, verificationQuote, flexibleLineQuote, marketStudyQuote, technologyOffer, type TechnologyOffer } from "@/tycoon/engine/technologyOffer";
 import { technologySamples } from "@/tycoon/art/technologyPortraits";
 import { AtelierIcon } from "./Atelier";
 import { DecorPortrait } from "./DecorPortrait";
@@ -68,6 +68,27 @@ function RoomInvestment({ game, type, owned, researchDue, onBuildSite, onRoom }:
   );
 }
 
+function MarketStudyInvestment({ game, onRoom }: Pick<RoomNavigation, "game" | "onRoom">) {
+  const { room, studio, device, missing, researchDue, cost, total, upkeep, kw } = marketStudyQuote(game);
+  const tools = missing.filter(t => t.id !== device.id);
+  return (
+    <div className="tech-market-study" data-testid="tech-market-study">
+      <strong>Impegni lo Studio e un ricercatore <span className="whitespace-nowrap">per una settimana</span></strong>
+      <span>{device.name} · {missing.includes(device) ? euro(device.cost) : "già installato"}</span>
+      {!studio && <span>Studio {room.w} × {room.h} e tre strumenti · {euro(cost - device.cost)}</span>}
+      {studio && tools.length > 0 && <span>Da aggiungere anche {tools.map(t => t.name).join(", ")}</span>}
+      {(researchDue > 0 || tools.length > 0) && (
+        <strong>{researchDue > 0 ? "Con questa ricerca" : "Per completare lo Studio"} · {euro(total)}</strong>
+      )}
+      {cost > 0 && <span>Spese in più · {euro(upkeep)}/sett. · {kw} kW</span>}
+      {studio && <button type="button" data-testid="tech-market-study-open" className="atlas-locate min-h-11"
+        onClick={() => onRoom(studio.id)}>
+        <MapPin size={18} aria-hidden="true"/>Vai allo Studio
+      </button>}
+    </div>
+  );
+}
+
 function FlexibleLineInvestment({ game, owned, onRoom }: Pick<RoomNavigation, "game" | "onRoom"> & { owned: boolean }) {
   const { selector, plant, plants, researchDue, total, downtime } = flexibleLineQuote(game);
   const pause = downtime === 0.25 ? "¼" : downtime === 0.125 ? "⅛" : (downtime * 100).toLocaleString("it-IT") + "%";
@@ -115,6 +136,8 @@ export function TechnologyHeading({ dossier, state, ...navigation }: RoomNavigat
         owned={owned} researchDue={owned || state === "planned" ? 0 : cash}/>}
     {tech.id === "flessibili" && navigation.game.layoutVersion === 2 &&
       <FlexibleLineInvestment game={navigation.game} onRoom={navigation.onRoom} owned={owned}/>}
+    {tech.id === "scenari-mercato" && navigation.game.layoutVersion === 2 &&
+      <MarketStudyInvestment game={navigation.game} onRoom={navigation.onRoom}/>}
   </>;
 }
 

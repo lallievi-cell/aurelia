@@ -78,7 +78,7 @@ test("G2.11 · share one reflection map, preserve explicit maps, dispose only th
 test("G2.11 · the glossary and all the bundled quality control portraits reflect the catalog",()=>{
   const amounts=[DECOR_CATALOG.length,...[item=>item.weight>0,item=>item.weight===0&&item.category==="ordine",
     item=>item.weight===0&&item.category!=="ordine"].map(match=>DECOR_CATALOG.filter(match).length)];
-  assert.deepEqual(amounts,[59,9,25,25]);
+  assert.deepEqual(amounts,[60,9,26,25]);
   const numbers=glossaryEntry("arredi-supporti").numbers;
   for(const [i,unit] of ["oggetti","arredi di comfort","supporti e indicatori","decori estetici"].entries())
     assert.ok(numbers.includes(amounts[i]+" "+unit));

@@ -19,7 +19,7 @@ export type StaffPresentation = {
 // In order of preference. Beds and storage-only equipment never reserve staff.
 const workstations:Partial<Record<RoomType,string[]>>={
   proto:["banco-prototipi","comparatore"],
-  devstudio:["banco-prove","simulatore-mercato"],
+  devstudio:["proiettore-comparativo","banco-prove","simulatore-mercato"],
   phase1:["monitor-1","pharmacy"],
   phase23:["monitor-2","biostat","pv","unitdose"],
   preclinical:["saggi","toss"],

@@ -11,6 +11,7 @@ import {createStarterInterior, isStarterInterior, planInterior, interiorReservat
 import {serviceCounter} from "../src/tycoon/art/serviceCounter.ts";
 import {fitCabinetBehindDecor} from "../src/tycoon/art/roomDecor.ts";
 import {hospitalityInlays} from "../src/tycoon/art/hospitalityInlays.generated.ts";
+import {scenarioArchive} from "../src/tycoon/art/marketProjector.generated.ts";
 import {documentTray} from "../src/tycoon/art/verification.generated.ts";
 import {orderBoard,signalMap} from "../src/tycoon/art/automation.generated.ts";
 import {networkMap,serviceKeys} from "../src/tycoon/art/campusNetwork.generated.ts";
@@ -49,9 +50,9 @@ function checkGhost(ghost,mounted,kind){
   assert.equal(parent.children.length,0);
   assert.equal(releases,2);
 }
-test("B11 · 24 unique reliefs have valid colours, triangles and Blender budgets",()=>{
-  const models=Object.entries({...operationsInlays,...hospitalityInlays,documentTray,orderBoard,signalMap,networkMap,serviceKeys});
-  assert.equal(models.length,24);
+test("B11 · 25 unique reliefs have valid colours, triangles and Blender budgets",()=>{
+  const models=Object.entries({...operationsInlays,...hospitalityInlays,scenarioArchive,documentTray,orderBoard,signalMap,networkMap,serviceKeys});
+  assert.equal(models.length,25);
   const kinds=new Set(DECOR_CATALOG.map(d=>decorWallKind(d.id)));
   for(const [kind,m] of models){
     assert.ok(kinds.has(kind),kind);
@@ -67,9 +68,9 @@ test("B11 · 24 unique reliefs have valid colours, triangles and Blender budgets
     }
   }
 });
-test("B11 · 48 wall models follow their actual bay, door, glazing, move cursor and cutaway",()=>{
+test("B11 · 49 wall models follow their actual bay, door, glazing, move cursor and cutaway",()=>{
   const items=DECOR_CATALOG.filter(d=>d.placement==="wall");
-  assert.equal(items.length,48);
+  assert.equal(items.length,49);
   for(const item of items)for(let turn=0;turn<4;turn++){
     const o=options(item,turn);
     const kind=decorWallKind(item.id);

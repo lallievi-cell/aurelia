@@ -56,15 +56,15 @@ test("M3.2c.2 roomComfort enforces strict GMP/lab decor zones, diminishing retur
  const cMod={exports:{}};
  new Function("module","exports",ts.transpileModule(comfortSrc,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(cMod,cMod.exports);
  const {DECOR_CATALOG,MAX_ROOM_DECOR,decorZoneBlock,roomComfort,decorQualityBonus,roomDecorRefund}=cMod.exports;
- assert.equal(DECOR_CATALOG.length,59);
+ assert.equal(DECOR_CATALOG.length,60);
  const supports=DECOR_CATALOG.filter(d=>d.weight===0&&d.category==="ordine");
- assert.equal(supports.length,25);
+ assert.equal(supports.length,26);
  assert.equal(DECOR_CATALOG.length-supports.length,34);
- for(const [id,tech,zone] of [["vassoio-documenti","specialistiche","verification"],["portaordini","flessibili","plant"],["mappa-segnali","automazione","automation"],["planimetria-elettrica","rete-campus","energycenter"],["portachiavi-interventi","interventi-coordinati","workshop"]]){
+ for(const [id,tech,zone] of [["archivio-ipotesi","scenari-mercato","devstudio"],["vassoio-documenti","specialistiche","verification"],["portaordini","flessibili","plant"],["mappa-segnali","automazione","automation"],["planimetria-elettrica","rete-campus","energycenter"],["portachiavi-interventi","interventi-coordinati","workshop"]]){
   const item=supports.find(d=>d.id===id);
   assert.ok(item,id);
   assert.deepEqual([item.tech,item.zone,item.placement],[tech,zone,"wall"]);
-  for(const type of ["verification","plant","automation","energycenter","workshop","power","pilot","water"]){
+  for(const type of ["devstudio","verification","plant","automation","energycenter","workshop","power","pilot","water"]){
    assert.equal(decorZoneBlock(type,item)===null,type===zone,`${id} in ${type}`);
   }
  }

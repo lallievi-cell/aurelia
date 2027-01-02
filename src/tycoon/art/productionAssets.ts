@@ -4,6 +4,7 @@ import { welfareTable, welfareCounter, welfareArmchair, welfareSofa, welfareCoff
 import { certificateDesk, sharedDesk, lectern, chalkboard, simulator } from "./classroomAssets.ts";
 import { interviewDesk, candidateTerminal, negotiationTable, agreementsTerminal } from "./conversationAssets.ts";
 import { dossierArchive, patentDesk } from "./regulatoryAssets.ts";
+import { marketProjector } from "./marketProjector.ts";
 import { verificationInstrument, type VerificationGear } from "./verificationAssets.ts";
 import { automationInstrument, type AutomationGear } from "./automationAssets.ts";
 import { campusInstrument, type NetworkEquipment } from "./campusNetwork.ts";
@@ -91,6 +92,7 @@ export const PRODUCTION_ASSETS={
  "banco-prototipi":{room:"proto",name:"Banco prototipi",maxLevel:1},
  comparatore:{room:"proto",name:"Comparatore di progetto",maxLevel:1},
  "banco-prove":{room:"devstudio",name:"Banco prove",maxLevel:1},
+ "proiettore-comparativo":{room:"devstudio",name:"Proiettore comparativo",maxLevel:1},
  "simulatore-mercato":{room:"devstudio",name:"Simulatore di mercato",maxLevel:1},
  "armadio-campioni":{room:"devstudio",name:"Armadio campioni",maxLevel:1},
  "archivio-ricerca":{room:"discovery",name:"Archivio studi",maxLevel:1},
@@ -173,7 +175,7 @@ type SocialId="espresso"|"banco-rapido"|"postazione-recupero"|"console-appuntame
 type OfficeId="colloqui"|"candidature"|"tavolo-negoziale"|"terminale-accordi"|"dossier"|"brevetti-desk";
 type UtilityId=VerificationGear|AutomationGear|NetworkEquipment|"trasformatore"|"generatore"|"quadro-consumi"|"accumulatore"|"pw"|"wfi"|"banco-riparazioni"|"armadio-ricambi"|"carrello-diagnostico";
 type ClinicalId="monitor-1"|"letti"|"pharmacy"|"monitor-2"|"unitdose"|"biostat"|"pv"|"imp"|"tmf";
-type DesignId="banco-prototipi"|"comparatore"|"banco-prove"|"simulatore-mercato"|"armadio-campioni"|"saggi"|"toss"|"freezer-campioni";
+type DesignId="proiettore-comparativo"|"banco-prototipi"|"comparatore"|"banco-prove"|"simulatore-mercato"|"armadio-campioni"|"saggi"|"toss"|"freezer-campioni";
 type PackingId="blister"|"astuccio"|"serial"|"climatica"|"archivio-stab";
 type WardId="armadietti"|"badge"|"isolatore"|"fill-sterile"|"hvacb"|"vestizione";
 type LogisticsId="gabbia"|"registro"|"baia"|"gdp";
@@ -786,6 +788,7 @@ export function createProductionAsset(id:ProductionAssetId,level=1,matKey?:MatKe
  case "banco-prototipi":prototypeBench(k);break;
  case "comparatore":projectComparator(k);break;
  case "banco-prove":trialDesk(k);break;
+ case "proiettore-comparativo":marketProjector(k);break;
  case "simulatore-mercato":marketDeck(k);break;
  case "armadio-campioni":sampleDisplay(k);break;
  case "angolo-lettura":readingCorner(k);break;case "lavagna-idee":ideaBoard(k);break;case "smistatore":sorter(k);break;case "analizzatore-rapido":rapidAnalyzer(k);break;case "autoverifica":selfCheckUnit(k);break;case "carrello-compatto":compactCart(k);break;case "carrello-modulare":modularCart(k);break;case "archivio-ricerca":researchArchive(k);break;case "pianificatore":arrivalPlanner(k);break;

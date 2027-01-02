@@ -175,8 +175,8 @@ test("M3.4d catalog vignettes fit the shell with compatible level-one equipment"
 });
 
 import { DECOR_CATALOG } from "../src/tycoon/engine/roomComfort.ts";
-test("all 59 catalog decor items fit room bounds, have real 3D relief, and never fall back to the generic poster",()=>{
-  assert.equal(DECOR_CATALOG.length,59);
+test("all 60 catalog decor items fit room bounds, have real 3D relief, and never fall back to the generic poster",()=>{
+  assert.equal(DECOR_CATALOG.length,60);
   const roomFor=zone=>zone==="verification"?"verification":zone==="plant"?"plant":zone==="automation"?"automation":zone==="energycenter"?"energycenter":zone==="proto"?"proto":zone==="devstudio"?"devstudio":zone==="meeting"?"meeting":zone==="wellness"?"wellness":zone==="arcade"?"arcade":zone==="qc"?"qc":zone==="warehouse"?"warehouse":zone==="hq"?"hq":zone==="hr"||zone==="cafe"?zone:zone==="pilot"?"pilot":zone==="classroom"?"classroom":zone==="power"?"power":["workshop","utility"].includes(zone)?"workshop":zone==="lounge"?"lounge":zone==="discovery"?"discovery":"hq";
   const sig=obj=>{
     let count=0;

@@ -1,3 +1,4 @@
+import { scenarioArchive } from "./marketProjector.generated.ts";
 import { documentTray } from "./verification.generated.ts";
 import { orderBoard, signalMap } from "./automation.generated.ts";
 import { networkMap, serviceKeys } from "./campusNetwork.generated.ts";
@@ -57,7 +58,7 @@ const CLEANROOM_TYPES = new Set([
   "pilot", "plant", "sterile", "qc", "verification", "discovery", "stability", "preclinical", "gown",
 ]);
 
-const wallParts={...wallInlays,...hospitalityInlays,...operationsInlays,documentTray,orderBoard,signalMap,networkMap,serviceKeys,cards,windows};
+const wallParts={...wallInlays,...hospitalityInlays,...operationsInlays,scenarioArchive,documentTray,orderBoard,signalMap,networkMap,serviceKeys,cards,windows};
 
 // Keep the inlay in its local group for selection, wall cutaway and move ghosts.
 function addInlay(group: THREE.Group, kind: string, bank: Record<string, PaintedMesh>) {
@@ -1062,6 +1063,19 @@ function wallModelFactory(o: RoomDecorOptions) {
         break;
       }
 
+      case "scenarioArchive": {
+        // Amber draft during study, a pair of sealed forecasts once archived.
+        const count = o.marketStudying ? 1 : o.marketArchived ? 2 : 0;
+        g.userData.signal = count;
+        for (let i = 0; i < count; i++) {
+          const x = i ? .096 : -.096;
+          box(.141, .136, .012, x, .054, .085, M.ivory);
+          box(.098, .014, .01, x, .066, .096, M.navy);
+          box(.072, .012, .01, x - .014, .035, .096, M.slate);
+          box(.116, .048, .032, x, .128, .091, count === 1 ? M.ledHoney : M.ledMint);
+        }
+        break;
+      }
       case "documentTray": {
         // Each occupied pocket gains a sheet and a protruding mint tab.
         const count = Math.min(3, Math.max(0, Math.floor(o.verificationWaiting || 0)));

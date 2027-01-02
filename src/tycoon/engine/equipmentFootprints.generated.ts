@@ -726,6 +726,14 @@ export const EQUIPMENT_FOOTPRINTS = {
       "rotors": 0
     }
   ],
+  "proiettore-comparativo": [
+    {
+      "width": 1.54,
+      "depth": 0.99,
+      "height": 1.61,
+      "rotors": 0
+    }
+  ],
   "pv": [
     {
       "width": 1.41,

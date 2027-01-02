@@ -1,5 +1,9 @@
 # Content inventory — source audit, 2026-12-15
 
+## M5b.3b · Scenari di mercato
+
+[55 tecnologie, 33 stanze, 109 attrezzature e 60 arredi](implementation/M5b.3b.md). 69 collegamenti diretti di cui 17 fra aree. Tecnologia `scenari-mercato`, quarto posto di `devstudio`, attrezzatura `proiettore-comparativo` e arredo a parete `archivio-ipotesi`. Campi facoltativi `marketStudy`, `marketCompared` e `products[].marketReport`. Ultima stima per prodotto, tre prezzi e sei osservazioni. Nessuna nuova stanza.
+
 ## M5b.3a · Sala verifiche
 
 [54 tecnologie, 33 stanze, 108 attrezzature e 59 arredi](implementation/M5b.3a.md). 67 collegamenti diretti. Tecnologia `specialistiche`, stanza `verification`, `stazione-specialistica`, `banco-esiti`, `vassoio-documenti`. Salvataggio con due campi facoltativi, `rooms[].verificationPaused` e `specialistChecked`. Riuso di analista, percorso di controllo, rapporto settimanale e consegne.

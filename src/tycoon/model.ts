@@ -1,3 +1,4 @@
+import { forecast, recordMarketWeek, restoreStudies, reportResult, type MarketReport, type MarketStudy } from "@/tycoon/engine/marketStudy";
 import { areaHistory, areaReading, archiveDemandEvent, respiratoryEvent } from "@/tycoon/engine/areaDemand";
 import { nextCandidateWeek, restoreCandidateRotation, spontaneousRole, type CandidateRotation } from "@/tycoon/engine/candidateRotation";
 import { canPlanCampus, neutralCalendar, preparedPercent, prepareFromDelivery, priorityGate, priorityNames, priorityRate, restoreCampusPriority, type CampusChoice, type CampusPriority } from "@/tycoon/engine/campusPriority";
@@ -141,6 +142,7 @@ export type TechId =
   | "utilities"
   | "ideazione"
   | "prototipi"
+  | "scenari-mercato"
   | "sviluppo-prodotto"
   | "memoria"
   | "scoperta"
@@ -417,6 +419,7 @@ export type Product = {
   weeklyDemand?: number;
   lastSold?: number;
   salesWeek?: number;
+  marketReport?: MarketReport;
   lastSale?: SaleReceipt;
   stockoutWeeks?: number;
 };
@@ -429,6 +432,8 @@ export type LogItem = {
 export type MarketMod = { label: string; apiMul: number; demandAdd: number; until: number } | null;
 
 export type Game = {
+  marketStudy?: MarketStudy;
+  marketCompared?: true;
   prototypesCompared?: number;
   productProfilesApplied?: number;
   recoverySessions?:number;
@@ -689,6 +694,7 @@ export const TECH: TechDef[] = [
   { id: "utilities", era: "early", branch: "impianto", name: "Energia del campus", blurb: "Costruisci una Centralina e installa un Trasformatore per alimentare più stanze. Il Gruppo elettrogeno aiuta nelle emergenze.", deep: "Con la Centralina collegata ottieni +2 kW extra senza costi di gestione.", cash: 70_000, sci: 0, need: [] },
   { id: "ideazione", era: "mid", branch: "molecole", name: "Ideazione", blurb: "Dedica un turno alla Lavagna idee. La nuova proposta partirà con un quarto della Scoperta già completato.", deep: "Le nuove proposte conservano il 37,5% della scoperta.", cash: 55_000, sci: 7, need: ["scoperta"] },
   { id: "prototipi", era: "mid", branch: "molecole", name: "Prototipi", blurb: "Prima di proseguire una ricerca, confronta due prototipi. Uno riduce i costi delle prossime fasi, l’altro le accelera.", deep: "L’opzione Economico riduce i costi di fase al 76% (invece di 82%) e Rapido porta la velocità al 130% (invece di 125%).", cash: 85_000, sci: 10, need: ["ideazione"] },
+  { id: "scenari-mercato", era: "late", branch: "molecole", name: "Scenari di mercato", blurb: "Quante scorte preparare? Con un prodotto in vendita, un ricercatore nello Studio confronta tre prezzi e stima le richieste delle prossime sei settimane.", deep: "Il Proiettore comparativo non richiede più corrente. Il resto dello Studio mantiene i propri consumi.", cash: 115_000, sci: 13, need: ["sviluppo-prodotto", "monitoraggio"] },
   { id: "sviluppo-prodotto", era: "late", branch: "molecole", name: "Sviluppo prodotto", blurb: "Scegli a chi vendere il futuro farmaco. Confronta ricavi, prezzi e rischi tra un mercato ampio e una nicchia.", deep: "Il Mercato ampio conserva il 96% dei ricavi (invece di 86%) e la Nicchia riduce il sovrarischio clinico da +5 a +3 punti percentuali.", cash: 135_000, sci: 15, need: ["prototipi", "preclinica"] },
   { id: "memoria", era: "mid", branch: "molecole", name: "Memoria scientifica", blurb: "Quando il laboratorio non segue un progetto, l’Archivio studi aumenta del 20% la conoscenza che produce.", deep: "Il bonus locale dell’Archivio studi sale dal 20% al 30%.", cash: 45_000, sci: 6, need: ["scoperta"] },
   { id: "scoperta", era: "early", branch: "molecole", name: "Laboratorio di ricerca", blurb: "Puoi aprire il Laboratorio di ricerca anche sul terreno iniziale. Uno scienziato al Banco chimico produce conoscenza oppure segue un progetto.", deep: "I Laboratori di ricerca operativi producono il 12% di conoscenza in più.", cash: 100_000, sci: 0, need: [] },
@@ -817,6 +823,7 @@ export const GEAR: GearDef[] = [
   { id: "comparatore", name: "Comparatore di progetto", kind: "util", room: "proto", tech: "prototipi", cost: 18_000, upkeep: 350, kw: 1, supply: 0, maxLevel: 1, limit: 1 },
   { id: "banco-prove", name: "Banco prove", kind: "machine", room: "devstudio", tech: "sviluppo-prodotto", cost: 26_000, upkeep: 500, kw: 1, supply: 0, maxLevel: 1, limit: 1 },
   { id: "simulatore-mercato", name: "Simulatore di mercato", kind: "util", room: "devstudio", tech: "sviluppo-prodotto", cost: 24_000, upkeep: 450, kw: 1, supply: 0, maxLevel: 1, limit: 1 },
+  { id: "proiettore-comparativo", name: "Proiettore comparativo", kind: "machine", room: "devstudio", tech: "scenari-mercato", cost: 42_000, upkeep: 700, kw: 1, supply: 0, maxLevel: 1, limit: 1 },
   { id: "armadio-campioni", name: "Armadio campioni", kind: "furn", room: "devstudio", tech: "sviluppo-prodotto", cost: 16_000, upkeep: 250, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
   { id: "archivio-ricerca", name: "Archivio studi", kind: "machine", room: "discovery", tech: "memoria", cost: 35_000, upkeep: 700, kw: 1, supply: 0, maxLevel: 1, limit: 1 },
   { id: "lcms", name: "LC-MS", kind: "machine", room: "discovery", tech: "scoperta", cost: 210_000, upkeep: 6_000, kw: 3, supply: 0, maxLevel: 3, limit: 1 },
@@ -977,7 +984,7 @@ export function roomTiles(room: Room) {
 }
 export function anchorsOf(room: Room) {
   const def = roomDef(room.type);
-  return room.type==="hq"||room.type==="power"||room.qcFlexibleStations?room.slots.length:room.expanded ? def.anchorsExpanded : def.anchors;
+  return room.type==="hq"||room.type==="power"||room.type==="devstudio"||room.qcFlexibleStations?room.slots.length:room.expanded ? def.anchorsExpanded : def.anchors;
 }
 export function anchorTiles(room: Room) {
   return roomTiles(room).slice(0, anchorsOf(room));
@@ -1149,6 +1156,7 @@ export function normalize(input: unknown): Game | null {
       else delete room.decorPoses;
       sanitizeDecorPoses(room);
     }
+    if(room.type==="devstudio"&&hasTech(g,"scenari-mercato"))while(room.slots.length<4)room.slots.push({item:null});
     if(room.type!=="verification"||room.verificationPaused!==true||!hasTech(g,"specialistiche"))delete room.verificationPaused;
     if (room.type !== "automation" || !hasTech(g,"automazione") || typeof room.automationTarget !== "string" ||
         !g.rooms.some(r=>r.id===room.automationTarget && isAutomationLine(r))) delete room.automationTarget;
@@ -1226,6 +1234,8 @@ export function normalize(input: unknown): Game | null {
   }
   const productIds=new Set(g.products.map(p=>p.id));
   g.jobs=g.jobs.filter(j=>!j.ownProductId||productIds.has(j.ownProductId));
+  restoreStudies(g);
+  if(g.marketCompared!==true||!hasTech(g,"scenari-mercato"))delete g.marketCompared;
   if(g.specialistChecked!==true||!hasTech(g,"specialistiche"))delete g.specialistChecked;
   if(g.supervised!==true||!hasTech(g,"automazione"))delete g.supervised;
   const signal=g.productionReport?.supervision;
@@ -1443,6 +1453,7 @@ export function prioritizeRoom(g:Game,id:string|null):Game|string{
   return {...g,rooms:g.rooms.map(r=>r===panel?{...r,priorities}:r)};
 }
 function loadKw(item:{defId:string;level:number},g:Game){
+  if(item.defId==="proiettore-comparativo"&&hasMastery(g,"scenari-mercato"))return 0;
   if(item.defId==="stazione-specialistica" && hasMastery(g,"specialistiche"))return 1;
   if(item.defId==="console-automatica" && hasMastery(g,"automazione"))return 1;
   return item.defId==="reattore"?2+item.level:gearDef(item.defId).kw;
@@ -1541,7 +1552,7 @@ export function powerReport(g: Game): PowerReport {
         if(def.id==="console-automatica" && !room.automationTarget)return;
         if(def.id==="selettore-linea" && !room.linePolicy)return;
         const kw = loadKw(slot.item,g);
-        loads.push({ roomId: room.id, index, kw, supply: 0, optional:room.type==="verification"||def.id==="selettore-linea"||def.id==="simulatore"||def.id==="console-automatica" });
+        loads.push({ roomId: room.id, index, kw, supply: 0, optional:def.id==="proiettore-comparativo"||room.type==="verification"||def.id==="selettore-linea"||def.id==="simulatore"||def.id==="console-automatica" });
       }
     });
   }
@@ -1653,6 +1664,7 @@ export function gearOperational(g:Game,roomId:string,index:number){
   if(!room||!gearOn(g,roomId,index))return false;
   const item=room.slots[index]?.item;
   if(!item)return false;
+  if(item.defId==="proiettore-comparativo")return !marketStudyStatus(g,room.id).block;
   if(item.defId==="selettore-linea")return !selectorBlock(g,room);
   if(room.type==="verification")return verificationStatus(g).active;
   if(room.type==="automation")return automationStatus(g).active;
@@ -1876,6 +1888,11 @@ export function parcelSpace(g:Game,id:ParcelId){
   }
   return {total:free+rooms+corridors+garden,free,rooms,corridors,garden,owned:g.owned.includes(id)};
 }
+export function roomInitialPlaces(g:Game,def:RoomDef){
+  if(def.type==="devstudio"&&hasTech(g,"scenari-mercato"))return 4;
+  if(def.type==="power"&&hasTech(g,"riserva"))return Math.max(def.anchors,3);
+  return def.anchors;
+}
 export function placeRoom(g: Game, type: RoomType, c: number, r: number,size?:RoomSize) {
   const quote = roomBuildQuote(g,type,c,r,size);
   if (quote.block) return quote.block;
@@ -1893,7 +1910,7 @@ export function placeRoom(g: Game, type: RoomType, c: number, r: number,size?:Ro
     ...(type!=="pilot"&&quote.w*quote.h!==def.w*def.h?{customArea:quote.w*quote.h}:{}),
     expanded: false,
     halt: 0,
-    slots: Array.from({ length: type==="power"&&hasTech(next,"riserva")?Math.max(def.anchors,3):def.anchors }, () => ({ item: null })),
+    slots: Array.from({ length: roomInitialPlaces(next,def) }, () => ({ item: null })),
   };
   next.rooms.push(room);
   for (const t of quote.cells) next.tiles[t.r]![t.c]!.roomId = room.id;
@@ -1910,6 +1927,7 @@ export function roomRemovalBlock(g:Game,room:Room):string|null {
   if (room.type==="wellness"&&g.staff.some(s=>s.recovery&&s.roomId===room.id))return "Attendi il rientro del dipendente dal recupero.";
   if (room.type==="meeting"&&g.partnership?.status==="active"&&g.partnership.roomId===room.id)return "Attendi la chiusura della partnership attiva.";
   if (room.type==="proto"&&room.prototypeStudy&&!room.prototypeStudy.done)return "Attendi la fine del confronto prototipi.";
+  if(g.marketStudy?.roomId===room.id)return "Attendi o annulla lo studio del mercato.";
   if (room.type==="devstudio"&&room.devStudy&&!room.devStudy.done)return "Attendi la fine dell’analisi prodotto.";
   if(g.jobs.some(j=>j.roomId===room.id))return "C'è un lotto in corso. Attendi che la linea sia libera.";
   if(g.jobs.some(j=>j.reservedLine===room.id&&renewalReleaseCost(j)))return "Libera prima la linea nella scheda del rinnovo in Contratti.";
@@ -1967,13 +1985,15 @@ export function roomDecorLayout(g: Game, room: Room) {
       ? entry.inside.c + .5 - room.c - room.w / 2
       : entry.inside.r + .5 - room.r - room.h / 2) * ROOM_TILE_SIZE,
   };
+  const studio=room.type==="devstudio"&&room.slots.length===4;
   const occupied = interiorReservations(room.w, room.h,
-    anchorTiles(room).map(p=>({c:p.c-room.c, r:p.r-room.r})));
-  for (const {item} of room.slots) {
-    if (!item?.floorPose) continue;
-    const size = equipmentFootprint(item.defId, item.level);
-    const b = size && rotatedFloorBounds(size, item.floorPose);
-    if (b) occupied.push({ x:item.floorPose.x-width/2, z:item.floorPose.z-depth/2,
+    studio?[]:anchorTiles(room).map(p=>({c:p.c-room.c, r:p.r-room.r})));
+  for (const [index,{item}] of room.slots.entries()) {
+    const pose=studio?equipmentPose(room,index,entry):item?.floorPose;
+    if (!pose) continue;
+    const size = item?equipmentFootprint(item.defId, item.level):{width:1.5,depth:1.5};
+    const b = size && rotatedFloorBounds(size, pose);
+    if (b) occupied.push({ x:pose.x-width/2, z:pose.z-depth/2,
       width:b.maxX-b.minX, depth:b.maxZ-b.minZ });
   }
   const starter = isStarterInterior(room.type) ? {kind:room.type, width, depth, door, occupied} : null;
@@ -1987,6 +2007,8 @@ export function roomDecorLayout(g: Game, room: Room) {
     receiptSlots:room.type==="warehouse"?[1,2].map(n=>g.rooms.some(r=>r.inbound?.due===g.week+n)):undefined,
     partnershipActive:room.type==="meeting"&&g.partnership?.status==="active",
     protoState:room.type==="proto"?room.prototypeStudy?.done?"ready":room.prototypeStudy?"running":room.lastPrototypeStudy?"ready":"idle":undefined,
+    marketStudying:room.type==="devstudio"&&g.marketStudy?.roomId===room.id,
+    marketArchived:room.type==="devstudio"&&g.products.some(p=>!!p.marketReport),
     devProfile:room.type==="devstudio"?room.devStudy?.selectedProfile??room.lastDevProfile?.profile??null:undefined,
     reserveRatio:room.type==="power"?reserveLimits(g).maxCharge>0?clamp((room.reserveCharge??0)/reserveLimits(g).maxCharge,0,1):0:undefined,
     rapidOrders:room.type==="qc"?g.jobs.filter(j=>rapidEligible(j)).length:undefined,
@@ -2030,7 +2052,7 @@ export function canBuyRoomDecor(g: Game, roomId: string, decorId: RoomDecorId, p
   const zoneIssue = decorZoneBlock(room.type, def);
   if (zoneIssue) return zoneIssue;
   if (def.tech && !hasTech(g, def.tech)) return `Richiede: ${techDef(def.tech).name}`;
-  if((def.tech==="flessibili"||def.tech==="automazione"||def.tech==="specialistiche"||def.tech==="rete-campus"||def.tech==="interventi-coordinati"||decorId==="cassettiera-modelli"||decorId==="pannello-profili"||def.tech==="partnership"||def.tech==="riserva"||def.tech==="ideazione"||def.tech==="benessere"||def.tech==="recupero"||def.tech==="socialita"||def.tech==="monitoraggio"||def.tech==="manutenzione"||def.tech==="tutoraggio"||def.tech==="didattica"||def.tech==="turni"||def.tech==="specializzazione"||def.tech==="ricevimento"||def.tech==="rapida"||def.tech==="affidabilita"||def.tech==="rinnovi"||def.tech==="selezione"||def.tech==="pause")&&room.decor?.includes(decorId))return "Già presente nella stanza.";
+  if((def.tech==="flessibili"||def.tech==="automazione"||def.tech==="specialistiche"||def.tech==="scenari-mercato"||def.tech==="rete-campus"||def.tech==="interventi-coordinati"||decorId==="cassettiera-modelli"||decorId==="pannello-profili"||def.tech==="partnership"||def.tech==="riserva"||def.tech==="ideazione"||def.tech==="benessere"||def.tech==="recupero"||def.tech==="socialita"||def.tech==="monitoraggio"||def.tech==="manutenzione"||def.tech==="tutoraggio"||def.tech==="didattica"||def.tech==="turni"||def.tech==="specializzazione"||def.tech==="ricevimento"||def.tech==="rapida"||def.tech==="affidabilita"||def.tech==="rinnovi"||def.tech==="selezione"||def.tech==="pause")&&room.decor?.includes(decorId))return "Già presente nella stanza.";
   if ((room.decor?.length ?? 0) >= MAX_ROOM_DECOR) return `Spazio decori pieno (${MAX_ROOM_DECOR}/${MAX_ROOM_DECOR}).`;
   if (g.cash < def.cost) return `Liquidità insufficiente (serve ${euro(def.cost)}).`;
   if (pose !== undefined) {
@@ -2558,6 +2580,9 @@ function activateTech(next:Game,id:TechId){
     const hq=next.rooms.find(r=>r.type==="hq");
     if(hq&&hq.slots.length===2)hq.slots.push({item:null});
   }
+  if(id==="scenari-mercato"){
+    for(const r of next.rooms)if(r.type==="devstudio")while(r.slots.length<4)r.slots.push({item:null});
+  }
   if(id==="riserva"){
     for(const p of next.rooms)if(p.type==="power")while(p.slots.length<3)p.slots.push({item:null});
   }
@@ -2608,6 +2633,7 @@ function passed(g: Game, stages: Stage[]) {
 function proofOf(g: Game, id: TechId) {
   const batches = g.stats.batches;
   switch (id) {
+    case "scenari-mercato":return g.layoutVersion===2?null:"Le previsioni richiedono il campus esteso.";
     case "specialistiche":return g.layoutVersion===2?null:"La Sala verifiche richiede il campus esteso.";
     case "automazione":return g.layoutVersion===2?null:"Il Centro richiede il campus esteso.";
     case "flessibili":return g.layoutVersion===2?null:"Il Selettore richiede il campus esteso.";
@@ -2719,6 +2745,7 @@ function technologyUseGate(g: Game, id: TechId) {
       return g.renewalDelivered?null:"Consegna tutti i lotti di un rinnovo.";
     case "partnership":
       return (g.partnershipsCompleted??0)>0?null:"Completa un accordo a obiettivi in Sala incontri.";
+    case "scenari-mercato":return g.marketCompared?null:"Confronta una previsione con sei settimane di richieste.";
     case "specialistiche":return g.specialistChecked?null:"Fai controllare un lotto specialistico nella Sala verifiche.";
     case "automazione":
       return g.supervised?null:"Aiuta una linea durante la produzione con il Centro di automazione.";
@@ -3411,6 +3438,7 @@ export function dutyOf(g: Game, member: Staff) {
   }
   if(member.role==="scientist"){
     if(room.type==="proto")return "Confronta i prototipi quando avvii una prova.";
+    if(g.marketStudy?.roomId===room.id)return marketStudyStatus(g).block??"Confronta tre prezzi nello Studio.";
     if(room.type==="devstudio")return "Studia a chi vendere il prodotto quando avvii una valutazione.";
     return "Lavora in "+name+". Con più esperienza fa avanzare prima i progetti.";
   }
@@ -6303,6 +6331,66 @@ export function devStudioService(g: Game, room: Room) {
     lastProfile: room.lastDevProfile ?? null,
   };
 }
+export function marketStudyStatus(g:Game,roomId=g.marketStudy?.roomId){
+  const room=g.rooms.find(r=>r.type==="devstudio"&&(!roomId||r.id===roomId));
+  const svc=room&&devStudioService(g,room);
+  const scientist=svc?.scientist;
+  const motion=scientist&&g.staffMotion?.[scientist.id];
+  const index=room?.slots.findIndex(s=>s.item?.defId==="proiettore-comparativo")??-1;
+  const block=g.layoutVersion!==2||!hasTech(g,"scenari-mercato")?"Sblocca Scenari di mercato."
+    :!room?"Costruisci lo Studio sviluppo prodotti."
+    :room.devStudy?"Concludi prima la scelta del profilo nello Studio."
+    :room.fault?"Lo Studio è fermo per un guasto."
+    :svc?.reason?svc.reason
+    :index<0?"Installa il Proiettore comparativo nello Studio."
+    :!gearOn(g,room.id,index)?"Manca corrente al Proiettore comparativo."
+    :!scientist||scientist.leave||!motion||g.tiles[motion.cell.r]?.[motion.cell.c]?.roomId!==room.id?"Attendi lo scienziato nello Studio."
+    :null;
+  return {room,scientist,block,task:g.marketStudy};
+}
+export function marketStudyBlock(g:Game,productId:string){
+  if(g.marketStudy)return "Lo Studio sta già confrontando i prezzi.";
+  const product=g.products.find(p=>p.id===productId);
+  if(!product)return "Scegli un prodotto già in vendita.";
+  if(product.marketReport&&!reportResult(product.marketReport).complete)return "Attendi la fine delle sei settimane di confronto.";
+  return marketStudyStatus(g).block;
+}
+export function startMarketStudy(g:Game,productId:string):Game|string {
+  const block=marketStudyBlock(g,productId);
+  if(block)return block;
+  const next=structuredClone(g);
+  next.marketStudy={roomId:marketStudyStatus(g).room!.id,productId,ordered:g.week};
+  return next;
+}
+export function cancelMarketStudy(g:Game):Game|string {
+  if(!g.marketStudy)return "Nessuno studio in corso.";
+  const next=structuredClone(g);
+  delete next.marketStudy;
+  return next;
+}
+export function marketForecast(g:Game,product:Product,detailed=true){
+  return forecast({
+    week:g.week,price:product.price,profile:product.profile,share:g.playerShare,portfolio:g.products.length,
+    shared:g.portfolioVersion===1&&g.demandVersion===1,cap:shareCap(g),
+    signal:marketPulse(g,product.indication,g.week),demand:g.market.demand,
+    announcedEnd:product.indication==="Respiratorio"?(respiratoryEvent(g)??g.respiratoryHistory?.find(n=>n===g.week)):undefined,
+    extra:g.mod?.demandAdd??0,expires:g.mod?.until??0,
+    pandemic:!g.demandVersion&&!!g.mod?.label.includes("Pandemia")&&product.indication==="Respiratorio",
+    products:g.products.map(p=>({selected:p.id===product.id,price:p.price,limit:productPriceLimit(g,p),patent:p.patentLeft})),
+  }, detailed);
+}
+function completeMarketStudy(next:Game,g:Game){
+  const task=g.marketStudy;
+  if(!task||task.ordered>=next.week||marketStudyStatus(g).block||marketStudyStatus(next).block)return;
+  const product=g.products.find(p=>p.id===task.productId);
+  const target=next.products.find(p=>p.id===task.productId);
+  delete next.marketStudy;
+  if(!product||!target)return;
+  // Freeze the information available at the start of the productive week.
+  target.marketReport=marketForecast(g,product);
+  pushLog(next,`${product.code} · Tre prezzi a confronto. Apri Mercato per pianificare le scorte.`,"info");
+}
+
 export function productDevCandidates(g: Game) {
   return g.pipeline.filter((p) => ["preclinical", "patent", "phase1", "phase2", "phase3", "dossier", "approved"].includes(p.stage) && !p.productProfile);
 }
@@ -6312,6 +6400,7 @@ export function startProductDev(g: Game, roomId: string, programId: string): Gam
   if (!room) return "Seleziona uno Studio sviluppo prodotti.";
   const svc = devStudioService(g, room);
   if (!svc.ready) return svc.reason ?? "Studio non pronto.";
+  if(g.marketStudy?.roomId===roomId)return "Lo Studio sta confrontando i prezzi.";
   if (room.devStudy) return "C’è già un’analisi prodotto in corso o pronta.";
   const program = productDevCandidates(g).find((p) => p.id === programId);
   if (!program) return "Scegli una molecola dalla preclinica in avanti senza profilo assegnato.";
@@ -6753,6 +6842,17 @@ function commerce(g: Game, previous: Game) {
     drift += BALANCE.ownProduct.stockoutShareDrift * (1-fulfilled);
     const reference=product.price===100?sale.weeklyDemand:productDemandAt(g,product,100,g.week);
     product.lastSale=saleReceipt(g,previous,product,sale,reference,productShare(g));
+    const report=product.marketReport;
+    if(report&&g.week>=report.from&&g.week<=report.until){
+      const atPrice=product.price===report.price?sale.weeklyDemand:productDemandAt(g,product,report.price,g.week);
+      recordMarketWeek(report,{week:g.week,price:product.price,share:g.playerShare,portfolio:g.products.length,
+        requested:sale.weeklyDemand,sold:sale.soldTotal,atPrice});
+      if(g.week===report.until){
+        const result=reportResult(report);
+        if(result.complete)g.marketCompared=true;
+        pushLog(g,`${product.code} · Al prezzo ${report.price}%: ${result.observed} richieste contro ${result.expected} previste. Vendite effettive: ${result.sold} su ${result.requested}.`,"info");
+      }
+    }
     product.weeklyDemand=sale.weeklyDemand;
     product.stock = sale.nextStock;
     product.lastSold = sale.soldTotal;
@@ -7322,6 +7422,7 @@ export function tick(g: Game) {
   teachCourses(next);
   runRecoverySessions(next);
   updateStaffNeeds(next);
+  completeMarketStudy(next,g);
   research(next);
   commerce(next,g);
   turnSupply.delete(next);
@@ -7651,6 +7752,7 @@ export function gearNote(id: string) {
     comparatore: "Affianca i preventivi Economico e Rapido sui progetti in Scoperta, Selezione o Preclinica (1 kW).",
     "banco-prove": "Nello Studio sviluppo prodotti (1 kW), valida il profilo commerciale di una molecola in 1 settimana.",
     "simulatore-mercato": "Simula domanda e rischio tra Mercato ampio e Nicchia specialistica prima del lancio (1 kW).",
+    "proiettore-comparativo": "Confronta tre prezzi in una settimana di lavoro nello Studio. Consuma 1 kW, azzerato con la padronanza.",
     "armadio-campioni": "Conserva fascicoli e campioni dello Studio sviluppo prodotti (0 kW), richiesto per avviare la valutazione.",
     "archivio-ricerca": "Conoscenza locale +20% (+30% con padronanza; 1 kW) quando il laboratorio non lavora a un progetto.",
     lcms: "Analizzatore per la ricerca. Per livello aggiunge 0,35 alla conoscenza base o 0,20 al fattore di avanzamento dei progetti.",

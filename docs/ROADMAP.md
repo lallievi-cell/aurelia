@@ -42,9 +42,11 @@
 
 **[M5b.3a · Sala verifiche](implementation/M5b.3a.md)** · In Contratti → Linee, confronta i controlli della prossima settimana con e senza delega. Nel mercato 42 a S89, Pietro segue Siena Labs e il Laboratorio QC consegna per Monteluce. Con il solo laboratorio, Siena resta al 92%. [Cinque investimenti alternativi](implementation/m5b3a/economia.md).
 
-**Prossimo passaggio · M5b.3b con WORLD.3c.** [R7 · Scenari di mercato](CAMPAGNA_75.md#scenari-r7). Uno scienziato dedica una settimana alla previsione nello Studio. Confrontare le ipotesi registrate con tutte le richieste ricevute, incluse quelle perse. Verificare a parte quanto siano impegnative le scadenze quando si gestiscono due linee.
+**[M5b.3b · Scenari di mercato](implementation/M5b.3b.md)** · In Bilancio → Mercato, confronta le richieste a tre prezzi e decidi se rifornire il magazzino. Lo Studio impiega uno scienziato per una settimana. Le sei osservazioni successive mostrano anche le richieste perse. [Prova in campagna](implementation/m5b3b/partita.md) · [Misure su 20 mercati](implementation/m5b3b/economia.md).
 
-**Catalogo con Q3** · [54 tecnologie, 33 stanze, 108 attrezzature e 59 arredi](CONTENT_INVENTORY.md), tre scenari da tre stelle e Sandbox. Per la campagna a 75 nodi e 38 stanze rimangono 21 tecnologie e 5 stanze.
+**Prossimo passaggio · WORLD.4a.** Un avviso con anticipo utile, una scelta fra capacità e scorte, un picco di domanda e un rientro con effetti verificabili. [Sequenza e prove](ROADMAP_GAMEPLAY_V32.md#world4--stagioni-e-crisi-con-un-inizio-e-una-fine).
+
+**Catalogo con R7** · [55 tecnologie, 33 stanze, 109 attrezzature e 60 arredi](CONTENT_INVENTORY.md), tre scenari da tre stelle e Sandbox. Per la campagna a 75 nodi e 38 stanze rimangono 20 tecnologie e 5 stanze.
 
 ### Grafica e albero tecnologico
 

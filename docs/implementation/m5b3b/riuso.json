@@ -1,0 +1,2922 @@
+[
+  {
+    "seed": 42,
+    "mode": "staff",
+    "free": {
+      "mode": "staff",
+      "study": false,
+      "studies": 0,
+      "decisions": [
+        {
+          "week": 175,
+          "price": 100,
+          "stock": 25,
+          "expected": 24,
+          "revenue": 1998504,
+          "cash": 11934654
+        },
+        {
+          "week": 182,
+          "price": 100,
+          "stock": 29,
+          "expected": 24,
+          "revenue": 1748691,
+          "cash": 13145952
+        },
+        {
+          "week": 189,
+          "price": 115,
+          "stock": 37,
+          "expected": 18,
+          "revenue": 1723710,
+          "cash": 14230738
+        },
+        {
+          "week": 196,
+          "price": 100,
+          "stock": 48,
+          "expected": 24,
+          "revenue": 1665420,
+          "cash": 15312966
+        },
+        {
+          "week": 203,
+          "price": 115,
+          "stock": 57,
+          "expected": 18,
+          "revenue": 1436424,
+          "cash": 16161926
+        },
+        {
+          "week": 210,
+          "price": 115,
+          "stock": 40,
+          "expected": 18,
+          "revenue": 1723710,
+          "cash": 17150242
+        },
+        {
+          "week": 217,
+          "price": 115,
+          "stock": 19,
+          "expected": 18,
+          "revenue": 1340662,
+          "cash": 17940912
+        }
+      ],
+      "cashBeforeFirstStudy": 10541766,
+      "cash": 18156648,
+      "sales": 158,
+      "requested": 158,
+      "revenue": 14093614,
+      "stock": 31,
+      "share": 7.75
+    },
+    "paid": {
+      "mode": "staff",
+      "study": true,
+      "studies": 7,
+      "decisions": [
+        {
+          "week": 175,
+          "price": 100,
+          "stock": 25,
+          "expected": 24,
+          "revenue": 1998504,
+          "cash": 11762254
+        },
+        {
+          "week": 182,
+          "price": 100,
+          "stock": 29,
+          "expected": 24,
+          "revenue": 1748691,
+          "cash": 12968652
+        },
+        {
+          "week": 189,
+          "price": 100,
+          "stock": 37,
+          "expected": 21,
+          "revenue": 1748691,
+          "cash": 14073519
+        },
+        {
+          "week": 196,
+          "price": 100,
+          "stock": 44,
+          "expected": 20,
+          "revenue": 1665420,
+          "cash": 15196646
+        },
+        {
+          "week": 203,
+          "price": 100,
+          "stock": 53,
+          "expected": 18,
+          "revenue": 1498878,
+          "cash": 16103160
+        },
+        {
+          "week": 210,
+          "price": 100,
+          "stock": 32,
+          "expected": 18,
+          "revenue": 1498878,
+          "cash": 16920034
+        },
+        {
+          "week": 217,
+          "price": 100,
+          "stock": 43,
+          "expected": 18,
+          "revenue": 1498878,
+          "cash": 17793348
+        }
+      ],
+      "cashBeforeFirstStudy": 10374266,
+      "cash": 17932041,
+      "sales": 170,
+      "requested": 170,
+      "revenue": 14106107,
+      "stock": 51,
+      "share": 7.75
+    },
+    "difference": -224607,
+    "extraSalesRevenue": 12493
+  },
+  {
+    "seed": 42,
+    "mode": "partner",
+    "free": {
+      "mode": "partner",
+      "study": false,
+      "studies": 0,
+      "decisions": [
+        {
+          "week": 175,
+          "price": 100,
+          "stock": 25,
+          "expected": 24,
+          "revenue": 1998504,
+          "cash": 11934654
+        },
+        {
+          "week": 182,
+          "price": 100,
+          "stock": 0,
+          "expected": 24,
+          "revenue": 1084188,
+          "cash": 12419720
+        },
+        {
+          "week": 189,
+          "price": 115,
+          "stock": 0,
+          "expected": 18,
+          "revenue": 1068702,
+          "cash": 12806029
+        },
+        {
+          "week": 196,
+          "price": 100,
+          "stock": 0,
+          "expected": 24,
+          "revenue": 1032560,
+          "cash": 13179429
+        },
+        {
+          "week": 203,
+          "price": 115,
+          "stock": 0,
+          "expected": 18,
+          "revenue": 890583,
+          "cash": 13387619
+        },
+        {
+          "week": 210,
+          "price": 115,
+          "stock": 0,
+          "expected": 18,
+          "revenue": 1068702,
+          "cash": 13737788
+        },
+        {
+          "week": 217,
+          "price": 115,
+          "stock": 0,
+          "expected": 18,
+          "revenue": 831210,
+          "cash": 13909838
+        }
+      ],
+      "cashBeforeFirstStudy": 10541766,
+      "cash": 13907237,
+      "sales": 158,
+      "requested": 158,
+      "revenue": 9636703,
+      "stock": 0,
+      "share": 7.75
+    },
+    "paid": {
+      "mode": "partner",
+      "study": true,
+      "studies": 7,
+      "decisions": [
+        {
+          "week": 175,
+          "price": 100,
+          "stock": 25,
+          "expected": 24,
+          "revenue": 1998504,
+          "cash": 11762254
+        },
+        {
+          "week": 182,
+          "price": 100,
+          "stock": 0,
+          "expected": 24,
+          "revenue": 1084188,
+          "cash": 12242420
+        },
+        {
+          "week": 189,
+          "price": 100,
+          "stock": 0,
+          "expected": 21,
+          "revenue": 1084188,
+          "cash": 12639315
+        },
+        {
+          "week": 196,
+          "price": 100,
+          "stock": 0,
+          "expected": 20,
+          "revenue": 1032560,
+          "cash": 13036210
+        },
+        {
+          "week": 203,
+          "price": 100,
+          "stock": 0,
+          "expected": 18,
+          "revenue": 929304,
+          "cash": 13278221
+        },
+        {
+          "week": 210,
+          "price": 100,
+          "stock": 0,
+          "expected": 18,
+          "revenue": 929304,
+          "cash": 13520232
+        },
+        {
+          "week": 217,
+          "price": 100,
+          "stock": 0,
+          "expected": 18,
+          "revenue": 929304,
+          "cash": 13762243
+        }
+      ],
+      "cashBeforeFirstStudy": 10374266,
+      "cash": 13711078,
+      "sales": 170,
+      "requested": 170,
+      "revenue": 9644444,
+      "stock": 0,
+      "share": 7.75
+    },
+    "difference": -196159,
+    "extraSalesRevenue": 7741
+  },
+  {
+    "seed": 79,
+    "mode": "staff",
+    "free": {
+      "mode": "staff",
+      "study": false,
+      "studies": 0,
+      "decisions": [
+        {
+          "week": 189,
+          "price": 100,
+          "stock": 33,
+          "expected": 18,
+          "revenue": 1582149,
+          "cash": 10747276
+        },
+        {
+          "week": 196,
+          "price": 100,
+          "stock": 42,
+          "expected": 24,
+          "revenue": 2081775,
+          "cash": 12274665
+        },
+        {
+          "week": 203,
+          "price": 115,
+          "stock": 45,
+          "expected": 24,
+          "revenue": 1915234,
+          "cash": 13635513
+        },
+        {
+          "week": 210,
+          "price": 100,
+          "stock": 54,
+          "expected": 24,
+          "revenue": 1665420,
+          "cash": 14752208
+        },
+        {
+          "week": 217,
+          "price": 115,
+          "stock": 31,
+          "expected": 18,
+          "revenue": 1244900,
+          "cash": 15377711
+        },
+        {
+          "week": 224,
+          "price": 130,
+          "stock": 48,
+          "expected": 12,
+          "revenue": 696511,
+          "cash": 15429735
+        },
+        {
+          "week": 231,
+          "price": 115,
+          "stock": 40,
+          "expected": 12,
+          "revenue": 1045090,
+          "cash": 15696907
+        }
+      ],
+      "cashBeforeFirstStudy": 9721996,
+      "cash": 15913186,
+      "sales": 142,
+      "requested": 142,
+      "revenue": 12504070,
+      "stock": 54,
+      "share": 5.24
+    },
+    "paid": {
+      "mode": "staff",
+      "study": true,
+      "studies": 7,
+      "decisions": [
+        {
+          "week": 189,
+          "price": 100,
+          "stock": 33,
+          "expected": 19,
+          "revenue": 1582149,
+          "cash": 10574876
+        },
+        {
+          "week": 196,
+          "price": 100,
+          "stock": 42,
+          "expected": 24,
+          "revenue": 2081775,
+          "cash": 12097365
+        },
+        {
+          "week": 203,
+          "price": 100,
+          "stock": 45,
+          "expected": 24,
+          "revenue": 1998504,
+          "cash": 13536583
+        },
+        {
+          "week": 210,
+          "price": 100,
+          "stock": 49,
+          "expected": 20,
+          "revenue": 1665420,
+          "cash": 14694177
+        },
+        {
+          "week": 217,
+          "price": 100,
+          "stock": 58,
+          "expected": 18,
+          "revenue": 1415607,
+          "cash": 15485487
+        },
+        {
+          "week": 224,
+          "price": 115,
+          "stock": 39,
+          "expected": 12,
+          "revenue": 1139998,
+          "cash": 15917917
+        },
+        {
+          "week": 231,
+          "price": 100,
+          "stock": 57,
+          "expected": 16,
+          "revenue": 1332336,
+          "cash": 16600866
+        }
+      ],
+      "cashBeforeFirstStudy": 9554496,
+      "cash": 16989915,
+      "sales": 164,
+      "requested": 164,
+      "revenue": 13784699,
+      "stock": 32,
+      "share": 7.34
+    },
+    "difference": 1076729,
+    "extraSalesRevenue": 1280629
+  },
+  {
+    "seed": 79,
+    "mode": "partner",
+    "free": {
+      "mode": "partner",
+      "study": false,
+      "studies": 0,
+      "decisions": [
+        {
+          "week": 189,
+          "price": 100,
+          "stock": 33,
+          "expected": 18,
+          "revenue": 1582149,
+          "cash": 10780476
+        },
+        {
+          "week": 196,
+          "price": 100,
+          "stock": 10,
+          "expected": 24,
+          "revenue": 1607130,
+          "cash": 11884680
+        },
+        {
+          "week": 203,
+          "price": 115,
+          "stock": 0,
+          "expected": 24,
+          "revenue": 1187446,
+          "cash": 12442628
+        },
+        {
+          "week": 210,
+          "price": 100,
+          "stock": 0,
+          "expected": 24,
+          "revenue": 1032560,
+          "cash": 12817295
+        },
+        {
+          "week": 217,
+          "price": 115,
+          "stock": 0,
+          "expected": 18,
+          "revenue": 771837,
+          "cash": 12908006
+        },
+        {
+          "week": 224,
+          "price": 130,
+          "stock": 0,
+          "expected": 12,
+          "revenue": 431837,
+          "cash": 12622577
+        },
+        {
+          "week": 231,
+          "price": 115,
+          "stock": 0,
+          "expected": 12,
+          "revenue": 647956,
+          "cash": 12491124
+        }
+      ],
+      "cashBeforeFirstStudy": 9721996,
+      "cash": 12489066,
+      "sales": 142,
+      "requested": 142,
+      "revenue": 8877430,
+      "stock": 0,
+      "share": 5.24
+    },
+    "paid": {
+      "mode": "partner",
+      "study": true,
+      "studies": 7,
+      "decisions": [
+        {
+          "week": 189,
+          "price": 100,
+          "stock": 33,
+          "expected": 19,
+          "revenue": 1582149,
+          "cash": 10608076
+        },
+        {
+          "week": 196,
+          "price": 100,
+          "stock": 10,
+          "expected": 24,
+          "revenue": 1607130,
+          "cash": 11707380
+        },
+        {
+          "week": 203,
+          "price": 100,
+          "stock": 0,
+          "expected": 24,
+          "revenue": 1239072,
+          "cash": 12312054
+        },
+        {
+          "week": 210,
+          "price": 100,
+          "stock": 0,
+          "expected": 20,
+          "revenue": 1032560,
+          "cash": 12710216
+        },
+        {
+          "week": 217,
+          "price": 100,
+          "stock": 0,
+          "expected": 18,
+          "revenue": 877676,
+          "cash": 12901866
+        },
+        {
+          "week": 224,
+          "price": 115,
+          "stock": 0,
+          "expected": 12,
+          "revenue": 706797,
+          "cash": 12871009
+        },
+        {
+          "week": 231,
+          "price": 100,
+          "stock": 0,
+          "expected": 16,
+          "revenue": 826048,
+          "cash": 12974891
+        }
+      ],
+      "cashBeforeFirstStudy": 9554496,
+      "cash": 13079153,
+      "sales": 164,
+      "requested": 164,
+      "revenue": 9671417,
+      "stock": 0,
+      "share": 7.34
+    },
+    "difference": 590087,
+    "extraSalesRevenue": 793987
+  },
+  {
+    "seed": 116,
+    "mode": "staff",
+    "free": {
+      "mode": "staff",
+      "study": false,
+      "studies": 0,
+      "decisions": [
+        {
+          "week": 179,
+          "price": 85,
+          "stock": 33,
+          "expected": 24,
+          "revenue": 1698726,
+          "cash": 11918773
+        },
+        {
+          "week": 186,
+          "price": 85,
+          "stock": 37,
+          "expected": 24,
+          "revenue": 1627946,
+          "cash": 12960630
+        },
+        {
+          "week": 193,
+          "price": 85,
+          "stock": 42,
+          "expected": 30,
+          "revenue": 2194192,
+          "cash": 14550473
+        },
+        {
+          "week": 200,
+          "price": 100,
+          "stock": 37,
+          "expected": 36,
+          "revenue": 2414859,
+          "cash": 16520804
+        },
+        {
+          "week": 207,
+          "price": 100,
+          "stock": 36,
+          "expected": 24,
+          "revenue": 1998504,
+          "cash": 17983182
+        },
+        {
+          "week": 214,
+          "price": 100,
+          "stock": 39,
+          "expected": 30,
+          "revenue": 2165046,
+          "cash": 19695373
+        },
+        {
+          "week": 221,
+          "price": 100,
+          "stock": 41,
+          "expected": 24,
+          "revenue": 2081775,
+          "cash": 21241022
+        }
+      ],
+      "cashBeforeFirstStudy": 10876916,
+      "cash": 22048526,
+      "sales": 226,
+      "requested": 226,
+      "revenue": 17632630,
+      "stock": 34,
+      "share": 10.9
+    },
+    "paid": {
+      "mode": "staff",
+      "study": true,
+      "studies": 7,
+      "decisions": [
+        {
+          "week": 179,
+          "price": 100,
+          "stock": 33,
+          "expected": 23,
+          "revenue": 1831962,
+          "cash": 11879609
+        },
+        {
+          "week": 186,
+          "price": 115,
+          "stock": 40,
+          "expected": 17,
+          "revenue": 1627948,
+          "cash": 12865000
+        },
+        {
+          "week": 193,
+          "price": 100,
+          "stock": 52,
+          "expected": 24,
+          "revenue": 1998504,
+          "cash": 14309879
+        },
+        {
+          "week": 200,
+          "price": 115,
+          "stock": 56,
+          "expected": 20,
+          "revenue": 1915234,
+          "cash": 15684087
+        },
+        {
+          "week": 207,
+          "price": 100,
+          "stock": 34,
+          "expected": 18,
+          "revenue": 1498878,
+          "cash": 16500378
+        },
+        {
+          "week": 214,
+          "price": 115,
+          "stock": 45,
+          "expected": 17,
+          "revenue": 1627948,
+          "cash": 17504029
+        },
+        {
+          "week": 221,
+          "price": 100,
+          "stock": 58,
+          "expected": 18,
+          "revenue": 1498878,
+          "cash": 18353520
+        }
+      ],
+      "cashBeforeFirstStudy": 10709416,
+      "cash": 18742569,
+      "sales": 165,
+      "requested": 165,
+      "revenue": 14464173,
+      "stock": 31,
+      "share": 7.75
+    },
+    "difference": -3305957,
+    "extraSalesRevenue": -3168457
+  },
+  {
+    "seed": 116,
+    "mode": "partner",
+    "free": {
+      "mode": "partner",
+      "study": false,
+      "studies": 0,
+      "decisions": [
+        {
+          "week": 179,
+          "price": 85,
+          "stock": 33,
+          "expected": 24,
+          "revenue": 1698726,
+          "cash": 11951973
+        },
+        {
+          "week": 186,
+          "price": 85,
+          "stock": 5,
+          "expected": 24,
+          "revenue": 1143809,
+          "cash": 12542893
+        },
+        {
+          "week": 193,
+          "price": 85,
+          "stock": 0,
+          "expected": 30,
+          "revenue": 1360398,
+          "cash": 13242816
+        },
+        {
+          "week": 200,
+          "price": 100,
+          "stock": 0,
+          "expected": 36,
+          "revenue": 1497212,
+          "cash": 14167321
+        },
+        {
+          "week": 207,
+          "price": 100,
+          "stock": 0,
+          "expected": 24,
+          "revenue": 1239072,
+          "cash": 14776895
+        },
+        {
+          "week": 214,
+          "price": 100,
+          "stock": 0,
+          "expected": 30,
+          "revenue": 1342328,
+          "cash": 15541353
+        },
+        {
+          "week": 221,
+          "price": 100,
+          "stock": 0,
+          "expected": 24,
+          "revenue": 1290700,
+          "cash": 16202555
+        }
+      ],
+      "cashBeforeFirstStudy": 10876916,
+      "cash": 16567057,
+      "sales": 226,
+      "requested": 226,
+      "revenue": 11900501,
+      "stock": 0,
+      "share": 10.9
+    },
+    "paid": {
+      "mode": "partner",
+      "study": true,
+      "studies": 7,
+      "decisions": [
+        {
+          "week": 179,
+          "price": 100,
+          "stock": 33,
+          "expected": 23,
+          "revenue": 1831962,
+          "cash": 11912809
+        },
+        {
+          "week": 186,
+          "price": 115,
+          "stock": 8,
+          "expected": 17,
+          "revenue": 1300444,
+          "cash": 12622156
+        },
+        {
+          "week": 193,
+          "price": 100,
+          "stock": 0,
+          "expected": 24,
+          "revenue": 1239072,
+          "cash": 13198435
+        },
+        {
+          "week": 200,
+          "price": 115,
+          "stock": 0,
+          "expected": 20,
+          "revenue": 1187446,
+          "cash": 13751483
+        },
+        {
+          "week": 207,
+          "price": 100,
+          "stock": 0,
+          "expected": 18,
+          "revenue": 929304,
+          "cash": 13958621
+        },
+        {
+          "week": 214,
+          "price": 115,
+          "stock": 0,
+          "expected": 17,
+          "revenue": 1009329,
+          "cash": 14281924
+        },
+        {
+          "week": 221,
+          "price": 100,
+          "stock": 0,
+          "expected": 18,
+          "revenue": 929304,
+          "cash": 14489062
+        }
+      ],
+      "cashBeforeFirstStudy": 10709416,
+      "cash": 14593324,
+      "sales": 165,
+      "requested": 165,
+      "revenue": 10130668,
+      "stock": 0,
+      "share": 7.75
+    },
+    "difference": -1973733,
+    "extraSalesRevenue": -1769833
+  },
+  {
+    "seed": 153,
+    "mode": "staff",
+    "free": {
+      "mode": "staff",
+      "study": false,
+      "studies": 0,
+      "decisions": [
+        {
+          "week": 188,
+          "price": 100,
+          "stock": 42,
+          "expected": 18,
+          "revenue": 1498878,
+          "cash": 11780647
+        },
+        {
+          "week": 195,
+          "price": 100,
+          "stock": 52,
+          "expected": 24,
+          "revenue": 1582149,
+          "cash": 12862362
+        },
+        {
+          "week": 202,
+          "price": 115,
+          "stock": 30,
+          "expected": 18,
+          "revenue": 1723710,
+          "cash": 13969167
+        },
+        {
+          "week": 209,
+          "price": 100,
+          "stock": 41,
+          "expected": 24,
+          "revenue": 1665420,
+          "cash": 15043534
+        },
+        {
+          "week": 216,
+          "price": 115,
+          "stock": 50,
+          "expected": 18,
+          "revenue": 1340662,
+          "cash": 15800491
+        },
+        {
+          "week": 223,
+          "price": 130,
+          "stock": 34,
+          "expected": 12,
+          "revenue": 817511,
+          "cash": 15942807
+        },
+        {
+          "week": 230,
+          "price": 115,
+          "stock": 57,
+          "expected": 12,
+          "revenue": 1004087,
+          "cash": 16202193
+        }
+      ],
+      "cashBeforeFirstStudy": 10954406,
+      "cash": 16327773,
+      "sales": 134,
+      "requested": 134,
+      "revenue": 11727895,
+      "stock": 39,
+      "share": 5.28
+    },
+    "paid": {
+      "mode": "staff",
+      "study": true,
+      "studies": 7,
+      "decisions": [
+        {
+          "week": 188,
+          "price": 100,
+          "stock": 42,
+          "expected": 18,
+          "revenue": 1498878,
+          "cash": 11608247
+        },
+        {
+          "week": 195,
+          "price": 100,
+          "stock": 52,
+          "expected": 24,
+          "revenue": 1582149,
+          "cash": 12685062
+        },
+        {
+          "week": 202,
+          "price": 115,
+          "stock": 30,
+          "expected": 18,
+          "revenue": 1723710,
+          "cash": 13786967
+        },
+        {
+          "week": 209,
+          "price": 100,
+          "stock": 41,
+          "expected": 20,
+          "revenue": 1665420,
+          "cash": 14856434
+        },
+        {
+          "week": 216,
+          "price": 100,
+          "stock": 50,
+          "expected": 18,
+          "revenue": 1498878,
+          "cash": 15766707
+        },
+        {
+          "week": 223,
+          "price": 100,
+          "stock": 30,
+          "expected": 18,
+          "revenue": 996420,
+          "cash": 16058051
+        },
+        {
+          "week": 230,
+          "price": 100,
+          "stock": 48,
+          "expected": 15,
+          "revenue": 1165794,
+          "cash": 16551969
+        }
+      ],
+      "cashBeforeFirstStudy": 10786906,
+      "cash": 16659073,
+      "sales": 145,
+      "requested": 145,
+      "revenue": 12296295,
+      "stock": 60,
+      "share": 7.38
+    },
+    "difference": 331300,
+    "extraSalesRevenue": 568400
+  },
+  {
+    "seed": 153,
+    "mode": "partner",
+    "free": {
+      "mode": "partner",
+      "study": false,
+      "studies": 0,
+      "decisions": [
+        {
+          "week": 188,
+          "price": 100,
+          "stock": 42,
+          "expected": 18,
+          "revenue": 1498878,
+          "cash": 11832107
+        },
+        {
+          "week": 195,
+          "price": 100,
+          "stock": 20,
+          "expected": 24,
+          "revenue": 1582149,
+          "cash": 12913822
+        },
+        {
+          "week": 202,
+          "price": 115,
+          "stock": 0,
+          "expected": 18,
+          "revenue": 1068702,
+          "cash": 13335533
+        },
+        {
+          "week": 209,
+          "price": 100,
+          "stock": 0,
+          "expected": 24,
+          "revenue": 1032560,
+          "cash": 13712692
+        },
+        {
+          "week": 216,
+          "price": 115,
+          "stock": 0,
+          "expected": 18,
+          "revenue": 831210,
+          "cash": 13865268
+        },
+        {
+          "week": 223,
+          "price": 130,
+          "stock": 0,
+          "expected": 12,
+          "revenue": 506858,
+          "cash": 13657352
+        },
+        {
+          "week": 230,
+          "price": 115,
+          "stock": 0,
+          "expected": 12,
+          "revenue": 622533,
+          "cash": 13501434
+        }
+      ],
+      "cashBeforeFirstStudy": 10954406,
+      "cash": 13443549,
+      "sales": 134,
+      "requested": 134,
+      "revenue": 8680991,
+      "stock": 0,
+      "share": 5.28
+    },
+    "paid": {
+      "mode": "partner",
+      "study": true,
+      "studies": 7,
+      "decisions": [
+        {
+          "week": 188,
+          "price": 100,
+          "stock": 42,
+          "expected": 18,
+          "revenue": 1498878,
+          "cash": 11659707
+        },
+        {
+          "week": 195,
+          "price": 100,
+          "stock": 20,
+          "expected": 24,
+          "revenue": 1582149,
+          "cash": 12736522
+        },
+        {
+          "week": 202,
+          "price": 115,
+          "stock": 0,
+          "expected": 18,
+          "revenue": 1068702,
+          "cash": 13153333
+        },
+        {
+          "week": 209,
+          "price": 100,
+          "stock": 0,
+          "expected": 20,
+          "revenue": 1032560,
+          "cash": 13525592
+        },
+        {
+          "week": 216,
+          "price": 100,
+          "stock": 0,
+          "expected": 18,
+          "revenue": 929304,
+          "cash": 13771362
+        },
+        {
+          "week": 223,
+          "price": 100,
+          "stock": 0,
+          "expected": 18,
+          "revenue": 617780,
+          "cash": 13653980
+        },
+        {
+          "week": 230,
+          "price": 100,
+          "stock": 0,
+          "expected": 15,
+          "revenue": 722792,
+          "cash": 13641610
+        }
+      ],
+      "cashBeforeFirstStudy": 10786906,
+      "cash": 13592056,
+      "sales": 145,
+      "requested": 145,
+      "revenue": 9033398,
+      "stock": 0,
+      "share": 7.38
+    },
+    "difference": 148507,
+    "extraSalesRevenue": 352407
+  },
+  {
+    "seed": 190,
+    "mode": "staff",
+    "free": {
+      "mode": "staff",
+      "study": false,
+      "studies": 0,
+      "decisions": [
+        {
+          "week": 184,
+          "price": 85,
+          "stock": 25,
+          "expected": 24,
+          "revenue": 1344826,
+          "cash": 12477333
+        },
+        {
+          "week": 191,
+          "price": 100,
+          "stock": 35,
+          "expected": 24,
+          "revenue": 1998504,
+          "cash": 13795766
+        },
+        {
+          "week": 198,
+          "price": 100,
+          "stock": 39,
+          "expected": 24,
+          "revenue": 1582149,
+          "cash": 14836847
+        },
+        {
+          "week": 205,
+          "price": 100,
+          "stock": 48,
+          "expected": 24,
+          "revenue": 1665420,
+          "cash": 15961199
+        },
+        {
+          "week": 212,
+          "price": 100,
+          "stock": 57,
+          "expected": 24,
+          "revenue": 1915233,
+          "cash": 17285293
+        },
+        {
+          "week": 219,
+          "price": 115,
+          "stock": 31,
+          "expected": 18,
+          "revenue": 1532186,
+          "cash": 18193140
+        },
+        {
+          "week": 226,
+          "price": 130,
+          "stock": 45,
+          "expected": 12,
+          "revenue": 1190777,
+          "cash": 18734488
+        }
+      ],
+      "cashBeforeFirstStudy": 11723538,
+      "cash": 18990395,
+      "sales": 161,
+      "requested": 161,
+      "revenue": 13731389,
+      "stock": 60,
+      "share": 6.1
+    },
+    "paid": {
+      "mode": "staff",
+      "study": true,
+      "studies": 7,
+      "decisions": [
+        {
+          "week": 184,
+          "price": 100,
+          "stock": 25,
+          "expected": 24,
+          "revenue": 1498878,
+          "cash": 12458985
+        },
+        {
+          "week": 191,
+          "price": 100,
+          "stock": 36,
+          "expected": 22,
+          "revenue": 1831962,
+          "cash": 13643448
+        },
+        {
+          "week": 198,
+          "price": 115,
+          "stock": 43,
+          "expected": 17,
+          "revenue": 1627948,
+          "cash": 14642157
+        },
+        {
+          "week": 205,
+          "price": 100,
+          "stock": 55,
+          "expected": 19,
+          "revenue": 1582149,
+          "cash": 15665739
+        },
+        {
+          "week": 212,
+          "price": 115,
+          "stock": 33,
+          "expected": 18,
+          "revenue": 1723710,
+          "cash": 16760210
+        },
+        {
+          "week": 219,
+          "price": 100,
+          "stock": 44,
+          "expected": 18,
+          "revenue": 1332336,
+          "cash": 17500779
+        },
+        {
+          "week": 226,
+          "price": 115,
+          "stock": 58,
+          "expected": 12,
+          "revenue": 1147618,
+          "cash": 17969087
+        }
+      ],
+      "cashBeforeFirstStudy": 11556038,
+      "cash": 18181148,
+      "sales": 149,
+      "requested": 149,
+      "revenue": 13092842,
+      "stock": 40,
+      "share": 7.75
+    },
+    "difference": -809247,
+    "extraSalesRevenue": -638547
+  },
+  {
+    "seed": 190,
+    "mode": "partner",
+    "free": {
+      "mode": "partner",
+      "study": false,
+      "studies": 0,
+      "decisions": [
+        {
+          "week": 184,
+          "price": 85,
+          "stock": 25,
+          "expected": 24,
+          "revenue": 1344826,
+          "cash": 12477333
+        },
+        {
+          "week": 191,
+          "price": 100,
+          "stock": 3,
+          "expected": 24,
+          "revenue": 1334001,
+          "cash": 13182723
+        },
+        {
+          "week": 198,
+          "price": 100,
+          "stock": 0,
+          "expected": 24,
+          "revenue": 980932,
+          "cash": 13529215
+        },
+        {
+          "week": 205,
+          "price": 100,
+          "stock": 0,
+          "expected": 24,
+          "revenue": 1032560,
+          "cash": 13927335
+        },
+        {
+          "week": 212,
+          "price": 100,
+          "stock": 0,
+          "expected": 24,
+          "revenue": 1187444,
+          "cash": 14428711
+        },
+        {
+          "week": 219,
+          "price": 115,
+          "stock": 0,
+          "expected": 18,
+          "revenue": 949956,
+          "cash": 14692599
+        },
+        {
+          "week": 226,
+          "price": 130,
+          "stock": 0,
+          "expected": 12,
+          "revenue": 738281,
+          "cash": 14708672
+        }
+      ],
+      "cashBeforeFirstStudy": 11723538,
+      "cash": 14750963,
+      "sales": 161,
+      "requested": 161,
+      "revenue": 9307697,
+      "stock": 0,
+      "share": 6.1
+    },
+    "paid": {
+      "mode": "partner",
+      "study": true,
+      "studies": 7,
+      "decisions": [
+        {
+          "week": 184,
+          "price": 100,
+          "stock": 25,
+          "expected": 24,
+          "revenue": 1498878,
+          "cash": 12458985
+        },
+        {
+          "week": 191,
+          "price": 100,
+          "stock": 4,
+          "expected": 22,
+          "revenue": 1262388,
+          "cash": 13125334
+        },
+        {
+          "week": 198,
+          "price": 115,
+          "stock": 0,
+          "expected": 17,
+          "revenue": 1009329,
+          "cash": 13443695
+        },
+        {
+          "week": 205,
+          "price": 100,
+          "stock": 0,
+          "expected": 19,
+          "revenue": 980932,
+          "cash": 13756892
+        },
+        {
+          "week": 212,
+          "price": 115,
+          "stock": 0,
+          "expected": 18,
+          "revenue": 1068702,
+          "cash": 14134626
+        },
+        {
+          "week": 219,
+          "price": 100,
+          "stock": 0,
+          "expected": 18,
+          "revenue": 826048,
+          "cash": 14292939
+        },
+        {
+          "week": 226,
+          "price": 115,
+          "stock": 0,
+          "expected": 12,
+          "revenue": 711522,
+          "cash": 14261865
+        }
+      ],
+      "cashBeforeFirstStudy": 11556038,
+      "cash": 14255589,
+      "sales": 149,
+      "requested": 149,
+      "revenue": 9016223,
+      "stock": 0,
+      "share": 7.75
+    },
+    "difference": -495374,
+    "extraSalesRevenue": -291474
+  },
+  {
+    "seed": 227,
+    "mode": "staff",
+    "free": {
+      "mode": "staff",
+      "study": false,
+      "studies": 0,
+      "decisions": [
+        {
+          "week": 183,
+          "price": 100,
+          "stock": 34,
+          "expected": 24,
+          "revenue": 2165046,
+          "cash": 12001646
+        },
+        {
+          "week": 190,
+          "price": 115,
+          "stock": 35,
+          "expected": 24,
+          "revenue": 2010996,
+          "cash": 13559787
+        },
+        {
+          "week": 197,
+          "price": 115,
+          "stock": 43,
+          "expected": 24,
+          "revenue": 2298282,
+          "cash": 15276144
+        },
+        {
+          "week": 204,
+          "price": 115,
+          "stock": 47,
+          "expected": 24,
+          "revenue": 1532186,
+          "cash": 16355367
+        },
+        {
+          "week": 211,
+          "price": 115,
+          "stock": 60,
+          "expected": 18,
+          "revenue": 1723710,
+          "cash": 17497152
+        },
+        {
+          "week": 218,
+          "price": 115,
+          "stock": 39,
+          "expected": 18,
+          "revenue": 1340662,
+          "cash": 18255889
+        },
+        {
+          "week": 225,
+          "price": 130,
+          "stock": 54,
+          "expected": 18,
+          "revenue": 1623786,
+          "cash": 19330950
+        }
+      ],
+      "cashBeforeFirstStudy": 10422689,
+      "cash": 19606037,
+      "sales": 165,
+      "requested": 165,
+      "revenue": 15559708,
+      "stock": 33,
+      "share": 5.05
+    },
+    "paid": {
+      "mode": "staff",
+      "study": true,
+      "studies": 7,
+      "decisions": [
+        {
+          "week": 183,
+          "price": 100,
+          "stock": 34,
+          "expected": 24,
+          "revenue": 2165046,
+          "cash": 11829246
+        },
+        {
+          "week": 190,
+          "price": 115,
+          "stock": 35,
+          "expected": 21,
+          "revenue": 2010996,
+          "cash": 13382487
+        },
+        {
+          "week": 197,
+          "price": 100,
+          "stock": 43,
+          "expected": 24,
+          "revenue": 2248317,
+          "cash": 15043979
+        },
+        {
+          "week": 204,
+          "price": 100,
+          "stock": 44,
+          "expected": 20,
+          "revenue": 1665420,
+          "cash": 16168373
+        },
+        {
+          "week": 211,
+          "price": 115,
+          "stock": 53,
+          "expected": 18,
+          "revenue": 1723710,
+          "cash": 17300986
+        },
+        {
+          "week": 218,
+          "price": 100,
+          "stock": 32,
+          "expected": 18,
+          "revenue": 1498878,
+          "cash": 18213039
+        },
+        {
+          "week": 225,
+          "price": 115,
+          "stock": 43,
+          "expected": 18,
+          "revenue": 1723710,
+          "cash": 19294192
+        }
+      ],
+      "cashBeforeFirstStudy": 10255189,
+      "cash": 19604133,
+      "sales": 180,
+      "requested": 180,
+      "revenue": 15813164,
+      "stock": 50,
+      "share": 7.75
+    },
+    "difference": -1904,
+    "extraSalesRevenue": 253456
+  },
+  {
+    "seed": 227,
+    "mode": "partner",
+    "free": {
+      "mode": "partner",
+      "study": false,
+      "studies": 0,
+      "decisions": [
+        {
+          "week": 183,
+          "price": 100,
+          "stock": 34,
+          "expected": 24,
+          "revenue": 2165046,
+          "cash": 12034846
+        },
+        {
+          "week": 190,
+          "price": 115,
+          "stock": 3,
+          "expected": 24,
+          "revenue": 1355987,
+          "cash": 12971178
+        },
+        {
+          "week": 197,
+          "price": 115,
+          "stock": 0,
+          "expected": 24,
+          "revenue": 1424934,
+          "cash": 13738219
+        },
+        {
+          "week": 204,
+          "price": 115,
+          "stock": 0,
+          "expected": 24,
+          "revenue": 949954,
+          "cash": 14089652
+        },
+        {
+          "week": 211,
+          "price": 115,
+          "stock": 0,
+          "expected": 18,
+          "revenue": 1068702,
+          "cash": 14500461
+        },
+        {
+          "week": 218,
+          "price": 115,
+          "stock": 0,
+          "expected": 18,
+          "revenue": 831210,
+          "cash": 14673778
+        },
+        {
+          "week": 225,
+          "price": 130,
+          "stock": 0,
+          "expected": 18,
+          "revenue": 1006746,
+          "cash": 15022631
+        }
+      ],
+      "cashBeforeFirstStudy": 10422689,
+      "cash": 15057035,
+      "sales": 165,
+      "requested": 165,
+      "revenue": 10844706,
+      "stock": 0,
+      "share": 5.05
+    },
+    "paid": {
+      "mode": "partner",
+      "study": true,
+      "studies": 7,
+      "decisions": [
+        {
+          "week": 183,
+          "price": 100,
+          "stock": 34,
+          "expected": 24,
+          "revenue": 2165046,
+          "cash": 11862446
+        },
+        {
+          "week": 190,
+          "price": 115,
+          "stock": 3,
+          "expected": 21,
+          "revenue": 1355987,
+          "cash": 12793878
+        },
+        {
+          "week": 197,
+          "price": 100,
+          "stock": 0,
+          "expected": 24,
+          "revenue": 1393956,
+          "cash": 13525041
+        },
+        {
+          "week": 204,
+          "price": 100,
+          "stock": 0,
+          "expected": 20,
+          "revenue": 1032560,
+          "cash": 13923203
+        },
+        {
+          "week": 211,
+          "price": 115,
+          "stock": 0,
+          "expected": 18,
+          "revenue": 1068702,
+          "cash": 14305879
+        },
+        {
+          "week": 218,
+          "price": 100,
+          "stock": 0,
+          "expected": 18,
+          "revenue": 929304,
+          "cash": 14572390
+        },
+        {
+          "week": 225,
+          "price": 115,
+          "stock": 0,
+          "expected": 18,
+          "revenue": 1068702,
+          "cash": 14955066
+        }
+      ],
+      "cashBeforeFirstStudy": 10255189,
+      "cash": 15010281,
+      "sales": 180,
+      "requested": 180,
+      "revenue": 11001852,
+      "stock": 0,
+      "share": 7.75
+    },
+    "difference": -46754,
+    "extraSalesRevenue": 157146
+  },
+  {
+    "seed": 264,
+    "mode": "staff",
+    "free": {
+      "mode": "staff",
+      "study": false,
+      "studies": 0,
+      "decisions": [
+        {
+          "week": 180,
+          "price": 85,
+          "stock": 39,
+          "expected": 24,
+          "revenue": 1698726,
+          "cash": 10762827
+        },
+        {
+          "week": 187,
+          "price": 100,
+          "stock": 43,
+          "expected": 18,
+          "revenue": 1665420,
+          "cash": 11844650
+        },
+        {
+          "week": 194,
+          "price": 100,
+          "stock": 51,
+          "expected": 24,
+          "revenue": 1831962,
+          "cash": 13176178
+        },
+        {
+          "week": 201,
+          "price": 100,
+          "stock": 58,
+          "expected": 18,
+          "revenue": 1415607,
+          "cash": 13974880
+        },
+        {
+          "week": 208,
+          "price": 115,
+          "stock": 38,
+          "expected": 18,
+          "revenue": 1723710,
+          "cash": 15070065
+        },
+        {
+          "week": 215,
+          "price": 130,
+          "stock": 49,
+          "expected": 18,
+          "revenue": 1515534,
+          "cash": 16039366
+        },
+        {
+          "week": 222,
+          "price": 130,
+          "stock": 33,
+          "expected": 12,
+          "revenue": 649769,
+          "cash": 16005722
+        }
+      ],
+      "cashBeforeFirstStudy": 9618478,
+      "cash": 15850037,
+      "sales": 147,
+      "requested": 147,
+      "revenue": 12534227,
+      "stock": 55,
+      "share": 3.63
+    },
+    "paid": {
+      "mode": "staff",
+      "study": true,
+      "studies": 7,
+      "decisions": [
+        {
+          "week": 180,
+          "price": 100,
+          "stock": 39,
+          "expected": 23,
+          "revenue": 1665420,
+          "cash": 10557121
+        },
+        {
+          "week": 187,
+          "price": 100,
+          "stock": 48,
+          "expected": 18,
+          "revenue": 1498878,
+          "cash": 11467394
+        },
+        {
+          "week": 194,
+          "price": 100,
+          "stock": 59,
+          "expected": 24,
+          "revenue": 1665420,
+          "cash": 12511009
+        },
+        {
+          "week": 201,
+          "price": 100,
+          "stock": 36,
+          "expected": 14,
+          "revenue": 1165794,
+          "cash": 13054998
+        },
+        {
+          "week": 208,
+          "price": 100,
+          "stock": 51,
+          "expected": 18,
+          "revenue": 1498878,
+          "cash": 13965271
+        },
+        {
+          "week": 215,
+          "price": 100,
+          "stock": 30,
+          "expected": 18,
+          "revenue": 1498878,
+          "cash": 14830724
+        },
+        {
+          "week": 222,
+          "price": 100,
+          "stock": 41,
+          "expected": 18,
+          "revenue": 996420,
+          "cash": 15172139
+        }
+      ],
+      "cashBeforeFirstStudy": 9450978,
+      "cash": 15312443,
+      "sales": 147,
+      "requested": 147,
+      "revenue": 12200533,
+      "stock": 55,
+      "share": 7.38
+    },
+    "difference": -537594,
+    "extraSalesRevenue": -333694
+  },
+  {
+    "seed": 264,
+    "mode": "partner",
+    "free": {
+      "mode": "partner",
+      "study": false,
+      "studies": 0,
+      "decisions": [
+        {
+          "week": 180,
+          "price": 85,
+          "stock": 39,
+          "expected": 24,
+          "revenue": 1698726,
+          "cash": 10796027
+        },
+        {
+          "week": 187,
+          "price": 100,
+          "stock": 11,
+          "expected": 18,
+          "revenue": 1380633,
+          "cash": 11626263
+        },
+        {
+          "week": 194,
+          "price": 100,
+          "stock": 0,
+          "expected": 24,
+          "revenue": 1135816,
+          "cash": 12135073
+        },
+        {
+          "week": 201,
+          "price": 100,
+          "stock": 0,
+          "expected": 18,
+          "revenue": 877676,
+          "cash": 12334115
+        },
+        {
+          "week": 208,
+          "price": 115,
+          "stock": 0,
+          "expected": 18,
+          "revenue": 1068702,
+          "cash": 12724183
+        },
+        {
+          "week": 215,
+          "price": 130,
+          "stock": 0,
+          "expected": 18,
+          "revenue": 939630,
+          "cash": 13008412
+        },
+        {
+          "week": 222,
+          "price": 130,
+          "stock": 0,
+          "expected": 12,
+          "revenue": 402857,
+          "cash": 12711984
+        }
+      ],
+      "cashBeforeFirstStudy": 9618478,
+      "cash": 12479715,
+      "sales": 147,
+      "requested": 147,
+      "revenue": 8953085,
+      "stock": 0,
+      "share": 3.63
+    },
+    "paid": {
+      "mode": "partner",
+      "study": true,
+      "studies": 7,
+      "decisions": [
+        {
+          "week": 180,
+          "price": 100,
+          "stock": 39,
+          "expected": 23,
+          "revenue": 1665420,
+          "cash": 10590321
+        },
+        {
+          "week": 187,
+          "price": 115,
+          "stock": 16,
+          "expected": 15,
+          "revenue": 1436424,
+          "cash": 11438140
+        },
+        {
+          "week": 194,
+          "price": 100,
+          "stock": 0,
+          "expected": 24,
+          "revenue": 1032560,
+          "cash": 11846788
+        },
+        {
+          "week": 201,
+          "price": 100,
+          "stock": 0,
+          "expected": 14,
+          "revenue": 722792,
+          "cash": 11886046
+        },
+        {
+          "week": 208,
+          "price": 100,
+          "stock": 0,
+          "expected": 18,
+          "revenue": 929304,
+          "cash": 12131816
+        },
+        {
+          "week": 215,
+          "price": 100,
+          "stock": 0,
+          "expected": 18,
+          "revenue": 929304,
+          "cash": 12377586
+        },
+        {
+          "week": 222,
+          "price": 100,
+          "stock": 0,
+          "expected": 18,
+          "revenue": 617780,
+          "cash": 12311832
+        }
+      ],
+      "cashBeforeFirstStudy": 9450978,
+      "cash": 12262278,
+      "sales": 144,
+      "requested": 144,
+      "revenue": 8939548,
+      "stock": 0,
+      "share": 7.38
+    },
+    "difference": -217437,
+    "extraSalesRevenue": -13537
+  },
+  {
+    "seed": 338,
+    "mode": "staff",
+    "free": {
+      "mode": "staff",
+      "study": false,
+      "studies": 0,
+      "decisions": [
+        {
+          "week": 202,
+          "price": 100,
+          "stock": 34,
+          "expected": 18,
+          "revenue": 1582149,
+          "cash": 11889081
+        },
+        {
+          "week": 209,
+          "price": 100,
+          "stock": 43,
+          "expected": 24,
+          "revenue": 1998504,
+          "cash": 13346601
+        },
+        {
+          "week": 216,
+          "price": 115,
+          "stock": 47,
+          "expected": 24,
+          "revenue": 1915234,
+          "cash": 14720851
+        },
+        {
+          "week": 223,
+          "price": 100,
+          "stock": 56,
+          "expected": 24,
+          "revenue": 1665420,
+          "cash": 15832688
+        },
+        {
+          "week": 230,
+          "price": 115,
+          "stock": 33,
+          "expected": 18,
+          "revenue": 1244900,
+          "cash": 16435073
+        },
+        {
+          "week": 237,
+          "price": 115,
+          "stock": 50,
+          "expected": 18,
+          "revenue": 1723710,
+          "cash": 17509438
+        },
+        {
+          "week": 244,
+          "price": 100,
+          "stock": 29,
+          "expected": 18,
+          "revenue": 1498878,
+          "cash": 18421533
+        }
+      ],
+      "cashBeforeFirstStudy": 10968659,
+      "cash": 18810600,
+      "sales": 163,
+      "requested": 163,
+      "revenue": 14272649,
+      "stock": 34,
+      "share": 7.38
+    },
+    "paid": {
+      "mode": "staff",
+      "study": true,
+      "studies": 7,
+      "decisions": [
+        {
+          "week": 202,
+          "price": 100,
+          "stock": 34,
+          "expected": 19,
+          "revenue": 1582149,
+          "cash": 11716681
+        },
+        {
+          "week": 209,
+          "price": 100,
+          "stock": 43,
+          "expected": 24,
+          "revenue": 1998504,
+          "cash": 13169301
+        },
+        {
+          "week": 216,
+          "price": 100,
+          "stock": 47,
+          "expected": 24,
+          "revenue": 1998504,
+          "cash": 14621921
+        },
+        {
+          "week": 223,
+          "price": 100,
+          "stock": 51,
+          "expected": 20,
+          "revenue": 1665420,
+          "cash": 15774657
+        },
+        {
+          "week": 230,
+          "price": 100,
+          "stock": 60,
+          "expected": 18,
+          "revenue": 1498878,
+          "cash": 16626120
+        },
+        {
+          "week": 237,
+          "price": 115,
+          "stock": 39,
+          "expected": 18,
+          "revenue": 1723710,
+          "cash": 17720675
+        },
+        {
+          "week": 244,
+          "price": 100,
+          "stock": 50,
+          "expected": 18,
+          "revenue": 1498878,
+          "cash": 18661070
+        }
+      ],
+      "cashBeforeFirstStudy": 10801159,
+      "cash": 18996577,
+      "sales": 174,
+      "requested": 174,
+      "revenue": 14713986,
+      "stock": 55,
+      "share": 7.38
+    },
+    "difference": 185977,
+    "extraSalesRevenue": 441337
+  },
+  {
+    "seed": 338,
+    "mode": "partner",
+    "free": {
+      "mode": "partner",
+      "study": false,
+      "studies": 0,
+      "decisions": [
+        {
+          "week": 202,
+          "price": 100,
+          "stock": 34,
+          "expected": 18,
+          "revenue": 1582149,
+          "cash": 11922281
+        },
+        {
+          "week": 209,
+          "price": 100,
+          "stock": 11,
+          "expected": 24,
+          "revenue": 1587145,
+          "cash": 13001642
+        },
+        {
+          "week": 216,
+          "price": 115,
+          "stock": 0,
+          "expected": 24,
+          "revenue": 1187446,
+          "cash": 13554732
+        },
+        {
+          "week": 223,
+          "price": 100,
+          "stock": 0,
+          "expected": 24,
+          "revenue": 1032560,
+          "cash": 13924541
+        },
+        {
+          "week": 230,
+          "price": 115,
+          "stock": 0,
+          "expected": 18,
+          "revenue": 771837,
+          "cash": 14010394
+        },
+        {
+          "week": 237,
+          "price": 115,
+          "stock": 0,
+          "expected": 18,
+          "revenue": 1068702,
+          "cash": 14356972
+        },
+        {
+          "week": 244,
+          "price": 100,
+          "stock": 0,
+          "expected": 18,
+          "revenue": 929304,
+          "cash": 14623525
+        }
+      ],
+      "cashBeforeFirstStudy": 10968659,
+      "cash": 14727805,
+      "sales": 163,
+      "requested": 163,
+      "revenue": 10005594,
+      "stock": 0,
+      "share": 7.38
+    },
+    "paid": {
+      "mode": "partner",
+      "study": true,
+      "studies": 7,
+      "decisions": [
+        {
+          "week": 202,
+          "price": 100,
+          "stock": 34,
+          "expected": 19,
+          "revenue": 1582149,
+          "cash": 11749881
+        },
+        {
+          "week": 209,
+          "price": 100,
+          "stock": 11,
+          "expected": 24,
+          "revenue": 1587145,
+          "cash": 12824342
+        },
+        {
+          "week": 216,
+          "price": 100,
+          "stock": 0,
+          "expected": 24,
+          "revenue": 1239072,
+          "cash": 13424158
+        },
+        {
+          "week": 223,
+          "price": 100,
+          "stock": 0,
+          "expected": 20,
+          "revenue": 1032560,
+          "cash": 13817462
+        },
+        {
+          "week": 230,
+          "price": 100,
+          "stock": 0,
+          "expected": 18,
+          "revenue": 929304,
+          "cash": 14055882
+        },
+        {
+          "week": 237,
+          "price": 115,
+          "stock": 0,
+          "expected": 18,
+          "revenue": 1068702,
+          "cash": 14433700
+        },
+        {
+          "week": 244,
+          "price": 100,
+          "stock": 0,
+          "expected": 18,
+          "revenue": 929304,
+          "cash": 14695353
+        }
+      ],
+      "cashBeforeFirstStudy": 10801159,
+      "cash": 14797533,
+      "sales": 174,
+      "requested": 174,
+      "revenue": 10279222,
+      "stock": 0,
+      "share": 7.38
+    },
+    "difference": 69728,
+    "extraSalesRevenue": 273628
+  },
+  {
+    "seed": 375,
+    "mode": "staff",
+    "free": {
+      "mode": "staff",
+      "study": false,
+      "studies": 0,
+      "decisions": [
+        {
+          "week": 199,
+          "price": 85,
+          "stock": 33,
+          "expected": 30,
+          "revenue": 2123412,
+          "cash": 12880489
+        },
+        {
+          "week": 206,
+          "price": 100,
+          "stock": 30,
+          "expected": 24,
+          "revenue": 2081775,
+          "cash": 14438423
+        },
+        {
+          "week": 213,
+          "price": 100,
+          "stock": 32,
+          "expected": 30,
+          "revenue": 2414859,
+          "cash": 16391894
+        },
+        {
+          "week": 220,
+          "price": 115,
+          "stock": 31,
+          "expected": 24,
+          "revenue": 1915234,
+          "cash": 17762469
+        },
+        {
+          "week": 227,
+          "price": 100,
+          "stock": 40,
+          "expected": 24,
+          "revenue": 1665420,
+          "cash": 18819171
+        },
+        {
+          "week": 234,
+          "price": 115,
+          "stock": 49,
+          "expected": 18,
+          "revenue": 1436424,
+          "cash": 19660865
+        },
+        {
+          "week": 241,
+          "price": 100,
+          "stock": 32,
+          "expected": 18,
+          "revenue": 1498878,
+          "cash": 20473523
+        }
+      ],
+      "cashBeforeFirstStudy": 11351699,
+      "cash": 20861015,
+      "sales": 192,
+      "requested": 192,
+      "revenue": 16000524,
+      "stock": 37,
+      "share": 8.8
+    },
+    "paid": {
+      "mode": "staff",
+      "study": true,
+      "studies": 7,
+      "decisions": [
+        {
+          "week": 199,
+          "price": 85,
+          "stock": 33,
+          "expected": 30,
+          "revenue": 2123412,
+          "cash": 12708089
+        },
+        {
+          "week": 206,
+          "price": 100,
+          "stock": 30,
+          "expected": 24,
+          "revenue": 2081775,
+          "cash": 14261123
+        },
+        {
+          "week": 213,
+          "price": 100,
+          "stock": 32,
+          "expected": 29,
+          "revenue": 2414859,
+          "cash": 16209694
+        },
+        {
+          "week": 220,
+          "price": 115,
+          "stock": 31,
+          "expected": 20,
+          "revenue": 1915234,
+          "cash": 17575369
+        },
+        {
+          "week": 227,
+          "price": 115,
+          "stock": 40,
+          "expected": 18,
+          "revenue": 1723710,
+          "cash": 18685461
+        },
+        {
+          "week": 234,
+          "price": 115,
+          "stock": 51,
+          "expected": 18,
+          "revenue": 1436424,
+          "cash": 19559727
+        },
+        {
+          "week": 241,
+          "price": 100,
+          "stock": 34,
+          "expected": 18,
+          "revenue": 1498878,
+          "cash": 20367485
+        }
+      ],
+      "cashBeforeFirstStudy": 11184199,
+      "cash": 20752877,
+      "sales": 190,
+      "requested": 190,
+      "revenue": 16096286,
+      "stock": 39,
+      "share": 8.8
+    },
+    "difference": -108138,
+    "extraSalesRevenue": 95762
+  },
+  {
+    "seed": 375,
+    "mode": "partner",
+    "free": {
+      "mode": "partner",
+      "study": false,
+      "studies": 0,
+      "decisions": [
+        {
+          "week": 199,
+          "price": 85,
+          "stock": 33,
+          "expected": 30,
+          "revenue": 2123412,
+          "cash": 12913689
+        },
+        {
+          "week": 206,
+          "price": 100,
+          "stock": 0,
+          "expected": 24,
+          "revenue": 1290700,
+          "cash": 13659955
+        },
+        {
+          "week": 213,
+          "price": 100,
+          "stock": 0,
+          "expected": 30,
+          "revenue": 1497212,
+          "cash": 14570764
+        },
+        {
+          "week": 220,
+          "price": 115,
+          "stock": 0,
+          "expected": 24,
+          "revenue": 1187446,
+          "cash": 15120179
+        },
+        {
+          "week": 227,
+          "price": 100,
+          "stock": 0,
+          "expected": 24,
+          "revenue": 1032560,
+          "cash": 15486313
+        },
+        {
+          "week": 234,
+          "price": 115,
+          "stock": 0,
+          "expected": 18,
+          "revenue": 890583,
+          "cash": 15687237
+        },
+        {
+          "week": 241,
+          "price": 100,
+          "stock": 0,
+          "expected": 18,
+          "revenue": 929304,
+          "cash": 15890742
+        }
+      ],
+      "cashBeforeFirstStudy": 11351699,
+      "cash": 15993447,
+      "sales": 192,
+      "requested": 192,
+      "revenue": 10915496,
+      "stock": 0,
+      "share": 8.8
+    },
+    "paid": {
+      "mode": "partner",
+      "study": true,
+      "studies": 7,
+      "decisions": [
+        {
+          "week": 199,
+          "price": 85,
+          "stock": 33,
+          "expected": 30,
+          "revenue": 2123412,
+          "cash": 12741289
+        },
+        {
+          "week": 206,
+          "price": 100,
+          "stock": 0,
+          "expected": 24,
+          "revenue": 1290700,
+          "cash": 13482655
+        },
+        {
+          "week": 213,
+          "price": 100,
+          "stock": 0,
+          "expected": 29,
+          "revenue": 1497212,
+          "cash": 14388564
+        },
+        {
+          "week": 220,
+          "price": 115,
+          "stock": 0,
+          "expected": 20,
+          "revenue": 1187446,
+          "cash": 14933079
+        },
+        {
+          "week": 227,
+          "price": 115,
+          "stock": 0,
+          "expected": 18,
+          "revenue": 1068702,
+          "cash": 15330455
+        },
+        {
+          "week": 234,
+          "price": 115,
+          "stock": 0,
+          "expected": 18,
+          "revenue": 890583,
+          "cash": 15549712
+        },
+        {
+          "week": 241,
+          "price": 100,
+          "stock": 0,
+          "expected": 18,
+          "revenue": 929304,
+          "cash": 15748317
+        }
+      ],
+      "cashBeforeFirstStudy": 11184199,
+      "cash": 15848922,
+      "sales": 190,
+      "requested": 190,
+      "revenue": 10974871,
+      "stock": 0,
+      "share": 8.8
+    },
+    "difference": -144525,
+    "extraSalesRevenue": 59375
+  },
+  {
+    "seed": 412,
+    "mode": "staff",
+    "free": {
+      "mode": "staff",
+      "study": false,
+      "studies": 0,
+      "decisions": [
+        {
+          "week": 189,
+          "price": 85,
+          "stock": 0,
+          "expected": 30,
+          "revenue": 1184862,
+          "cash": 10313763
+        },
+        {
+          "week": 196,
+          "price": 100,
+          "stock": 0,
+          "expected": 24,
+          "revenue": 1084188,
+          "cash": 10728859
+        },
+        {
+          "week": 203,
+          "price": 115,
+          "stock": 0,
+          "expected": 18,
+          "revenue": 1187446,
+          "cash": 11226562
+        },
+        {
+          "week": 210,
+          "price": 115,
+          "stock": 0,
+          "expected": 24,
+          "revenue": 1187446,
+          "cash": 11806870
+        },
+        {
+          "week": 217,
+          "price": 130,
+          "stock": 0,
+          "expected": 18,
+          "revenue": 872514,
+          "cash": 12012874
+        },
+        {
+          "week": 224,
+          "price": 115,
+          "stock": 0,
+          "expected": 12,
+          "revenue": 652335,
+          "cash": 11954815
+        },
+        {
+          "week": 231,
+          "price": 130,
+          "stock": 0,
+          "expected": 12,
+          "revenue": 801362,
+          "cash": 12029906
+        }
+      ],
+      "cashBeforeFirstStudy": 9654109,
+      "cash": 12043275,
+      "sales": 154,
+      "requested": 154,
+      "revenue": 8563538,
+      "stock": 0,
+      "share": 4
+    },
+    "paid": {
+      "mode": "staff",
+      "study": true,
+      "studies": 7,
+      "decisions": [
+        {
+          "week": 189,
+          "price": 100,
+          "stock": 0,
+          "expected": 24,
+          "revenue": 1239072,
+          "cash": 10195573
+        },
+        {
+          "week": 196,
+          "price": 100,
+          "stock": 0,
+          "expected": 24,
+          "revenue": 980932,
+          "cash": 10533490
+        },
+        {
+          "week": 203,
+          "price": 100,
+          "stock": 0,
+          "expected": 21,
+          "revenue": 1084188,
+          "cash": 10923035
+        },
+        {
+          "week": 210,
+          "price": 100,
+          "stock": 0,
+          "expected": 20,
+          "revenue": 1032560,
+          "cash": 11312580
+        },
+        {
+          "week": 217,
+          "price": 100,
+          "stock": 0,
+          "expected": 18,
+          "revenue": 929304,
+          "cash": 11547241
+        },
+        {
+          "week": 224,
+          "price": 115,
+          "stock": 0,
+          "expected": 12,
+          "revenue": 708338,
+          "cash": 11509308
+        },
+        {
+          "week": 231,
+          "price": 100,
+          "stock": 0,
+          "expected": 17,
+          "revenue": 877676,
+          "cash": 11656201
+        }
+      ],
+      "cashBeforeFirstStudy": 9486609,
+      "cash": 11756770,
+      "sales": 163,
+      "requested": 163,
+      "revenue": 8480933,
+      "stock": 0,
+      "share": 7.75
+    },
+    "difference": -286505,
+    "extraSalesRevenue": -82605
+  },
+  {
+    "seed": 412,
+    "mode": "partner",
+    "free": {
+      "mode": "partner",
+      "study": false,
+      "studies": 0,
+      "decisions": [
+        {
+          "week": 189,
+          "price": 85,
+          "stock": 0,
+          "expected": 30,
+          "revenue": 1184862,
+          "cash": 10313763
+        },
+        {
+          "week": 196,
+          "price": 100,
+          "stock": 0,
+          "expected": 24,
+          "revenue": 1084188,
+          "cash": 10728859
+        },
+        {
+          "week": 203,
+          "price": 115,
+          "stock": 0,
+          "expected": 18,
+          "revenue": 1187446,
+          "cash": 11226562
+        },
+        {
+          "week": 210,
+          "price": 115,
+          "stock": 0,
+          "expected": 24,
+          "revenue": 1187446,
+          "cash": 11806870
+        },
+        {
+          "week": 217,
+          "price": 130,
+          "stock": 0,
+          "expected": 18,
+          "revenue": 872514,
+          "cash": 12012874
+        },
+        {
+          "week": 224,
+          "price": 115,
+          "stock": 0,
+          "expected": 12,
+          "revenue": 652335,
+          "cash": 11954815
+        },
+        {
+          "week": 231,
+          "price": 130,
+          "stock": 0,
+          "expected": 12,
+          "revenue": 801362,
+          "cash": 12029906
+        }
+      ],
+      "cashBeforeFirstStudy": 9654109,
+      "cash": 12043275,
+      "sales": 154,
+      "requested": 154,
+      "revenue": 8563538,
+      "stock": 0,
+      "share": 4
+    },
+    "paid": {
+      "mode": "partner",
+      "study": true,
+      "studies": 7,
+      "decisions": [
+        {
+          "week": 189,
+          "price": 100,
+          "stock": 0,
+          "expected": 24,
+          "revenue": 1239072,
+          "cash": 10195573
+        },
+        {
+          "week": 196,
+          "price": 100,
+          "stock": 0,
+          "expected": 24,
+          "revenue": 980932,
+          "cash": 10533490
+        },
+        {
+          "week": 203,
+          "price": 100,
+          "stock": 0,
+          "expected": 21,
+          "revenue": 1084188,
+          "cash": 10923035
+        },
+        {
+          "week": 210,
+          "price": 100,
+          "stock": 0,
+          "expected": 20,
+          "revenue": 1032560,
+          "cash": 11312580
+        },
+        {
+          "week": 217,
+          "price": 100,
+          "stock": 0,
+          "expected": 18,
+          "revenue": 929304,
+          "cash": 11547241
+        },
+        {
+          "week": 224,
+          "price": 115,
+          "stock": 0,
+          "expected": 12,
+          "revenue": 708338,
+          "cash": 11509308
+        },
+        {
+          "week": 231,
+          "price": 100,
+          "stock": 0,
+          "expected": 17,
+          "revenue": 877676,
+          "cash": 11656201
+        }
+      ],
+      "cashBeforeFirstStudy": 9486609,
+      "cash": 11756770,
+      "sales": 163,
+      "requested": 163,
+      "revenue": 8480933,
+      "stock": 0,
+      "share": 7.75
+    },
+    "difference": -286505,
+    "extraSalesRevenue": -82605
+  }
+]

@@ -11,7 +11,7 @@ const model=load("src/tycoon/model.ts");
 const {technologyDossier}=load("src/tycoon/engine/technologyDossier.ts");
 
 test("G2.11 · every purchasable capability depicts its actual equipment and unlock level on both campus layouts",()=>{
-  assert.equal(model.TECH.length,54);
+  assert.equal(model.TECH.length,55);
   assert.deepEqual(Object.keys(TECHNOLOGY_PORTRAITS).sort(),model.TECH.map(t=>t.id).sort());
   for(const version of [1,2]){
     const game=model.newGame("Aurora","sintesi",version);
@@ -38,7 +38,7 @@ test("G2.11 · every purchasable capability depicts its actual equipment and unl
         if(p===props[0])assert.ok(samples.includes(matches[0]),id+" primary image missing from folded sheet");
       }
     }
-    assert.deepEqual(counts,{parcel:3,room:27,equipment:99,upgrade:2,decor:57});
+    assert.deepEqual(counts,{parcel:3,room:27,equipment:100,upgrade:2,decor:58});
     assert.deepEqual(concepts.sort(),["continuo","licenze","piattaforma"]);
     assert.deepEqual(upgrades.sort(),["upgrade-reattore-2","upgrade-reattore-3"]);
   }
@@ -48,6 +48,7 @@ test("G2.11 · multi-room, mixed-level and multi-prop sheets feature the purchas
   const game=model.newGame("Aurora","sintesi",2);
   for(const [id,expected] of Object.entries({
     analitica:["room-quarantine","gear-hplc"],
+    "scenari-mercato":["gear-proiettore-comparativo","decor-archivio-ipotesi"],
     specialistiche:["room-verification","gear-stazione-specialistica"],
     scoperta:["room-discovery","gear-lcms"],
     packaging:["room-pack","gear-blister"],

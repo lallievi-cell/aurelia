@@ -104,3 +104,67 @@ for (const [kind, roomType, key, samples, minWidth, minHeight] of [
     }
   });
 }
+
+test("R7 · the two projections separate, park and remain inside the measured screen envelope", () => {
+  const id = "proiettore-comparativo";
+  const { asset, stats } = batchEquipment(createProductionAsset(id));
+  try {
+    assert.equal(stats.drawParts, 14);
+    const { root, pose } = asset;
+    const upper = root.getObjectByName("forecast-high"), lower = root.getObjectByName("forecast-low");
+    const spread = () => {
+      root.updateMatrixWorld(true);
+      return new Box3().setFromObject(upper).min.y - new Box3().setFromObject(lower).max.y;
+    };
+    const open = spread();
+    pose("working", 0);
+    const closed = spread();
+    assert.ok(closed > .014 && open - closed > .15);
+    for (const t of [2.2, 2.7, 6.2]) {
+      pose("working", t);
+      assert.equal(spread(), open);
+    }
+    for (const state of ["idle", "offline"]) {
+      pose("working", 4);
+      assert.equal(spread(), closed);
+      pose(state, 3);
+      assert.equal(spread(), open);
+    }
+    root.scale.setScalar(EQUIPMENT_WORLD_SCALE);
+    const [limit] = EQUIPMENT_FOOTPRINTS[id];
+    const bounds = new Box3();
+    for (let i = 0; i <= 128; i++) {
+      pose("working", i / 32);
+      assert.ok(spread() > 0);
+      bounds.expandByObject(root);
+    }
+    assert.ok(Math.max(-bounds.min.x, bounds.max.x) * 2 <= limit.width);
+    assert.ok(Math.max(-bounds.min.z, bounds.max.z) * 2 <= limit.depth);
+    assert.ok(bounds.max.y <= limit.height);
+  } finally { asset.dispose(); }
+});
+
+test("R7 · wall file shows an empty rack, an amber draft or two completed cards", () => {
+  for (const [marketStudying, marketArchived, expected] of [
+    [false, false, 0], [true, false, 1], [true, true, 1], [false, true, 2],
+  ]) {
+    const preview = createWallDecorPreview("scenarioArchive", {
+      roomType: "devstudio", width: 7.2, depth: 4.8, height: 1.65, occupied: [], windows: false,
+      marketStudying, marketArchived,
+    }, true);
+    try {
+      const panel = preview.root.children[0];
+      const slot = wallDecorDim("scenarioArchive");
+      const size = new Box3().setFromObject(panel, true).getSize(new Vector3());
+      assert.ok(size.x <= slot.width && size.y <= slot.height && size.z <= .12);
+      assert.equal(panel.userData.signal, expected);
+      const tabs = [];
+      panel.traverseVisible(o => {
+        if (o.isMesh && [0x6ef0ce, 0xffcb66].includes(o.material.color.getHex()))
+          tabs.push(o.material.color.getHex());
+      });
+      assert.equal(tabs.length, expected);
+      for (const tab of tabs) assert.equal(tab === 0x6ef0ce, expected === 2);
+    } finally { preview.dispose(); }
+  }
+});

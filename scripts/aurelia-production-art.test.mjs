@@ -545,3 +545,56 @@ test("M5b.3a · the two desks, tray and free slot keep an accessible aisle in ev
   assert.equal(checked,96);
   t.diagnostic(checked+" verification layouts with one free station");
 });
+
+test("R7 · the fourth Studio pad preserves the other three, including a displaced door pad", t=>{
+  const {equipmentPose,manualLayoutBlock,equipmentCirculationQuote}=load("src/tycoon/engine/equipmentPlacement.ts");
+  const {campusNavigation}=load("src/tycoon/engine/navigation.ts");
+  const apply=g=>{assert.equal(typeof g,"object",String(g));return g;};
+  const {game}=networkCampus();
+  // Only prereqs are seeded. Buy the studio, instruments, extension and wall file normally.
+  game.tech.push("scoperta","ideazione","prototipi","preclinica");
+  let built=apply(networkModel.buyTech(game,"sviluppo-prodotto"));
+  built=apply(networkModel.buyParcel(built,"logistica"));
+  built=apply(networkModel.placeRoom(built,"devstudio",1,9));
+  const room=built.rooms.at(-1),id=room.id;
+  assert.deepEqual([room.w,room.h,room.slots.length],[3,2,3]);
+  const gear=["banco-prove","simulatore-mercato","armadio-campioni","proiettore-comparativo"];
+  const unlocked=apply(networkModel.buyTech(built,"scenari-mercato"));
+  const ready=apply(networkModel.buyRoomDecor(unlocked,id,"archivio-ipotesi"));
+  const door=campusNavigation(ready).doors.get(id);
+  assert.ok(door);
+  const pads=(r,entry)=>r.slots.map((_,i)=>equipmentPose(r,i,entry));
+  const extended=ready.rooms.at(-1);
+  for(let tile=0;tile<6;tile++){
+    const entry={...door,side:tile<3?"N":"S",inside:{c:room.c+tile%3,r:room.r+Math.floor(tile/3)}};
+    const assigned=pads(extended,entry);
+    assert.deepEqual(assigned.slice(0,3),pads(room,entry));
+    assert.equal(new Set(assigned.map(p=>JSON.stringify(p))).size,4);
+    assert.ok(assigned.every(p=>p&&Math.floor(p.z/2.4)*3+Math.floor(p.x/2.4)!==tile));
+  }
+  let legacy=built;
+  for(let i=0;i<3;i++)legacy=apply(networkModel.installGear(legacy,id,i,gear[i]));
+  legacy=apply(networkModel.moveEquipment(legacy,id,0,equipmentPose(extended,3,door)));
+  const migrated=apply(networkModel.buyTech(legacy,"scenari-mercato"));
+  const complete=apply(networkModel.installGear(migrated,id,3,gear[3]));
+  assert.deepEqual(pads(complete.rooms.at(-1),door).slice(0,3),pads(legacy.rooms.at(-1),door));
+  assert.equal(manualLayoutBlock(complete,id),null);
+  const permutations=ids=>ids.length?ids.flatMap(x=>permutations(ids.filter(i=>i!==x)).map(p=>[x,...p])):[[]];
+  let checked=0;
+  for(const order of permutations(gear)){
+    let current=ready;
+    for(const [index,defId] of order.entries())
+      current=apply(networkModel.installGear(current,id,index,defId));
+    const project=order.indexOf(gear[3]);
+    const pose=equipmentPose(current.rooms.at(-1),project,door);
+    for(let turn=0;turn<4;turn++){
+      const moved=apply(networkModel.moveEquipment(current,id,project,{...pose,turn}));
+      assert.equal(manualLayoutBlock(moved,id),null);
+      assert.equal(equipmentCirculationQuote(moved,id)?.clear,true);
+      assert.deepEqual(networkModel.roomDecorState(moved,moved.rooms.at(-1)).decor,["archivio-ipotesi"]);
+      checked++;
+    }
+  }
+  assert.equal(checked,96);
+  t.diagnostic(checked+" full studios across all equipment orders and projector rotations");
+});
