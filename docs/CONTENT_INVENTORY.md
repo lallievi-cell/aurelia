@@ -1,5 +1,9 @@
 # Content inventory — source audit, 2026-12-15
 
+## WORLD.3b · Vendite della settimana
+
+[Stesso catalogo](implementation/WORLD.3b.md). Nuovi campi facoltativi `portfolioVersion` e `products[].lastSale`. Sei esiti per spiegare una carenza, nessun nuovo evento o sblocco. La voce economica resta `commerce`.
+
 ## WORLD.3a · Segnali del mercato
 
 [Otto aree esistenti](implementation/WORLD.3a.md). Infezioni, Oncologia, Metabolico, Malattie rare, Immunologia, Cardiologia, Neurologia e Respiratorio mantengono i nomi in `INDICATION_BOOK`. Calendario derivato da seme e settimana, versione facoltativa `demandVersion` e date recenti `respiratoryHistory`. Nessun nuovo tipo di contratto, locale, strumento o tecnologia.

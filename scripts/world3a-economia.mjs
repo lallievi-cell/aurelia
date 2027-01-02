@@ -38,6 +38,8 @@ function product(indication, price, stock = 32, productionMode = "inhouse") {
 function campus(seed) {
   const g = m.newGame("Aurelia", "sintesi", 2, "standard", seed);
   assert.equal(g.demandVersion, 1);
+  // Replay the archived 3a benchmark, including its original two-product queue.
+  delete g.portfolioVersion;
   g.playerShare = fixedShare;
   return g;
 }

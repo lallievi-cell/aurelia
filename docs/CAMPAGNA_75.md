@@ -19,7 +19,7 @@
 | [M5b.2b · P3](implementation/M5b.2b.md) | Scegli una linea e verifichi se l’anticipo ripaga squadra e strumenti | 52 / 32 |
 | [M5b.2c · P4](implementation/M5b.2c.md) | Scegli tra precedenza manuale, Scadenze e Solo urgenze. Vedi la prossima candidatura per ruolo | 53 / 32 |
 | [WORLD.3a](implementation/WORLD.3a.md) | Scegli l’area e confronti tre prezzi sullo stesso prodotto | 53 / 32 |
-| WORLD.3b | Distingui domanda potenziale, vendite, mancate vendite e valore del portafoglio | 53 / 32 |
+| [WORLD.3b](implementation/WORLD.3b.md) | Spieghi le vendite perse, recuperi il lotto o usi un terzista. I prodotti si dividono i clienti | 53 / 32 |
 | M5b.3 · Q3, R7 | Affidare le verifiche specialistiche e stimare la domanda nello Studio | 55 / 33 |
 | WORLD.4 | Preparare, attraversare e chiudere una crisi con scorte e impegni reali | 55 / 33 |
 | M5b.4 · L3, L4 | Tenere scorte vicino alle linee e unire spedizioni senza doppio consumo | 57 / 34 |
@@ -191,7 +191,7 @@ La direzione riserva fondi per ciascun progetto parallelo entro la cassa disponi
 
 M5b · Richiede R3 + I1 · 115 / 13 (k€ / punti)
 
-Il segnale di tendenza di WORLD.3 è gratuito. Uno scienziato rinuncia a un turno di ricerca per confrontare domanda bassa e alta. Le previsioni conservano un intervallo di incertezza.
+La tendenza e il [resoconto di vendita](implementation/WORLD.3b.md) restano gratuiti. Uno scienziato rinuncia a un turno di ricerca per confrontare domanda bassa e alta. Salvare data, prezzo, ipotesi di quota e intervallo di incertezza. Confrontare la previsione con le richieste effettive al prezzo considerato, comprese le unità non servite. Segnalare eventuali cambi di prezzo o di portafoglio dopo la stima.
 
 - **Riuso** · Quarto posto nello Studio sviluppo prodotti (`devstudio`) con Proiettore comparativo.
 - Archivio ipotesi · richiama le ipotesi dell'ultima simulazione.

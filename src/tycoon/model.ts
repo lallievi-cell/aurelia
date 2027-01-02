@@ -24,6 +24,7 @@ import { advanceNara, newProject, restoreNara, type Invitation, type NaraPlan } 
 import { newClientMemory, recordClientWeek, restoreClientMemory, type ClientMemory } from "@/tycoon/engine/clientMemory";
 import { attachAgreement, closingTrust, promiseFor, trustText, type ClientPromise, type PromiseResult } from "@/tycoon/engine/clientPromise";
 import { BALANCE, DIFFICULTY_PROFILES, baseLineSpeed, productionRisk, type Difficulty } from "@/tycoon/balance";
+import { saleReceipt, validReceipt, type SaleReceipt } from "@/tycoon/engine/saleReceipt";
 import { DEFAULT_COMPANY_NAME } from "@/tycoon/brand";
 import {
   TARGET_STOCK_PRESETS,
@@ -413,6 +414,7 @@ export type Product = {
   weeklyDemand?: number;
   lastSold?: number;
   salesWeek?: number;
+  lastSale?: SaleReceipt;
   stockoutWeeks?: number;
 };
 export type Rival = { id: string; name: string; share: number; note: string; acquired?: boolean };
@@ -455,6 +457,8 @@ export type Game = {
   marketSeed?: number;
   /** An absent version preserves the pre-WORLD.3 sales calendar. */
   demandVersion?: 1;
+  /** WORLD.3b. Do not divide the customer base of an existing campaign. */
+  portfolioVersion?: 1;
   respiratoryHistory?: number[];
   nara?: NaraPlan;
   adoption?: Adoption;
@@ -1008,7 +1012,7 @@ export function newGame(name: string, focus: Focus, layoutVersion:CampusLayoutVe
   const g: Game = {
     v: 3,
     ...(validMarketSeed(marketSeed)?{marketSeed}:{}),
-    ...(layoutVersion===2&&validMarketSeed(marketSeed)&&safeDifficulty!=="sandbox"?{adoption:{version:1 as const,queue:[]},candidateRotation:{version:1 as const,recent:[]},demandVersion:1 as const}:{}),
+    ...(layoutVersion===2&&validMarketSeed(marketSeed)&&safeDifficulty!=="sandbox"?{adoption:{version:1 as const,queue:[]},candidateRotation:{version:1 as const,recent:[]},demandVersion:1 as const,portfolioVersion:1 as const}:{}),
     ...(safeDifficulty !== "standard" ? { difficulty: safeDifficulty } : {}),
     ...(layoutVersion===2?{layoutVersion}:{}),
     name: name.trim().slice(0, 22) || DEFAULT_COMPANY_NAME,
@@ -1091,6 +1095,7 @@ export function normalize(input: unknown): Game | null {
   if (!g.tiles || !g.rooms || !g.name) return null;
   if(!validMarketSeed(g.marketSeed))delete g.marketSeed;
   if(g.demandVersion!==1||g.layoutVersion!==2||g.marketSeed===undefined||g.difficulty==="sandbox")delete g.demandVersion;
+  if(g.demandVersion!==1||g.portfolioVersion!==1)delete g.portfolioVersion;
   if (g.demandVersion !== 1 || !Array.isArray(g.respiratoryHistory) || !g.respiratoryHistory.length ||
       g.respiratoryHistory.length > 2 || g.respiratoryHistory.some(end => !Number.isSafeInteger(end) || end < 1 ||
         end > g.week || end < g.week-BALANCE.areaDemand.history)) delete g.respiratoryHistory;
@@ -1206,6 +1211,7 @@ export function normalize(input: unknown): Game | null {
     prod.productionMode=prod.productionMode==="outsource"?"outsource":"inhouse";
     prod.weeklyDemand=Math.max(0,Math.round(Number.isFinite(prod.weeklyDemand)?prod.weeklyDemand!:estDemand));
     prod.lastSold=Math.max(0,Math.round(Number.isFinite(prod.lastSold)?prod.lastSold!:0));
+    if(prod.lastSale!==undefined&&!validReceipt(prod,g.week))delete prod.lastSale;
     prod.stockoutWeeks=Math.max(0,Math.round(Number.isFinite(prod.stockoutWeeks)?prod.stockoutWeeks!:0));
     prod.modality=prod.modality==="biologico"?"biologico":"chimica";
   }
@@ -6404,7 +6410,9 @@ export function launchProduct(g: Game, id: string) {
   const bump = Math.max(4, Math.round((hasTech(next, "lancio") ? 10 : 7) * marketMul(program)))
     + (program.productProfile === "broad" ? BALANCE.productDev.broadShareBonus : 0);
   next.playerShare = clamp(next.playerShare + bump, 0, shareCap(next));
-  const estDemand = productDemandAt(next,{ indication:program.indication,profile:program.productProfile },100);
+  // Include this launch in the split before sizing its opening stock.
+  const estDemand = demandQuote(next,{ indication:program.indication,profile:program.productProfile },
+    100,next.week+1,next.products.length+1).weeklyDemand;
   const hasLine = next.rooms.some((r) => lineOf(next, r) !== null);
   const b = BALANCE.ownProduct;
   next.products.push({
@@ -6443,12 +6451,18 @@ export function marketPulse(g:Game,indication:string,week=g.week+1){
   return areaHistory(g,indication,indicationOf(indication).pull,week);
 }
 type ProductMarket=Pick<Product,"indication"|"profile">;
-function demandQuote(g:Game,product:ProductMarket,price:number,week:number){
+function portfolioSize(g:Game, count=g.products.length){
+  return g.portfolioVersion===1 && g.demandVersion===1 ? Math.max(1,count) : 1;
+}
+export function productShare(g:Game, count=g.products.length){
+  return g.playerShare/portfolioSize(g,count);
+}
+function demandQuote(g:Game,product:ProductMarket,price:number,week:number,count=g.products.length){
   const name=product.indication;
   const area=areaReading(g,name,indicationOf(name).pull,week);
   const marketDemand=area?.marketDemand??demandOf(g);
   const pandemicBoost=!g.demandVersion&&!!g.mod?.label.includes("Pandemia")&&name==="Respiratorio";
-  const input={playerShare:g.playerShare,marketDemand,price,profile:product.profile,pandemicBoost,areaDelta:area?.delta};
+  const input={playerShare:g.playerShare,products:portfolioSize(g,count),marketDemand,price,profile:product.profile,pandemicBoost,areaDelta:area?.delta};
   return {marketDemand,pandemicBoost,...quoteVolume(input)};
 }
 export function productDemandAt(g:Game,product:ProductMarket,price:number,week=g.week+1){
@@ -6614,7 +6628,7 @@ export function productSaleAt(g:Game,product:Product,price:number,week=g.week+1)
   const profileRevMul = product.profile === "broad"
     ? (product.profileMastery ? BALANCE.productDev.broadMasteryRevenueMul : BALANCE.productDev.broadRevenueMul)
     : product.profile === "niche" ? BALANCE.productDev.nicheRevenueMul : 1;
-  const grossRevenue=Math.round(g.playerShare * marketDemand * (price / 100) * 1100 * ship * serialOk * pandemic * profileRevMul * revenueVolume);
+  const grossRevenue=Math.round(productShare(g) * marketDemand * (price / 100) * 1100 * ship * serialOk * pandemic * profileRevMul * revenueVolume);
   const sale=calculateProductSale({
     stock:product.stock??0, weeklyDemand, grossRevenue,
     mode:product.productionMode==="outsource"?"outsource":"inhouse",
@@ -6622,23 +6636,30 @@ export function productSaleAt(g:Game,product:Product,price:number,week=g.week+1)
   });
   return {weeklyDemand,grossRevenue,...sale};
 }
-function commerce(g: Game) {
+function commerce(g: Game, previous: Game) {
   if (!g.products.length) return;
   const cap = shareCap(g);
   let drift = 0;
   let expired = 0;
   for (const product of g.products) {
     const tol = productPriceLimit(g,product);
-    if (product.price > tol) drift -= 0.3;
-    else if (product.price < 90) drift += 0.15;
     const sale=productSaleAt(g,product,product.price,g.week);
+    // A promotion attracts new customers only for fulfilled demand. At zero
+    // share there are no orders to fulfil yet, so the recovery action still works.
+    const fulfilled=g.portfolioVersion && g.demandVersion && sale.weeklyDemand
+      ? sale.soldTotal/sale.weeklyDemand : sale.stockout ? 0 : 1;
+    if (product.price > tol) drift -= BALANCE.ownProduct.markupLoss;
+    else if (product.price < 90)
+      drift += BALANCE.ownProduct.discountGain * (g.portfolioVersion && g.demandVersion ? fulfilled : 1);
+    drift += BALANCE.ownProduct.stockoutShareDrift * (1-fulfilled);
+    const reference=product.price===100?sale.weeklyDemand:productDemandAt(g,product,100,g.week);
+    product.lastSale=saleReceipt(g,previous,product,sale,reference,productShare(g));
     product.weeklyDemand=sale.weeklyDemand;
     product.stock = sale.nextStock;
     product.lastSold = sale.soldTotal;
     product.salesWeek = g.week;
     if (sale.stockout) {
       product.stockoutWeeks = (product.stockoutWeeks ?? 0) + 1;
-      drift += BALANCE.ownProduct.stockoutShareDrift;
       if (product.stockoutWeeks === 1 || g.week % 2 === 0) {
         pushLog(g, `${product.code}: scorte esaurite! Nessun ricavo questa settimana. Avvia produzione o passa a Terzista esterno.`, "bad");
       }
@@ -6659,7 +6680,10 @@ function commerce(g: Game) {
       }
     }
   }
-  // All products trade against the same share. Apply expiries once sales close,
+  // Price and shortage affect each product's fraction of the audience. Each
+  // patent still expires once, just as each launch adds share once.
+  drift /= portfolioSize(g);
+  // Apply expiries once sales close,
   // before price and shortage changes. Hundredths avoid phantom near-zero demand.
   const share = Math.max(0, g.playerShare - expired * 3);
   const closing = clamp(Math.round((share + drift) * 100) / 100, 0, cap);
@@ -7179,7 +7203,7 @@ export function tick(g: Game) {
   runRecoverySessions(next);
   updateStaffNeeds(next);
   research(next);
-  commerce(next);
+  commerce(next,g);
   turnSupply.delete(next);
   // An inspection closes the following full turns, including production.
   for (const room of next.rooms) if (room.halt > 0) room.halt -= 1;
@@ -7408,7 +7432,7 @@ export function acquireRival(g: Game, rivalId: string): Game | string {
   return next;
 }
 
-export const FORMULATION={cash:75_000,science:3,weeks:120,increase:10,maxPrice:180} as const;
+export const FORMULATION={cash:75_000,science:3,weeks:120,increase:10,maxPrice:BALANCE.ownProduct.formulationMaxPrice} as const;
 export function formulationPrice(price:number){return clamp(price+FORMULATION.increase,70,FORMULATION.maxPrice);}
 export function extendPatent(g: Game, productId: string): Game | string {
   const next = structuredClone(g) as Game;
