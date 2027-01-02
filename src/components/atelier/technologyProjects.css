@@ -275,3 +275,15 @@
     padding: 4px;
   }
 }
+
+.quick-install {
+  display:flex;
+  align-items:center;
+  gap:7px;
+  margin:6px 0;
+  color:#075247;
+  font-size:14px;
+  line-height:1.2;
+  font-weight:800;
+}
+.quick-install svg { flex:none }

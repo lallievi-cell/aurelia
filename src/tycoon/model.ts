@@ -1,5 +1,5 @@
 import { canPlanCampus, neutralCalendar, preparedPercent, prepareFromDelivery, priorityGate, priorityNames, priorityRate, restoreCampusPriority, type CampusChoice, type CampusPriority } from "@/tycoon/engine/campusPriority";
-import { forecastProjects, projectBlock, projectWork, restoreAdoption, workOnProject, type Adoption } from "@/tycoon/engine/adoption";
+import { forecastProjects, projectBlock, projectWork, quickSlots, restoreAdoption, workOnProject, type Adoption } from "@/tycoon/engine/adoption";
 import { decorFitsInRoom, floorDecorSize, isFloorDecorPose, isWallDecorPose, placedDecorIndices, type DecorPose, type RoomDecorOptions, type WallDecorPose } from "@/tycoon/engine/decorPlan";
 import { interiorReservations, isStarterInterior, planInterior } from "@/tycoon/engine/interiorPlan";
 import { equipmentFootprint } from "@/tycoon/engine/equipmentFootprints";
@@ -2434,7 +2434,19 @@ export function prioritizeTech(g:Game,id:TechId):Game|string {
   if(!index)return g;
   const reordered=[...queue];
   reordered.unshift(reordered.splice(index,1)[0]);
-  return {...g,adoption:{version:1,queue:reordered}};
+  return {...g,adoption:{...g.adoption!,queue:reordered}};
+}
+
+function activateTech(next:Game,id:TechId){
+  next.tech.push(id);
+  if(id==="rinnovi"){
+    const hq=next.rooms.find(r=>r.type==="hq");
+    if(hq&&hq.slots.length===2)hq.slots.push({item:null});
+  }
+  if(id==="riserva"){
+    for(const p of next.rooms)if(p.type==="power")while(p.slots.length<3)p.slots.push({item:null});
+  }
+  if (id === "gmp") next.quality = clamp(next.quality + 4, 0, 100);
 }
 
 export function buyTech(g: Game, id: TechId) {
@@ -2453,15 +2465,8 @@ export function buyTech(g: Game, id: TechId) {
     pushLog(next, `${tech.name} finanziato · fine stimata a S${due}.`, "info");
     return next;
   }
-  next.tech.push(id);
-  if(id==="rinnovi"){
-    const hq=next.rooms.find(r=>r.type==="hq");
-    if(hq&&hq.slots.length===2)hq.slots.push({item:null});
-  }
-  if(id==="riserva"){
-    for(const p of next.rooms)if(p.type==="power")while(p.slots.length<3)p.slots.push({item:null});
-  }
-  if (id === "gmp") next.quality = clamp(next.quality + 4, 0, 100);
+  if(next.adoption&&quickSlots(next,id)!==null)(next.adoption.quick??=[]).push(id);
+  activateTech(next,id);
   pushLog(next, `Tecnica firmata: ${tech.name}.`, "good");
   markGoals(next);
   return next;
@@ -2557,7 +2562,10 @@ export function techGate(g: Game, id: TechId) {
   if (hasTech(g, id)) return null;
   const tech = techDef(id);
   const busy = projectBlock(g,id);
-  if (busy) return busy;
+  // A paid project keeps its status even after spending the last funds.
+  // Only intermediate installs offer instant delivery next week. Show any
+  // missing prerequisite before promising that option.
+  if (busy && (tech.era !== "mid" || g.adoption?.queue.some((p) => p.id === id))) return busy;
   const missing = tech.need.find((n) => !hasTech(g, n));
   if (missing) return `Prima ${techDef(missing).name}.`;
   const proof = proofOf(g, id);
@@ -2567,7 +2575,7 @@ export function techGate(g: Game, id: TechId) {
     return gap === "1" ? "Manca 1 punto di conoscenza." : `Mancano ${gap} punti di conoscenza.`;
   }
   if (g.cash < tech.cash) return "Cassa insufficiente.";
-  return null;
+  return busy ?? null;
 }
 function technologyUseGate(g: Game, id: TechId) {
   switch (id) {
@@ -6652,6 +6660,7 @@ function maintainLines(g:Game){
 function startProductionWeek(next:Game,preview?:LineTurn) {
   heal(next);
   next.week += 1;
+  if(next.adoption)delete next.adoption.quick;
   const openingCash = next.ledger?.at(-1)?.cashFlow ? next.ledger.at(-1)!.cashEnd : next.cash - (next.pendingCash ?? []).reduce((sum, entry) => sum + entry.amount, 0);
 
   if (next.mod && next.week > next.mod.until) next.mod = null;
@@ -6758,7 +6767,7 @@ export function tick(g: Game) {
   if(g.adoption?.queue.length){
     const finished=workOnProject(next,researchPlan(g).labs.length>0);
     if(finished&&!hasTech(next,finished)){
-      next.tech.push(finished);
+      activateTech(next,finished);
       pushLog(next,`Progetto completato · ${techDef(finished).name} è disponibile.`,"good");
     }
   }

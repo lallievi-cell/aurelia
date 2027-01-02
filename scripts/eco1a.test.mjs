@@ -189,14 +189,16 @@ test("ECO.1a · il ripristino non regala lavori, non duplica costi e non cancell
 });
 test("ECO.1a · pausa e velocità conservano la frazione, senza settimane arretrate", () => {
   const a = weekSegment(0, weekDurationMs(1), 300);
-  assert.equal(a.delay, 10000);
-  assert.equal(a.progress(4300), 0.4);
-  const b = weekSegment(a.progress(4300), weekDurationMs(2), 90000);
-  assert.equal(b.delay, 3000);
-  const c = weekSegment(b.progress(91000), weekDurationMs(4), 91000);
-  assert.equal(c.delay, 1000);
+  assert.equal(a.delay, 12000);
+  assert.equal(a.progress(5100), 0.4);
+  const b = weekSegment(a.progress(5100), weekDurationMs(2), 90000);
+  assert.equal(b.delay, 3600);
+  const c = weekSegment(b.progress(91200), weekDurationMs(4), 91200);
+  assert.equal(c.delay, 1200);
+  assert.ok(c.progress(92399) < 1);
+  assert.equal(c.progress(92400), 1);
   assert.equal(c.progress(94000), 1);
   const fresh = weekSegment(0, weekDurationMs(4), 94000);
-  assert.equal(fresh.delay, 2500);
+  assert.equal(fresh.delay, 3000);
   assert.equal(fresh.progress(94000), 0);
 });

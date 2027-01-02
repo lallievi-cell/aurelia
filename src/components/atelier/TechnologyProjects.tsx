@@ -8,7 +8,7 @@ import {
   type Game,
   type TechId,
 } from "@/tycoon/model";
-import { projectWork } from "@/tycoon/engine/adoption";
+import { projectWork, quickSlots } from "@/tycoon/engine/adoption";
 import { technologyThumbnail } from "./technologyThumbs";
 import "./technologyProjects.css";
 
@@ -38,8 +38,17 @@ export function ProjectLink({ game, open }: PlanProps) {
 }
 
 export function ProjectQuote({ game, id, open }: PlanProps & { id: TechId }) {
+  const free = quickSlots(game, id);
   const row = adoptionPlan(game, undefined, id).find((p) => p.id === id);
-  if (!row) return null;
+  if (!row)
+    return free ? (
+      <p className="quick-install" data-testid={"quick-install-" + id}>
+        <Clock3 size={18} aria-hidden="true" />
+        {free === 1
+          ? "Ultima miglioria immediata della settimana"
+          : free + " migliorie immediate questa settimana"}
+      </p>
+    ) : null;
   const index = game.adoption?.queue.findIndex((p) => p.id === id) ?? -1;
   const scheduled = index >= 0;
   const waiting = scheduled ? index > 0 : !!game.adoption?.queue.length;
@@ -61,9 +70,11 @@ export function ProjectQuote({ game, id, open }: PlanProps & { id: TechId }) {
         <p>
           {scheduled
             ? "Hai già pagato."
-            : active
-              ? "Il laboratorio dimezza i tempi."
-              : "Un laboratorio attivo dimezza i tempi."}{" "}
+            : free === 0
+              ? "Puoi anche aspettare la prossima settimana e sbloccarla subito."
+              : active
+                ? "Il laboratorio dimezza i tempi."
+                : "Un laboratorio attivo dimezza i tempi."}{" "}
           {waiting ? "La squadra parte appena libera." : ""}
         </p>
       </div>

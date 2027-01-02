@@ -1,7 +1,10 @@
 // Exercise the time controls on a fresh game. No fixture or save injection.
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
+import { load } from "./aurelia-test-loader.mjs";
 
+const { weekDurationMs } = load("src/tycoon/engine/session.ts");
+const beyondTick = weekDurationMs(4) + 500;
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH || undefined,
   args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
@@ -49,7 +52,7 @@ try {
   await page.evaluate(() => document.activeElement.blur());
   await page.keyboard.press("Space");
   await step.evaluate((el) => el.click());
-  await page.waitForTimeout(3000); // One automatic tick at 4× takes 2500 ms.
+  await page.waitForTimeout(beyondTick);
   assert.ok(await id("first-room-quote").isVisible());
   assert.deepEqual(await read(), before);
   await page.keyboard.press("Escape");
@@ -62,11 +65,11 @@ try {
   await play.tap();
   assert.equal(await state(), "running");
   assert.equal(await visibility(true), true);
-  await page.waitForTimeout(3000);
+  await page.waitForTimeout(beyondTick);
   assert.equal(await state(), "paused");
   assert.deepEqual(await read(), before);
   assert.equal(await visibility(false), false);
-  await page.waitForTimeout(3000);
+  await page.waitForTimeout(beyondTick);
   assert.equal(await state(), "paused");
   assert.deepEqual(await read(), before);
   await play.tap();
@@ -86,7 +89,7 @@ try {
   assert.equal((await read()).week, before.week + 1);
   assert.deepEqual(errors, []);
   console.log(
-    "Visibilità simulata · 4× fermo per 3 s nascosto e 3 s al ritorno, +1 settimana solo con Play.",
+    "Visibilità simulata · 4× fermo per oltre un turno nascosto e al ritorno, +1 settimana solo con Play.",
   );
 } finally {
   await browser.close();

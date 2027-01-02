@@ -1,0 +1,92 @@
+{
+  "source": "investimenti.json",
+  "method": [
+    "Stesse condotte ECO.1c, in coppia con lean nello stesso mercato, indirizzo e difficoltà. Solo coppie con entrambe le osservazioni nella settimana indicata. Esclusi i due casi di stress.",
+    "Wins richiede insieme più ordini chiusi in tempo, quota puntuale superiore e netto operativo maggiore, senza usare tempi o numero di sblocchi. Nessun punto per i pareggi.",
+    "MoreNetCash confronta cassa meno debito. SaferPilot conta i casi in cui la linea pilota mantiene una cassa minima più alta. Queste due misure sono separate da wins.",
+    "Le tre strategie cambiano più elementi insieme, fra cui laboratorio, formazione e potenziamento degli strumenti. Il confronto non isola il rendimento di una singola stanza."
+  ],
+  "results": [
+    {
+      "week": 52,
+      "route": "wait",
+      "pairs": 19,
+      "wins": 1,
+      "morePunctualOrders": 14,
+      "moreNetCash": 0,
+      "saferPilot": 19
+    },
+    {
+      "week": 52,
+      "route": "lab",
+      "pairs": 20,
+      "wins": 1,
+      "morePunctualOrders": 15,
+      "moreNetCash": 0,
+      "saferPilot": 20
+    },
+    {
+      "week": 52,
+      "route": "launch",
+      "pairs": 20,
+      "wins": 3,
+      "morePunctualOrders": 15,
+      "moreNetCash": 2,
+      "saferPilot": 20
+    },
+    {
+      "week": 104,
+      "route": "wait",
+      "pairs": 18,
+      "wins": 18,
+      "morePunctualOrders": 18,
+      "moreNetCash": 13,
+      "saferPilot": 18
+    },
+    {
+      "week": 104,
+      "route": "lab",
+      "pairs": 17,
+      "wins": 2,
+      "morePunctualOrders": 17,
+      "moreNetCash": 0,
+      "saferPilot": 17
+    },
+    {
+      "week": 104,
+      "route": "launch",
+      "pairs": 20,
+      "wins": 20,
+      "morePunctualOrders": 20,
+      "moreNetCash": 20,
+      "saferPilot": 20
+    },
+    {
+      "week": 260,
+      "route": "wait",
+      "pairs": 18,
+      "wins": 18,
+      "morePunctualOrders": 18,
+      "moreNetCash": 18,
+      "saferPilot": 18
+    },
+    {
+      "week": 260,
+      "route": "lab",
+      "pairs": 17,
+      "wins": 17,
+      "morePunctualOrders": 17,
+      "moreNetCash": 17,
+      "saferPilot": 17
+    },
+    {
+      "week": 260,
+      "route": "launch",
+      "pairs": 20,
+      "wins": 17,
+      "morePunctualOrders": 20,
+      "moreNetCash": 17,
+      "saferPilot": 20
+    }
+  ]
+}

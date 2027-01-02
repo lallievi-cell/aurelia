@@ -1,0 +1,132 @@
+{
+  "commands": [
+    "npx vite build --config vite.pages.config.ts",
+    "npx vite preview --config vite.pages.config.ts --host 127.0.0.1 --port 4782 --strictPort",
+    "AURELIA_TEST_URL=http://127.0.0.1:4782/aurelia/ node scripts/eco1a-clock.mjs > /tmp/clock.jsonl",
+    "node scripts/eco1a-clock.mjs --summary /tmp/clock.jsonl > /tmp/clock.json",
+    "AURELIA_TEST_URL=http://127.0.0.1:4782/aurelia/ node scripts/eco1b-animation.mjs > /tmp/poses.json",
+    "node scripts/eco1c-clock.mjs /tmp/clock.json /tmp/poses.json > docs/implementation/eco1c/ritmo.json"
+  ],
+  "method": [
+    "Chromium sulla build Pages in locale. Nella scheda Contratti si osservano i cambi di settimana visibili, senza sostituire timer. Due intervalli per velocità, incluso l’avvio a 1×. Telefono emulato e desktop sulla stessa macchina con rendering software.",
+    "S6 passa da 1× a 2×. S9 mette in pausa, S13 apre la guida. La barra conserva la frazione alla ripresa. A S14 si avanza di un turno a mano e si resta in pausa. A S16 la decisione arresta il tempo. I salvataggi vengono confrontati con il motore e con ECO.1a.",
+    "La durata osservata include i ritardi variabili di elaborazione e visualizzazione, anche nel rilevare l’inizio di ciascun intervallo. Il campione breve non misura le prestazioni su un telefono reale.",
+    "La prova separata delle pose ripete ECO.1b a passo fisso e confronta gli incarichi, i tempi degli spostamenti e i gesti registrati sulle tre partite per tutte le durate. I segnali indicano inizio e fine in millisecondi nel primo turno in coppia. Non misurano il disegno sullo schermo."
+  ],
+  "nominalMs": { "1": 12000, "2": 6000, "4": 3000 },
+  "savedFields": ["week", "cash", "lots", "decision"],
+  "checkedSaves": [
+    [5, 2085543, 1, null],
+    [6, 2159082, 2, null],
+    [7, 2101372, 2, null],
+    [8, 2174911, 3, null],
+    [9, 2117201, 3, null],
+    [10, 2195542, 4, null],
+    [11, 2137832, 4, null],
+    [12, 2366173, 5, null],
+    [13, 2308463, 5, null],
+    [14, 2385737, 6, null],
+    [15, 2328027, 6, null],
+    [16, 2405301, 7, "aifa_audit"]
+  ],
+  "devices": [
+    {
+      "width": 390,
+      "height": 844,
+      "version": "158.0.8127.0",
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "intervals": [
+        { "speed": 1, "measuredMs": [12227, 12514] },
+        { "speed": 2, "measuredMs": [6055, 6097] },
+        { "speed": 4, "measuredMs": [3537, 2819] }
+      ],
+      "transitions": [
+        {
+          "type": "speed",
+          "week": 6,
+          "stoppedMs": 0,
+          "meterResumePct": 32.62,
+          "expectedResumePct": 32.62,
+          "remainingIfPreservedMs": 4043,
+          "actualAfterResumeMs": 4355
+        },
+        {
+          "type": "pause",
+          "week": 9,
+          "stoppedMs": 5881,
+          "meterResumePct": 30.66,
+          "expectedResumePct": 30.37,
+          "remainingIfPreservedMs": 4178,
+          "actualAfterResumeMs": 5468
+        },
+        {
+          "type": "guide",
+          "week": 13,
+          "stoppedMs": 6292,
+          "meterResumePct": 31.81,
+          "expectedResumePct": 31.68,
+          "remainingIfPreservedMs": 4099,
+          "actualAfterResumeMs": 4634
+        }
+      ],
+      "singleStep": { "week": 15, "pausedMs": 6140 },
+      "stop": { "week": 16, "state": "blocked", "decision": "aifa_audit" }
+    },
+    {
+      "width": 1280,
+      "height": 800,
+      "version": "158.0.8127.0",
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "intervals": [
+        { "speed": 1, "measuredMs": [12149, 12115] },
+        { "speed": 2, "measuredMs": [5822, 6045] },
+        { "speed": 4, "measuredMs": [3244, 3017] }
+      ],
+      "transitions": [
+        {
+          "type": "speed",
+          "week": 6,
+          "stoppedMs": 0,
+          "meterResumePct": 32.25,
+          "expectedResumePct": 32.25,
+          "remainingIfPreservedMs": 4065,
+          "actualAfterResumeMs": 5098
+        },
+        {
+          "type": "pause",
+          "week": 9,
+          "stoppedMs": 5775,
+          "meterResumePct": 29.78,
+          "expectedResumePct": 29.67,
+          "remainingIfPreservedMs": 4220,
+          "actualAfterResumeMs": 4368
+        },
+        {
+          "type": "guide",
+          "week": 13,
+          "stoppedMs": 6442,
+          "meterResumePct": 31.21,
+          "expectedResumePct": 31.08,
+          "remainingIfPreservedMs": 4135,
+          "actualAfterResumeMs": 4211
+        }
+      ],
+      "singleStep": { "week": 15, "pausedMs": 5814 },
+      "stop": { "week": 16, "state": "blocked", "decision": "aifa_audit" }
+    }
+  ],
+  "animations": {
+    "hz": 30,
+    "originalWeekMs": 12000,
+    "reference": "docs/implementation/eco1b/animazioni.json",
+    "weeksWithPair": [41, 44, 45],
+    "exchange": { "seconds": 12, "complete": 3, "confirmationMs": [1200, 1200, 1200] },
+    "firstWeek": 41,
+    "signals": [
+      ["show", 3600, 4933],
+      ["answer", 5100, 6300],
+      ["verify", 8767, 10100],
+      ["confirm", 10100, 11300]
+    ]
+  }
+}

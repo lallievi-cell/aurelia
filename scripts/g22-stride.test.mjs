@@ -8,16 +8,23 @@ import { createStaffRig, poseStaffRig } from "../src/tycoon/art/staffRig.ts";
 import { turnStaff } from "../src/tycoon/art/staffLocomotion.ts";
 
 test("G2.2 · compare twelve builds against the unchanged G2.0 sole probe at 60 Hz", () => {
-  const metrics = JSON.parse(execFileSync(process.execPath, ["--experimental-strip-types", "scripts/g20-cast.mjs"]));
-  for (const [speed, drift, pairs] of [
-    ["control-0.8", 3, 45], ["corridor-1x-5.76", 8, 9],
-    ["corridor-2x-11.52", 10, 5], ["corridor-4x-23.04", 56, 5],
-  ]) {
+  const metrics = JSON.parse(execFileSync(process.execPath, [
+    "--experimental-strip-types", "scripts/g20-cast.mjs", "--reference-10s",
+  ]));
+  function check(speed, drift, pairs) {
     const m = metrics[speed];
+    assert.ok(m, "Missing sole probe " + speed);
     assert.ok(m.intervals[0] >= pairs, speed + " too few planted intervals " + m.intervals);
     assert.ok(m.minY[0] >= -.003 && m.maxY[1] < .15, speed + " shoe excursion " + m.minY);
     assert.ok(m.driftPercent[1] < drift, speed + " contact drift " + m.driftPercent);
     assert.ok(m.lowDriftPercent[1] < drift, speed + " 0.003 threshold " + m.lowDriftPercent);
+  }
+  check("control-0.8", 3, 45);
+  for (const [rate, drift, pairs] of [[1, 8, 9], [2, 10, 5], [4, 56, 5]]) {
+    const live = Object.keys(metrics).filter(key => key.startsWith("corridor-" + rate + "x-"));
+    assert.equal(live.length, 1, "Expected one live corridor probe at " + rate + "x");
+    check(live[0], drift, pairs);
+    check("reference-" + rate + "x-" + (5.76 * rate), drift, pairs);
   }
 });
 

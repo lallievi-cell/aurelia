@@ -179,6 +179,11 @@ try {
   for (const rate of [1, 2, 4]) {
     const speed = (ROOM_TILE_SIZE * STEPS_PER_WEEK * 1000) / weekDurationMs(rate);
     collect("corridor-" + rate + "x-" + round(speed), locomotion(speed, rate));
+    if (process.argv.includes("--reference-10s")) {
+      // Keep the original G2.2 stress speeds alongside the live clock.
+      const reference = 5.76 * rate;
+      collect("reference-" + rate + "x-" + round(reference), locomotion(reference, rate));
+    }
   }
   console.log(JSON.stringify(report, null, process.argv.includes("--rows") ? 2 : 0));
 } finally {

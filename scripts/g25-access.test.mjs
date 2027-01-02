@@ -179,8 +179,14 @@ test("G2.5 · a busy frame must not strand the operator on the route to a manual
   const tileTime = weekDurationMs(1) / 1000 / STEPS_PER_WEEK;
   const path = Array.from({length: 12}, (_,i)=>({c:i+1,r:4}));
   let state = {cell:{c:0,r:4},pending:path};
-  for(let i=0;i<25;i++){
-    const dt = stationTravelSeconds(.1,.2,tileTime);
+  const elapsed = .2;
+  const arrivalFrame = Math.ceil(path.length*tileTime/elapsed);
+  for(let i=0;i<arrivalFrame;i++){
+    const dt = stationTravelSeconds(.1,elapsed,tileTime);
+    if(i===arrivalFrame-1){
+      assert.equal(state.pending.length,1);
+      assert.ok(Math.abs(state.cell.c - (arrivalFrame-1)*elapsed/tileTime)<1e-8);
+    }
     state = advanceStaffPlayback(state,1000*dt,true,1);
   }
   assert.equal(state.pending.length,0);

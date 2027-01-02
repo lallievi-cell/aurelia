@@ -48,6 +48,8 @@ export type ScenarioRun = {
   visits: number;
   courses: number;
   recent: Week[];
+  // Introduced with ECO.1c. Missing in campaigns started under the old goals.
+  commitments?: { clients: string[]; week: number };
 };
 
 const count = (n: unknown): n is number => Number.isSafeInteger(n) && Number(n) >= 0;
@@ -118,9 +120,23 @@ export function readScenario(value: unknown, career: Career): ScenarioRun | null
     (id !== "sandbox" && score > (career[id] ?? 0))
   )
     return null;
+  const proof = value.commitments;
+  let commitments: ScenarioRun["commitments"];
+  if (proof !== undefined) {
+    if (
+      id !== "crescita" || !record(proof) || !count(proof.week) || proof.week > week ||
+      !Array.isArray(proof.clients) || proof.clients.length > Math.min(3, deliveries) ||
+      !proof.clients.every((client) => typeof client === "string" && client.length > 0) ||
+      (proof.clients.length === 3 && proof.clients[0] !== proof.clients[1]) ||
+      (proof.clients.length === 0 ? proof.week !== 0 : score < 2 || proof.week < 2) ||
+      (score === 3 && !servedClients(proof.clients))
+    ) return null;
+    commitments = { clients: [...proof.clients], week: proof.week };
+  }
   return {
     version: 1,
     id,
+    ...(commitments ? { commitments } : {}),
     week,
     stars: score,
     deliveries,
@@ -130,6 +146,26 @@ export function readScenario(value: unknown, career: Career): ScenarioRun | null
     courses,
     recent: recent.map(({ net, lines, waiting }) => ({ net, lines: [...lines], waiting })),
   };
+}
+
+function servedClients(clients: string[]) {
+  return new Set(clients).size >= 2 || clients.length >= 3;
+}
+
+export function growthCommitments(run: ScenarioRun, game: Game) {
+  if (run.id !== "crescita" || !run.commitments) return null;
+  const { clients, week } = run.commitments;
+  const first = game.clients.find(c => c.id === clients[0])?.name;
+  const enough = servedClients(clients);
+  const met = enough && (week === run.week || run.stars === 3);
+  const detail = !first
+    ? "Dopo la seconda stella servi due clienti diversi o chiudi tre ordini per lo stesso cliente."
+    : enough
+      ? (met ? "Ultimo lotto consegnato entro la scadenza." : "Clienti serviti! Per la stella chiudi un ordine in tempo con gli altri obiettivi raggiunti.")
+      : clients.length === 1
+        ? "Ordine completato per " + first + ". Ora scegli un altro cliente o completa altri due ordini per lo stesso cliente."
+        : "Due ordini per " + first + ". Ora va bene qualsiasi cliente.";
+  return { clients, first, enough, met, detail };
 }
 
 export type Objective = {
@@ -220,10 +256,21 @@ export function scenarioObjectives(run: ScenarioRun, game: Game): Objective[][] 
       ...goal(key, "Corsi completati in Aula", run.courses, n),
       detail: "Due allievi insieme valgono due corsi. Chi fa da tutor è escluso.",
     });
+    const proof = growthCommitments(run, game);
+    const third = [lots(15), breaks(3), training("training-2", 2), team(75), punctual(10)];
+    if (proof) {
+      const distinct = new Set(proof.clients).size;
+      const repeat = distinct === 1 && proof.clients.length >= 2;
+      third.unshift({
+        ...goal("commitments", "Ordini completati in tempo", repeat ? proof.clients.length : distinct, repeat ? 3 : 2),
+        detail: proof.detail,
+        met: proof.met,
+      });
+    }
     return [
       [lots(3), breaks(1)],
       [lots(8), breaks(2), training("training", 1), team(70)],
-      [lots(15), breaks(3), training("training-2", 2), team(75), punctual(10)],
+      third,
     ];
   }
   const lines = recent.flatMap((week) => week.lines);
@@ -297,6 +344,9 @@ export function advanceScenario(run: ScenarioRun, career: Career, previous: Game
   if (!Number.isSafeInteger(net)) return unchanged;
   const jobs = new Map(previous.jobs.map((j) => [j.id, j]));
   const seen = new Set<string>();
+  const completed = new Set<string>();
+  const proof = run.commitments && run.id === "crescita" && run.stars === 2
+    ? { clients: [...run.commitments.clients], week: run.commitments.week } : null;
   const onTime = [...run.onTime];
   const lines: string[] = [];
   for (const delivery of report.deliveries) {
@@ -306,6 +356,13 @@ export function advanceScenario(run: ScenarioRun, career: Career, previous: Game
     seen.add(delivery.lotId);
     onTime.push(next.week <= job.due);
     lines.push(delivery.roomId);
+    if (proof && !job.intro && next.week <= job.due && delivery.lotNumber === job.batches &&
+        job.batches > 0 && job.done < job.batches && !completed.has(job.id) &&
+        delivery.clientId === job.clientId && previous.clients.some(c => c.id === job.clientId)) {
+      completed.add(job.id);
+      if (!servedClients(proof.clients)) proof.clients.push(job.clientId);
+      proof.week = next.week;
+    }
   }
   // Events can add an off-calendar lot between ticks, so compare only the weekly delta.
   // Internal stock replenishment also appears in deliveries, but never in stats.batches.
@@ -321,6 +378,7 @@ export function advanceScenario(run: ScenarioRun, career: Career, previous: Game
   }).length;
   const updated: ScenarioRun = {
     ...run,
+    ...(proof ? { commitments: proof } : {}),
     week: next.week,
     deliveries: run.deliveries + lines.length,
     onTime: onTime.slice(-10),

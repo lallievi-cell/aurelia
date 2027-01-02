@@ -296,6 +296,11 @@ export function campaignTip(g: Game, goals: Objective[], upgrading: boolean): Ca
         text: "Con due lotti in attesa di controllo si riparte da zero. Controlla che il laboratorio abbia strumenti e analisti.",
         link: deals,
       };
+    case "commitments":
+      return {
+        text: "Conta solo l’ultimo lotto di un ordine. Controlla la scadenza prima di firmare.",
+        link: deals,
+      };
     case "punctual":
       return {
         text: "Dai la precedenza agli ordini in scadenza. Anche un lotto consegnato nella settimana indicata è puntuale.",

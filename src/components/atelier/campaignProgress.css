@@ -229,3 +229,41 @@
     &[data-priority] .campaign-prize>h3 {font-size:18px}
   }
 }
+
+.campus-hud .campaign-order-tip {
+  display:flex;
+  align-items:center;
+  gap:9px;
+  background:#fff2cd;
+  border:1px solid #e5bb60;
+  border-radius:13px;
+  padding:9px 11px;
+  color:#764011;
+  font-size:14px;
+  line-height:1.25;
+  font-weight:760;
+  text-align:left;
+}
+.campus-hud .campaign-order-tip svg {flex:none; color:#a9590b}
+.campus-hud .campaign-order-tip b {font-weight:1000}
+.campus-hud.aurelia-shell .campaign-progress li.campaign-proof {grid-template-columns:24px minmax(0,1fr)}
+.campaign-proof .proof-options {
+  margin-top:7px;
+  display:flex;
+  gap:6px;
+  align-items:center;
+  line-height:1.1;
+  font-size:13px;
+}
+.campaign-proof .proof-options i {font-size:12px; font-weight:750; color:#38556b}
+.campaign-proof .proof-options span {
+  display:block;
+  flex:1;
+  text-align:center;
+  padding:6px;
+  border-radius:11px;
+  color:#064662;
+  background:#dcf1f4;
+  overflow-wrap:anywhere;
+}
+.campaign-proof .proof-options b {display:block;font-size:17px; color:#006c66; margin-bottom:3px}

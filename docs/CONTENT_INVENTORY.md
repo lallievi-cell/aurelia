@@ -1,5 +1,9 @@
 # Content inventory — source audit, 2026-12-15
 
+## ECO.1c · Ordini completi e migliorie
+
+[Prova di Crescita](implementation/ECO.1c.md) con i clienti e i premi esistenti. Due percorsi nello stesso obiettivo. Avviso di riserva in Fabbrica. Fra i 51 nodi, 26 intermedie condividono due attivazioni immediate per settimana. Gli altri 25 conservano i tempi precedenti. Riutilizzati stemmi, illustrazioni e schede. Nessun nuovo asset o evento.
+
 ## ECO.1b · Priorità del campus
 
 [`campusPriority`](implementation/ECO.1b.md) riusa relazioni, ordini e prodotti. Valori interni `normal`, `regular`, `rush`, `product`. Illustrazioni dal catalogo tecnologico esistente. Nessun nuovo cliente, nodo, strumento, ruolo, tipo di contratto o modello.

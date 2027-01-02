@@ -408,7 +408,10 @@ function report(before, after, stress) {
     ...(stress ? { mapStress: stress } : {}),
   };
 }
-if (process.argv[2] === "--report") {
+if (process.argv[2] === "--summary") {
+  // A current build can be verified without replaying an archived comparison.
+  console.log(JSON.stringify({ checkedSaves: expected, runs: readRuns(process.argv[3]) }));
+} else if (process.argv[2] === "--report") {
   const before = readRuns(process.argv[3]),
     after = process.argv[4] ? readRuns(process.argv[4]) : null;
   const stress = process.argv[5]

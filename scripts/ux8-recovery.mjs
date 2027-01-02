@@ -7,6 +7,7 @@ import { load } from "./aurelia-test-loader.mjs";
 
 const out = process.argv[2] ?? "test-results/ux8-recovery";
 const url = process.env.AURELIA_TEST_URL || "http://127.0.0.1:8080/aurelia/";
+const { weekDurationMs } = load("src/tycoon/engine/session.ts");
 const model = load("src/tycoon/model.ts");
 const before = patentCase({ lastPurchase: false });
 const saved = model.buyTech(before, "modulare");
@@ -134,7 +135,7 @@ try {
         await page.keyboard.press("Space");
         await state("running");
         assert.equal(await id("simulation-speed").getAttribute("aria-label"), "Velocità 4×");
-        await page.clock.fastForward(2500);
+        await page.clock.fastForward(weekDurationMs(4));
         assert.equal((await read()).week, resumed.week + 2);
         await page.keyboard.press("Space");
         await state("paused");
