@@ -1,6 +1,6 @@
 import {
-  automationStatus, campusParcels, decorDef, flexibleRoomShell, gearDef, gearList, gearNote,
-  gearUpgradeNote, parcelPurchaseQuote, roomDef, upgradeGearCost, type Game,
+  automationStatus, campusParcels, campusRoomName, decorDef, flexibleRoomShell, gearDef, gearList, gearNote,
+  gearUpgradeNote, hasMastery, hasTech, parcelPurchaseQuote, roomDef, techDef, upgradeGearCost, type Game,
 } from "@/tycoon/model";
 import { BALANCE } from "@/tycoon/balance";
 import type { TechnologyUnlock } from "@/tycoon/engine/technologyDossier";
@@ -86,4 +86,23 @@ export function automationQuote(game: Game) {
     kw: automationStatus(game).kw,
     bonus: BALANCE.automation.base,
   };
+}
+
+/** Cost for a single line. An additional selector needs no further research.
+ * The reference shell is included only when no plant has been built yet. */
+export function flexibleLineQuote(game: Game) {
+  const selector = gearDef("selettore-linea");
+  const plant = roomDef(selector.room);
+  const plants = game.rooms.filter(room => room.type === plant.type).map(room => ({
+    id: room.id,
+    name: campusRoomName(game, room),
+    installed: room.slots.some(slot => slot.item?.defId === selector.id),
+  }));
+  const paid = hasTech(game, "flessibili") || game.adoption?.queue.some(p => p.id === "flessibili");
+  const researchDue = paid ? 0 : techDef("flessibili").cash;
+  const selectorDue = plants.length > 0 && plants.every(p => p.installed) ? 0 : selector.cost;
+  const total = researchDue + selectorDue + (plants.length ? 0 : plant.shell);
+  const downtime = hasMastery(game, "flessibili")
+    ? BALANCE.production.masteredSelectorShare : BALANCE.production.manualSwitchShare;
+  return { selector, plant, plants, researchDue, total, downtime };
 }

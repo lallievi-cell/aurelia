@@ -1,11 +1,11 @@
-"""P3 · Industrial automation, with paired luminous route terminals.
+"""P3–P4 · Industrial automation, with paired luminous route terminals.
 blender -b --factory-startup -t 2 --python-exit-code 1 -P tools/blender/automation.py
 """
 from pathlib import Path
 from math import pi, sin, cos
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from atelier_parts import bake, bands, block, write_parts
+from atelier_parts import badge, bake, bands, block, write_parts
 
 
 def tile(c, w, h, d, x, y, z, bevel=0):
@@ -161,7 +161,80 @@ def bench():
     bake('plotterHead',(3.56,1.401,-2))
 
 
+
+def order_card(x, y, z, s, k):
+    # The round and twin bar magnets can be read independently of colour.
+    def sheet(c, w, h, d, i, j, dz):
+        tile(c, w*k, h*k, d*k, x+i*k, y+j*k, z+dz*k)
+    sheet('cream',.39,.493,.04,0,0,0)
+    sheet('white',.36,.445,.014,0,0,.022)
+    sheet('mint' if s<0 else 'yellow',.386,.09,.034,0,.178,.018)
+    if s<0:
+        ring('petrol',.066*k,.035*k,x,y+.199*k,z+.048*k,True,12)
+    else:
+        for i in (-1,1):
+            sheet('rust',.056,.122,.027,i*.054,.195,.048)
+    for i in range(3):
+        w = .272 if i!=1 else .195
+        sheet('sea' if i<2 else 'steel',w,.035,.016,(w-.263)*.5,.061-.092*i,.037)
+
+
+def selector():
+    # Two magnetic job slips, one travelling transfer shuttle. The back
+    # supports the same paired routes when the camera turns around.
+    chassis('teal')
+    tile('petrol',1.473,.296,.878,0,.615,-.028,.059)
+    tile('frost',1.59,.162,1.068,0,.813,0,.049)
+    tile('ink',1.49,.048,.978,0,.907,0,.022)
+    tile('teal',1.398,.785,.234,0,1.303,-.299,.078)
+    tile('navy',1.543,.238,.258,0,1.678,-.305,.079)
+    for s in (-1,1):
+        x=s*.403
+        tile('aqua' if s<0 else 'yellow',.62,.854,.30,x,1.418,-.241,.079)
+        tile('ink',.537,.704,.151,x,1.399,-.13,.052)
+        order_card(x,1.408,-.046,s,1)
+        tile('steel',.398,.356,.089,x,1.336,-.418,.026)
+        for j in range(3):
+            tile('sea',.301,.036,.026,x,1.236+.09*j,-.47)
+        tile('teal',.137,.552,.572,s*.713,1.13,.214,.044)
+        tile('frost',.146,.124,.603,s*.713,1.289,.214,.028)
+        tile('navy',.219,.118,.622,s*.713,1.413,.214,.039)
+        tile('sea',.377,.098,.083,x,.621,.384,.029)
+        for j in range(4):
+            tile('mint' if s<0 else 'gold',.071,.02,.308,s*(.266+.103*j),.941,.214)
+        tile('steel',1.478,.069,.072,0,1.083,.214+s*.159,.022)
+    tile('navy',.527,.699,.172,0,1.322,-.39,.05)
+    ring('ink',.194,.103,0,1.625,-.157,True,24)
+    ring('gold',.153,.061,0,1.625,-.094,True,24)
+    ring('ink',.122,.027,0,1.625,-.05,True,24)
+    for s in (-1,1):
+        tile('cream',.101,.031,.018,0,1.625+.038*s,-.031)
+        badge('Freccia',[(.095*s,0),(.028*s,.036*s),(.028*s,-.036*s)],
+              'cream',.018,0,1.625+.038*s,-.031)
+    bake('selectorBody',(6,0,-2))
+    tile('orange',.327,.24,.512,0,.069,0,.041)
+    tile('yellow',.396,.122,.546,0,.18,0,.032)
+    tile('cream',.285,.062,.378,0,.251,0,.029)
+    tile('ink',.25,.087,.027,0,.058,.261,.013)
+    tile('mint',.149,.039,.023,0,.056,.281)
+    for s in (-1,1):
+        tile('petrol',.039,.026,.204,s*.049,.286,0)
+    bake('selectorShuttle',(5.58,1.083,-1.786))
+
+
+def order_board():
+    tile('sea',.436,.362,.031,0,0,.021,.011)
+    tile('aqua',.424,.343,.019,0,0,.043,.008)
+    tile('ink',.397,.317,.016,0,0,.058,.007)
+    for s in (-1,1):
+        order_card(s*.098,.042,.064,s,.412)
+        tile('petrol',.143,.063,.018,s*.098,-.107,.073)
+    bake('orderBoard',(1.2,0,0))
+
+
 panels()
+selector()
+order_board()
 console()
 relay()
 bench()

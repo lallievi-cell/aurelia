@@ -41,6 +41,8 @@ export function starts({ seed, focus, difficulty }) {
           const { game, errors } = setupPilot(fresh);
           assert.deepEqual(errors, []);
           Object.assign(g, game);
+          // These saved ECO.1b and ECO.1c careers predate the M5b.2c rotation.
+          delete g.candidateRotation;
           assert.equal(g.marketSeed, seed);
           assert.ok(save.saveCampaignSlot(slot, g).saved);
           return;

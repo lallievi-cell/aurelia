@@ -8,6 +8,7 @@ export type RoomDecorId =
   | "fascia-mosaico"
   | "portafascicoli-clienti"
   | "indicatore-riserva"
+  | "portaordini"
   | "mappa-segnali"
   | "planimetria-elettrica"
   | "portachiavi-interventi"
@@ -57,9 +58,9 @@ export type RoomDecorId =
   | "carrello-ordine";
 
 export type DecorCategory = "flora" | "arte" | "luce" | "relax" | "ordine" | "igiene";
-export type DecorZone = "automation" | "energycenter" | "proto" | "devstudio" | "meeting" | "wellness" | "arcade" | "qc" | "warehouse" | "hq" | "hr" | "cafe" | "pilot" | "classroom" | "power" | "workshop" | "utility" | "lounge" | "discovery" | "office" | "all";
+export type DecorZone = "plant" | "automation" | "energycenter" | "proto" | "devstudio" | "meeting" | "wellness" | "arcade" | "qc" | "warehouse" | "hq" | "hr" | "cafe" | "pilot" | "classroom" | "power" | "workshop" | "utility" | "lounge" | "discovery" | "office" | "all";
 export type DecorPlacement = "floor" | "wall";
-export type DecorTechId = "automazione" | "rete-campus" | "interventi-coordinati" | "prototipi" | "sviluppo-prodotto" | "partnership" | "riserva" | "recupero" | "socialita" | "rapida" | "affidabilita" | "ricevimento" | "rinnovi" | "selezione" | "pause" | "turni" | "specializzazione" | "tutoraggio" | "didattica" | "monitoraggio" | "manutenzione" | "benessere" | "ideazione" | "gmp" | "commerciale" | "formazione" | "acquisti" | "scoperta";
+export type DecorTechId = "flessibili" | "automazione" | "rete-campus" | "interventi-coordinati" | "prototipi" | "sviluppo-prodotto" | "partnership" | "riserva" | "recupero" | "socialita" | "rapida" | "affidabilita" | "ricevimento" | "rinnovi" | "selezione" | "pause" | "turni" | "specializzazione" | "tutoraggio" | "didattica" | "monitoraggio" | "manutenzione" | "benessere" | "ideazione" | "gmp" | "commerciale" | "formazione" | "acquisti" | "scoperta";
 
 export type RoomDecorDef = {
   id: RoomDecorId;
@@ -257,6 +258,7 @@ export const DECOR_CATALOG: readonly RoomDecorDef[] = [
   { id: "lampada-scacchi", name: "Lampada a scacchi", category: "luce", zone: "office", placement: "floor", tech: "socialita", cost: 750, weight: 0, blurb: "Solo estetico · Luce da terra con paralume a scacchiera bicolore." },
   { id: "planimetria-elettrica", name: "Planimetria elettrica", category: "ordine", zone: "energycenter", placement: "wall", tech: "rete-campus", cost: 1_500, weight: 0, blurb: "Indicatore · Segnala la carica distribuita dal Centro nell’ultimo turno." },
   { id: "mappa-segnali", name: "Mappa segnali", category: "ordine", zone: "automation", placement: "wall", tech: "automazione", cost: 1_500, weight: 0, blurb: "Indicatore · Una spia per il Locale pilota, due per l’Impianto GMP. Si accendono quando il Centro aiuta la linea." },
+  { id: "portaordini", name: "Portaordini magnetico", category: "ordine", zone: "plant", placement: "wall", tech: "flessibili", cost: 1_500, weight: 0, blurb: "Indicatore · Una spia quando la linea è pronta per il cambio, due mentre passa al nuovo ordine." },
   { id: "portachiavi-interventi", name: "Portachiavi interventi", category: "ordine", zone: "workshop", placement: "wall", tech: "interventi-coordinati", cost: 1_500, weight: 0, blurb: "Indicatore · Mostra quante linee ha servito il tecnico in questo turno." },
 ];
 
@@ -281,6 +283,7 @@ export function decorZoneBlock(roomType: string, def: RoomDecorDef): string | nu
   if(def.zone==="arcade")return roomType==="arcade"?null:"Solo in Sala giochi";
   if(def.zone==="meeting")return roomType==="meeting"?null:"Solo in Sala incontri";
   if(def.zone==="power")return roomType==="power"?null:"Solo in Centralina";
+  if(def.zone==="plant")return roomType==="plant"?null:"Solo nell’Impianto GMP";
   if(def.zone==="automation")return roomType==="automation"?null:"Solo nel Centro di automazione";
   if(def.zone==="energycenter")return roomType==="energycenter"?null:"Solo nel Centro gestione energetica";
   if(def.zone==="workshop")return roomType==="workshop"?null:"Solo in Officina";

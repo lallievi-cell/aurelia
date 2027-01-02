@@ -175,9 +175,9 @@ test("M3.4d catalog vignettes fit the shell with compatible level-one equipment"
 });
 
 import { DECOR_CATALOG } from "../src/tycoon/engine/roomComfort.ts";
-test("all 57 catalog decor items fit room bounds, have real 3D relief, and never fall back to the generic poster",()=>{
-  assert.equal(DECOR_CATALOG.length,57);
-  const roomFor=zone=>zone==="automation"?"automation":zone==="energycenter"?"energycenter":zone==="proto"?"proto":zone==="devstudio"?"devstudio":zone==="meeting"?"meeting":zone==="wellness"?"wellness":zone==="arcade"?"arcade":zone==="qc"?"qc":zone==="warehouse"?"warehouse":zone==="hq"?"hq":zone==="hr"||zone==="cafe"?zone:zone==="pilot"?"pilot":zone==="classroom"?"classroom":zone==="power"?"power":["workshop","utility"].includes(zone)?"workshop":zone==="lounge"?"lounge":zone==="discovery"?"discovery":"hq";
+test("all 58 catalog decor items fit room bounds, have real 3D relief, and never fall back to the generic poster",()=>{
+  assert.equal(DECOR_CATALOG.length,58);
+  const roomFor=zone=>zone==="plant"?"plant":zone==="automation"?"automation":zone==="energycenter"?"energycenter":zone==="proto"?"proto":zone==="devstudio"?"devstudio":zone==="meeting"?"meeting":zone==="wellness"?"wellness":zone==="arcade"?"arcade":zone==="qc"?"qc":zone==="warehouse"?"warehouse":zone==="hq"?"hq":zone==="hr"||zone==="cafe"?zone:zone==="pilot"?"pilot":zone==="classroom"?"classroom":zone==="power"?"power":["workshop","utility"].includes(zone)?"workshop":zone==="lounge"?"lounge":zone==="discovery"?"discovery":"hq";
   const sig=obj=>{
     let count=0;
     obj.traverse(m=>{if(m.isInstancedMesh)count+=m.count;else if(m.isMesh)count+=1;});
@@ -810,8 +810,9 @@ test("only detailed floors use larger maps and polished finishes stay smooth",()
   assert.equal(new Set(joints.map(m=>m.x)).size,8);
 });
 
-test("M5b · real supervision, reserve flows and visits drive the wall indicators",()=>{
+test("M5b · order changes, supervision, reserve flows and visits drive the wall indicators",()=>{
  for(const [roomType,id,kind,field,states] of [
+  ["plant","portaordini","orderBoard","lineSelector",[0,1,2]],
   ["automation","mappa-segnali","signalMap","automationSignal",[0,1,2]],
   ["energycenter","planimetria-elettrica","networkMap","networkKw",[0,3,5,9]],
   ["workshop","portachiavi-interventi","serviceKeys","serviceStops",[0,1,2]],

@@ -17,7 +17,7 @@
 | [ECO.1](ROADMAP_GAMEPLAY_V32.md#eco1--il-costo-di-cambiare-strada) | [Dieci progetti](implementation/ECO.1a.md), [tre priorità](implementation/ECO.1b.md), [ordini e migliorie](implementation/ECO.1c.md). 40 carriere a nove stelle. Verificare la convenienza di P3 e P4 prima di estendere l’albero | 51 / 31 |
 | [M5b.2a](implementation/M5b.2a.md) | Consegna in corso, poi precedenza facoltativa a un altro ordine. [Prove economiche](implementation/m5b2a/economia.json) | 51 / 31 |
 | [M5b.2b · P3](implementation/M5b.2b.md) | Scegli una linea e verifichi se l’anticipo ripaga squadra e strumenti | 52 / 32 |
-| M5b.2c · P4 | Affidare al selettore una regola persistente per i cambi | 53 / 32 |
+| [M5b.2c · P4](implementation/M5b.2c.md) | Scegli tra precedenza manuale, Scadenze e Solo urgenze. Vedi la prossima candidatura per ruolo | 53 / 32 |
 | WORLD.3 | Distinguere tendenza e vendite prima di prevedere | 53 / 32 |
 | M5b.3 · Q3, R7 | Affidare le verifiche specialistiche e stimare la domanda nello Studio | 55 / 33 |
 | WORLD.4 | Preparare, attraversare e chiudere una crisi con scorte e impegni reali | 55 / 33 |
@@ -234,10 +234,10 @@ Un operatore supervisiona una sola linea pilota o GMP. Ritmo di produzione +20% 
 
 M5b · Richiede P2 + scaleup + classeC · 175 / 18 (k€ / punti)
 
-[M5b.2a](implementation/M5b.2a.md) permette già una scelta manuale per volta dopo la consegna. P4 aggiungerà all’Impianto GMP una regola persistente con intervento manuale possibile. Il cambio conserva un fermo. Il vantaggio va verificato su cambi ripetuti prima di fissare il prezzo.
+[P4 implementata](implementation/M5b.2c.md). Mantieni la precedenza manuale gratuita oppure delega i cambi dopo la consegna. La padronanza dopo il primo cambio delegato dimezza il fermo automatico da ¼ a ⅛ di turno.
 
-- Impianto GMP · Selettore di linea.
-- Portaordini magnetico · indica il prossimo ordine.
+- Impianto GMP · Selettore di linea · 55.000 € più 350 €/sett. e 1 kW quando attivo.
+- Portaordini magnetico · 1.500 €, facoltativo. Una spia per la regola pronta e due durante il cambio.
 - In scena · Indicatore di fermo e prossima destinazione.
 
 #### P5 · Capacità specialistica

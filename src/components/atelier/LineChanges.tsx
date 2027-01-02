@@ -6,6 +6,9 @@ import {
   planLineSwitch,
   productionQueuePlan,
   switchReadiness,
+  switchShare,
+  setLinePolicy,
+  selectorStatus,
   type Game,
   type Job,
 } from "@/tycoon/model";
@@ -80,7 +83,8 @@ export function LineChanges({ game, chosen, lines, apply }: Props) {
                 <strong>
                   {line.name} · Ora tocca a {current.client}
                 </strong>
-                Il cambio userà il {cost}% del primo turno di lavoro.
+                Il cambio userà il {(switchShare(game, current) * 100).toLocaleString("it-IT")}% del
+                primo turno di lavoro.
               </span>
             </div>
           );
@@ -93,7 +97,11 @@ export function LineChanges({ game, chosen, lines, apply }: Props) {
             </p>
           );
         const issue = scheduled && switchReadiness(game, current, target);
-        const normal = productionQueuePlan(scheduled ? action : game);
+        const withoutBooking = scheduled ? action : game;
+        const rule = game.rooms.find((r) => r.id === line.id)?.linePolicy;
+        const delegated = rule && selectorStatus(game, line.id)?.choice?.target.id === target.id;
+        const off = rule ? setLinePolicy(withoutBooking, line.id, null) : withoutBooking;
+        const normal = productionQueuePlan(typeof off === "string" ? withoutBooking : off);
         const changed = productionQueuePlan(scheduled ? game : action);
         const date = (weeks?: number) =>
           weeks !== undefined && Number.isFinite(weeks) ? game.week + weeks : undefined;
@@ -112,7 +120,11 @@ export function LineChanges({ game, chosen, lines, apply }: Props) {
                   {line.name} · {current.client} · Lotto {current.done + 1} di {current.batches}
                 </small>
                 <strong>
-                  {scheduled ? "Poi tocca a " + target.client : "Chi passa dopo questo lotto?"}
+                  {scheduled
+                    ? "Poi tocca a " + target.client
+                    : delegated
+                      ? "Il Selettore anticipa " + target.client
+                      : "Chi passa dopo questo lotto?"}
                 </strong>
               </span>
             </div>
@@ -142,7 +154,11 @@ export function LineChanges({ game, chosen, lines, apply }: Props) {
             )}
             <p>
               <Clock3 size={17} aria-hidden />
-              Il cambio usa il {cost}% del primo turno di {target.client}.
+              {delegated
+                ? "Puoi confermare la precedenza anche se le stime cambiano. Il cambio manuale usa il " +
+                  cost +
+                  "% del turno."
+                : "Il cambio usa il " + cost + "% del primo turno di " + target.client + "."}
             </p>
             <button
               type="button"

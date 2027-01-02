@@ -2,11 +2,16 @@ import { Group } from "three";
 import type { ProductionKit } from "./productionAssets.ts";
 import {
   controlDesk, controlFader, plotterBody, plotterHead, relayBody, relayCoil,
+  selectorBody, selectorShuttle,
 } from "./automation.generated.ts";
 
 // One static enamel housing and one independent mechanical insert per station.
 // Coordinates are in model space, before the room's orientation and world scale.
 const instruments = {
+  "selettore-linea": {
+    shell: selectorBody, piece: selectorShuttle, pivot: "order-shuttle",
+    origin: [-.42, 1.083, .214], travel: [.84, 0, 0], period: 3.4,
+  },
   "console-automatica": {
     shell: controlDesk, piece: controlFader, pivot: "network-slider",
     origin: [-.325, .998, .477], travel: [.65, 0, 0], period: 3.8,
@@ -29,7 +34,10 @@ export function automationInstrument(k: ProductionKit, id: AutomationGear) {
   k.dockSignals(id, 0, .283, .506);
   for (const s of [-1, 1]) {
     for (const z of [-.507, .507]) k.inset(.291, .068, .015, s * .465, .282, z, "lamp");
-    if (id === "console-automatica") {
+    if (id === "selettore-linea") {
+      k.inset(.251, .051, .029, s * .403, .617, .432, "lamp");
+      k.inset(.128, .061, .539, s * .713, 1.487, .214, "lamp");
+    } else if (id === "console-automatica") {
       k.inset(.377, .016, .043, s * .2, .97, .477, "lamp");
       k.inset(.095, .145, .29, s * .734, 1.446, -.22, "lamp");
     } else if (id === "ripetitore-linea") {

@@ -29,3 +29,8 @@ export function spendPhaseTime(progress: number, rate: number, budget: number) {
   const completed = end >= 1 - 1e-9;
   return { progress: completed ? 1 : end, remaining: Math.max(0, budget - time), completed };
 }
+
+export function roll(seed: number) {
+  const x = Math.sin(seed * 12.9898) * 43758.5453;
+  return x - Math.floor(x);
+}

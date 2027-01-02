@@ -211,6 +211,8 @@ export function roomActivity(g:Game,room:Room):Activity|null{
   if(job.step==="rilascio")return {...idle,kind:"waiting",label:state.blocked?state.label:"Al controllo"};
   if(state.blocked||!roomOnline(g,room)||room.halt>0)return {...idle,kind:"blocked",label:state.label};
   if(state.issue==="queue")return {...idle,kind:"waiting",label:state.label};
+  if(job.switchSetup&&job.delegatedSetup&&room.slots.some((slot,i)=>slot.item?.defId==="selettore-linea"&&gearOperational(g,room.id,i)))
+    return {kind:"making",label:"Cambio · "+job.client,machineIds:["selettore-linea"],crewWorking:true};
   const reactor=room.type==="pilot"?"reattore":room.type==="plant"?"reattore-gmp":"bioreattore";
   const filter=room.type==="pilot"?"filtro-pilota":room.type==="plant"?"filtro":"isolatore";
   const equipped=room.slots.some((s,i)=>s.item?.defId===filter&&gearOn(g,room.id,i));

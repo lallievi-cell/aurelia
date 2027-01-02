@@ -8,7 +8,7 @@ import { automationStatus, campusDimensions, campusParcels, ERA_LABEL, euro, gea
 import type { technologyDossier, TechnologyUnlock } from "@/tycoon/engine/technologyDossier";
 import { technologyArea } from "@/tycoon/engine/technologyAreas";
 import { loungeBuildCell } from "@/tycoon/engine/guidance";
-import { automationQuote, technologyOffer, type TechnologyOffer } from "@/tycoon/engine/technologyOffer";
+import { automationQuote, flexibleLineQuote, technologyOffer, type TechnologyOffer } from "@/tycoon/engine/technologyOffer";
 import { technologySamples } from "@/tycoon/art/technologyPortraits";
 import { AtelierIcon } from "./Atelier";
 import { DecorPortrait } from "./DecorPortrait";
@@ -57,6 +57,30 @@ function AutomationInvestment({ game, owned, researchDue, onBuildSite, onRoom }:
   );
 }
 
+function FlexibleLineInvestment({ game, owned, onRoom }: Pick<RoomNavigation, "game" | "onRoom"> & { owned: boolean }) {
+  const { selector, plant, plants, researchDue, total, downtime } = flexibleLineQuote(game);
+  const pause = downtime === 0.25 ? "¼" : downtime === 0.125 ? "⅛" : (downtime * 100).toLocaleString("it-IT") + "%";
+  return (
+    <div className="tech-flexible" data-testid="tech-flexible">
+      <strong>Fermo al cambio automatico · <span className="whitespace-nowrap">{pause} di turno</span></strong>
+      <span>La tua scelta ha sempre la precedenza.</span>
+      {!plants.length && <span>Serve un {plant.name}. Stanza vuota <span className="whitespace-nowrap">{plant.w} × {plant.h} · {euro(plant.shell)}</span></span>}
+      {plants.length > 0 && !owned && <span>Hai già l’Impianto GMP.</span>}
+      <span>Selettore · {total > 0 && euro(selector.cost) + " · "}{euro(selector.upkeep)}/sett. · {selector.kw} kW</span>
+      {(researchDue > 0 || !plants.length) && <strong>
+        {researchDue > 0 ? "Con questa ricerca" : "Stanza e selettore"} · {euro(total)}
+      </strong>}
+      {!plants.length && <span>Terreno e altre attrezzature a parte.</span>}
+      {owned && plants.map(p =>
+        <button key={p.id} type="button" data-testid={"tech-flexible-open-" + p.id} className="atlas-locate min-h-11"
+          onClick={() => onRoom(p.id)}>
+          <MapPin size={18} aria-hidden="true"/>
+          {p.installed ? "Gestisci" : "Apri"} {p.name}
+        </button>)}
+    </div>
+  );
+}
+
 export function TechnologyHeading({ dossier, state, ...navigation }: RoomNavigation & { dossier: Dossier; state: keyof typeof technologyStates }) {
   const { tech, cash, science } = dossier;
   const { label, icon: Seal } = technologyStates[state];
@@ -77,6 +101,8 @@ export function TechnologyHeading({ dossier, state, ...navigation }: RoomNavigat
     </div>
     {tech.id === "automazione" && navigation.game.layoutVersion === 2 &&
       <AutomationInvestment {...navigation} owned={owned} researchDue={owned || state === "planned" ? 0 : cash}/>}
+    {tech.id === "flessibili" && navigation.game.layoutVersion === 2 &&
+      <FlexibleLineInvestment game={navigation.game} onRoom={navigation.onRoom} owned={owned}/>}
   </>;
 }
 

@@ -11,7 +11,7 @@ const model=load("src/tycoon/model.ts");
 const {technologyDossier}=load("src/tycoon/engine/technologyDossier.ts");
 
 test("G2.11 · every purchasable capability depicts its actual equipment and unlock level on both campus layouts",()=>{
-  assert.equal(model.TECH.length,52);
+  assert.equal(model.TECH.length,53);
   assert.deepEqual(Object.keys(TECHNOLOGY_PORTRAITS).sort(),model.TECH.map(t=>t.id).sort());
   for(const version of [1,2]){
     const game=model.newGame("Aurora","sintesi",version);
@@ -38,7 +38,7 @@ test("G2.11 · every purchasable capability depicts its actual equipment and unl
         if(p===props[0])assert.ok(samples.includes(matches[0]),id+" primary image missing from folded sheet");
       }
     }
-    assert.deepEqual(counts,{parcel:3,room:26,equipment:96,upgrade:2,decor:55});
+    assert.deepEqual(counts,{parcel:3,room:26,equipment:97,upgrade:2,decor:56});
     assert.deepEqual(concepts.sort(),["continuo","licenze","piattaforma"]);
     assert.deepEqual(upgrades.sort(),["upgrade-reattore-2","upgrade-reattore-3"]);
   }

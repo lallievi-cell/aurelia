@@ -1,0 +1,1056 @@
+{
+  "methods": [
+    "Primi sei mercati di M5b.2c. Per ogni mercato due copie dello stesso salvataggio di S40 riaperte dal motore. Nel percorso paid si apre l'Ufficio a S40 e si avviano i colloqui a S46. Nel percorso wait da S46 si assume il primo operatore disponibile. Nessuno assume in anticipo l'operatore che scade a S45.",
+    "Stesso acquisto di Classe C da S46. Due commesse al massimo secondo la politica di ECO.1a. Si assume subito, scegliendo il più esperto dei due candidati mirati. Appena possibile con almeno 1.250.000 € di cassa si pagano terreno, corridoi, Spogliatoio, Impianto GMP e strumenti, poi si assegna l'operatore. Nessun prestito, padronanza, P3 o P4. La domanda e gli eventi possono divergere nel seguito.",
+    "Spese in euro. Weekly misura i costi fissi dell'intero campus all'apertura. FirstWork indica il primo turno concluso con produzione effettiva sull'Impianto. Da S46 si contano lotti, ordini completati e ritardi. Worked e simultaneous contano settimane di produzione sull'Impianto e su entrambe le linee. Cuts conta settimane con utenze escluse prima del turno. Floor misura il minimo di cassa da S46, comprensivo delle spese.",
+    "Delta è la differenza appaiata tra selezione mirata e attesa. FirstLead è la prima settimana con più cassa da S47. Sustained indica il primo sorpasso successivo all'apertura di entrambi gli Impianti mantenuto fino a S104 per almeno dodici settimane, altrimenti null. Sintesi con mediane delle differenze di ogni coppia. Il campione riguarda un solo reclutamento e comprende l'Ufficio conservato fino a S104.",
+    "Prova separata noReserve sul mercato 227, selezionato per il ritardo di apertura. Con Ufficio e assunzione mirata si apre appena disponibile la sola spesa di 978.000 €. La prova si arresta al primo saldo negativo, senza dedurre un fallimento."
+  ],
+  "paths": 12,
+  "noReserve": { "market": 227, "opened": 52, "plantCash": 978000, "firstNegative": 53, "cash": -72271 },
+  "medianAdvance": 10.5,
+  "temporary": 6,
+  "sustained": 1,
+  "medianSustainedWeek": 93,
+  "summary": [
+    {
+      "week": 52,
+      "higherCash": 0,
+      "morePunctual": 5,
+      "cash": -1146454.5,
+      "floor": -1312980,
+      "punctual": 1,
+      "late": 0,
+      "lots": 2
+    },
+    { "week": 65, "higherCash": 3, "morePunctual": 5, "cash": -55455.5, "floor": -336139, "punctual": 3.5, "late": 0, "lots": 6 },
+    { "week": 78, "higherCash": 3, "morePunctual": 5, "cash": 6998, "floor": -336139, "punctual": 2, "late": 0.5, "lots": 6.5 },
+    {
+      "week": 91,
+      "higherCash": 3,
+      "morePunctual": 4,
+      "cash": -151541,
+      "floor": -336139,
+      "punctual": 3.5,
+      "late": 0.5,
+      "lots": 6
+    },
+    { "week": 104, "higherCash": 3, "morePunctual": 4, "cash": -196468, "floor": -336139, "punctual": 3.5, "late": 0, "lots": 7 }
+  ],
+  "records": [
+    {
+      "market": 42,
+      "focus": "sintesi",
+      "difficulty": "standard",
+      "cash40": 1808852,
+      "wait": {
+        "specs": {
+          "hr": null,
+          "fee": 0,
+          "firstWork": 61,
+          "techAt": 46,
+          "techCash": 140000,
+          "hired": 60,
+          "hireCash": 38000,
+          "salary": 7378,
+          "opened": 60,
+          "plantCash": 978000,
+          "weekly": 119446
+        },
+        "checks": [
+          {
+            "week": 52,
+            "cash": 2004512,
+            "floor": 1834411,
+            "closed": 2,
+            "late": 0,
+            "allLots": 3,
+            "plantLots": 0,
+            "worked": 0,
+            "simultaneous": 0,
+            "cuts": 0
+          },
+          {
+            "week": 65,
+            "cash": 1128671,
+            "floor": 859979,
+            "closed": 6,
+            "late": 1,
+            "allLots": 12,
+            "plantLots": 2,
+            "worked": 5,
+            "simultaneous": 3,
+            "cuts": 0
+          },
+          {
+            "week": 78,
+            "cash": 2033909,
+            "floor": 859979,
+            "closed": 17,
+            "late": 1,
+            "allLots": 26,
+            "plantLots": 9,
+            "worked": 13,
+            "simultaneous": 9,
+            "cuts": 0
+          },
+          {
+            "week": 91,
+            "cash": 3101440,
+            "floor": 859979,
+            "closed": 26,
+            "late": 1,
+            "allLots": 41,
+            "plantLots": 16,
+            "worked": 24,
+            "simultaneous": 15,
+            "cuts": 0
+          },
+          {
+            "week": 104,
+            "cash": 3699393,
+            "floor": 859979,
+            "closed": 32,
+            "late": 1,
+            "allLots": 53,
+            "plantLots": 21,
+            "worked": 34,
+            "simultaneous": 21,
+            "cuts": 0
+          }
+        ]
+      },
+      "paid": {
+        "specs": {
+          "hr": { "recruiter": 26000, "tech": 75000, "office": 77000, "initial": 178000, "weekly": 9325 },
+          "fee": 8000,
+          "firstWork": 48,
+          "techAt": 46,
+          "techCash": 140000,
+          "hired": 47,
+          "hireCash": 32000,
+          "salary": 6944,
+          "opened": 47,
+          "plantCash": 978000,
+          "weekly": 128337
+        },
+        "checks": [
+          {
+            "week": 52,
+            "cash": 853625,
+            "floor": 488160,
+            "closed": 3,
+            "late": 0,
+            "allLots": 5,
+            "plantLots": 2,
+            "worked": 5,
+            "simultaneous": 3,
+            "cuts": 0
+          },
+          {
+            "week": 65,
+            "cash": 1645925,
+            "floor": 488160,
+            "closed": 11,
+            "late": 1,
+            "allLots": 18,
+            "plantLots": 9,
+            "worked": 17,
+            "simultaneous": 8,
+            "cuts": 0
+          },
+          {
+            "week": 78,
+            "cash": 2435995,
+            "floor": 488160,
+            "closed": 18,
+            "late": 1,
+            "allLots": 32,
+            "plantLots": 15,
+            "worked": 26,
+            "simultaneous": 13,
+            "cuts": 0
+          },
+          {
+            "week": 91,
+            "cash": 3265319,
+            "floor": 488160,
+            "closed": 26,
+            "late": 1,
+            "allLots": 47,
+            "plantLots": 22,
+            "worked": 38,
+            "simultaneous": 21,
+            "cuts": 0
+          },
+          {
+            "week": 104,
+            "cash": 3785333,
+            "floor": 488160,
+            "closed": 35,
+            "late": 1,
+            "allLots": 59,
+            "plantLots": 28,
+            "worked": 48,
+            "simultaneous": 27,
+            "cuts": 0
+          }
+        ]
+      },
+      "firstLead": 61,
+      "sustained": null,
+      "delta": [
+        { "week": 52, "cash": -1150887, "floor": -1346251, "punctual": 1, "late": 0, "lots": 2 },
+        { "week": 65, "cash": 517254, "floor": -371819, "punctual": 5, "late": 0, "lots": 6 },
+        { "week": 78, "cash": 402086, "floor": -371819, "punctual": 1, "late": 0, "lots": 6 },
+        { "week": 91, "cash": 163879, "floor": -371819, "punctual": 0, "late": 0, "lots": 6 },
+        { "week": 104, "cash": 85940, "floor": -371819, "punctual": 3, "late": 0, "lots": 6 }
+      ]
+    },
+    {
+      "market": 79,
+      "focus": "biologici",
+      "difficulty": "sfida",
+      "cash40": 1776673,
+      "wait": {
+        "specs": {
+          "hr": null,
+          "fee": 0,
+          "firstWork": 56,
+          "techAt": 46,
+          "techCash": 140000,
+          "hired": 55,
+          "hireCash": 32000,
+          "salary": 6944,
+          "opened": 55,
+          "plantCash": 978000,
+          "weekly": 117481
+        },
+        "checks": [
+          {
+            "week": 52,
+            "cash": 1979896,
+            "floor": 1726008,
+            "closed": 2,
+            "late": 0,
+            "allLots": 4,
+            "plantLots": 0,
+            "worked": 0,
+            "simultaneous": 0,
+            "cuts": 0
+          },
+          {
+            "week": 65,
+            "cash": 1528903,
+            "floor": 736685,
+            "closed": 9,
+            "late": 1,
+            "allLots": 15,
+            "plantLots": 5,
+            "worked": 9,
+            "simultaneous": 6,
+            "cuts": 0
+          },
+          {
+            "week": 78,
+            "cash": 2213906,
+            "floor": 736685,
+            "closed": 16,
+            "late": 1,
+            "allLots": 28,
+            "plantLots": 11,
+            "worked": 19,
+            "simultaneous": 14,
+            "cuts": 0
+          },
+          {
+            "week": 91,
+            "cash": 2864919,
+            "floor": 736685,
+            "closed": 22,
+            "late": 2,
+            "allLots": 40,
+            "plantLots": 16,
+            "worked": 27,
+            "simultaneous": 19,
+            "cuts": 0
+          },
+          {
+            "week": 104,
+            "cash": 3860843,
+            "floor": 736685,
+            "closed": 29,
+            "late": 3,
+            "allLots": 54,
+            "plantLots": 22,
+            "worked": 37,
+            "simultaneous": 24,
+            "cuts": 0
+          }
+        ]
+      },
+      "paid": {
+        "specs": {
+          "hr": { "recruiter": 26000, "tech": 75000, "office": 77000, "initial": 178000, "weekly": 9325 },
+          "fee": 8000,
+          "firstWork": 48,
+          "techAt": 46,
+          "techCash": 140000,
+          "hired": 47,
+          "hireCash": 32000,
+          "salary": 6944,
+          "opened": 47,
+          "plantCash": 978000,
+          "weekly": 126806
+        },
+        "checks": [
+          {
+            "week": 52,
+            "cash": 677413,
+            "floor": 436226,
+            "closed": 3,
+            "late": 0,
+            "allLots": 6,
+            "plantLots": 2,
+            "worked": 4,
+            "simultaneous": 4,
+            "cuts": 0
+          },
+          {
+            "week": 65,
+            "cash": 1328409,
+            "floor": 436226,
+            "closed": 10,
+            "late": 1,
+            "allLots": 18,
+            "plantLots": 8,
+            "worked": 15,
+            "simultaneous": 10,
+            "cuts": 0
+          },
+          {
+            "week": 78,
+            "cash": 1841353,
+            "floor": 436226,
+            "closed": 19,
+            "late": 3,
+            "allLots": 30,
+            "plantLots": 13,
+            "worked": 24,
+            "simultaneous": 15,
+            "cuts": 0
+          },
+          {
+            "week": 91,
+            "cash": 2548801,
+            "floor": 436226,
+            "closed": 27,
+            "late": 3,
+            "allLots": 44,
+            "plantLots": 19,
+            "worked": 35,
+            "simultaneous": 22,
+            "cuts": 0
+          },
+          {
+            "week": 104,
+            "cash": 2851087,
+            "floor": 436226,
+            "closed": 35,
+            "late": 3,
+            "allLots": 56,
+            "plantLots": 25,
+            "worked": 44,
+            "simultaneous": 28,
+            "cuts": 0
+          }
+        ]
+      },
+      "firstLead": 57,
+      "sustained": null,
+      "delta": [
+        { "week": 52, "cash": -1302483, "floor": -1289782, "punctual": 1, "late": 0, "lots": 2 },
+        { "week": 65, "cash": -200494, "floor": -300459, "punctual": 1, "late": 0, "lots": 3 },
+        { "week": 78, "cash": -372553, "floor": -300459, "punctual": 1, "late": 2, "lots": 2 },
+        { "week": 91, "cash": -316118, "floor": -300459, "punctual": 4, "late": 1, "lots": 4 },
+        { "week": 104, "cash": -1009756, "floor": -300459, "punctual": 6, "late": 0, "lots": 2 }
+      ]
+    },
+    {
+      "market": 116,
+      "focus": "biologici",
+      "difficulty": "standard",
+      "cash40": 2295813,
+      "wait": {
+        "specs": {
+          "hr": null,
+          "fee": 0,
+          "firstWork": 66,
+          "techAt": 46,
+          "techCash": 140000,
+          "hired": 65,
+          "hireCash": 26000,
+          "salary": 6510,
+          "opened": 65,
+          "plantCash": 978000,
+          "weekly": 117047
+        },
+        "checks": [
+          {
+            "week": 52,
+            "cash": 2690168,
+            "floor": 2346137,
+            "closed": 3,
+            "late": 1,
+            "allLots": 4,
+            "plantLots": 0,
+            "worked": 0,
+            "simultaneous": 0,
+            "cuts": 0
+          },
+          {
+            "week": 65,
+            "cash": 2684750,
+            "floor": 2346137,
+            "closed": 7,
+            "late": 2,
+            "allLots": 9,
+            "plantLots": 0,
+            "worked": 0,
+            "simultaneous": 0,
+            "cuts": 0
+          },
+          {
+            "week": 78,
+            "cash": 2662861,
+            "floor": 1680750,
+            "closed": 14,
+            "late": 2,
+            "allLots": 23,
+            "plantLots": 5,
+            "worked": 10,
+            "simultaneous": 8,
+            "cuts": 0
+          },
+          {
+            "week": 91,
+            "cash": 3979223,
+            "floor": 1680750,
+            "closed": 23,
+            "late": 2,
+            "allLots": 39,
+            "plantLots": 13,
+            "worked": 21,
+            "simultaneous": 14,
+            "cuts": 0
+          },
+          {
+            "week": 104,
+            "cash": 4621007,
+            "floor": 1680750,
+            "closed": 30,
+            "late": 3,
+            "allLots": 51,
+            "plantLots": 18,
+            "worked": 30,
+            "simultaneous": 21,
+            "cuts": 0
+          }
+        ]
+      },
+      "paid": {
+        "specs": {
+          "hr": { "recruiter": 26000, "tech": 75000, "office": 77000, "initial": 178000, "weekly": 9325 },
+          "fee": 8000,
+          "firstWork": 48,
+          "techAt": 46,
+          "techCash": 140000,
+          "hired": 47,
+          "hireCash": 32000,
+          "salary": 6944,
+          "opened": 47,
+          "plantCash": 978000,
+          "weekly": 126806
+        },
+        "checks": [
+          {
+            "week": 52,
+            "cash": 1327245,
+            "floor": 971951,
+            "closed": 4,
+            "late": 1,
+            "allLots": 6,
+            "plantLots": 2,
+            "worked": 4,
+            "simultaneous": 2,
+            "cuts": 0
+          },
+          {
+            "week": 65,
+            "cash": 1930706,
+            "floor": 971951,
+            "closed": 12,
+            "late": 1,
+            "allLots": 18,
+            "plantLots": 9,
+            "worked": 16,
+            "simultaneous": 8,
+            "cuts": 0
+          },
+          {
+            "week": 78,
+            "cash": 2631245,
+            "floor": 971951,
+            "closed": 20,
+            "late": 1,
+            "allLots": 31,
+            "plantLots": 15,
+            "worked": 24,
+            "simultaneous": 14,
+            "cuts": 0
+          },
+          {
+            "week": 91,
+            "cash": 3605367,
+            "floor": 971951,
+            "closed": 27,
+            "late": 1,
+            "allLots": 46,
+            "plantLots": 21,
+            "worked": 36,
+            "simultaneous": 22,
+            "cuts": 0
+          },
+          {
+            "week": 104,
+            "cash": 4142131,
+            "floor": 971951,
+            "closed": 33,
+            "late": 2,
+            "allLots": 59,
+            "plantLots": 27,
+            "worked": 47,
+            "simultaneous": 29,
+            "cuts": 0
+          }
+        ]
+      },
+      "firstLead": 66,
+      "sustained": null,
+      "delta": [
+        { "week": 52, "cash": -1362923, "floor": -1374186, "punctual": 1, "late": 0, "lots": 2 },
+        { "week": 65, "cash": -754044, "floor": -1374186, "punctual": 6, "late": -1, "lots": 9 },
+        { "week": 78, "cash": -31616, "floor": -708799, "punctual": 7, "late": -1, "lots": 8 },
+        { "week": 91, "cash": -373856, "floor": -708799, "punctual": 5, "late": -1, "lots": 7 },
+        { "week": 104, "cash": -478876, "floor": -708799, "punctual": 4, "late": -1, "lots": 8 }
+      ]
+    },
+    {
+      "market": 153,
+      "focus": "sintesi",
+      "difficulty": "sfida",
+      "cash40": 1623747,
+      "wait": {
+        "specs": {
+          "hr": null,
+          "fee": 0,
+          "firstWork": 56,
+          "techAt": 46,
+          "techCash": 140000,
+          "hired": 55,
+          "hireCash": 20000,
+          "salary": 6076,
+          "opened": 55,
+          "plantCash": 978000,
+          "weekly": 116613
+        },
+        "checks": [
+          {
+            "week": 52,
+            "cash": 1751334,
+            "floor": 1678855,
+            "closed": 3,
+            "late": 0,
+            "allLots": 3,
+            "plantLots": 0,
+            "worked": 0,
+            "simultaneous": 0,
+            "cuts": 0
+          },
+          {
+            "week": 65,
+            "cash": 1141971,
+            "floor": 351130,
+            "closed": 9,
+            "late": 0,
+            "allLots": 13,
+            "plantLots": 5,
+            "worked": 9,
+            "simultaneous": 5,
+            "cuts": 0
+          },
+          {
+            "week": 78,
+            "cash": 1925145,
+            "floor": 351130,
+            "closed": 18,
+            "late": 0,
+            "allLots": 26,
+            "plantLots": 11,
+            "worked": 20,
+            "simultaneous": 12,
+            "cuts": 0
+          },
+          {
+            "week": 91,
+            "cash": 2810708,
+            "floor": 351130,
+            "closed": 25,
+            "late": 0,
+            "allLots": 38,
+            "plantLots": 15,
+            "worked": 27,
+            "simultaneous": 17,
+            "cuts": 0
+          },
+          {
+            "week": 104,
+            "cash": 3997280,
+            "floor": 351130,
+            "closed": 33,
+            "late": 0,
+            "allLots": 53,
+            "plantLots": 22,
+            "worked": 36,
+            "simultaneous": 22,
+            "cuts": 0
+          }
+        ]
+      },
+      "paid": {
+        "specs": {
+          "hr": { "recruiter": 26000, "tech": 75000, "office": 77000, "initial": 178000, "weekly": 9325 },
+          "fee": 8000,
+          "firstWork": 48,
+          "techAt": 46,
+          "techCash": 140000,
+          "hired": 47,
+          "hireCash": 38000,
+          "salary": 7378,
+          "opened": 47,
+          "plantCash": 978000,
+          "weekly": 127240
+        },
+        "checks": [
+          {
+            "week": 52,
+            "cash": 698003,
+            "floor": 342677,
+            "closed": 4,
+            "late": 0,
+            "allLots": 6,
+            "plantLots": 3,
+            "worked": 5,
+            "simultaneous": 3,
+            "cuts": 0
+          },
+          {
+            "week": 65,
+            "cash": 1446811,
+            "floor": 342677,
+            "closed": 13,
+            "late": 1,
+            "allLots": 19,
+            "plantLots": 10,
+            "worked": 16,
+            "simultaneous": 7,
+            "cuts": 0
+          },
+          {
+            "week": 78,
+            "cash": 2567170,
+            "floor": 342677,
+            "closed": 23,
+            "late": 2,
+            "allLots": 34,
+            "plantLots": 16,
+            "worked": 24,
+            "simultaneous": 12,
+            "cuts": 0
+          },
+          {
+            "week": 91,
+            "cash": 3651503,
+            "floor": 342677,
+            "closed": 30,
+            "late": 2,
+            "allLots": 49,
+            "plantLots": 23,
+            "worked": 34,
+            "simultaneous": 19,
+            "cuts": 0
+          },
+          {
+            "week": 104,
+            "cash": 4272391,
+            "floor": 342677,
+            "closed": 37,
+            "late": 4,
+            "allLots": 62,
+            "plantLots": 29,
+            "worked": 44,
+            "simultaneous": 25,
+            "cuts": 0
+          }
+        ]
+      },
+      "firstLead": 56,
+      "sustained": null,
+      "delta": [
+        { "week": 52, "cash": -1053331, "floor": -1336178, "punctual": 1, "late": 0, "lots": 3 },
+        { "week": 65, "cash": 304840, "floor": -8453, "punctual": 3, "late": 1, "lots": 6 },
+        { "week": 78, "cash": 642025, "floor": -8453, "punctual": 3, "late": 2, "lots": 8 },
+        { "week": 91, "cash": 840795, "floor": -8453, "punctual": 3, "late": 2, "lots": 11 },
+        { "week": 104, "cash": 275111, "floor": -8453, "punctual": 0, "late": 4, "lots": 9 }
+      ]
+    },
+    {
+      "market": 190,
+      "focus": "sintesi",
+      "difficulty": "standard",
+      "cash40": 1778793,
+      "wait": {
+        "specs": {
+          "hr": null,
+          "fee": 0,
+          "firstWork": 66,
+          "techAt": 46,
+          "techCash": 140000,
+          "hired": 65,
+          "hireCash": 20000,
+          "salary": 6076,
+          "opened": 65,
+          "plantCash": 978000,
+          "weekly": 118144
+        },
+        "checks": [
+          {
+            "week": 52,
+            "cash": 1912777,
+            "floor": 1554321,
+            "closed": 2,
+            "late": 0,
+            "allLots": 4,
+            "plantLots": 0,
+            "worked": 0,
+            "simultaneous": 0,
+            "cuts": 0
+          },
+          {
+            "week": 65,
+            "cash": 2136327,
+            "floor": 1554321,
+            "closed": 5,
+            "late": 0,
+            "allLots": 11,
+            "plantLots": 0,
+            "worked": 0,
+            "simultaneous": 0,
+            "cuts": 0
+          },
+          {
+            "week": 78,
+            "cash": 2331942,
+            "floor": 1069562,
+            "closed": 13,
+            "late": 0,
+            "allLots": 26,
+            "plantLots": 6,
+            "worked": 12,
+            "simultaneous": 8,
+            "cuts": 0
+          },
+          {
+            "week": 91,
+            "cash": 3193345,
+            "floor": 1069562,
+            "closed": 21,
+            "late": 0,
+            "allLots": 41,
+            "plantLots": 13,
+            "worked": 23,
+            "simultaneous": 16,
+            "cuts": 0
+          },
+          {
+            "week": 104,
+            "cash": 3534701,
+            "floor": 1069562,
+            "closed": 27,
+            "late": 1,
+            "allLots": 52,
+            "plantLots": 18,
+            "worked": 32,
+            "simultaneous": 20,
+            "cuts": 0
+          }
+        ]
+      },
+      "paid": {
+        "specs": {
+          "hr": { "recruiter": 26000, "tech": 75000, "office": 77000, "initial": 178000, "weekly": 9325 },
+          "fee": 8000,
+          "firstWork": 48,
+          "techAt": 46,
+          "techCash": 140000,
+          "hired": 47,
+          "hireCash": 32000,
+          "salary": 6944,
+          "opened": 47,
+          "plantCash": 978000,
+          "weekly": 126806
+        },
+        "checks": [
+          {
+            "week": 52,
+            "cash": 770755,
+            "floor": 410780,
+            "closed": 3,
+            "late": 0,
+            "allLots": 6,
+            "plantLots": 2,
+            "worked": 4,
+            "simultaneous": 3,
+            "cuts": 0
+          },
+          {
+            "week": 65,
+            "cash": 1227257,
+            "floor": 410780,
+            "closed": 10,
+            "late": 1,
+            "allLots": 18,
+            "plantLots": 8,
+            "worked": 14,
+            "simultaneous": 9,
+            "cuts": 0
+          },
+          {
+            "week": 78,
+            "cash": 2377554,
+            "floor": 410780,
+            "closed": 20,
+            "late": 1,
+            "allLots": 33,
+            "plantLots": 15,
+            "worked": 24,
+            "simultaneous": 14,
+            "cuts": 0
+          },
+          {
+            "week": 91,
+            "cash": 3206381,
+            "floor": 410780,
+            "closed": 28,
+            "late": 1,
+            "allLots": 47,
+            "plantLots": 20,
+            "worked": 33,
+            "simultaneous": 22,
+            "cuts": 0
+          },
+          {
+            "week": 104,
+            "cash": 4068889,
+            "floor": 410780,
+            "closed": 34,
+            "late": 1,
+            "allLots": 61,
+            "plantLots": 27,
+            "worked": 43,
+            "simultaneous": 28,
+            "cuts": 0
+          }
+        ]
+      },
+      "firstLead": 66,
+      "sustained": 93,
+      "delta": [
+        { "week": 52, "cash": -1142022, "floor": -1143541, "punctual": 1, "late": 0, "lots": 2 },
+        { "week": 65, "cash": -909070, "floor": -1143541, "punctual": 4, "late": 1, "lots": 7 },
+        { "week": 78, "cash": 45612, "floor": -658782, "punctual": 6, "late": 1, "lots": 7 },
+        { "week": 91, "cash": 13036, "floor": -658782, "punctual": 6, "late": 1, "lots": 6 },
+        { "week": 104, "cash": 534188, "floor": -658782, "punctual": 7, "late": 0, "lots": 9 }
+      ]
+    },
+    {
+      "market": 227,
+      "focus": "biologici",
+      "difficulty": "sfida",
+      "cash40": 1027979,
+      "wait": {
+        "specs": {
+          "hr": null,
+          "fee": 0,
+          "firstWork": 56,
+          "techAt": 46,
+          "techCash": 140000,
+          "hired": 55,
+          "hireCash": 38000,
+          "salary": 7378,
+          "opened": 55,
+          "plantCash": 978000,
+          "weekly": 117915
+        },
+        "checks": [
+          {
+            "week": 52,
+            "cash": 1198486,
+            "floor": 1049375,
+            "closed": 2,
+            "late": 0,
+            "allLots": 3,
+            "plantLots": 0,
+            "worked": 0,
+            "simultaneous": 0,
+            "cuts": 0
+          },
+          {
+            "week": 65,
+            "cash": 605718,
+            "floor": 150066,
+            "closed": 10,
+            "late": 1,
+            "allLots": 13,
+            "plantLots": 5,
+            "worked": 9,
+            "simultaneous": 4,
+            "cuts": 0
+          },
+          {
+            "week": 78,
+            "cash": 1655516,
+            "floor": 150066,
+            "closed": 19,
+            "late": 1,
+            "allLots": 28,
+            "plantLots": 13,
+            "worked": 18,
+            "simultaneous": 10,
+            "cuts": 0
+          },
+          {
+            "week": 91,
+            "cash": 2526367,
+            "floor": 150066,
+            "closed": 27,
+            "late": 4,
+            "allLots": 42,
+            "plantLots": 16,
+            "worked": 26,
+            "simultaneous": 17,
+            "cuts": 0
+          },
+          {
+            "week": 104,
+            "cash": 3239159,
+            "floor": 150066,
+            "closed": 34,
+            "late": 5,
+            "allLots": 54,
+            "plantLots": 23,
+            "worked": 36,
+            "simultaneous": 22,
+            "cuts": 0
+          }
+        ]
+      },
+      "paid": {
+        "specs": {
+          "hr": { "recruiter": 26000, "tech": 75000, "office": 77000, "initial": 178000, "weekly": 9325 },
+          "fee": 8000,
+          "firstWork": 88,
+          "techAt": 46,
+          "techCash": 140000,
+          "hired": 47,
+          "hireCash": 38000,
+          "salary": 7378,
+          "opened": 87,
+          "plantCash": 978000,
+          "weekly": 129928
+        },
+        "checks": [
+          {
+            "week": 52,
+            "cash": 1032969,
+            "floor": 760100,
+            "closed": 2,
+            "late": 0,
+            "allLots": 4,
+            "plantLots": 0,
+            "worked": 0,
+            "simultaneous": 0,
+            "cuts": 0
+          },
+          {
+            "week": 65,
+            "cash": 695301,
+            "floor": 585899,
+            "closed": 5,
+            "late": 1,
+            "allLots": 10,
+            "plantLots": 0,
+            "worked": 0,
+            "simultaneous": 0,
+            "cuts": 0
+          },
+          {
+            "week": 78,
+            "cash": 843452,
+            "floor": 585899,
+            "closed": 9,
+            "late": 1,
+            "allLots": 19,
+            "plantLots": 0,
+            "worked": 0,
+            "simultaneous": 0,
+            "cuts": 0
+          },
+          {
+            "week": 91,
+            "cash": 488471,
+            "floor": 272728,
+            "closed": 16,
+            "late": 1,
+            "allLots": 29,
+            "plantLots": 1,
+            "worked": 3,
+            "simultaneous": 3,
+            "cuts": 0
+          },
+          {
+            "week": 104,
+            "cash": 1369992,
+            "floor": 272728,
+            "closed": 23,
+            "late": 2,
+            "allLots": 44,
+            "plantLots": 9,
+            "worked": 16,
+            "simultaneous": 10,
+            "cuts": 0
+          }
+        ]
+      },
+      "firstLead": 56,
+      "sustained": null,
+      "delta": [
+        { "week": 52, "cash": -165517, "floor": -289275, "punctual": 0, "late": 0, "lots": 1 },
+        { "week": 65, "cash": 89583, "floor": 435833, "punctual": -5, "late": 0, "lots": -3 },
+        { "week": 78, "cash": -812064, "floor": 435833, "punctual": -10, "late": 0, "lots": -9 },
+        { "week": 91, "cash": -2037896, "floor": 122662, "punctual": -8, "late": -3, "lots": -13 },
+        { "week": 104, "cash": -1869167, "floor": 122662, "punctual": -8, "late": -3, "lots": -10 }
+      ]
+    }
+  ]
+}

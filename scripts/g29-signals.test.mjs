@@ -22,7 +22,7 @@ function control(raw){
 }
 
 test("G2.9 · the plinth follows each instrument clock, including repeated frames and the reduced pose",()=>{
-  const units=[control(createStarterAsset("reattore")),control(createProductionAsset("console-rete")),
+  const units=[control(createStarterAsset("reattore")),control(createProductionAsset("console-rete")),control(createProductionAsset("selettore-linea")),
     control(createProductionAsset("isolatore")),control(createProductionAsset("divano"))];
   try{
     const passive=units.at(-1);

@@ -471,3 +471,37 @@ test("M5b.1 · each purchased station keeps the aisle open in four orientations 
   }
   assert.equal(moves,44); // 3 workshop stations × 3 levels × 4 turns, plus 2 control stations × 4 turns.
 });
+
+test("M5b.2c · a full plant keeps the selector accessible at all six slots in every rotation", t=>{
+  const {game,plant}=networkCampus();
+  const placement=load("src/tycoon/engine/equipmentPlacement.ts");
+  const {campusNavigation}=load("src/tycoon/engine/navigation.ts");
+  function applied(g){
+    assert.equal(typeof g,"object",String(g));
+    return g;
+  }
+  let unlocked=game;
+  for(const key of ["modulare","formazione","turni","scaleup","flessibili"])
+    unlocked=applied(networkModel.buyTech(unlocked,key));
+  let checked=0;
+  for(let slot=0;slot<6;slot++){
+    const gear=["reattore-gmp","cip","hvac","filtro","ipc"];
+    gear.splice(slot,0,"selettore-linea");
+    let current=unlocked;
+    for(const [i,id] of gear.entries())current=applied(networkModel.installGear(current,plant,i,id));
+    for(let level=1;level<=3;level++){
+      if(level>1)current=applied(networkModel.upgradeRoom(current,plant));
+      const room=current.rooms.find(r=>r.id===plant);
+      const door=campusNavigation(current).doors.get(plant);
+      const pose=placement.equipmentPose(room,slot,door);
+      for(let turn=0;turn<4;turn++){
+        const moved=applied(networkModel.moveEquipment(current,plant,slot,{...pose,turn}));
+        assert.equal(placement.manualLayoutBlock(moved,plant),null);
+        assert.equal(placement.equipmentCirculationQuote(moved,plant)?.clear,true);
+        checked++;
+      }
+    }
+  }
+  assert.equal(checked,72);
+  t.diagnostic(checked+" selector layouts with all stations installed");
+});

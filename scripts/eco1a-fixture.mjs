@@ -37,6 +37,8 @@ export function operate(g, target = 2, allow = () => true) {
 function build(seed, paired = false) {
   const { game, errors } = setupPilot(m.newGame("Aurelia 42", "sintesi", 2, "standard", seed));
   assert.deepEqual(errors, []);
+  // Replay the original ECO.1a and ECO.1c benchmark with its applicant calendar.
+  delete game.candidateRotation;
   let g = game;
   const room = (type) => g.rooms.find((r) => r.type === type);
   const worker = (role) => g.staff.find((s) => s.role === role);

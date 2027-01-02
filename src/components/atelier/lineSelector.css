@@ -1,0 +1,128 @@
+.campus-hud.aurelia-shell {
+  & .selector-board {
+    display: grid;
+    gap: 10px;
+    min-width: 0;
+    padding: 0 10px 12px;
+    border: 2px solid #1a6080;
+    border-radius: 19px;
+    box-shadow: 0 3px #12476e46;
+    color: #123e59;
+    background: linear-gradient(#f5fbff, #d9f0f5);
+    font: 800 14px/1.25 var(--game-type);
+    & header {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: #fff;
+      background: linear-gradient(112deg, #123f64, #116c8e);
+      padding: 10px;
+      margin: 0 -10px;
+      border-radius: 15px 15px 0 0;
+      flex-wrap: wrap;
+    }
+    & header strong {
+      font-weight: 1000;
+      font-size: 16px;
+    }
+    & header small {
+      margin-left: auto;
+      color: #fff2be;
+    }
+    & small {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      font: 900 12px/1.27 var(--game-type);
+    }
+    & svg {
+      flex-shrink: 0;
+    }
+    & .selector-controls {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    & .selector-controls button {
+      flex: 1 1 auto;
+      min-height: 46px;
+      min-width: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 4px;
+      color: #174767;
+      background: #fff;
+      border: 1px solid #68abc1;
+      box-shadow: inset 0 -3px #c4dfef;
+      border-radius: 12px;
+      font: 950 13px/1.15 var(--game-type);
+    }
+    & .selector-controls button[aria-pressed="true"] {
+      background: linear-gradient(#20749a, #124f75);
+      box-shadow: inset 0 -3px #093855;
+      color: white;
+      border-color: #153a64;
+    }
+    &[data-enabled="true"] header,
+    &[data-enabled="true"] .selector-controls button[aria-pressed="true"] {
+      background: linear-gradient(115deg, #085b62, #008074);
+      box-shadow: inset 0 -3px #004956;
+    }
+    & .selector-result {
+      display: grid;
+      gap: 7px;
+      overflow-wrap: anywhere;
+    }
+    & .selector-result > strong {
+      font-size: 15px;
+      font-weight: 1000;
+    }
+    & .selector-result > small {
+      color: #16566b;
+    }
+    & .selector-ticket {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px;
+      background: #fff;
+      border-radius: 13px;
+      border: 1px solid #76bbc9;
+      color: #045f58;
+      font-size: 16px;
+      font-weight: 1000;
+    }
+    & .selector-ticket[data-late="true"] {
+      color: #9e3b14;
+      border-color: #d68934;
+    }
+    & .selector-ticket span {
+      flex: 1 1 40%;
+      min-width: 0;
+    }
+    & .selector-ticket small,
+    & .selector-ticket s {
+      color: #4b6376;
+      font-size: 13px;
+    }
+    & .selector-ticket b {
+      font-size: 20px;
+      font-weight: 1000;
+    }
+  }
+  & .switch-buy {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    background: #edf9fc;
+    color: #155375;
+    border: 2px solid #5babc0;
+    border-radius: 14px;
+    min-height: 48px;
+    padding: 9px;
+    font: 950 14px/1.2 var(--game-type);
+  }
+}

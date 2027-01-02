@@ -1,3 +1,4 @@
+import { nextCandidateWeek, restoreCandidateRotation, spontaneousRole, type CandidateRotation } from "@/tycoon/engine/candidateRotation";
 import { canPlanCampus, neutralCalendar, preparedPercent, prepareFromDelivery, priorityGate, priorityNames, priorityRate, restoreCampusPriority, type CampusChoice, type CampusPriority } from "@/tycoon/engine/campusPriority";
 import { forecastProjects, projectBlock, projectWork, quickSlots, restoreAdoption, workOnProject, type Adoption } from "@/tycoon/engine/adoption";
 import { decorFitsInRoom, floorDecorSize, isFloorDecorPose, isWallDecorPose, placedDecorIndices, type DecorPose, type RoomDecorOptions, type WallDecorPose } from "@/tycoon/engine/decorPlan";
@@ -37,7 +38,7 @@ export function gameDifficulty(g?: Pick<Game, "difficulty"> | null): Difficulty 
 export function difficultyProfile(g?: Pick<Game, "difficulty"> | null) {
   return DIFFICULTY_PROFILES[gameDifficulty(g)];
 }
-import { nextRandom, seedFromString, spendPhaseTime, validMoney } from "@/tycoon/engine/foundation";
+import { roll, nextRandom, seedFromString, spendPhaseTime, validMoney } from "@/tycoon/engine/foundation";
 import { type WeekLedger } from "@/tycoon/ledger";
 import { postCash, summarizeCash, operationalRevenue, type CashEntry } from "@/tycoon/engine/cash";
 import { DECOR_CATALOG, MAX_ROOM_DECOR, decorDef, decorQualityBonus, decorZoneBlock, roomComfort, roomDecorRefund, type RoomDecorId } from "@/tycoon/engine/roomComfort";
@@ -104,6 +105,7 @@ export type TechId =
   | "riserva"
   | "manutenzione"
   | "automazione"
+  | "flessibili"
   | "rete-campus"
   | "interventi-coordinati"
   | "benessere"
@@ -241,6 +243,7 @@ export type Room = {
   reserveCharge?:number;
   reserveTarget?:string|null;
   automationTarget?:string;
+  linePolicy?:LinePolicy;
   networkEnabled?:boolean;
   networkLog?:{week:number; allocations:{roomId:string;kw:number}[]};
   coordinated?:boolean;
@@ -366,6 +369,7 @@ export type Job = Offer & {
   /** A single change on the next successful delivery. Never replaces a player pin. */
   handoff?: { jobId: string };
   switchSetup?: true;
+  delegatedSetup?: true;
 };
 export type Program = {
   workWeek?:number;
@@ -426,6 +430,7 @@ export type Game = {
   partnershipsCompleted?:number;
   reserveSustained?:boolean;
   supervised?:boolean;
+  autoSwitched?:boolean;
   networkShared?:boolean;
   pairedRepairs?:boolean;
   rapidAnalyzed?:boolean;
@@ -448,6 +453,7 @@ export type Game = {
   marketSeed?: number;
   nara?: NaraPlan;
   adoption?: Adoption;
+  candidateRotation?: CandidateRotation;
   campusPriority?: CampusPriority;
   pendingCash?: CashEntry[];
   pendingBatchRevenue?: number;
@@ -663,6 +669,7 @@ export const TECH: TechDef[] = [
   { id: "riserva", era: "mid", branch: "impianto", name: "Riserva", blurb: "Conserva l’energia in eccesso nell’Accumulatore della Centralina. Ti aiuta nei momenti di maggiore consumo.", deep: "La capacità dell’Accumulatore sale da 12 a 18 kW·sett., la ricarica da 3 a 4 kW/sett. e l’erogazione da 6 a 9 kW.", cash: 100_000, sci: 11, need: ["monitoraggio"] },
   { id: "manutenzione", era: "mid", branch: "impianto", name: "Manutenzione", blurb: "Apri l’Officina manutenzione per riparare le linee guaste o intervenire dopo 20 turni di lavoro per prevenire i guasti.", deep: "La prevenzione scatta già dopo 16 turni di lavoro anziché 20.", cash: 70_000, sci: 8, need: ["monitoraggio"] },
   { id: "automazione", era: "late", branch: "impianto", name: "Automazione", blurb: "Assegna un operatore al Centro di automazione e scegli quale linea aiutare. Servono una Console automatica e un Ripetitore di linea. I controlli mantengono il loro ritmo.", deep: "La console attiva richiede 1 kW invece di 2. Il tempo dei controlli resta invariato.", cash: 125_000, sci: 13, need: ["modulare", "monitoraggio"] },
+  { id: "flessibili", era: "late", branch: "impianto", name: "Linee flessibili", blurb: "Il Selettore di linea può anticipare un cliente a rischio di ritardo dopo la consegna di un lotto. Decidi tu quando lasciarlo fare.", deep: "Il cambio automatico richiede un ottavo del turno invece di un quarto.", cash: 175_000, sci: 18, need: ["turni", "scaleup", "classeC"] },
   { id: "rete-campus", era: "late", branch: "impianto", name: "Rete campus", blurb: "Distribuisci l’energia di riserva fra più reparti quando la corrente non basta. Serve un tecnico nel Centro gestione energetica.", deep: "Con la rete attiva ricarichi fino a 1 kW in più a settimana, solo dalla potenza libera.", cash: 185_000, sci: 20, need: ["manutenzione", "riserva"] },
   { id: "interventi-coordinati", era: "late", branch: "impianto", name: "Interventi coordinati", blurb: "Il tecnico può riparare due guasti nello stesso turno se distano al massimo 6 passi e ha tempo per entrambi.", deep: "Il tecnico abbina guasti fino a 7 passi di distanza invece di 6, se il turno basta.", cash: 95_000, sci: 10, need: ["manutenzione", "movimentazione"] },
   { id: "utilities", era: "early", branch: "impianto", name: "Energia del campus", blurb: "Costruisci una Centralina e installa un Trasformatore per alimentare più stanze. Il Gruppo elettrogeno aiuta nelle emergenze.", deep: "Con la Centralina collegata ottieni +2 kW extra senza costi di gestione.", cash: 70_000, sci: 0, need: [] },
@@ -765,6 +772,7 @@ export const GEAR: GearDef[] = [
   { id: "carrello-modulare", name: "Carrello modulare", kind: "machine", room: "pilot", tech: "modulare", cost: 30_000, upkeep: 600, kw: 1, supply: 0, maxLevel: 1, limit: 1 },
   { id: "filtro-pilota", name: "Filtro in linea", kind: "machine", room: "pilot", tech: "analitica", cost: BALANCE.session.filterCost, upkeep: 2_000, kw: 2, supply: 0, maxLevel: 1, limit: 1 },
   { id: "reattore-gmp", name: "Reattore GMP", kind: "machine", room: "plant", tech: "classeC", cost: 420_000, upkeep: 12_000, kw: 6, supply: 0, maxLevel: 3, limit: 1 },
+  { id: "selettore-linea", name: "Selettore di linea", kind: "util", room: "plant", tech: "flessibili", cost: 55_000, upkeep: 350, kw: 1, supply: 0, maxLevel: 1, limit: 1 },
   { id: "filtro", name: "Filtro pressa", kind: "machine", room: "plant", tech: "classeC", cost: 140_000, upkeep: 4_000, kw: 2, supply: 0, maxLevel: 1, limit: 1 },
   { id: "riempimento", name: "Linea di riempimento", kind: "machine", room: "plant", tech: "packaging", cost: 180_000, upkeep: 5_000, kw: 3, supply: 0, maxLevel: 1, limit: 1 },
   { id: "cip", name: "CIP", kind: "util", room: "plant", tech: "classeC", cost: 90_000, upkeep: 3_000, kw: 2, supply: 0, maxLevel: 1, limit: 1 },
@@ -933,10 +941,7 @@ export function euro(n: number) {
   if (v >= 10_000) return `${sign}${Math.round(v / 1000)} mila €`;
   return `${sign}${v.toLocaleString("it-IT")} €`;
 }
-export function roll(seed: number) {
-  const x = Math.sin(seed * 12.9898) * 43758.5453;
-  return x - Math.floor(x);
-}
+export {roll};
 export function yearOf(week: number) {
   return Math.floor((Math.max(1, week) - 1) / 52) + 1;
 }
@@ -998,7 +1003,7 @@ export function newGame(name: string, focus: Focus, layoutVersion:CampusLayoutVe
   const g: Game = {
     v: 3,
     ...(validMarketSeed(marketSeed)?{marketSeed}:{}),
-    ...(layoutVersion===2&&validMarketSeed(marketSeed)&&safeDifficulty!=="sandbox"?{adoption:{version:1 as const,queue:[]}}:{}),
+    ...(layoutVersion===2&&validMarketSeed(marketSeed)&&safeDifficulty!=="sandbox"?{adoption:{version:1 as const,queue:[]},candidateRotation:{version:1 as const,recent:[]}}:{}),
     ...(safeDifficulty !== "standard" ? { difficulty: safeDifficulty } : {}),
     ...(layoutVersion===2?{layoutVersion}:{}),
     name: name.trim().slice(0, 22) || DEFAULT_COMPANY_NAME,
@@ -1095,6 +1100,7 @@ export function normalize(input: unknown): Game | null {
   for (const client of g.clients) restoreClientMemory(client, g);
   restoreNara(g);
   restoreAdoption(g,id=>techDef(id).need);
+  restoreCandidateRotation(g,ROLE_LABEL);
   restoreCampusPriority(g);
   for(const room of g.rooms){
     if(room.controlledAccess!==true||!canControlAccess(g,room))delete room.controlledAccess;
@@ -1123,6 +1129,9 @@ export function normalize(input: unknown): Game | null {
     }
     if (room.type !== "automation" || !hasTech(g,"automazione") || typeof room.automationTarget !== "string" ||
         !g.rooms.some(r=>r.id===room.automationTarget && isAutomationLine(r))) delete room.automationTarget;
+    if (room.type!=="plant" || g.layoutVersion!==2 || !hasTech(g,"flessibili") ||
+        (room.linePolicy!=="deadlines" && room.linePolicy!=="rush") ||
+        !room.slots.some(s=>s.item?.defId==="selettore-linea")) delete room.linePolicy;
     if (room.type !== "energycenter" || room.networkEnabled !== true || !hasTech(g,"rete-campus")) delete room.networkEnabled;
     if (room.type !== "workshop" || room.coordinated !== true || !hasTech(g,"interventi-coordinati")) delete room.coordinated;
     const networkLog = room.networkLog;
@@ -1201,6 +1210,7 @@ export function normalize(input: unknown): Game | null {
     !g.rooms.some(r=>r.id===signal.centerId&&r.type==="automation")||
     !g.rooms.some(r=>r.id===signal.lineId&&isAutomationLine(r))||
     !g.staff.some(s=>s.id===signal.staffId&&s.role==="operator")))delete g.productionReport!.supervision;
+  if(g.autoSwitched!==true||!hasTech(g,"flessibili"))delete g.autoSwitched;
   restoreLineSwitches(g);
   if(g.partnership&&(!g.rooms.some(r=>r.id===g.partnership!.roomId&&r.type==="meeting")||!["active","completed","failed"].includes(g.partnership.status))){
     g.partnership=null;
@@ -1502,8 +1512,9 @@ export function powerReport(g: Game): PowerReport {
       if (def.supply > 0) supply += def.supply * slot.item.level * (def.id === "trasformatore" ? room.level : 1);
       else if (def.kw > 0) {
         if(def.id==="console-automatica" && !room.automationTarget)return;
+        if(def.id==="selettore-linea" && !room.linePolicy)return;
         const kw = loadKw(slot.item,g);
-        loads.push({ roomId: room.id, index, kw, supply: 0, optional:def.id==="simulatore"||def.id==="console-automatica" });
+        loads.push({ roomId: room.id, index, kw, supply: 0, optional:def.id==="selettore-linea"||def.id==="simulatore"||def.id==="console-automatica" });
       }
     });
   }
@@ -1615,6 +1626,7 @@ export function gearOperational(g:Game,roomId:string,index:number){
   if(!room||!gearOn(g,roomId,index))return false;
   const item=room.slots[index]?.item;
   if(!item)return false;
+  if(item.defId==="selettore-linea")return !selectorBlock(g,room);
   if(room.type==="automation")return automationStatus(g).active;
   if(room.type==="energycenter")return !!networkTechnician(g,room);
   if(item.defId==="terminale-manutenzioni"||item.defId==="serial")return staffIn(g,room.id,"operator").some(s=>!s.course&&!s.recovery&&g.staffMotion?.[s.id]?.state==="arrived");
@@ -1956,6 +1968,8 @@ export function roomDecorLayout(g: Game, room: Room) {
     renewalDue:room.type==="hq"?g.jobs.filter(j=>j.renewalOf).sort((a,b)=>a.due-b.due)[0]?.due:undefined,
     recruiting:!!room.vacancy, missedCoffee:room.type==="cafe"?g.productionReport?.loungeMisses?.[room.id]??0:0,
     booked:room.type==="pilot"&&g.staff.some(s=>s.booking===room.id),
+    lineSelector:room.type==="plant"&&room.linePolicy&&!selectorBlock(g,room)?
+      (g.jobs.some(j=>j.roomId===room.id&&j.switchSetup&&j.delegatedSetup)?2:1):0,
     automationSignal:room.type==="automation"&&g.productionReport?.week===g.week&&g.productionReport.supervision?.centerId===room.id&&g.productionReport.supervision.lineId===room.automationTarget&&automationStatus(g).active?(g.rooms.find(r=>r.id===room.automationTarget)?.type==="plant"?2:1):0,
     networkKw:room.networkLog?.week===g.week?room.networkLog.allocations.reduce((sum,a)=>sum+a.kw,0):0,
     serviceStops:room.serviceLog?.week===g.week?room.serviceLog.secondTargetId?2:1:0,
@@ -1986,7 +2000,7 @@ export function canBuyRoomDecor(g: Game, roomId: string, decorId: RoomDecorId, p
   const zoneIssue = decorZoneBlock(room.type, def);
   if (zoneIssue) return zoneIssue;
   if (def.tech && !hasTech(g, def.tech)) return `Richiede: ${techDef(def.tech).name}`;
-  if((def.tech==="automazione"||def.tech==="rete-campus"||def.tech==="interventi-coordinati"||decorId==="cassettiera-modelli"||decorId==="pannello-profili"||def.tech==="partnership"||def.tech==="riserva"||def.tech==="ideazione"||def.tech==="benessere"||def.tech==="recupero"||def.tech==="socialita"||def.tech==="monitoraggio"||def.tech==="manutenzione"||def.tech==="tutoraggio"||def.tech==="didattica"||def.tech==="turni"||def.tech==="specializzazione"||def.tech==="ricevimento"||def.tech==="rapida"||def.tech==="affidabilita"||def.tech==="rinnovi"||def.tech==="selezione"||def.tech==="pause")&&room.decor?.includes(decorId))return "Già presente nella stanza.";
+  if((def.tech==="flessibili"||def.tech==="automazione"||def.tech==="rete-campus"||def.tech==="interventi-coordinati"||decorId==="cassettiera-modelli"||decorId==="pannello-profili"||def.tech==="partnership"||def.tech==="riserva"||def.tech==="ideazione"||def.tech==="benessere"||def.tech==="recupero"||def.tech==="socialita"||def.tech==="monitoraggio"||def.tech==="manutenzione"||def.tech==="tutoraggio"||def.tech==="didattica"||def.tech==="turni"||def.tech==="specializzazione"||def.tech==="ricevimento"||def.tech==="rapida"||def.tech==="affidabilita"||def.tech==="rinnovi"||def.tech==="selezione"||def.tech==="pause")&&room.decor?.includes(decorId))return "Già presente nella stanza.";
   if ((room.decor?.length ?? 0) >= MAX_ROOM_DECOR) return `Spazio decori pieno (${MAX_ROOM_DECOR}/${MAX_ROOM_DECOR}).`;
   if (g.cash < def.cost) return `Liquidità insufficiente (serve ${euro(def.cost)}).`;
   if (pose !== undefined) {
@@ -2398,6 +2412,7 @@ export function removeGear(g: Game, roomId: string, index: number,confirmedIdeaI
   const item = room?.slots[index]?.item;
   if (!room || !item || item.defId === "scrivania") return g;
   if(item.defId==="tabellone-turni")releaseBookings(next,roomId);
+  if(item.defId==="selettore-linea")delete room.linePolicy;
   if(item.defId==="analizzatore-rapido")delete room.rapidLane;
   if(item.defId==="autoverifica"){delete room.selfCheckQueued;delete room.selfCheckLeft;}
   if(item.defId==="accumulatore"){delete room.reserveCharge;delete room.reserveTarget;}
@@ -2564,6 +2579,7 @@ function proofOf(g: Game, id: TechId) {
   const batches = g.stats.batches;
   switch (id) {
     case "automazione":return g.layoutVersion===2?null:"Il Centro richiede il campus esteso.";
+    case "flessibili":return g.layoutVersion===2?null:"Il Selettore richiede il campus esteso.";
     case "movimentazione":
       return g.layoutVersion===2 ? null : "Le tratte del carrello richiedono il campus esteso.";
     case "acquisti":
@@ -2674,6 +2690,7 @@ function technologyUseGate(g: Game, id: TechId) {
       return (g.partnershipsCompleted??0)>0?null:"Completa un accordo a obiettivi in Sala incontri.";
     case "automazione":
       return g.supervised?null:"Aiuta una linea durante la produzione con il Centro di automazione.";
+    case "flessibili":return g.autoSwitched?null:"Lascia che il Selettore cambi un ordine dopo una consegna.";
     case "rete-campus":
       return g.networkShared?null:"Sostieni due reparti nello stesso turno con la riserva condivisa.";
     case "interventi-coordinati":
@@ -4340,6 +4357,8 @@ function restoreLineSwitches(g: Game) {
         job.status !== "active" || job.step !== "reazione" || job.progress || job.materialsReserved ||
         job.intro || job.ownProductId || !g.rooms.some(r => r.id === job.roomId && (r.type === "pilot" || r.type === "plant"))))
       delete job.switchSetup;
+    if (!job.switchSetup || !g.autoSwitched || job.delegatedSetup!==true ||
+        !g.rooms.some(r=>r.id===job.roomId&&r.type==="plant"))delete job.delegatedSetup;
     if (job.handoff === undefined) continue;
     const target = g.jobs.find(j => j.id === job.handoff?.jobId);
     if (!target || taken.has(target.id) || switchPairBlock(g, job, target)) delete job.handoff;
@@ -4563,7 +4582,7 @@ function remainingLineWeeks(g:Game,job:Job,line:ProductionLine,afterQueue=false)
     }
   }
   const credit=times[0]!*(1-progress)*changeoverShare(g,line.room,job,afterQueue);
-  const setup = job.switchSetup ? BALANCE.production.manualSwitchShare : 0;
+  const setup = job.switchSetup ? switchShare(g,job) : 0;
   return setup+Math.max(0,total*lots/(1-riskForLine(g,job,line))-spent-prepared-credit);
 }
  
@@ -4601,7 +4620,105 @@ export function dispatchQueue(g:Game){
   return {queue,starts};
 }
 
+export type LinePolicy = "deadlines" | "rush";
+export function setLinePolicy(g:Game,roomId:string,policy:LinePolicy|null):Game|string{
+  const room=g.rooms.find(r=>r.type==="plant"&&r.id===roomId);
+  if(!room||g.layoutVersion!==2||g.distress?.bankrupt)return "Scegli un Impianto GMP operativo.";
+  if(policy!==null){
+    if(policy!=="deadlines"&&policy!=="rush")return "Scegli una regola per i cambi.";
+    if(!hasTech(g,"flessibili"))return "Sblocca Linee flessibili.";
+    if(!room.slots.some(s=>s.item?.defId==="selettore-linea"))return "Installa il Selettore di linea.";
+  }
+  if((room.linePolicy??null)===policy)return g;
+  const updated={...room};
+  if(policy===null)delete updated.linePolicy;
+  else updated.linePolicy=policy;
+  return {...g,rooms:g.rooms.map(r=>r===room?updated:r)};
+}
+
+function selectorBlock(g:Game,room:Room){
+  if(room.type!=="plant"||!hasTech(g,"flessibili")||g.layoutVersion!==2)return "Sblocca Linee flessibili.";
+  const slot=room.slots.findIndex(s=>s.item?.defId==="selettore-linea");
+  if(slot<0)return "Installa il Selettore di linea.";
+  if(!room.linePolicy)return "Cambi manuali.";
+  if(room.fault||room.halt||!roomOnline(g,room))return "Ripristina l’impianto.";
+  if(!gearOn(g,room.id,slot))return "Serve 1 kW libero. La regola ripartirà da sola.";
+  if(!lineOf(g,room))return "Controlla operatore, spogliatoio e macchinari.";
+  return null;
+}
+
+export function switchShare(g:Game,job:Job) {
+  const room=job.delegatedSetup&&g.rooms.find(r=>r.id===job.roomId);
+  return room&&hasMastery(g,"flessibili")&&!selectorBlock(g,room)
+    ? BALANCE.production.masteredSelectorShare : BALANCE.production.manualSwitchShare;
+}
+
+type Selection={current:Job;target:Job;before:number;after:number;resume:number;ordinary:number};
+
+// A forecast never writes an automatic reservation. Let free lines start first.
+// Rehearse each switch with the same queue used for a manual booking, including
+// setup and the return of the interrupted order. Protect other promises too.
+function selectedChanges(g:Game,week=g.week){
+  const choices=new Map<string,Selection>();
+  let plan=manualQueuePlan(g);
+  if(!g.jobs.some(j=>j.status==="queued"))return {choices,plan};
+  const starts=dispatchQueue(g).starts;
+  const delegated=new Set<string>();
+  let view=g;
+  for(const room of g.rooms){
+    if(!room.linePolicy||selectorBlock(g,room))continue;
+    const current=g.jobs.find(j=>j.roomId===room.id&&j.status==="active");
+    if(!current||current.handoff||current.batches-current.done<2)continue;
+    const ordinary=plan.activeFinish[current.id];
+    if(!ordinary||!Number.isFinite(ordinary)||week+ordinary>current.due)continue;
+    for(const target of orderedQueue(view).sort(compareJobDeadline)){
+      if(starts.has(target.id)||target.due>=current.due||
+         (room.linePolicy==="rush"&&!target.clauses.rush))continue;
+      const before=plan.finish[target.id];
+      if(!before||!Number.isFinite(before)||week+before<=target.due)continue;
+      const proposed=planLineSwitch(view,current.id,target.id);
+      if(typeof proposed==="string")continue;
+      const next=manualQueuePlan(proposed,new Set([...delegated,current.id]));
+      const after=next.finish[target.id],resume=next.activeFinish[current.id];
+      if(!after||!resume||!Number.isFinite(resume)||after>=before||week+resume>current.due)continue;
+      const hurtsOther=g.jobs.some(j=>{
+        if(j===current||j===target)return false;
+        const a=plan.finish[j.id]??plan.activeFinish[j.id];
+        const b=next.finish[j.id]??next.activeFinish[j.id];
+        return a!==undefined&&Number.isFinite(a)&&(b===undefined||!Number.isFinite(b)||(b>a&&week+b>j.due));
+      });
+      if(hurtsOther)continue;
+      choices.set(room.id,{current,target,before:week+before,after:week+after,resume:week+resume,ordinary:week+ordinary});
+      delegated.add(current.id);
+      plan=next;
+      view=proposed;
+      break;
+    }
+  }
+  return {choices,plan};
+}
+
+export function selectorStatus(g:Game,roomId:string){
+  const room=g.rooms.find(r=>r.id===roomId&&r.type==="plant");
+  if(!room)return null;
+  const active=g.jobs.find(j=>j.status==="active"&&j.roomId===roomId);
+  const manual=g.jobs.find(j=>j.id===active?.handoff?.jobId);
+  const issue=selectorBlock(g,room);
+  const choice=!issue&&!manual?selectedChanges(g).choices.get(roomId):undefined;
+  const status=manual?"Hai scelto "+manual.client+". La tua scelta ha la precedenza."
+    :issue??(active?.switchSetup?"Cambio in corso. Ora tocca a "+active.client+"."
+    :!active?"Linea libera. In attesa di un ordine."
+    :choice?"Dopo il lotto di "+active.client+" passa "+choice.target.client+"."
+    :active.batches-active.done<2?"Ultimo lotto di "+active.client+"."
+    :"Prosegue "+active.client+". Nessun cambio utile per ora.");
+  return {room,active,manual,issue,choice,status};
+}
+
 export function productionQueuePlan(g:Game){
+  return g.rooms.some(r=>r.linePolicy)?selectedChanges(g).plan:manualQueuePlan(g);
+}
+
+function manualQueuePlan(g:Game,delegated?:Set<string>){
   const lines=g.rooms.map(r=>lineOf(g,r)).filter((l):l is ProductionLine=>l!==null);
   const loads=new Map(lines.map(l=>[l.room.id,0]));
   const assignments:Record<string,string>={};
@@ -4619,7 +4736,7 @@ export function productionQueuePlan(g:Game){
       const target=job.handoff && g.jobs.find(j=>j.id===job.handoff!.jobId);
       if(target && !switchReadiness(g,job,target)){
         const first = Math.max(1, Math.ceil(remainingLineWeeks(g,{...job,batches:job.done+1},line)));
-        const following = Math.ceil(remainingLineWeeks(g,{...target,switchSetup:true},line));
+        const following = Math.ceil(remainingLineWeeks(g,{...target,roomId:line.room.id,switchSetup:true,delegatedSetup:delegated?.has(job.id)||undefined},line));
         assignments[target.id]=line.room.id;
         finish[target.id]=first+following;
         loads.set(line.room.id,first+following);
@@ -4730,6 +4847,10 @@ export function jobPace(g:Game,job:Job){
   if(!releaseReady(g))return "Serve il controllo qualità per completare il lotto.";
   const room=g.rooms.find(r=>r.id===job.roomId),line=room?lineOf(g,room):null;
   if(!line)return status.detail;
+  if(room?.linePolicy&&!job.handoff){
+    const pick=selectorStatus(g,room.id)?.choice;
+    if(pick?.current.id===job.id)return "Dopo il lotto passa "+pick.target.client+". Fine stimata per "+job.client+" a S"+pick.resume+".";
+  }
   if(job.handoff){
     const target=g.jobs.find(j=>j.id===job.handoff!.jobId);
     if(!target)return status.detail;
@@ -4828,7 +4949,7 @@ export type ProductionReport = {
   changeoverSavings?:Record<string,number>;
   supervision?:{centerId:string;lineId:string;jobId:string;staffId:string;time:number;bonus:number};
   switchTime?:Record<string,number>;
-  lineChanges?:{roomId:string;from:string;to:string}[];
+  lineChanges?:{roomId:string;from:string;to:string;delegated?:true}[];
   rackSavings?:Record<string,number>;
   supplies?:{lotId:string;fromRoomId:string;toRoomId:string;materials:MatKey[];steps:number}[];
   work?:ProductionWork[];
@@ -5009,7 +5130,7 @@ export function productionStatus(g:Game,job:Job,turn?:LineTurn):{label:string;de
   if(job.step!=="rilascio"&&operators.every(s=>g.staffMotion?.[s.id]?.access?.phase==="queue"))return result("Coda allo spogliatoio","Il monitoraggio accessi alimentato permette due ingressi a settimana.",false,g.rooms.find(r=>r.type==="gown")?.id??room.id,"queue");
   if(job.step!=="rilascio"&&operators.every(s=>["walking","blocked"].includes(g.staffMotion?.[s.id]?.state??"")))return result("Operatore in arrivo","La linea parte quando l'operatore raggiunge la stanza.",false,room.id,"queue");
   if(job.step==="reazione"&&!job.materialsReserved){const block=material();if(block)return block;}
-  if(job.switchSetup)return result("Cambio ordine","La squadra dedica un quarto del turno al cambio, poi avvia il lotto.");
+  if(job.switchSetup)return result("Cambio ordine",switchShare(g,job)<.25?"La squadra dedica un ottavo del turno al cambio, poi avvia il lotto.":"La squadra dedica un quarto del turno al cambio, poi avvia il lotto.");
   if(job.step==="rilascio"){
     const qc=availableQcRoutes(g,room.id,job)[0]?.lab;
     if(!qc){
@@ -5154,7 +5275,10 @@ function produce(g: Game, preview?:LineTurn) {
     ordered[slots[0]!]=chosen;
   }
   const watch=g.rooms.some(r=>r.automationTarget)?automationStatus(g):null;
-  const switches: {active:Job;next:Job;roomId:string}[]=[];
+  // startProductionWeek already advanced the week. Compare deadlines from
+  // the start of the shift, then commit only after a real delivery.
+  const picked=g.rooms.some(r=>r.linePolicy)?selectedChanges(g,g.week-1).choices:null;
+  const switches: {active:Job;next:Job;roomId:string;delegated?:true}[]=[];
   for (const job of ordered) {
     if (job.status !== "active" || !job.roomId) continue;
     const room = g.rooms.find((r) => r.id === job.roomId);
@@ -5200,7 +5324,7 @@ function produce(g: Game, preview?:LineTurn) {
       }
       if(job.switchSetup){
         // Only the first productive shift pays, after travel and supplies.
-        const spent=remaining*BALANCE.production.manualSwitchShare;
+        const spent=remaining*switchShare(g,job);
         for(const entry of arrived){
           const time=arrivedWorkTime(remaining,spent,entry.fraction);
           if(time>0)staffWorkTime[entry.member.id]=(staffWorkTime[entry.member.id]??0)+time;
@@ -5208,6 +5332,7 @@ function produce(g: Game, preview?:LineTurn) {
         (report.switchTime??={})[room.id]=spent;
         remaining-=spent;
         delete job.switchSetup;
+        delete job.delegatedSetup;
       }
       const reduction=changeoverShare(g,room,job);
       const setup=job.step==="reazione"?(1-supply.saving)*(1-reduction):1;
@@ -5439,27 +5564,30 @@ function produce(g: Game, preview?:LineTurn) {
         }
       }
       // A failed control stays on this order until a successful delivery.
-      if (job.handoff && report.deliveries.at(-1)?.lotId === completedLotId) {
-        const target = g.jobs.find(j => j.id === job.handoff!.jobId);
+      const choice=picked?.get(room.id);
+      const delegated=choice?.current===job&&!job.handoff;
+      if ((job.handoff || delegated) && report.deliveries.at(-1)?.lotId === completedLotId) {
+        const target = delegated ? choice.target : g.jobs.find(j => j.id === job.handoff!.jobId);
         delete job.handoff;
         const block = target ? switchPairBlock(g,job,target,true) ?? switchReadiness(g,job,target) : "Ordine assente.";
         if (target && !block) {
-          switches.push({active:job,next:target,roomId:room.id});
+          switches.push({active:job,next:target,roomId:room.id,...(delegated?{delegated:true as const}:{})});
           break;
         }
-        pushLog(g,"Cambio annullato. "+block,"bad");
+        if(!delegated)pushLog(g,"Cambio annullato. "+block,"bad");
       }
     }
   }
   // Commit after all work. Even a later entry in 'ordered' cannot get a
   // second shift or draw supplies from this week's remaining capacity.
-  for(const {active,next,roomId} of switches){
+  for(const {active,next,roomId,delegated} of switches){
     active.status="queued";
     active.roomId=null;
     next.status="active";
     next.roomId=roomId;
     next.switchSetup=true;
-    (report.lineChanges??=[]).push({roomId,from:active.id,to:next.id});
+    if(delegated){next.delegatedSetup=true;g.autoSwitched=true;}
+    (report.lineChanges??=[]).push({roomId,from:active.id,to:next.id,...(delegated?{delegated}:{})});
     pushLog(g,"Consegnato il lotto di "+active.client+". Ora tocca a "+next.client+".","info");
   }
   g.jobs = g.jobs.filter((j) => j.done < j.batches);
@@ -6718,6 +6846,16 @@ function interview(g:Game){
   pushLog(g,"Due candidati · "+ROLE_LABEL[role]+" · confrontali in Ufficio personale o in Staff.","good");
 }
 
+export function candidatePool(g:Game){
+  const pool: Role[] = ["operator", "qa", "scientist"];
+  if (hasTech(g, "clinica1")) pool.push("clinical", "regulatory");
+  if (g.stats.batches > 2) pool.push("commercial");
+  return pool;
+}
+export function nextApplicant(g:Game,role:Role) {
+  return nextCandidateWeek(g,candidatePool(g),role);
+}
+
 function candidates(g: Game) {
   const gone = g.candidates.filter((member) => member.leave > 0 && member.leave < g.week);
   if (gone.length) {
@@ -6725,10 +6863,7 @@ function candidates(g: Game) {
     g.candidates = g.candidates.filter((member) => !(member.leave > 0 && member.leave < g.week));
   }
   if (g.week % 5 !== 0) return;
-  const pool: Role[] = ["operator", "qa", "scientist"];
-  if (hasTech(g, "clinica1")) pool.push("clinical", "regulatory");
-  if (g.stats.batches > 2) pool.push("commercial");
-  const role = pool[Math.floor(roll(g.week * 11) * pool.length)]!;
+  const role = spontaneousRole(g,candidatePool(g));
   g.candidates.push(person(g, role, 2 + Math.floor(roll(g.week + g.seq) * 4), g.week + 5));
   if (g.candidates.filter(c=>!c.shortlist).length > 5) g.candidates.splice(g.candidates.findIndex(c=>!c.shortlist),1);
 }
@@ -7326,6 +7461,7 @@ export function gearNote(id: string) {
     "console-automatica":"Un operatore accelera una linea alla volta. Servono il Ripetitore di linea e 2 kW, ridotti a 1 con la padronanza.",
     "ripetitore-linea":"Collega la console al Locale pilota o all’Impianto GMP che scegli. Puoi cambiare linea in qualsiasi momento.",
     "banco-supervisione":"Facoltativo. Migliora la velocità di produzione della linea collegata. I controlli richiedono lo stesso tempo.",
+    "selettore-linea":"Dopo un lotto può far passare un cliente che rischia un ritardo. Scegli la regola nella scheda Operativa.",
     "console-rete":"Con un tecnico al lavoro e il Ripartitore, abilita la condivisione. Richiede 1 kW dalla rete ordinaria.",
     "ripartitore":"Ripartisce la carica dell’Accumulatore secondo le priorità della Centralina. Non genera corrente.",
     "terminale-manutenzioni":"Un giro per due guasti vicini. Richiede tempo e ricambi per entrambi. Il Carrello accorcia l’intervento.",

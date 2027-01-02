@@ -34,9 +34,11 @@
 
 **[M5b.2b · Centro di automazione](implementation/M5b.2b.md)** · Scegli una linea dal Centro o da Contratti → Linee. Prima di collegarla vedi di quante settimane si sposta la consegna. La produzione accelera mentre un operatore lavora alla console. I controlli conservano la loro durata.
 
-**Prossimo passaggio · M5b.2c, P4.** Provare prima il cambio manuale ripetuto su due linee, con e senza Centro. Nei [20 mercati di P3](implementation/m5b2b/economia.json) investire in una seconda linea con laboratorio batte il solo laboratorio per cassa finale in tutti i mercati. Con [una firma ogni quattro settimane da S52](implementation/m5b2b/firme.jsonl), 11 partite su 20 con due linee finiscono in bancarotta. Prima di toccare i costi, misurare quanto spesso il mercato permette di tenere entrambe le linee occupate e controllare il calendario dei candidati.
+**[M5b.2c · Linee flessibili](implementation/M5b.2c.md)** · In Contratti → Linee scegli Manuale, Scadenze o Solo urgenze. L’Impianto cambia cliente alla consegna. In Staff puoi vedere la prossima candidatura prevista e capire quanto tempo compri aprendo [l’Ufficio personale](implementation/m5b2c/assunzioni.md).
 
-**Catalogo con P3** · [52 tecnologie, 32 stanze, 105 attrezzature](CONTENT_INVENTORY.md), tre scenari da tre stelle e Sandbox. Per la campagna a 75 nodi e 38 stanze rimangono 23 tecnologie e 6 stanze.
+**Prossimo passaggio · [WORLD.3a](ROADMAP_GAMEPLAY_V32.md#world3--tendenze-leggibili).** Dare una direzione alla domanda nelle otto aree. Misurare il valore di assumere prima, il lavoro disponibile per una seconda linea e il rientro da un calo di ordini. Nelle prove a ritmo sostenuto la cassa mediana supera 20 milioni a S260. Con [una firma ogni quattro settimane](implementation/m5b2b/firme.jsonl) la seconda linea fallisce in 11 mercati su 20. Ricalibrare solo dopo aver distinto domanda e frequenza delle firme.
+
+**Catalogo con P4** · [53 tecnologie, 32 stanze, 106 attrezzature](CONTENT_INVENTORY.md), tre scenari da tre stelle e Sandbox. Per la campagna a 75 nodi e 38 stanze rimangono 22 tecnologie e 6 stanze.
 
 ### Grafica e albero tecnologico
 

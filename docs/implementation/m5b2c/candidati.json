@@ -1,0 +1,777 @@
+{
+  "methods": [
+    "Calendario isolato delle candidature spontanee. Si osserva ogni settimana da S46 a S260 incluse, a parità di cadenza e scadenza. Nessuna assunzione, nessun evento e nessun colloquio. Una candidatura resta valida nella settimana di arrivo e nelle cinque successive. L'attesa è zero se il ruolo è già disponibile. Le finestre fino a S520 evitano di troncare le attese finali.",
+    "I gruppi fissi di 3, 4, 5 o 6 ruoli sono prove sintetiche della funzione del motore. Operatore, analista e scienziato sono sempre presenti. I gruppi da 4 e 6 includono il commerciale, quelli da 5 e 6 i due ruoli clinici. Nel gruppo dinamico il commerciale entra a S10 e i ruoli clinici a S100. Si contano solo le settimane in cui il ruolo è ammesso.",
+    "Il calendario precedente è uguale in tutti i mercati e si misura una volta per gruppo. Per il nuovo calendario si usano 2.048 mercati per gruppo. I semi sono i primi 2.048 multipli di 2.654.435.761 ridotti a 32 bit, incluso lo zero. In entrambi i casi ogni uscita fino a S45 viene verificata rispetto alla formula precedente.",
+    "DistinctCalendars conta le sequenze diverse da S50 a S260. OperatorAfter45 registra la prima nuova candidatura spontanea da operatore dopo S45. AvailablePct indica la quota di settimane con un candidato disponibile. Le attese medie, mediane, al 95° percentile e massime sono in settimane. Over26Pct è la quota di settimane da cui servono oltre 26 settimane di attesa. I massimi si riferiscono al campione.",
+    "Partite reali su tutti i 20 mercati di M5b.2b. Arrivo a S40 con soli comandi di gioco. Si mantengono fino a due ordini e si investe in filtro, Centralina, Laboratorio, ricerca GMP, Reattore 50 L e strumenti al livello 2. Tre percorsi dalla stessa S40. Il caso precedente riproduce un salvataggio senza lo storico della rotazione. Nessun prestito, nessun fondo aggiunto.",
+    "Ricerca di un operatore da S46. Nei due percorsi gratuiti si prova ad assumere il primo disponibile, anche se arriva da un evento prima della data prevista. Expected indica la prima finestra spontanea successiva. EarlyEvent conta le anticipazioni. Si verifica nel gioco che la candidatura prevista arrivi comunque.",
+    "Nella terza variante a S40 si assume un commerciale e si pagano Formazione, Selezione mirata, Ufficio personale, Banco colloqui e Terminale candidature. Initial somma gli esborsi di apertura, weekly è l'incremento immediato dei costi fissi incluso il commerciale. Si chiede un operatore a S46. Si prova l'assunzione del più esperto tra i due candidati ricevuti. Cost e salary indicano i costi separati della nuova assunzione e dello stipendio settimanale.",
+    "Dal medesimo colloquio, senza assumere, si paga la padronanza di Selezione mirata. Scaduta la rosa si richiede uno scienziato a S50 e si controllano tariffa e arrivo di due nuove persone. UpfrontWithHire somma esborso iniziale, ricerca e assunzione. EstimateWithUpkeep aggiunge i costi fissi settimanali di apertura fino alla prima assunzione, a tariffe invariate. Salvo gli estremi, i riepiloghi dell'Ufficio riportano le mediane dei venti percorsi. Tutti gli importi sono in euro. Il confronto misura i tempi e i costi diretti di accesso, senza stimare il rendimento di un assunto."
+  ],
+  "marketsPerGroup": 2048,
+  "calendar": [
+    {
+      "size": 3,
+      "old": {
+        "distinctCalendars": 1,
+        "operatorAfter45": { "75": 1 },
+        "roles": {
+          "operator": {
+            "availablePct": 53.95,
+            "meanWait": 3.58,
+            "medianWait": 0,
+            "p95Wait": 19,
+            "maxWait": 29,
+            "over26Pct": 1.4
+          },
+          "qa": { "availablePct": 34.88, "meanWait": 7.21, "medianWait": 4, "p95Wait": 29, "maxWait": 39, "over26Pct": 6.05 },
+          "scientist": {
+            "availablePct": 25.12,
+            "meanWait": 15.07,
+            "medianWait": 8,
+            "p95Wait": 49,
+            "maxWait": 59,
+            "over26Pct": 25.12
+          }
+        }
+      },
+      "rotating": {
+        "distinctCalendars": 2048,
+        "operatorAfter45": { "50": 1024, "55": 497, "60": 527 },
+        "roles": {
+          "operator": { "availablePct": 39.58, "meanWait": 3.59, "medianWait": 2, "p95Wait": 12, "maxWait": 14, "over26Pct": 0 },
+          "qa": { "availablePct": 40.55, "meanWait": 3.55, "medianWait": 2, "p95Wait": 12, "maxWait": 14, "over26Pct": 0 },
+          "scientist": { "availablePct": 39.87, "meanWait": 3.52, "medianWait": 2, "p95Wait": 12, "maxWait": 14, "over26Pct": 0 }
+        }
+      }
+    },
+    {
+      "size": 4,
+      "old": {
+        "distinctCalendars": 1,
+        "operatorAfter45": { "75": 1 },
+        "roles": {
+          "operator": { "availablePct": 39.53, "meanWait": 5.6, "medianWait": 3, "p95Wait": 22, "maxWait": 29, "over26Pct": 1.4 },
+          "qa": { "availablePct": 38.6, "meanWait": 8.74, "medianWait": 4, "p95Wait": 34, "maxWait": 44, "over26Pct": 9.77 },
+          "scientist": {
+            "availablePct": 17.21,
+            "meanWait": 13.93,
+            "medianWait": 12,
+            "p95Wait": 37,
+            "maxWait": 44,
+            "over26Pct": 17.21
+          },
+          "commercial": {
+            "availablePct": 19.53,
+            "meanWait": 30.74,
+            "medianWait": 16,
+            "p95Wait": 99,
+            "maxWait": 109,
+            "over26Pct": 40
+          }
+        }
+      },
+      "rotating": {
+        "distinctCalendars": 2048,
+        "operatorAfter45": { "55": 1027, "60": 527, "65": 494 },
+        "roles": {
+          "operator": { "availablePct": 29.28, "meanWait": 5.74, "medianWait": 5, "p95Wait": 17, "maxWait": 19, "over26Pct": 0 },
+          "qa": { "availablePct": 30.61, "meanWait": 5.69, "medianWait": 5, "p95Wait": 17, "maxWait": 19, "over26Pct": 0 },
+          "scientist": { "availablePct": 30.58, "meanWait": 5.55, "medianWait": 4, "p95Wait": 16, "maxWait": 19, "over26Pct": 0 },
+          "commercial": { "availablePct": 29.53, "meanWait": 5.67, "medianWait": 5, "p95Wait": 16, "maxWait": 19, "over26Pct": 0 }
+        }
+      }
+    },
+    {
+      "size": 5,
+      "old": {
+        "distinctCalendars": 1,
+        "operatorAfter45": { "75": 1 },
+        "roles": {
+          "operator": {
+            "availablePct": 32.56,
+            "meanWait": 8.65,
+            "medianWait": 4,
+            "p95Wait": 34,
+            "maxWait": 44,
+            "over26Pct": 9.77
+          },
+          "qa": { "availablePct": 29.3, "meanWait": 13, "medianWait": 7, "p95Wait": 49, "maxWait": 59, "over26Pct": 19.07 },
+          "scientist": {
+            "availablePct": 29.3,
+            "meanWait": 9.28,
+            "medianWait": 6,
+            "p95Wait": 29,
+            "maxWait": 39,
+            "over26Pct": 7.44
+          },
+          "clinical": {
+            "availablePct": 13.95,
+            "meanWait": 25.6,
+            "medianWait": 19,
+            "p95Wait": 74,
+            "maxWait": 84,
+            "over26Pct": 40
+          },
+          "regulatory": {
+            "availablePct": 11.16,
+            "meanWait": 38.56,
+            "medianWait": 25,
+            "p95Wait": 109,
+            "maxWait": 119,
+            "over26Pct": 48.37
+          }
+        }
+      },
+      "rotating": {
+        "distinctCalendars": 2048,
+        "operatorAfter45": { "50": 2048 },
+        "roles": {
+          "operator": { "availablePct": 24.73, "meanWait": 7.8, "medianWait": 7, "p95Wait": 21, "maxWait": 24, "over26Pct": 0 },
+          "qa": { "availablePct": 23.1, "meanWait": 8.09, "medianWait": 7, "p95Wait": 21, "maxWait": 24, "over26Pct": 0 },
+          "scientist": { "availablePct": 24.74, "meanWait": 7.98, "medianWait": 7, "p95Wait": 21, "maxWait": 24, "over26Pct": 0 },
+          "clinical": { "availablePct": 24.16, "meanWait": 7.78, "medianWait": 7, "p95Wait": 21, "maxWait": 24, "over26Pct": 0 },
+          "regulatory": { "availablePct": 23.28, "meanWait": 8, "medianWait": 7, "p95Wait": 21, "maxWait": 24, "over26Pct": 0 }
+        }
+      }
+    },
+    {
+      "size": 6,
+      "old": {
+        "distinctCalendars": 1,
+        "operatorAfter45": { "75": 1 },
+        "roles": {
+          "operator": {
+            "availablePct": 27.44,
+            "meanWait": 10.14,
+            "medianWait": 6,
+            "p95Wait": 39,
+            "maxWait": 49,
+            "over26Pct": 12.09
+          },
+          "qa": { "availablePct": 29.3, "meanWait": 9.63, "medianWait": 6, "p95Wait": 32, "maxWait": 39, "over26Pct": 9.77 },
+          "scientist": {
+            "availablePct": 24.65,
+            "meanWait": 11.35,
+            "medianWait": 8,
+            "p95Wait": 34,
+            "maxWait": 44,
+            "over26Pct": 12.56
+          },
+          "clinical": {
+            "availablePct": 11.63,
+            "meanWait": 28.21,
+            "medianWait": 24,
+            "p95Wait": 69,
+            "maxWait": 79,
+            "over26Pct": 46.05
+          },
+          "regulatory": {
+            "availablePct": 13.95,
+            "meanWait": 25.6,
+            "medianWait": 19,
+            "p95Wait": 74,
+            "maxWait": 84,
+            "over26Pct": 40
+          },
+          "commercial": {
+            "availablePct": 11.16,
+            "meanWait": 38.56,
+            "medianWait": 25,
+            "p95Wait": 109,
+            "maxWait": 119,
+            "over26Pct": 48.37
+          }
+        }
+      },
+      "rotating": {
+        "distinctCalendars": 2048,
+        "operatorAfter45": { "50": 2048 },
+        "roles": {
+          "operator": {
+            "availablePct": 20.72,
+            "meanWait": 10.18,
+            "medianWait": 9,
+            "p95Wait": 25,
+            "maxWait": 29,
+            "over26Pct": 3.39
+          },
+          "qa": { "availablePct": 18.98, "meanWait": 10.59, "medianWait": 10, "p95Wait": 25, "maxWait": 29, "over26Pct": 3.52 },
+          "scientist": {
+            "availablePct": 20.84,
+            "meanWait": 10.33,
+            "medianWait": 10,
+            "p95Wait": 25,
+            "maxWait": 29,
+            "over26Pct": 3.46
+          },
+          "clinical": {
+            "availablePct": 20.31,
+            "meanWait": 10.07,
+            "medianWait": 9,
+            "p95Wait": 25,
+            "maxWait": 29,
+            "over26Pct": 3.25
+          },
+          "regulatory": {
+            "availablePct": 19.51,
+            "meanWait": 10.29,
+            "medianWait": 10,
+            "p95Wait": 25,
+            "maxWait": 29,
+            "over26Pct": 3.22
+          },
+          "commercial": {
+            "availablePct": 19.63,
+            "meanWait": 10.2,
+            "medianWait": 9,
+            "p95Wait": 25,
+            "maxWait": 29,
+            "over26Pct": 3.17
+          }
+        }
+      }
+    },
+    {
+      "size": "3→4→6",
+      "old": {
+        "distinctCalendars": 1,
+        "operatorAfter45": { "75": 1 },
+        "roles": {
+          "operator": {
+            "availablePct": 27.44,
+            "meanWait": 10.14,
+            "medianWait": 6,
+            "p95Wait": 39,
+            "maxWait": 49,
+            "over26Pct": 12.09
+          },
+          "qa": { "availablePct": 36.74, "meanWait": 7.28, "medianWait": 4, "p95Wait": 29, "maxWait": 39, "over26Pct": 6.05 },
+          "scientist": {
+            "availablePct": 22.33,
+            "meanWait": 14.42,
+            "medianWait": 8,
+            "p95Wait": 44,
+            "maxWait": 54,
+            "over26Pct": 22.79
+          },
+          "clinical": {
+            "availablePct": 8.07,
+            "meanWait": 34.63,
+            "medianWait": 34,
+            "p95Wait": 71,
+            "maxWait": 79,
+            "over26Pct": 59.63
+          },
+          "regulatory": {
+            "availablePct": 14.91,
+            "meanWait": 25.62,
+            "medianWait": 16,
+            "p95Wait": 76,
+            "maxWait": 84,
+            "over26Pct": 36.02
+          },
+          "commercial": {
+            "availablePct": 13.95,
+            "meanWait": 37.7,
+            "medianWait": 25,
+            "p95Wait": 109,
+            "maxWait": 119,
+            "over26Pct": 48.37
+          }
+        }
+      },
+      "rotating": {
+        "distinctCalendars": 2048,
+        "operatorAfter45": { "55": 1027, "60": 527, "65": 494 },
+        "roles": {
+          "operator": {
+            "availablePct": 21.23,
+            "meanWait": 9.6,
+            "medianWait": 8,
+            "p95Wait": 24,
+            "maxWait": 29,
+            "over26Pct": 2.99
+          },
+          "qa": { "availablePct": 22.63, "meanWait": 9.49, "medianWait": 8, "p95Wait": 24, "maxWait": 29, "over26Pct": 2.82 },
+          "scientist": {
+            "availablePct": 22.61,
+            "meanWait": 9.35,
+            "medianWait": 8,
+            "p95Wait": 24,
+            "maxWait": 29,
+            "over26Pct": 2.84
+          },
+          "clinical": {
+            "availablePct": 21.42,
+            "meanWait": 10.15,
+            "medianWait": 9,
+            "p95Wait": 25,
+            "maxWait": 29,
+            "over26Pct": 3.41
+          },
+          "regulatory": {
+            "availablePct": 21.37,
+            "meanWait": 10.17,
+            "medianWait": 9,
+            "p95Wait": 25,
+            "maxWait": 29,
+            "over26Pct": 3.44
+          },
+          "commercial": { "availablePct": 21.49, "meanWait": 9.52, "medianWait": 8, "p95Wait": 24, "maxWait": 29, "over26Pct": 3 }
+        }
+      }
+    }
+  ],
+  "operator": [
+    {
+      "route": "old",
+      "minWeek": 72,
+      "medianWeek": 75,
+      "maxWeek": 75,
+      "medianWait": 29,
+      "medianCost": 32000,
+      "medianSalary": 6944,
+      "earlyEvent": 1
+    },
+    {
+      "route": "rotating",
+      "minWeek": 55,
+      "medianWeek": 60,
+      "maxWeek": 65,
+      "medianWait": 14,
+      "medianCost": 32000,
+      "medianSalary": 6944,
+      "earlyEvent": 0
+    },
+    {
+      "route": "targeted",
+      "minWeek": 47,
+      "medianWeek": 47,
+      "maxWeek": 47,
+      "medianWait": 1,
+      "medianCost": 32000,
+      "medianSalary": 6944,
+      "earlyEvent": null
+    }
+  ],
+  "office": {
+    "recruiter": 26000,
+    "tech": 75000,
+    "office": 77000,
+    "initial": 178000,
+    "weekly": 9325,
+    "requested": 46,
+    "fee": 8000,
+    "mastery": 24750,
+    "repeatFee": 5000,
+    "secondWeek": 51,
+    "upfrontWithHire": 218000,
+    "estimateWithUpkeep": 283275,
+    "minWithUpkeep": 283275,
+    "maxWithUpkeep": 302625
+  },
+  "records": [
+    {
+      "market": 42,
+      "focus": "sintesi",
+      "difficulty": "standard",
+      "old": { "expected": 75, "first": { "week": 75, "skill": 2, "cost": 20000, "salary": 6076 } },
+      "rotating": { "expected": 60, "first": { "week": 60, "skill": 5, "cost": 38000, "salary": 7378 } },
+      "targeted": {
+        "recruiter": 26000,
+        "tech": 75000,
+        "office": 77000,
+        "initial": 178000,
+        "weekly": 9325,
+        "requested": 46,
+        "fee": 8000,
+        "first": { "week": 47, "skill": 4, "cost": 32000, "salary": 6944 },
+        "mastery": 24750,
+        "repeatFee": 5000,
+        "secondWeek": 51
+      }
+    },
+    {
+      "market": 79,
+      "focus": "biologici",
+      "difficulty": "sfida",
+      "old": { "expected": 75, "first": { "week": 75, "skill": 2, "cost": 20000, "salary": 6076 } },
+      "rotating": { "expected": 55, "first": { "week": 55, "skill": 4, "cost": 32000, "salary": 6944 } },
+      "targeted": {
+        "recruiter": 26000,
+        "tech": 75000,
+        "office": 77000,
+        "initial": 178000,
+        "weekly": 9325,
+        "requested": 46,
+        "fee": 8000,
+        "first": { "week": 47, "skill": 4, "cost": 32000, "salary": 6944 },
+        "mastery": 24750,
+        "repeatFee": 5000,
+        "secondWeek": 51
+      }
+    },
+    {
+      "market": 116,
+      "focus": "biologici",
+      "difficulty": "standard",
+      "old": { "expected": 75, "first": { "week": 75, "skill": 5, "cost": 38000, "salary": 7378 } },
+      "rotating": { "expected": 65, "first": { "week": 65, "skill": 3, "cost": 26000, "salary": 6510 } },
+      "targeted": {
+        "recruiter": 26000,
+        "tech": 75000,
+        "office": 77000,
+        "initial": 178000,
+        "weekly": 9325,
+        "requested": 46,
+        "fee": 8000,
+        "first": { "week": 47, "skill": 4, "cost": 32000, "salary": 6944 },
+        "mastery": 24750,
+        "repeatFee": 5000,
+        "secondWeek": 51
+      }
+    },
+    {
+      "market": 153,
+      "focus": "sintesi",
+      "difficulty": "sfida",
+      "old": { "expected": 75, "first": { "week": 75, "skill": 4, "cost": 32000, "salary": 6944 } },
+      "rotating": { "expected": 55, "first": { "week": 55, "skill": 2, "cost": 20000, "salary": 6076 } },
+      "targeted": {
+        "recruiter": 26000,
+        "tech": 75000,
+        "office": 77000,
+        "initial": 178000,
+        "weekly": 9325,
+        "requested": 46,
+        "fee": 8000,
+        "first": { "week": 47, "skill": 5, "cost": 38000, "salary": 7378 },
+        "mastery": 24750,
+        "repeatFee": 5000,
+        "secondWeek": 51
+      }
+    },
+    {
+      "market": 190,
+      "focus": "sintesi",
+      "difficulty": "standard",
+      "old": { "expected": 75, "first": { "week": 75, "skill": 2, "cost": 20000, "salary": 6076 } },
+      "rotating": { "expected": 65, "first": { "week": 65, "skill": 2, "cost": 20000, "salary": 6076 } },
+      "targeted": {
+        "recruiter": 26000,
+        "tech": 75000,
+        "office": 77000,
+        "initial": 178000,
+        "weekly": 9325,
+        "requested": 46,
+        "fee": 8000,
+        "first": { "week": 47, "skill": 4, "cost": 32000, "salary": 6944 },
+        "mastery": 24750,
+        "repeatFee": 5000,
+        "secondWeek": 51
+      }
+    },
+    {
+      "market": 227,
+      "focus": "biologici",
+      "difficulty": "sfida",
+      "old": { "expected": 75, "first": { "week": 75, "skill": 2, "cost": 20000, "salary": 6076 } },
+      "rotating": { "expected": 55, "first": { "week": 55, "skill": 5, "cost": 38000, "salary": 7378 } },
+      "targeted": {
+        "recruiter": 26000,
+        "tech": 75000,
+        "office": 77000,
+        "initial": 178000,
+        "weekly": 9325,
+        "requested": 46,
+        "fee": 8000,
+        "first": { "week": 47, "skill": 5, "cost": 38000, "salary": 7378 },
+        "mastery": 24750,
+        "repeatFee": 5000,
+        "secondWeek": 51
+      }
+    },
+    {
+      "market": 264,
+      "focus": "biologici",
+      "difficulty": "standard",
+      "old": { "expected": 75, "first": { "week": 75, "skill": 5, "cost": 38000, "salary": 7378 } },
+      "rotating": { "expected": 55, "first": { "week": 55, "skill": 2, "cost": 20000, "salary": 6076 } },
+      "targeted": {
+        "recruiter": 26000,
+        "tech": 75000,
+        "office": 77000,
+        "initial": 178000,
+        "weekly": 9325,
+        "requested": 46,
+        "fee": 8000,
+        "first": { "week": 47, "skill": 5, "cost": 38000, "salary": 7378 },
+        "mastery": 24750,
+        "repeatFee": 5000,
+        "secondWeek": 51
+      }
+    },
+    {
+      "market": 301,
+      "focus": "sintesi",
+      "difficulty": "sfida",
+      "old": { "expected": 75, "first": { "week": 75, "skill": 4, "cost": 32000, "salary": 6944 } },
+      "rotating": { "expected": 60, "first": { "week": 60, "skill": 4, "cost": 32000, "salary": 6944 } },
+      "targeted": {
+        "recruiter": 26000,
+        "tech": 75000,
+        "office": 77000,
+        "initial": 178000,
+        "weekly": 9325,
+        "requested": 46,
+        "fee": 8000,
+        "first": { "week": 47, "skill": 4, "cost": 32000, "salary": 6944 },
+        "mastery": 24750,
+        "repeatFee": 5000,
+        "secondWeek": 51
+      }
+    },
+    {
+      "market": 338,
+      "focus": "sintesi",
+      "difficulty": "standard",
+      "old": { "expected": 75, "first": { "week": 75, "skill": 3, "cost": 26000, "salary": 6510 } },
+      "rotating": { "expected": 60, "first": { "week": 60, "skill": 5, "cost": 38000, "salary": 7378 } },
+      "targeted": {
+        "recruiter": 26000,
+        "tech": 75000,
+        "office": 77000,
+        "initial": 178000,
+        "weekly": 9325,
+        "requested": 46,
+        "fee": 8000,
+        "first": { "week": 47, "skill": 4, "cost": 32000, "salary": 6944 },
+        "mastery": 24750,
+        "repeatFee": 5000,
+        "secondWeek": 51
+      }
+    },
+    {
+      "market": 375,
+      "focus": "biologici",
+      "difficulty": "sfida",
+      "old": { "expected": 75, "first": { "week": 75, "skill": 4, "cost": 32000, "salary": 6944 } },
+      "rotating": { "expected": 65, "first": { "week": 65, "skill": 5, "cost": 38000, "salary": 7378 } },
+      "targeted": {
+        "recruiter": 26000,
+        "tech": 75000,
+        "office": 77000,
+        "initial": 178000,
+        "weekly": 9325,
+        "requested": 46,
+        "fee": 8000,
+        "first": { "week": 47, "skill": 5, "cost": 38000, "salary": 7378 },
+        "mastery": 24750,
+        "repeatFee": 5000,
+        "secondWeek": 51
+      }
+    },
+    {
+      "market": 412,
+      "focus": "biologici",
+      "difficulty": "standard",
+      "old": { "expected": 75, "first": { "week": 75, "skill": 3, "cost": 26000, "salary": 6510 } },
+      "rotating": { "expected": 60, "first": { "week": 60, "skill": 5, "cost": 38000, "salary": 7378 } },
+      "targeted": {
+        "recruiter": 26000,
+        "tech": 75000,
+        "office": 77000,
+        "initial": 178000,
+        "weekly": 9325,
+        "requested": 46,
+        "fee": 8000,
+        "first": { "week": 47, "skill": 4, "cost": 32000, "salary": 6944 },
+        "mastery": 24750,
+        "repeatFee": 5000,
+        "secondWeek": 51
+      }
+    },
+    {
+      "market": 449,
+      "focus": "sintesi",
+      "difficulty": "sfida",
+      "old": { "expected": 75, "first": { "week": 75, "skill": 4, "cost": 32000, "salary": 6944 } },
+      "rotating": { "expected": 65, "first": { "week": 65, "skill": 2, "cost": 20000, "salary": 6076 } },
+      "targeted": {
+        "recruiter": 26000,
+        "tech": 75000,
+        "office": 77000,
+        "initial": 178000,
+        "weekly": 9325,
+        "requested": 46,
+        "fee": 8000,
+        "first": { "week": 47, "skill": 5, "cost": 38000, "salary": 7378 },
+        "mastery": 24750,
+        "repeatFee": 5000,
+        "secondWeek": 51
+      }
+    },
+    {
+      "market": 486,
+      "focus": "sintesi",
+      "difficulty": "standard",
+      "old": { "expected": 75, "first": { "week": 75, "skill": 4, "cost": 32000, "salary": 6944 } },
+      "rotating": { "expected": 65, "first": { "week": 65, "skill": 5, "cost": 38000, "salary": 7378 } },
+      "targeted": {
+        "recruiter": 26000,
+        "tech": 75000,
+        "office": 77000,
+        "initial": 178000,
+        "weekly": 9325,
+        "requested": 46,
+        "fee": 8000,
+        "first": { "week": 47, "skill": 4, "cost": 32000, "salary": 6944 },
+        "mastery": 24750,
+        "repeatFee": 5000,
+        "secondWeek": 51
+      }
+    },
+    {
+      "market": 523,
+      "focus": "biologici",
+      "difficulty": "sfida",
+      "old": { "expected": 75, "first": { "week": 75, "skill": 3, "cost": 26000, "salary": 6510 } },
+      "rotating": { "expected": 65, "first": { "week": 65, "skill": 3, "cost": 26000, "salary": 6510 } },
+      "targeted": {
+        "recruiter": 26000,
+        "tech": 75000,
+        "office": 77000,
+        "initial": 178000,
+        "weekly": 9325,
+        "requested": 46,
+        "fee": 8000,
+        "first": { "week": 47, "skill": 4, "cost": 32000, "salary": 6944 },
+        "mastery": 24750,
+        "repeatFee": 5000,
+        "secondWeek": 51
+      }
+    },
+    {
+      "market": 560,
+      "focus": "biologici",
+      "difficulty": "standard",
+      "old": { "expected": 75, "first": { "week": 72, "skill": 4, "cost": 32000, "salary": 6944 } },
+      "rotating": { "expected": 65, "first": { "week": 65, "skill": 3, "cost": 26000, "salary": 6510 } },
+      "targeted": {
+        "recruiter": 26000,
+        "tech": 75000,
+        "office": 77000,
+        "initial": 178000,
+        "weekly": 9325,
+        "requested": 46,
+        "fee": 8000,
+        "first": { "week": 47, "skill": 4, "cost": 32000, "salary": 6944 },
+        "mastery": 24750,
+        "repeatFee": 5000,
+        "secondWeek": 51
+      }
+    },
+    {
+      "market": 597,
+      "focus": "sintesi",
+      "difficulty": "sfida",
+      "old": { "expected": 75, "first": { "week": 75, "skill": 5, "cost": 38000, "salary": 7378 } },
+      "rotating": { "expected": 60, "first": { "week": 60, "skill": 5, "cost": 38000, "salary": 7378 } },
+      "targeted": {
+        "recruiter": 26000,
+        "tech": 75000,
+        "office": 77000,
+        "initial": 178000,
+        "weekly": 9325,
+        "requested": 46,
+        "fee": 8000,
+        "first": { "week": 47, "skill": 4, "cost": 32000, "salary": 6944 },
+        "mastery": 24750,
+        "repeatFee": 5000,
+        "secondWeek": 51
+      }
+    },
+    {
+      "market": 634,
+      "focus": "sintesi",
+      "difficulty": "standard",
+      "old": { "expected": 75, "first": { "week": 75, "skill": 4, "cost": 32000, "salary": 6944 } },
+      "rotating": { "expected": 55, "first": { "week": 55, "skill": 3, "cost": 26000, "salary": 6510 } },
+      "targeted": {
+        "recruiter": 26000,
+        "tech": 75000,
+        "office": 77000,
+        "initial": 178000,
+        "weekly": 9325,
+        "requested": 46,
+        "fee": 8000,
+        "first": { "week": 47, "skill": 4, "cost": 32000, "salary": 6944 },
+        "mastery": 24750,
+        "repeatFee": 5000,
+        "secondWeek": 51
+      }
+    },
+    {
+      "market": 671,
+      "focus": "biologici",
+      "difficulty": "sfida",
+      "old": { "expected": 75, "first": { "week": 75, "skill": 2, "cost": 20000, "salary": 6076 } },
+      "rotating": { "expected": 55, "first": { "week": 55, "skill": 4, "cost": 32000, "salary": 6944 } },
+      "targeted": {
+        "recruiter": 26000,
+        "tech": 75000,
+        "office": 77000,
+        "initial": 178000,
+        "weekly": 9325,
+        "requested": 46,
+        "fee": 8000,
+        "first": { "week": 47, "skill": 4, "cost": 32000, "salary": 6944 },
+        "mastery": 24750,
+        "repeatFee": 5000,
+        "secondWeek": 51
+      }
+    },
+    {
+      "market": 708,
+      "focus": "biologici",
+      "difficulty": "standard",
+      "old": { "expected": 75, "first": { "week": 75, "skill": 4, "cost": 32000, "salary": 6944 } },
+      "rotating": { "expected": 55, "first": { "week": 55, "skill": 4, "cost": 32000, "salary": 6944 } },
+      "targeted": {
+        "recruiter": 26000,
+        "tech": 75000,
+        "office": 77000,
+        "initial": 178000,
+        "weekly": 9325,
+        "requested": 46,
+        "fee": 8000,
+        "first": { "week": 47, "skill": 5, "cost": 38000, "salary": 7378 },
+        "mastery": 24750,
+        "repeatFee": 5000,
+        "secondWeek": 51
+      }
+    },
+    {
+      "market": 745,
+      "focus": "sintesi",
+      "difficulty": "sfida",
+      "old": { "expected": 75, "first": { "week": 75, "skill": 4, "cost": 32000, "salary": 6944 } },
+      "rotating": { "expected": 55, "first": { "week": 55, "skill": 3, "cost": 26000, "salary": 6510 } },
+      "targeted": {
+        "recruiter": 38000,
+        "tech": 75000,
+        "office": 77000,
+        "initial": 190000,
+        "weekly": 10375,
+        "requested": 46,
+        "fee": 8000,
+        "first": { "week": 47, "skill": 4, "cost": 32000, "salary": 6944 },
+        "mastery": 24750,
+        "repeatFee": 5000,
+        "secondWeek": 51
+      }
+    }
+  ]
+}
