@@ -10,6 +10,14 @@ La [roadmap v3.2](ROADMAP_GAMEPLAY_V32.md) governa l’ordine. Le seguenti sono 
 4. I concorrenti attivi seguono intenti riconoscibili e capacità limitate. Il ritiro di un rivale interrompe le pressioni future. Il Diario conserva i fatti passati. La Gazzetta e la Radio derivano dai risultati e non fanno avanzare il gioco.
 5. Le persone e gli spazi mostrano l’effetto delle scelte. Un giocatore può arrivare alla prima stella senza aprire un profilo, leggere il giornale, microgestire le relazioni o conoscere il settore. Gli approfondimenti offrono scelte ulteriori. La storia nasce da una decisione, da un vincolo e dalla possibilità di reagire.
 
+## WORLD.4a · L’inverno della Riviera
+
+**Quanto mi conviene comprare prima del rincaro?** Dopo la prima consegna e in presenza di un mercato locale, ogni anno a S38 arriva un avviso. Per cinque settimane puoi acquistare fino a sei unità di materiale base in un solo gesto. È merce ordinaria. Il prossimo lotto può consumarla subito. Aspettare tiene liberi denaro e spazio. Gli acquisti ordinari rimangono disponibili.
+
+Il prezzo del materiale base sale del 20% o del 35% a S43–54. Se esiste un rincaro maggiore vale quello, con gli sconti già guadagnati. Le forniture prenotate conservano il prezzo. Tra S43 e S59 può crescere la richiesta di prodotti per infezioni e disturbi respiratori. Il picco stagionale dura da S49 a S54. Lo Studio usa solo informazioni pubblicate. Gli altri prodotti continuano il proprio ciclo.
+
+Se un’offerta urgente compete con un cliente abituale, confronta la consegna stimata con la promessa. Puoi rinunciare, firmare o cambiare la sequenza a fine lotto. A S60 confronta le consegne effettive e la spesa aggiuntiva nel [resoconto](implementation/WORLD.4a.md). Non sono previsti premi automatici. Le partite senza prodotti propri partecipano con gli acquisti e le consegne ai clienti. Nessuna penalità retroattiva.
+
 ## M5b.3b · Quante confezioni preparare?
 
 [Scenari di mercato](implementation/M5b.3b.md) riusa lo Studio sviluppo prodotti del campus esteso. Con un prodotto già in vendita, il giocatore può dedicare una settimana di uno scienziato al confronto fra tre prezzi. Il Proiettore costa 42.000 €, richiede 1 kW e 700 € a settimana. L’Archivio ipotesi è facoltativo. Lo Studio può occuparsi di una sola analisi alla volta. Una pausa, la mancanza di corrente o l’assenza del ricercatore rinviano l’esito.

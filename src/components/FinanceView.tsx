@@ -1,3 +1,4 @@
+import { WinterArchive } from "./atelier/WinterPanel";
 import {CampusBadge} from "./atelier/CampusBadge";
 import {deliverySummary,paymentBreakdown} from "@/tycoon/engine/contractJourney";
 import {RescueButton} from "./atelier/CampusDistress";
@@ -495,6 +496,7 @@ export function FinanceView({ game, apply, productId,onStudy,reset, onDeliveries
       {/* SUBTAB 4: RIVALI & MERCATO (M&A) */}
       {subTab === "mna" && (
         <div className="book-extra grid gap-3" data-testid="finance-mna">
+          <WinterArchive game={game} apply={apply} onRush={onOffer}/>
           {/* Products & Pricing */}
           <div className="rd-market">
             <h3>I tuoi farmaci</h3>

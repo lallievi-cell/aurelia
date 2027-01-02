@@ -8,7 +8,7 @@ import { pathToFileURL } from "node:url";
 import { load } from "./aurelia-test-loader.mjs";
 import { operate } from "./eco1a-fixture.mjs";
 import { ok, room } from "./m5b2c-fixture.mjs";
-import { campaign } from "./world3a-fixture.mjs";
+import { legacyApproval } from "./world3a-fixture.mjs";
 
 const m = load("src/tycoon/model.ts");
 const { withoutFloating } = load("src/tycoon/floating.ts");
@@ -116,7 +116,7 @@ function observe(g, requested, sold) {
 }
 
 export function demo() {
-  const { approved } = campaign(42);
+  const approved = legacyApproval();
   return withoutFloating(() => {
     const start = build(approved);
     const { ready, analyst } = prepare(start);

@@ -2,7 +2,7 @@
 // Reopen genuine saves from a single Classica campaign. No edited resources,
 // outcomes, technology, staff, times, demand or random draws.
 import assert from "node:assert/strict";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { load } from "./aurelia-test-loader.mjs";
@@ -105,4 +105,11 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
     writeFileSync(join(out, name + ".json"), JSON.stringify(g));
     console.log(g.marketSeed, name, g.week, g.cash, g.pipeline[0]?.code, g.products[0]?.stock);
   }
+}
+
+// The actual pre-WORLD.4a save (market 42, S150, PR #369). No retroactive
+// notice at S142. New seasonal campaigns are exercised by world4a-demand.
+export function legacyApproval() {
+  const file = new URL("./fixtures/world3a-approval-s150.json", import.meta.url);
+  return m.normalize(JSON.parse(readFileSync(file, "utf8")));
 }

@@ -44,7 +44,9 @@
 
 **[M5b.3b · Scenari di mercato](implementation/M5b.3b.md)** · In Bilancio → Mercato, confronta le richieste a tre prezzi e decidi se rifornire il magazzino. Lo Studio impiega uno scienziato per una settimana. Le sei osservazioni successive mostrano anche le richieste perse. [Prova in campagna](implementation/m5b3b/partita.md) · [Misure su 20 mercati](implementation/m5b3b/economia.md).
 
-**Prossimo passaggio · WORLD.4a.** Un avviso con anticipo utile, una scelta fra capacità e scorte, un picco di domanda e un rientro con effetti verificabili. [Sequenza e prove](ROADMAP_GAMEPLAY_V32.md#world4--stagioni-e-crisi-con-un-inizio-e-una-fine).
+**[WORLD.4a · L’inverno della Riviera](implementation/WORLD.4a.md)** · Il campus riceve un avviso a S38. Puoi anticipare l’acquisto del materiale base o aspettare. A S50, nel [mercato 227](implementation/world4a/economia.md), una linea sola deve servire Nara e Quill. L’ordine di consegna cambia la cassa finale di 48.010 €. In un altro mercato il cambio provoca una penale.
+
+**Prossimo passaggio · WORLD.4b.** [Verifica stagionale](ROADMAP_GAMEPLAY_V32.md#world4--stagioni-e-crisi-con-un-inizio-e-una-fine) su due prodotti, capacità e cassa limitate. Poi L3 e L4.
 
 **Catalogo con R7** · [55 tecnologie, 33 stanze, 109 attrezzature e 60 arredi](CONTENT_INVENTORY.md), tre scenari da tre stelle e Sandbox. Per la campagna a 75 nodi e 38 stanze rimangono 20 tecnologie e 5 stanze.
 
