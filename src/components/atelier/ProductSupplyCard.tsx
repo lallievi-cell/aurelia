@@ -1,3 +1,4 @@
+import { pharmacyStatus, pharmacyTarget } from "@/tycoon/engine/pharmacy";
 import { MarketStudyPanel } from "./MarketStudyPanel";
 import {
   TARGET_STOCK_PRESETS,
@@ -51,7 +52,10 @@ export function ProductSupplyCard({
   const otherHigh = stalled && showPricing && game.products.find(
     (other) => other.id !== product.id && other.price > productPriceLimit(game, other),
   );
-  const pct = info.targetStock > 0 ? Math.min(100, Math.round((info.stock / info.targetStock) * 100)) : 0;
+  const pickup = pharmacyStatus(game);
+  const collecting = pickup?.product.id === product.id && pickup.next;
+  const target = collecting ? pharmacyTarget(game, product, info.weeklyDemand) : info.targetStock;
+  const pct = target > 0 ? Math.min(100, Math.round((info.stock / target) * 100)) : 0;
   const statusTone =
     stalled || (info.stock === 0 && info.mode === "inhouse")
       ? "bg-[#fae1dc] text-[#922c1d]"
@@ -61,7 +65,7 @@ export function ProductSupplyCard({
           ? "bg-[#e7eff5] text-[#24597c]"
           : info.mode === "outsource"
             ? "bg-[#f4efe1] text-[#6d582b]"
-            : info.lowStock
+            : info.lowStock || (collecting && info.stock < target)
               ? "bg-[#fbf0d7] text-[#7a4d11]"
               : "bg-[#e8f0ec] text-[#284f48]";
   const statusLabel = stalled ? (pulse ? "Quota a zero" : "Nessuna domanda") :
@@ -73,7 +77,7 @@ export function ProductSupplyCard({
           ? "Lotto in coda"
           : info.mode === "outsource"
             ? "Produzione esterna"
-            : info.lowStock
+            : collecting && info.stock < target ? "Da rifornire" : info.lowStock
               ? "Scorta bassa"
               : "Scorta coperta";
 
@@ -228,21 +232,25 @@ export function ProductSupplyCard({
       </div>
 
       {!showPricing && market}
+      {collecting && pickup && <div data-testid="product-pickup" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-950">
+        <strong>Farmacie · {pickup.terms.units} confezioni a S{pickup.next}</strong>
+        <p>Ritiro dopo le vendite. {info.mode==="outsource"?"Il terzista non rifornisce il magazzino.":`Soglia temporanea di riordino · ${target} unità.`}</p>
+      </div>}
       {/* Stock bar & compact metrics */}
       <div className="grid gap-1.5">
         <div className="flex items-baseline justify-between gap-2 text-xs">
           <span className="text-mist">Scorte disponibili</span>
           <strong className="whitespace-nowrap text-ink">
-            {info.stock} / {info.targetStock} unità
+            {info.stock} / {target} unità
           </strong>
         </div>
         <div
           role="progressbar"
           aria-label={`Scorte ${product.code}`}
           aria-valuemin={0}
-          aria-valuemax={Math.max(info.targetStock, info.stock, 1)}
+          aria-valuemax={Math.max(target, info.stock, 1)}
           aria-valuenow={info.stock}
-          aria-valuetext={`${info.stock} unità in scorta su soglia ${info.targetStock}`}
+          aria-valuetext={`${info.stock} unità in scorta su soglia ${target}`}
           className="h-2 overflow-hidden rounded-full bg-[#e3ece8]"
         >
           <div
@@ -250,7 +258,7 @@ export function ProductSupplyCard({
               "h-full rounded-full transition-all " +
               (info.stock === 0 && info.mode === "inhouse"
                 ? "bg-[#b34b43]"
-                : info.lowStock
+                : info.lowStock || (collecting && info.stock < target)
                   ? "bg-[#cf922e]"
                   : "bg-[#1f7d65]")
             }

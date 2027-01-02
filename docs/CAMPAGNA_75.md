@@ -6,7 +6,7 @@
 
 [Decisioni, interfaccia e prove per fase](ROADMAP_GAMEPLAY_V32.md). WORLD riusa le tecnologie esistenti o previste. I 24–30 clienti sono una proposta di varietà progressiva dopo la prova dei primi dieci. Il numero di clienti non aumenta quello dei nodi.
 
-**Base integrata [M5b.3b, #369](https://github.com/lallievi-cell/aurelia/pull/369)** · 55 tecnologie, 33 stanze e 109 attrezzature. [WORLD.4a](implementation/WORLD.4a.md) usa strumenti esistenti. L’officina, Campus in crescita e Fabbrica in fermento hanno nove stelle complessive. Sandbox resta separata. Il completamento delle tre mappe e i successivi tre campus restano da realizzare.
+**Base integrata [WORLD.4a, #370](https://github.com/lallievi-cell/aurelia/pull/370)** · 55 tecnologie, 33 stanze e 109 attrezzature. [WORLD.4b](implementation/WORLD.4b.md) aggiunge una scelta sul mercato invernale. I conteggi restano invariati. Prossimo sblocco L3, seguito da L4.
 
 **Prima del nuovo contenuto** · [UX8.4](implementation/UX8.4.md) chiarisce i nove obiettivi e i 18 traguardi aziendali. [UX8.5](implementation/UX8.5-campagna.md) prova i tre campus in sequenza. [UX8.7](implementation/UX8.7-carriera.md) verifica 60 carriere e il trasferimento in uno spazio vuoto. In Sfida il credito può anticipare l’ultima stella senza lasciare cassa sufficiente al rimborso immediato. In M5b.2 misurare anche il debito residuo. Mantenere separati il confronto sulle politiche P3 e P4 e il collaudo umano, ancora pendente.
 
@@ -23,7 +23,7 @@
 | [M5b.3a · Q3](implementation/M5b.3a.md) | Confronti i controlli previsti e deleghi i lotti specialistici | 54 / 33 |
 | [M5b.3b · R7 con WORLD.3c](implementation/M5b.3b.md) | Stimi la domanda nello Studio e poi misuri l'errore | 55 / 33 |
 | [WORLD.4a](implementation/WORLD.4a.md) | Attraversi il primo inverno con scorte e commesse reali, anche senza R7 | 55 / 33 |
-| WORLD.4b | Confrontare l’uso della linea con prodotti propri e poco capitale | 55 / 33 |
+| [WORLD.4b](implementation/WORLD.4b.md) | Scegli quali confezioni destinare alle farmacie, quanto rischiare nel trasporto e se lasciare libera la linea | 55 / 33 |
 | M5b.4 · L3, L4 | Tenere scorte vicino alle linee e unire spedizioni senza doppio consumo | 57 / 34 |
 | WORLD.5 e WORLD.6 | Rispondere a una mossa rivale e ritrovare la storia nella Gazzetta | 57 / 34 |
 | M5c.1 · P5, Q5 | Dedicare una linea e distribuire i carichi di controllo | 59 / 35 |

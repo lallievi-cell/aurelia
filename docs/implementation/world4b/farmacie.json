@@ -1,0 +1,4338 @@
+[
+  {
+    "seed": 42,
+    "week": 246,
+    "level": "mild",
+    "district": "Farmacie di Valchiara",
+    "stock": [
+      35,
+      34
+    ],
+    "terms": [
+      {
+        "title": "Funivia",
+        "dates": [
+          253
+        ],
+        "units": 48,
+        "price": 912000,
+        "fee": 340000
+      },
+      {
+        "title": "Due navette",
+        "dates": [
+          255,
+          262
+        ],
+        "units": 28,
+        "price": 280000,
+        "fee": 240000
+      }
+    ],
+    "winner22": "departure",
+    "winner30": "departure",
+    "results": [
+      {
+        "plan": "skip",
+        "code": null,
+        "available": [],
+        "plus22": {
+          "cash": 7243040,
+          "min": 24039488,
+          "profit": 7243040,
+          "materials": 460360,
+          "penalties": 0,
+          "received": 0,
+          "cost": 0,
+          "regularSales": 6882634,
+          "clientRevenue": 3403808,
+          "other": 0,
+          "missed": 0,
+          "late": 0,
+          "delivered": 13,
+          "stock": [
+            55,
+            54
+          ],
+          "queued": 1
+        },
+        "plus30": {
+          "cash": 9525672,
+          "min": 24039488,
+          "profit": 9525672,
+          "materials": 576760,
+          "penalties": 0,
+          "received": 0,
+          "cost": 0,
+          "regularSales": 8934578,
+          "clientRevenue": 4690184,
+          "other": 0,
+          "missed": 0,
+          "late": 0,
+          "delivered": 13,
+          "stock": [
+            39,
+            38
+          ],
+          "queued": 1
+        }
+      },
+      {
+        "plan": "departure",
+        "code": "AUR-140",
+        "available": [
+          53
+        ],
+        "plus22": {
+          "cash": 7673714,
+          "min": 23699488,
+          "profit": 7673714,
+          "materials": 533880,
+          "penalties": 0,
+          "received": 912000,
+          "cost": 340000,
+          "regularSales": 6882634,
+          "clientRevenue": 3336002,
+          "other": 340000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 11,
+          "stock": [
+            39,
+            54
+          ],
+          "queued": 1
+        },
+        "plus30": {
+          "cash": 9912417,
+          "min": 23699488,
+          "profit": 9912417,
+          "materials": 630880,
+          "penalties": 0,
+          "received": 912000,
+          "cost": 340000,
+          "regularSales": 8934578,
+          "clientRevenue": 4559049,
+          "other": 340000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 11,
+          "stock": [
+            23,
+            38
+          ],
+          "queued": 2
+        }
+      },
+      {
+        "plan": "rounds",
+        "code": "AUR-140",
+        "available": [
+          49,
+          39
+        ],
+        "plus22": {
+          "cash": 7346784,
+          "min": 23799488,
+          "profit": 7346784,
+          "materials": 532320,
+          "penalties": 0,
+          "received": 560000,
+          "cost": 240000,
+          "regularSales": 6882634,
+          "clientRevenue": 3259512,
+          "other": 240000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 11,
+          "stock": [
+            31,
+            54
+          ],
+          "queued": 1
+        },
+        "plus30": {
+          "cash": 9352409,
+          "min": 23799488,
+          "profit": 9352409,
+          "materials": 643120,
+          "penalties": 0,
+          "received": 560000,
+          "cost": 240000,
+          "regularSales": 8934578,
+          "clientRevenue": 4263281,
+          "other": 240000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 11,
+          "stock": [
+            47,
+            38
+          ],
+          "queued": 1
+        }
+      },
+      {
+        "plan": "departure",
+        "code": "AUR-141",
+        "available": [
+          52
+        ],
+        "plus22": {
+          "cash": 7673714,
+          "min": 23699488,
+          "profit": 7673714,
+          "materials": 533880,
+          "penalties": 0,
+          "received": 912000,
+          "cost": 340000,
+          "regularSales": 6882634,
+          "clientRevenue": 3336002,
+          "other": 340000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 11,
+          "stock": [
+            55,
+            38
+          ],
+          "queued": 1
+        },
+        "plus30": {
+          "cash": 9912417,
+          "min": 23699488,
+          "profit": 9912417,
+          "materials": 630880,
+          "penalties": 0,
+          "received": 912000,
+          "cost": 340000,
+          "regularSales": 8934578,
+          "clientRevenue": 4559049,
+          "other": 340000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 11,
+          "stock": [
+            39,
+            22
+          ],
+          "queued": 2
+        }
+      },
+      {
+        "plan": "rounds",
+        "code": "AUR-141",
+        "available": [
+          48,
+          38
+        ],
+        "plus22": {
+          "cash": 7346784,
+          "min": 23799488,
+          "profit": 7346784,
+          "materials": 532320,
+          "penalties": 0,
+          "received": 560000,
+          "cost": 240000,
+          "regularSales": 6882634,
+          "clientRevenue": 3259512,
+          "other": 240000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 11,
+          "stock": [
+            55,
+            30
+          ],
+          "queued": 1
+        },
+        "plus30": {
+          "cash": 9352409,
+          "min": 23799488,
+          "profit": 9352409,
+          "materials": 643120,
+          "penalties": 0,
+          "received": 560000,
+          "cost": 240000,
+          "regularSales": 8934578,
+          "clientRevenue": 4263281,
+          "other": 240000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 11,
+          "stock": [
+            39,
+            46
+          ],
+          "queued": 1
+        }
+      }
+    ]
+  },
+  {
+    "seed": 79,
+    "failed": 2
+  },
+  {
+    "seed": 116,
+    "failed": 1
+  },
+  {
+    "seed": 153,
+    "week": 246,
+    "level": "strong",
+    "district": "Farmacie della Riviera",
+    "stock": [
+      30,
+      28
+    ],
+    "terms": [
+      {
+        "title": "Treno diretto",
+        "dates": [
+          253
+        ],
+        "units": 64,
+        "price": 960000,
+        "fee": 340000
+      },
+      {
+        "title": "Due furgoni",
+        "dates": [
+          254,
+          262
+        ],
+        "units": 36,
+        "price": 504000,
+        "fee": 240000
+      }
+    ],
+    "winner22": "rounds",
+    "winner30": "rounds",
+    "results": [
+      {
+        "plan": "skip",
+        "code": null,
+        "available": [],
+        "plus22": {
+          "cash": 7922872,
+          "min": 22034112,
+          "profit": 7922872,
+          "materials": 444860,
+          "penalties": 0,
+          "received": 0,
+          "cost": 0,
+          "regularSales": 7608342,
+          "clientRevenue": 3330618,
+          "other": 0,
+          "missed": 0,
+          "late": 0,
+          "delivered": 14,
+          "stock": [
+            47,
+            45
+          ],
+          "queued": 1
+        },
+        "plus30": {
+          "cash": 10289280,
+          "min": 22034112,
+          "profit": 10289280,
+          "materials": 506860,
+          "penalties": 0,
+          "received": 0,
+          "cost": 0,
+          "regularSales": 10144614,
+          "clientRevenue": 4157746,
+          "other": 0,
+          "missed": 0,
+          "late": 0,
+          "delivered": 14,
+          "stock": [
+            31,
+            29
+          ],
+          "queued": 1
+        }
+      },
+      {
+        "plan": "departure",
+        "code": "AUR-140",
+        "available": [
+          16
+        ],
+        "plus22": {
+          "cash": 7582872,
+          "min": 21694112,
+          "profit": 7582872,
+          "materials": 444860,
+          "penalties": 0,
+          "received": 0,
+          "cost": 340000,
+          "regularSales": 7608342,
+          "clientRevenue": 3330618,
+          "other": 340000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 14,
+          "stock": [
+            47,
+            45
+          ],
+          "queued": 1
+        },
+        "plus30": {
+          "cash": 9949280,
+          "min": 21694112,
+          "profit": 9949280,
+          "materials": 506860,
+          "penalties": 0,
+          "received": 0,
+          "cost": 340000,
+          "regularSales": 10144614,
+          "clientRevenue": 4157746,
+          "other": 340000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 14,
+          "stock": [
+            31,
+            29
+          ],
+          "queued": 1
+        }
+      },
+      {
+        "plan": "rounds",
+        "code": "AUR-140",
+        "available": [
+          46,
+          55
+        ],
+        "plus22": {
+          "cash": 8022368,
+          "min": 21794112,
+          "profit": 8022368,
+          "materials": 496250,
+          "penalties": 0,
+          "received": 1008000,
+          "cost": 240000,
+          "regularSales": 7608342,
+          "clientRevenue": 2713504,
+          "other": 240000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 12,
+          "stock": [
+            39,
+            45
+          ],
+          "queued": 1
+        },
+        "plus30": {
+          "cash": 10969031,
+          "min": 21794112,
+          "profit": 10969031,
+          "materials": 593250,
+          "penalties": 0,
+          "received": 1008000,
+          "cost": 240000,
+          "regularSales": 10144614,
+          "clientRevenue": 4155887,
+          "other": 240000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 12,
+          "stock": [
+            23,
+            29
+          ],
+          "queued": 2
+        }
+      },
+      {
+        "plan": "departure",
+        "code": "AUR-141",
+        "available": [
+          46
+        ],
+        "plus22": {
+          "cash": 7469343,
+          "min": 21694112,
+          "profit": 7469343,
+          "materials": 444860,
+          "penalties": 0,
+          "received": 0,
+          "cost": 340000,
+          "regularSales": 7608342,
+          "clientRevenue": 3217089,
+          "other": 340000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 14,
+          "stock": [
+            47,
+            45
+          ],
+          "queued": 1
+        },
+        "plus30": {
+          "cash": 9772649,
+          "min": 21694112,
+          "profit": 9772649,
+          "materials": 514660,
+          "penalties": 0,
+          "received": 0,
+          "cost": 340000,
+          "regularSales": 10144614,
+          "clientRevenue": 3988915,
+          "other": 340000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 14,
+          "stock": [
+            31,
+            29
+          ],
+          "queued": 1
+        }
+      },
+      {
+        "plan": "rounds",
+        "code": "AUR-141",
+        "available": [
+          44,
+          53
+        ],
+        "plus22": {
+          "cash": 7959039,
+          "min": 21794112,
+          "profit": 7959039,
+          "materials": 496250,
+          "penalties": 0,
+          "received": 1008000,
+          "cost": 240000,
+          "regularSales": 7608342,
+          "clientRevenue": 2650175,
+          "other": 240000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 12,
+          "stock": [
+            47,
+            37
+          ],
+          "queued": 1
+        },
+        "plus30": {
+          "cash": 10609237,
+          "min": 21794112,
+          "profit": 10609237,
+          "materials": 607050,
+          "penalties": 0,
+          "received": 1008000,
+          "cost": 240000,
+          "regularSales": 10144614,
+          "clientRevenue": 3809893,
+          "other": 240000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 12,
+          "stock": [
+            31,
+            53
+          ],
+          "queued": 1
+        }
+      }
+    ]
+  },
+  {
+    "seed": 190,
+    "week": 246,
+    "level": "strong",
+    "district": "Farmacie della Riviera",
+    "stock": [
+      43,
+      52
+    ],
+    "terms": [
+      {
+        "title": "Treno diretto",
+        "dates": [
+          255
+        ],
+        "units": 64,
+        "price": 1216000,
+        "fee": 340000
+      },
+      {
+        "title": "Due furgoni",
+        "dates": [
+          255,
+          262
+        ],
+        "units": 28,
+        "price": 280000,
+        "fee": 240000
+      }
+    ],
+    "winner22": "departure",
+    "winner30": "departure",
+    "results": [
+      {
+        "plan": "skip",
+        "code": null,
+        "available": [],
+        "plus22": {
+          "cash": 8375363,
+          "min": 24583094,
+          "profit": 8375363,
+          "materials": 417940,
+          "penalties": 0,
+          "received": 0,
+          "cost": 0,
+          "regularSales": 7570896,
+          "clientRevenue": 3816999,
+          "other": 0,
+          "missed": 0,
+          "late": 0,
+          "delivered": 12,
+          "stock": [
+            28,
+            37
+          ],
+          "queued": 2
+        },
+        "plus30": {
+          "cash": 11156977,
+          "min": 24583094,
+          "profit": 11156977,
+          "materials": 581340,
+          "penalties": 0,
+          "received": 0,
+          "cost": 0,
+          "regularSales": 10193008,
+          "clientRevenue": 5083389,
+          "other": 0,
+          "missed": 0,
+          "late": 0,
+          "delivered": 12,
+          "stock": [
+            44,
+            53
+          ],
+          "queued": 1
+        }
+      },
+      {
+        "plan": "departure",
+        "code": "AUR-140",
+        "available": [
+          57
+        ],
+        "plus22": {
+          "cash": 8117893,
+          "min": 24243094,
+          "profit": 8117893,
+          "materials": 470060,
+          "penalties": 0,
+          "received": 0,
+          "cost": 340000,
+          "regularSales": 7570896,
+          "clientRevenue": 3951649,
+          "other": 340000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 12,
+          "stock": [
+            60,
+            37
+          ],
+          "queued": 1
+        },
+        "plus30": {
+          "cash": 11034609,
+          "min": 24243094,
+          "profit": 11034609,
+          "materials": 658460,
+          "penalties": 0,
+          "received": 0,
+          "cost": 340000,
+          "regularSales": 10193008,
+          "clientRevenue": 5378141,
+          "other": 340000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 12,
+          "stock": [
+            44,
+            53
+          ],
+          "queued": 1
+        }
+      },
+      {
+        "plan": "rounds",
+        "code": "AUR-140",
+        "available": [
+          25,
+          40
+        ],
+        "plus22": {
+          "cash": 8154580,
+          "min": 24343094,
+          "profit": 8154580,
+          "materials": 431740,
+          "penalties": 0,
+          "received": 280000,
+          "cost": 240000,
+          "regularSales": 7570896,
+          "clientRevenue": 3570016,
+          "other": 240000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 11,
+          "stock": [
+            32,
+            37
+          ],
+          "queued": 1
+        },
+        "plus30": {
+          "cash": 10916593,
+          "min": 24343094,
+          "profit": 10916593,
+          "materials": 614540,
+          "penalties": 0,
+          "received": 280000,
+          "cost": 240000,
+          "regularSales": 10193008,
+          "clientRevenue": 4836205,
+          "other": 240000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 11,
+          "stock": [
+            48,
+            53
+          ],
+          "queued": 1
+        }
+      },
+      {
+        "plan": "departure",
+        "code": "AUR-141",
+        "available": [
+          66
+        ],
+        "plus22": {
+          "cash": 8910862,
+          "min": 24243094,
+          "profit": 8910862,
+          "materials": 486590,
+          "penalties": 0,
+          "received": 1216000,
+          "cost": 340000,
+          "regularSales": 7404354,
+          "clientRevenue": 3711690,
+          "other": 340000,
+          "missed": 2,
+          "late": 0,
+          "delivered": 11,
+          "stock": [
+            28,
+            39
+          ],
+          "queued": 2
+        },
+        "plus30": {
+          "cash": 11487982,
+          "min": 24243094,
+          "profit": 11487982,
+          "materials": 667590,
+          "penalties": 0,
+          "received": 1216000,
+          "cost": 340000,
+          "regularSales": 9999742,
+          "clientRevenue": 4817910,
+          "other": 340000,
+          "missed": 2,
+          "late": 0,
+          "delivered": 11,
+          "stock": [
+            44,
+            55
+          ],
+          "queued": 1
+        }
+      },
+      {
+        "plan": "rounds",
+        "code": "AUR-141",
+        "available": [
+          34,
+          53
+        ],
+        "plus22": {
+          "cash": 8051458,
+          "min": 24343094,
+          "profit": 8051458,
+          "materials": 452810,
+          "penalties": 0,
+          "received": 560000,
+          "cost": 240000,
+          "regularSales": 7570896,
+          "clientRevenue": 3207964,
+          "other": 240000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 10,
+          "stock": [
+            60,
+            45
+          ],
+          "queued": 2
+        },
+        "plus30": {
+          "cash": 11350477,
+          "min": 24343094,
+          "profit": 11350477,
+          "materials": 608010,
+          "penalties": 0,
+          "received": 560000,
+          "cost": 240000,
+          "regularSales": 10193008,
+          "clientRevenue": 4983559,
+          "other": 240000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 10,
+          "stock": [
+            44,
+            29
+          ],
+          "queued": 2
+        }
+      }
+    ]
+  },
+  {
+    "seed": 227,
+    "week": 246,
+    "level": "strong",
+    "district": "Farmacie delle Isole",
+    "stock": [
+      33,
+      50
+    ],
+    "terms": [
+      {
+        "title": "Traghetto",
+        "dates": [
+          253
+        ],
+        "units": 48,
+        "price": 720000,
+        "fee": 340000
+      },
+      {
+        "title": "Due battelli",
+        "dates": [
+          255,
+          262
+        ],
+        "units": 32,
+        "price": 448000,
+        "fee": 240000
+      }
+    ],
+    "winner22": "rounds",
+    "winner30": "rounds",
+    "results": [
+      {
+        "plan": "skip",
+        "code": null,
+        "available": [],
+        "plus22": {
+          "cash": 8484937,
+          "min": 24509563,
+          "profit": 8484937,
+          "materials": 486730,
+          "penalties": 0,
+          "received": 0,
+          "cost": 0,
+          "regularSales": 7548712,
+          "clientRevenue": 4002015,
+          "other": 0,
+          "missed": 0,
+          "late": 0,
+          "delivered": 13,
+          "stock": [
+            50,
+            35
+          ],
+          "queued": 1
+        },
+        "plus30": {
+          "cash": 11553154,
+          "min": 24509563,
+          "profit": 11553154,
+          "materials": 640130,
+          "penalties": 0,
+          "received": 0,
+          "cost": 0,
+          "regularSales": 10107106,
+          "clientRevenue": 5603078,
+          "other": 0,
+          "missed": 0,
+          "late": 0,
+          "delivered": 13,
+          "stock": [
+            34,
+            51
+          ],
+          "queued": 1
+        }
+      },
+      {
+        "plan": "departure",
+        "code": "AUR-140",
+        "available": [
+          51
+        ],
+        "plus22": {
+          "cash": 8494415,
+          "min": 24169563,
+          "profit": 8494415,
+          "materials": 511450,
+          "penalties": 0,
+          "received": 720000,
+          "cost": 340000,
+          "regularSales": 7467903,
+          "clientRevenue": 3737022,
+          "other": 340000,
+          "missed": 1,
+          "late": 0,
+          "delivered": 12,
+          "stock": [
+            35,
+            35
+          ],
+          "queued": 1
+        },
+        "plus30": {
+          "cash": 11345081,
+          "min": 24169563,
+          "profit": 11345081,
+          "materials": 694250,
+          "penalties": 0,
+          "received": 720000,
+          "cost": 340000,
+          "regularSales": 10012123,
+          "clientRevenue": 5164108,
+          "other": 340000,
+          "missed": 1,
+          "late": 0,
+          "delivered": 12,
+          "stock": [
+            51,
+            51
+          ],
+          "queued": 1
+        }
+      },
+      {
+        "plan": "rounds",
+        "code": "AUR-140",
+        "available": [
+          47,
+          62
+        ],
+        "plus22": {
+          "cash": 8490701,
+          "min": 24269563,
+          "profit": 8490701,
+          "materials": 505850,
+          "penalties": 0,
+          "received": 896000,
+          "cost": 240000,
+          "regularSales": 7548712,
+          "clientRevenue": 3370899,
+          "other": 240000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 11,
+          "stock": [
+            50,
+            35
+          ],
+          "queued": 1
+        },
+        "plus30": {
+          "cash": 11395152,
+          "min": 24269563,
+          "profit": 11395152,
+          "materials": 659250,
+          "penalties": 0,
+          "received": 896000,
+          "cost": 240000,
+          "regularSales": 10107106,
+          "clientRevenue": 4808196,
+          "other": 240000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 11,
+          "stock": [
+            34,
+            51
+          ],
+          "queued": 1
+        }
+      },
+      {
+        "plan": "departure",
+        "code": "AUR-141",
+        "available": [
+          68
+        ],
+        "plus22": {
+          "cash": 8271651,
+          "min": 24169563,
+          "profit": 8271651,
+          "materials": 522520,
+          "penalties": 0,
+          "received": 720000,
+          "cost": 340000,
+          "regularSales": 7548712,
+          "clientRevenue": 3444519,
+          "other": 340000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 11,
+          "stock": [
+            50,
+            51
+          ],
+          "queued": 1
+        },
+        "plus30": {
+          "cash": 11559899,
+          "min": 24169563,
+          "profit": 11559899,
+          "materials": 677720,
+          "penalties": 0,
+          "received": 720000,
+          "cost": 340000,
+          "regularSales": 10107106,
+          "clientRevenue": 5267413,
+          "other": 340000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 11,
+          "stock": [
+            34,
+            35
+          ],
+          "queued": 1
+        }
+      },
+      {
+        "plan": "rounds",
+        "code": "AUR-141",
+        "available": [
+          32,
+          47
+        ],
+        "plus22": {
+          "cash": 8609997,
+          "min": 24269563,
+          "profit": 8609997,
+          "materials": 503120,
+          "penalties": 0,
+          "received": 896000,
+          "cost": 240000,
+          "regularSales": 7548712,
+          "clientRevenue": 3487465,
+          "other": 240000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 11,
+          "stock": [
+            50,
+            35
+          ],
+          "queued": 1
+        },
+        "plus30": {
+          "cash": 11681000,
+          "min": 24269563,
+          "profit": 11681000,
+          "materials": 672120,
+          "penalties": 0,
+          "received": 896000,
+          "cost": 240000,
+          "regularSales": 10107106,
+          "clientRevenue": 5106914,
+          "other": 240000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 11,
+          "stock": [
+            34,
+            51
+          ],
+          "queued": 1
+        }
+      }
+    ]
+  },
+  {
+    "seed": 264,
+    "failed": 2
+  },
+  {
+    "seed": 301,
+    "week": 246,
+    "level": "mild",
+    "district": "Farmacie delle Isole",
+    "stock": [
+      31,
+      30
+    ],
+    "terms": [
+      {
+        "title": "Traghetto",
+        "dates": [
+          254
+        ],
+        "units": 48,
+        "price": 912000,
+        "fee": 340000
+      },
+      {
+        "title": "Due battelli",
+        "dates": [
+          256,
+          262
+        ],
+        "units": 36,
+        "price": 360000,
+        "fee": 240000
+      }
+    ],
+    "winner22": "rounds",
+    "winner30": "rounds",
+    "results": [
+      {
+        "plan": "skip",
+        "code": null,
+        "available": [],
+        "plus22": {
+          "cash": 7562637,
+          "min": 21147602,
+          "profit": 7562637,
+          "materials": 416880,
+          "penalties": 0,
+          "received": 0,
+          "cost": 0,
+          "regularSales": 7055422,
+          "clientRevenue": 3514705,
+          "other": 0,
+          "missed": 0,
+          "late": 0,
+          "delivered": 13,
+          "stock": [
+            51,
+            50
+          ],
+          "queued": 1
+        },
+        "plus30": {
+          "cash": 10408913,
+          "min": 21147602,
+          "profit": 10408913,
+          "materials": 517680,
+          "penalties": 0,
+          "received": 0,
+          "cost": 0,
+          "regularSales": 9610646,
+          "clientRevenue": 4848597,
+          "other": 0,
+          "missed": 0,
+          "late": 0,
+          "delivered": 13,
+          "stock": [
+            35,
+            34
+          ],
+          "queued": 1
+        }
+      },
+      {
+        "plan": "departure",
+        "code": "AUR-140",
+        "available": [
+          47
+        ],
+        "plus22": {
+          "cash": 7332279,
+          "min": 20807602,
+          "profit": 7332279,
+          "materials": 444080,
+          "penalties": 0,
+          "received": 0,
+          "cost": 340000,
+          "regularSales": 7055422,
+          "clientRevenue": 3651547,
+          "other": 340000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 13,
+          "stock": [
+            51,
+            50
+          ],
+          "queued": 1
+        },
+        "plus30": {
+          "cash": 10087514,
+          "min": 20807602,
+          "profit": 10087514,
+          "materials": 529280,
+          "penalties": 0,
+          "received": 0,
+          "cost": 340000,
+          "regularSales": 9610646,
+          "clientRevenue": 4878798,
+          "other": 340000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 13,
+          "stock": [
+            35,
+            34
+          ],
+          "queued": 1
+        }
+      },
+      {
+        "plan": "rounds",
+        "code": "AUR-140",
+        "available": [
+          43,
+          59
+        ],
+        "plus22": {
+          "cash": 7748077,
+          "min": 20907602,
+          "profit": 7748077,
+          "materials": 491960,
+          "penalties": 0,
+          "received": 720000,
+          "cost": 240000,
+          "regularSales": 7055422,
+          "clientRevenue": 3295225,
+          "other": 240000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 11,
+          "stock": [
+            43,
+            50
+          ],
+          "queued": 1
+        },
+        "plus30": {
+          "cash": 10624006,
+          "min": 20907602,
+          "profit": 10624006,
+          "materials": 592760,
+          "penalties": 0,
+          "received": 720000,
+          "cost": 240000,
+          "regularSales": 9610646,
+          "clientRevenue": 4658770,
+          "other": 240000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 11,
+          "stock": [
+            27,
+            34
+          ],
+          "queued": 1
+        }
+      },
+      {
+        "plan": "departure",
+        "code": "AUR-141",
+        "available": [
+          46
+        ],
+        "plus22": {
+          "cash": 7334715,
+          "min": 20807602,
+          "profit": 7334715,
+          "materials": 444080,
+          "penalties": 0,
+          "received": 0,
+          "cost": 340000,
+          "regularSales": 7055422,
+          "clientRevenue": 3653983,
+          "other": 340000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 13,
+          "stock": [
+            51,
+            50
+          ],
+          "queued": 1
+        },
+        "plus30": {
+          "cash": 10370006,
+          "min": 20807602,
+          "profit": 10370006,
+          "materials": 560480,
+          "penalties": 0,
+          "received": 0,
+          "cost": 340000,
+          "regularSales": 9610646,
+          "clientRevenue": 5192490,
+          "other": 340000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 13,
+          "stock": [
+            35,
+            34
+          ],
+          "queued": 1
+        }
+      },
+      {
+        "plan": "rounds",
+        "code": "AUR-141",
+        "available": [
+          42,
+          58
+        ],
+        "plus22": {
+          "cash": 7748077,
+          "min": 20907602,
+          "profit": 7748077,
+          "materials": 491960,
+          "penalties": 0,
+          "received": 720000,
+          "cost": 240000,
+          "regularSales": 7055422,
+          "clientRevenue": 3295225,
+          "other": 240000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 11,
+          "stock": [
+            51,
+            42
+          ],
+          "queued": 1
+        },
+        "plus30": {
+          "cash": 10624006,
+          "min": 20907602,
+          "profit": 10624006,
+          "materials": 592760,
+          "penalties": 0,
+          "received": 720000,
+          "cost": 240000,
+          "regularSales": 9610646,
+          "clientRevenue": 4658770,
+          "other": 240000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 11,
+          "stock": [
+            35,
+            26
+          ],
+          "queued": 1
+        }
+      }
+    ]
+  },
+  {
+    "seed": 338,
+    "week": 298,
+    "level": "mild",
+    "district": "Farmacie della Riviera",
+    "stock": [
+      54,
+      42
+    ],
+    "terms": [
+      {
+        "title": "Treno diretto",
+        "dates": [
+          305
+        ],
+        "units": 48,
+        "price": 720000,
+        "fee": 340000
+      },
+      {
+        "title": "Due furgoni",
+        "dates": [
+          307,
+          314
+        ],
+        "units": 28,
+        "price": 392000,
+        "fee": 240000
+      }
+    ],
+    "winner22": "skip",
+    "winner30": "departure",
+    "results": [
+      {
+        "plan": "skip",
+        "code": null,
+        "available": [],
+        "plus22": {
+          "cash": 6827997,
+          "min": 39159539,
+          "profit": 6827997,
+          "materials": 434330,
+          "penalties": 0,
+          "received": 0,
+          "cost": 0,
+          "regularSales": 5860900,
+          "clientRevenue": 3996019,
+          "other": 0,
+          "missed": 0,
+          "late": 0,
+          "delivered": 15,
+          "stock": [
+            42,
+            30
+          ],
+          "queued": 1
+        },
+        "plus30": {
+          "cash": 8955172,
+          "min": 39159539,
+          "profit": 8955172,
+          "materials": 583910,
+          "penalties": 0,
+          "received": 0,
+          "cost": 0,
+          "regularSales": 7824520,
+          "clientRevenue": 5252642,
+          "other": 0,
+          "missed": 0,
+          "late": 0,
+          "delivered": 15,
+          "stock": [
+            26,
+            46
+          ],
+          "queued": 1
+        }
+      },
+      {
+        "plan": "departure",
+        "code": "AUR-140",
+        "available": [
+          40
+        ],
+        "plus22": {
+          "cash": 6055863,
+          "min": 38819539,
+          "profit": 6055863,
+          "materials": 418730,
+          "penalties": 0,
+          "received": 0,
+          "cost": 340000,
+          "regularSales": 5860900,
+          "clientRevenue": 3548285,
+          "other": 340000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 15,
+          "stock": [
+            42,
+            30
+          ],
+          "queued": 1
+        },
+        "plus30": {
+          "cash": 8107556,
+          "min": 38819539,
+          "profit": 8107556,
+          "materials": 580920,
+          "penalties": 0,
+          "received": 0,
+          "cost": 340000,
+          "regularSales": 7824520,
+          "clientRevenue": 4742036,
+          "other": 340000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 15,
+          "stock": [
+            26,
+            46
+          ],
+          "queued": 1
+        }
+      },
+      {
+        "plan": "rounds",
+        "code": "AUR-140",
+        "available": [
+          36,
+          58
+        ],
+        "plus22": {
+          "cash": 6786912,
+          "min": 38919539,
+          "profit": 6786912,
+          "materials": 460370,
+          "penalties": 0,
+          "received": 784000,
+          "cost": 240000,
+          "regularSales": 5860900,
+          "clientRevenue": 3436974,
+          "other": 240000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 13,
+          "stock": [
+            50,
+            30
+          ],
+          "queued": 1
+        },
+        "plus30": {
+          "cash": 8866885,
+          "min": 38919539,
+          "profit": 8866885,
+          "materials": 603160,
+          "penalties": 0,
+          "received": 784000,
+          "cost": 240000,
+          "regularSales": 7824520,
+          "clientRevenue": 4639605,
+          "other": 240000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 13,
+          "stock": [
+            34,
+            46
+          ],
+          "queued": 1
+        }
+      },
+      {
+        "plan": "departure",
+        "code": "AUR-141",
+        "available": [
+          60
+        ],
+        "plus22": {
+          "cash": 6813829,
+          "min": 38819539,
+          "profit": 6813829,
+          "materials": 464370,
+          "penalties": 0,
+          "received": 720000,
+          "cost": 340000,
+          "regularSales": 5860900,
+          "clientRevenue": 3631891,
+          "other": 340000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 13,
+          "stock": [
+            42,
+            46
+          ],
+          "queued": 1
+        },
+        "plus30": {
+          "cash": 8960482,
+          "min": 38819539,
+          "profit": 8960482,
+          "materials": 634120,
+          "penalties": 0,
+          "received": 720000,
+          "cost": 340000,
+          "regularSales": 7824520,
+          "clientRevenue": 4928162,
+          "other": 340000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 13,
+          "stock": [
+            26,
+            30
+          ],
+          "queued": 1
+        }
+      },
+      {
+        "plan": "rounds",
+        "code": "AUR-141",
+        "available": [
+          56,
+          46
+        ],
+        "plus22": {
+          "cash": 6727541,
+          "min": 38919539,
+          "profit": 6727541,
+          "materials": 460370,
+          "penalties": 0,
+          "received": 784000,
+          "cost": 240000,
+          "regularSales": 5860900,
+          "clientRevenue": 3377603,
+          "other": 240000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 13,
+          "stock": [
+            42,
+            38
+          ],
+          "queued": 1
+        },
+        "plus30": {
+          "cash": 8797611,
+          "min": 38919539,
+          "profit": 8797611,
+          "materials": 622560,
+          "penalties": 0,
+          "received": 784000,
+          "cost": 240000,
+          "regularSales": 7824520,
+          "clientRevenue": 4589731,
+          "other": 240000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 13,
+          "stock": [
+            26,
+            54
+          ],
+          "queued": 1
+        }
+      }
+    ]
+  },
+  {
+    "seed": 375,
+    "week": 246,
+    "level": "strong",
+    "district": "Farmacie delle Isole",
+    "stock": [
+      31,
+      16
+    ],
+    "terms": [
+      {
+        "title": "Traghetto",
+        "dates": [
+          255
+        ],
+        "units": 56,
+        "price": 840000,
+        "fee": 340000
+      },
+      {
+        "title": "Due battelli",
+        "dates": [
+          255,
+          262
+        ],
+        "units": 28,
+        "price": 392000,
+        "fee": 240000
+      }
+    ],
+    "winner22": "rounds",
+    "winner30": "rounds",
+    "results": [
+      {
+        "plan": "skip",
+        "code": null,
+        "available": [],
+        "plus22": {
+          "cash": 8928108,
+          "min": 21059188,
+          "profit": 8928108,
+          "materials": 459000,
+          "penalties": 0,
+          "received": 0,
+          "cost": 0,
+          "regularSales": 8288050,
+          "clientRevenue": 3693386,
+          "other": 0,
+          "missed": 0,
+          "late": 0,
+          "delivered": 12,
+          "stock": [
+            45,
+            30
+          ],
+          "queued": 1
+        },
+        "plus30": {
+          "cash": 12145155,
+          "min": 21059188,
+          "profit": 12145155,
+          "materials": 628000,
+          "penalties": 0,
+          "received": 0,
+          "cost": 0,
+          "regularSales": 10849612,
+          "clientRevenue": 5461263,
+          "other": 0,
+          "missed": 0,
+          "late": 0,
+          "delivered": 12,
+          "stock": [
+            29,
+            46
+          ],
+          "queued": 2
+        }
+      },
+      {
+        "plan": "departure",
+        "code": "AUR-140",
+        "available": [
+          45
+        ],
+        "plus22": {
+          "cash": 8640924,
+          "min": 20719188,
+          "profit": 8640924,
+          "materials": 483860,
+          "penalties": 0,
+          "received": 0,
+          "cost": 340000,
+          "regularSales": 8288050,
+          "clientRevenue": 3771062,
+          "other": 340000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 12,
+          "stock": [
+            45,
+            30
+          ],
+          "queued": 1
+        },
+        "plus30": {
+          "cash": 11845508,
+          "min": 20719188,
+          "profit": 11845508,
+          "materials": 633460,
+          "penalties": 0,
+          "received": 0,
+          "cost": 340000,
+          "regularSales": 10849612,
+          "clientRevenue": 5507076,
+          "other": 340000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 12,
+          "stock": [
+            29,
+            46
+          ],
+          "queued": 2
+        }
+      },
+      {
+        "plan": "rounds",
+        "code": "AUR-140",
+        "available": [
+          45,
+          61
+        ],
+        "plus22": {
+          "cash": 9058135,
+          "min": 20819188,
+          "profit": 9058135,
+          "materials": 508730,
+          "penalties": 0,
+          "received": 784000,
+          "cost": 240000,
+          "regularSales": 8288050,
+          "clientRevenue": 3329143,
+          "other": 240000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 10,
+          "stock": [
+            53,
+            30
+          ],
+          "queued": 1
+        },
+        "plus30": {
+          "cash": 12066649,
+          "min": 20819188,
+          "profit": 12066649,
+          "materials": 646530,
+          "penalties": 0,
+          "received": 784000,
+          "cost": 240000,
+          "regularSales": 10849612,
+          "clientRevenue": 4857287,
+          "other": 240000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 10,
+          "stock": [
+            37,
+            46
+          ],
+          "queued": 1
+        }
+      },
+      {
+        "plan": "departure",
+        "code": "AUR-141",
+        "available": [
+          62
+        ],
+        "plus22": {
+          "cash": 8829022,
+          "min": 20719188,
+          "profit": 8829022,
+          "materials": 471000,
+          "penalties": 0,
+          "received": 840000,
+          "cost": 340000,
+          "regularSales": 8288050,
+          "clientRevenue": 3106300,
+          "other": 340000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 10,
+          "stock": [
+            45,
+            38
+          ],
+          "queued": 1
+        },
+        "plus30": {
+          "cash": 12041122,
+          "min": 20719188,
+          "profit": 12041122,
+          "materials": 640000,
+          "penalties": 0,
+          "received": 840000,
+          "cost": 340000,
+          "regularSales": 10849612,
+          "clientRevenue": 4869230,
+          "other": 340000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 10,
+          "stock": [
+            29,
+            54
+          ],
+          "queued": 2
+        }
+      },
+      {
+        "plan": "rounds",
+        "code": "AUR-141",
+        "available": [
+          30,
+          46
+        ],
+        "plus22": {
+          "cash": 8974619,
+          "min": 20819188,
+          "profit": 8974619,
+          "materials": 508730,
+          "penalties": 0,
+          "received": 784000,
+          "cost": 240000,
+          "regularSales": 8288050,
+          "clientRevenue": 3245627,
+          "other": 240000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 10,
+          "stock": [
+            45,
+            38
+          ],
+          "queued": 1
+        },
+        "plus30": {
+          "cash": 12194641,
+          "min": 20819188,
+          "profit": 12194641,
+          "materials": 658330,
+          "penalties": 0,
+          "received": 784000,
+          "cost": 240000,
+          "regularSales": 10849612,
+          "clientRevenue": 4997079,
+          "other": 240000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 10,
+          "stock": [
+            29,
+            54
+          ],
+          "queued": 2
+        }
+      }
+    ]
+  },
+  {
+    "seed": 412,
+    "week": 246,
+    "level": "mild",
+    "district": "Farmacie delle Isole",
+    "stock": [
+      52,
+      30
+    ],
+    "terms": [
+      {
+        "title": "Traghetto",
+        "dates": [
+          253
+        ],
+        "units": 56,
+        "price": 840000,
+        "fee": 340000
+      },
+      {
+        "title": "Due battelli",
+        "dates": [
+          256,
+          262
+        ],
+        "units": 28,
+        "price": 392000,
+        "fee": 240000
+      }
+    ],
+    "winner22": "rounds",
+    "winner30": "departure",
+    "results": [
+      {
+        "plan": "skip",
+        "code": null,
+        "available": [],
+        "plus22": {
+          "cash": 7413101,
+          "min": 23563252,
+          "profit": 7413101,
+          "materials": 406880,
+          "penalties": 0,
+          "received": 0,
+          "cost": 0,
+          "regularSales": 6979028,
+          "clientRevenue": 3447095,
+          "other": 0,
+          "missed": 0,
+          "late": 0,
+          "delivered": 12,
+          "stock": [
+            40,
+            50
+          ],
+          "queued": 1
+        },
+        "plus30": {
+          "cash": 9984898,
+          "min": 23563252,
+          "profit": 9984898,
+          "materials": 523280,
+          "penalties": 0,
+          "received": 0,
+          "cost": 0,
+          "regularSales": 9543758,
+          "clientRevenue": 4518250,
+          "other": 0,
+          "missed": 0,
+          "late": 0,
+          "delivered": 12,
+          "stock": [
+            24,
+            34
+          ],
+          "queued": 2
+        }
+      },
+      {
+        "plan": "departure",
+        "code": "AUR-140",
+        "available": [
+          70
+        ],
+        "plus22": {
+          "cash": 7586548,
+          "min": 23223252,
+          "profit": 7586548,
+          "materials": 486640,
+          "penalties": 0,
+          "received": 840000,
+          "cost": 340000,
+          "regularSales": 6979028,
+          "clientRevenue": 3200302,
+          "other": 340000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 10,
+          "stock": [
+            48,
+            50
+          ],
+          "queued": 1
+        },
+        "plus30": {
+          "cash": 10234915,
+          "min": 23223252,
+          "profit": 10234915,
+          "materials": 556440,
+          "penalties": 0,
+          "received": 840000,
+          "cost": 340000,
+          "regularSales": 9543758,
+          "clientRevenue": 4301427,
+          "other": 340000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 10,
+          "stock": [
+            32,
+            34
+          ],
+          "queued": 1
+        }
+      },
+      {
+        "plan": "rounds",
+        "code": "AUR-140",
+        "available": [
+          32,
+          58
+        ],
+        "plus22": {
+          "cash": 7320665,
+          "min": 23323252,
+          "profit": 7320665,
+          "materials": 483520,
+          "penalties": 0,
+          "received": 784000,
+          "cost": 240000,
+          "regularSales": 6812486,
+          "clientRevenue": 3053841,
+          "other": 240000,
+          "missed": 2,
+          "late": 0,
+          "delivered": 10,
+          "stock": [
+            50,
+            50
+          ],
+          "queued": 1
+        },
+        "plus30": {
+          "cash": 9958113,
+          "min": 23323252,
+          "profit": 9958113,
+          "materials": 580520,
+          "penalties": 0,
+          "received": 784000,
+          "cost": 240000,
+          "regularSales": 9348758,
+          "clientRevenue": 4199705,
+          "other": 240000,
+          "missed": 2,
+          "late": 0,
+          "delivered": 10,
+          "stock": [
+            34,
+            34
+          ],
+          "queued": 1
+        }
+      },
+      {
+        "plan": "departure",
+        "code": "AUR-141",
+        "available": [
+          48
+        ],
+        "plus22": {
+          "cash": 7257360,
+          "min": 23223252,
+          "profit": 7257360,
+          "materials": 455240,
+          "penalties": 0,
+          "received": 0,
+          "cost": 340000,
+          "regularSales": 6979028,
+          "clientRevenue": 3679714,
+          "other": 340000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 12,
+          "stock": [
+            40,
+            50
+          ],
+          "queued": 1
+        },
+        "plus30": {
+          "cash": 9956905,
+          "min": 23223252,
+          "profit": 9956905,
+          "materials": 571640,
+          "penalties": 0,
+          "received": 0,
+          "cost": 340000,
+          "regularSales": 9543758,
+          "clientRevenue": 4878617,
+          "other": 340000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 12,
+          "stock": [
+            24,
+            34
+          ],
+          "queued": 2
+        }
+      },
+      {
+        "plan": "rounds",
+        "code": "AUR-141",
+        "available": [
+          42,
+          34
+        ],
+        "plus22": {
+          "cash": 7699696,
+          "min": 23323252,
+          "profit": 7699696,
+          "materials": 423800,
+          "penalties": 0,
+          "received": 784000,
+          "cost": 240000,
+          "regularSales": 6979028,
+          "clientRevenue": 3206610,
+          "other": 240000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 11,
+          "stock": [
+            40,
+            26
+          ],
+          "queued": 2
+        },
+        "plus30": {
+          "cash": 10201989,
+          "min": 23323252,
+          "profit": 10201989,
+          "materials": 534600,
+          "penalties": 0,
+          "received": 784000,
+          "cost": 240000,
+          "regularSales": 9543758,
+          "clientRevenue": 4202661,
+          "other": 240000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 11,
+          "stock": [
+            24,
+            42
+          ],
+          "queued": 2
+        }
+      }
+    ]
+  },
+  {
+    "seed": 449,
+    "week": 246,
+    "level": "strong",
+    "district": "Farmacie della Riviera",
+    "stock": [
+      35,
+      40
+    ],
+    "terms": [
+      {
+        "title": "Treno diretto",
+        "dates": [
+          255
+        ],
+        "units": 64,
+        "price": 960000,
+        "fee": 340000
+      },
+      {
+        "title": "Due furgoni",
+        "dates": [
+          254,
+          262
+        ],
+        "units": 36,
+        "price": 504000,
+        "fee": 240000
+      }
+    ],
+    "winner22": "rounds",
+    "winner30": "rounds",
+    "results": [
+      {
+        "plan": "skip",
+        "code": null,
+        "available": [],
+        "plus22": {
+          "cash": 8317904,
+          "min": 24322131,
+          "profit": 8317904,
+          "materials": 514180,
+          "penalties": 0,
+          "received": 0,
+          "cost": 0,
+          "regularSales": 7609262,
+          "clientRevenue": 3821132,
+          "other": 0,
+          "missed": 0,
+          "late": 0,
+          "delivered": 13,
+          "stock": [
+            52,
+            57
+          ],
+          "queued": 1
+        },
+        "plus30": {
+          "cash": 10891700,
+          "min": 24322131,
+          "profit": 10891700,
+          "materials": 630580,
+          "penalties": 0,
+          "received": 0,
+          "cost": 0,
+          "regularSales": 10012086,
+          "clientRevenue": 5053344,
+          "other": 0,
+          "missed": 0,
+          "late": 0,
+          "delivered": 13,
+          "stock": [
+            36,
+            41
+          ],
+          "queued": 1
+        }
+      },
+      {
+        "plan": "departure",
+        "code": "AUR-140",
+        "available": [
+          81
+        ],
+        "plus22": {
+          "cash": 8591464,
+          "min": 23982131,
+          "profit": 8591464,
+          "materials": 566640,
+          "penalties": 0,
+          "received": 960000,
+          "cost": 340000,
+          "regularSales": 7609262,
+          "clientRevenue": 3527152,
+          "other": 340000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 11,
+          "stock": [
+            52,
+            57
+          ],
+          "queued": 1
+        },
+        "plus30": {
+          "cash": 11197616,
+          "min": 23982131,
+          "profit": 11197616,
+          "materials": 663640,
+          "penalties": 0,
+          "received": 960000,
+          "cost": 340000,
+          "regularSales": 10012086,
+          "clientRevenue": 4772320,
+          "other": 340000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 11,
+          "stock": [
+            36,
+            41
+          ],
+          "queued": 1
+        }
+      },
+      {
+        "plan": "rounds",
+        "code": "AUR-140",
+        "available": [
+          51,
+          60
+        ],
+        "plus22": {
+          "cash": 8632291,
+          "min": 24082131,
+          "profit": 8632291,
+          "materials": 566640,
+          "penalties": 0,
+          "received": 1008000,
+          "cost": 240000,
+          "regularSales": 7609262,
+          "clientRevenue": 3419979,
+          "other": 240000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 11,
+          "stock": [
+            44,
+            57
+          ],
+          "queued": 1
+        },
+        "plus30": {
+          "cash": 11251352,
+          "min": 24082131,
+          "profit": 11251352,
+          "materials": 663640,
+          "penalties": 0,
+          "received": 1008000,
+          "cost": 240000,
+          "regularSales": 10012086,
+          "clientRevenue": 4678056,
+          "other": 240000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 11,
+          "stock": [
+            28,
+            41
+          ],
+          "queued": 2
+        }
+      },
+      {
+        "plan": "departure",
+        "code": "AUR-141",
+        "available": [
+          86
+        ],
+        "plus22": {
+          "cash": 8491325,
+          "min": 23982131,
+          "profit": 8491325,
+          "materials": 526180,
+          "penalties": 0,
+          "received": 960000,
+          "cost": 340000,
+          "regularSales": 7609262,
+          "clientRevenue": 3386553,
+          "other": 340000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 12,
+          "stock": [
+            52,
+            57
+          ],
+          "queued": 1
+        },
+        "plus30": {
+          "cash": 11060020,
+          "min": 23982131,
+          "profit": 11060020,
+          "materials": 642580,
+          "penalties": 0,
+          "received": 960000,
+          "cost": 340000,
+          "regularSales": 10012086,
+          "clientRevenue": 4613664,
+          "other": 340000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 12,
+          "stock": [
+            36,
+            41
+          ],
+          "queued": 1
+        }
+      },
+      {
+        "plan": "rounds",
+        "code": "AUR-141",
+        "available": [
+          56,
+          33
+        ],
+        "plus22": {
+          "cash": 8233164,
+          "min": 24082131,
+          "profit": 8233164,
+          "materials": 488590,
+          "penalties": 0,
+          "received": 504000,
+          "cost": 240000,
+          "regularSales": 7609262,
+          "clientRevenue": 3446802,
+          "other": 240000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 12,
+          "stock": [
+            52,
+            53
+          ],
+          "queued": 1
+        },
+        "plus30": {
+          "cash": 10837969,
+          "min": 24082131,
+          "profit": 10837969,
+          "materials": 604990,
+          "penalties": 0,
+          "received": 504000,
+          "cost": 240000,
+          "regularSales": 10012086,
+          "clientRevenue": 4710023,
+          "other": 240000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 12,
+          "stock": [
+            36,
+            37
+          ],
+          "queued": 1
+        }
+      }
+    ]
+  },
+  {
+    "seed": 486,
+    "week": 246,
+    "level": "mild",
+    "district": "Farmacie della Riviera",
+    "stock": [
+      52,
+      30
+    ],
+    "terms": [
+      {
+        "title": "Treno diretto",
+        "dates": [
+          253
+        ],
+        "units": 64,
+        "price": 1216000,
+        "fee": 340000
+      },
+      {
+        "title": "Due furgoni",
+        "dates": [
+          256,
+          262
+        ],
+        "units": 36,
+        "price": 360000,
+        "fee": 240000
+      }
+    ],
+    "winner22": "rounds",
+    "winner30": "skip",
+    "results": [
+      {
+        "plan": "skip",
+        "code": null,
+        "available": [],
+        "plus22": {
+          "cash": 7731673,
+          "min": 22757946,
+          "profit": 7731673,
+          "materials": 434960,
+          "penalties": 0,
+          "received": 0,
+          "cost": 0,
+          "regularSales": 7291966,
+          "clientRevenue": 3457445,
+          "other": 0,
+          "missed": 0,
+          "late": 0,
+          "delivered": 14,
+          "stock": [
+            40,
+            50
+          ],
+          "queued": 1
+        },
+        "plus30": {
+          "cash": 10259281,
+          "min": 22757946,
+          "profit": 10259281,
+          "materials": 545760,
+          "penalties": 0,
+          "received": 0,
+          "cost": 0,
+          "regularSales": 9850360,
+          "clientRevenue": 4476651,
+          "other": 0,
+          "missed": 0,
+          "late": 0,
+          "delivered": 14,
+          "stock": [
+            56,
+            34
+          ],
+          "queued": 1
+        }
+      },
+      {
+        "plan": "departure",
+        "code": "AUR-140",
+        "available": [
+          38
+        ],
+        "plus22": {
+          "cash": 7577874,
+          "min": 22417946,
+          "profit": 7577874,
+          "materials": 450560,
+          "penalties": 0,
+          "received": 0,
+          "cost": 340000,
+          "regularSales": 7291966,
+          "clientRevenue": 3659246,
+          "other": 340000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 14,
+          "stock": [
+            40,
+            50
+          ],
+          "queued": 1
+        },
+        "plus30": {
+          "cash": 10098061,
+          "min": 22417946,
+          "profit": 10098061,
+          "materials": 561360,
+          "penalties": 0,
+          "received": 0,
+          "cost": 340000,
+          "regularSales": 9850360,
+          "clientRevenue": 4671031,
+          "other": 340000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 14,
+          "stock": [
+            56,
+            34
+          ],
+          "queued": 1
+        }
+      },
+      {
+        "plan": "rounds",
+        "code": "AUR-140",
+        "available": [
+          64,
+          48
+        ],
+        "plus22": {
+          "cash": 7857224,
+          "min": 22517946,
+          "profit": 7857224,
+          "materials": 499120,
+          "penalties": 0,
+          "received": 720000,
+          "cost": 240000,
+          "regularSales": 7291966,
+          "clientRevenue": 3167156,
+          "other": 240000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 12,
+          "stock": [
+            32,
+            50
+          ],
+          "queued": 1
+        },
+        "plus30": {
+          "cash": 10016893,
+          "min": 22517946,
+          "profit": 10016893,
+          "materials": 555520,
+          "penalties": 0,
+          "received": 720000,
+          "cost": 240000,
+          "regularSales": 9850360,
+          "clientRevenue": 3764023,
+          "other": 240000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 12,
+          "stock": [
+            48,
+            34
+          ],
+          "queued": 1
+        }
+      },
+      {
+        "plan": "departure",
+        "code": "AUR-141",
+        "available": [
+          48
+        ],
+        "plus22": {
+          "cash": 7391673,
+          "min": 22417946,
+          "profit": 7391673,
+          "materials": 434960,
+          "penalties": 0,
+          "received": 0,
+          "cost": 340000,
+          "regularSales": 7291966,
+          "clientRevenue": 3457445,
+          "other": 340000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 14,
+          "stock": [
+            40,
+            50
+          ],
+          "queued": 1
+        },
+        "plus30": {
+          "cash": 9919281,
+          "min": 22417946,
+          "profit": 9919281,
+          "materials": 545760,
+          "penalties": 0,
+          "received": 0,
+          "cost": 340000,
+          "regularSales": 9850360,
+          "clientRevenue": 4476651,
+          "other": 340000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 14,
+          "stock": [
+            56,
+            34
+          ],
+          "queued": 1
+        }
+      },
+      {
+        "plan": "rounds",
+        "code": "AUR-141",
+        "available": [
+          42,
+          58
+        ],
+        "plus22": {
+          "cash": 7838203,
+          "min": 22517946,
+          "profit": 7838203,
+          "materials": 497560,
+          "penalties": 0,
+          "received": 720000,
+          "cost": 240000,
+          "regularSales": 7291966,
+          "clientRevenue": 3146575,
+          "other": 240000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 12,
+          "stock": [
+            40,
+            42
+          ],
+          "queued": 1
+        },
+        "plus30": {
+          "cash": 10009098,
+          "min": 22517946,
+          "profit": 10009098,
+          "materials": 540160,
+          "penalties": 0,
+          "received": 720000,
+          "cost": 240000,
+          "regularSales": 9850360,
+          "clientRevenue": 3740868,
+          "other": 240000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 12,
+          "stock": [
+            24,
+            26
+          ],
+          "queued": 1
+        }
+      }
+    ]
+  },
+  {
+    "seed": 523,
+    "week": 246,
+    "level": "strong",
+    "district": "Farmacie di Valchiara",
+    "stock": [
+      39,
+      60
+    ],
+    "terms": [
+      {
+        "title": "Funivia",
+        "dates": [
+          254
+        ],
+        "units": 48,
+        "price": 912000,
+        "fee": 340000
+      },
+      {
+        "title": "Due navette",
+        "dates": [
+          254,
+          262
+        ],
+        "units": 32,
+        "price": 320000,
+        "fee": 240000
+      }
+    ],
+    "winner22": "departure",
+    "winner30": "rounds",
+    "results": [
+      {
+        "plan": "skip",
+        "code": null,
+        "available": [],
+        "plus22": {
+          "cash": 9175190,
+          "min": 24231822,
+          "profit": 9175190,
+          "materials": 480980,
+          "penalties": 0,
+          "received": 0,
+          "cost": 0,
+          "regularSales": 8287710,
+          "clientRevenue": 3959070,
+          "other": 0,
+          "missed": 0,
+          "late": 0,
+          "delivered": 14,
+          "stock": [
+            53,
+            42
+          ],
+          "queued": 1
+        },
+        "plus30": {
+          "cash": 11595466,
+          "min": 24231822,
+          "profit": 11595466,
+          "materials": 589580,
+          "penalties": 0,
+          "received": 0,
+          "cost": 0,
+          "regularSales": 10839764,
+          "clientRevenue": 4877932,
+          "other": 0,
+          "missed": 0,
+          "late": 0,
+          "delivered": 14,
+          "stock": [
+            37,
+            26
+          ],
+          "queued": 1
+        }
+      },
+      {
+        "plan": "departure",
+        "code": "AUR-140",
+        "available": [
+          55
+        ],
+        "plus22": {
+          "cash": 9422088,
+          "min": 23891822,
+          "profit": 9422088,
+          "materials": 494780,
+          "penalties": 0,
+          "received": 912000,
+          "cost": 340000,
+          "regularSales": 8287710,
+          "clientRevenue": 3647768,
+          "other": 340000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 13,
+          "stock": [
+            37,
+            42
+          ],
+          "queued": 1
+        },
+        "plus30": {
+          "cash": 11693128,
+          "min": 23891822,
+          "profit": 11693128,
+          "materials": 605580,
+          "penalties": 0,
+          "received": 912000,
+          "cost": 340000,
+          "regularSales": 10839764,
+          "clientRevenue": 4419594,
+          "other": 340000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 13,
+          "stock": [
+            53,
+            26
+          ],
+          "queued": 1
+        }
+      },
+      {
+        "plan": "rounds",
+        "code": "AUR-140",
+        "available": [
+          55,
+          65
+        ],
+        "plus22": {
+          "cash": 9140101,
+          "min": 23991822,
+          "profit": 9140101,
+          "materials": 527980,
+          "penalties": 0,
+          "received": 640000,
+          "cost": 240000,
+          "regularSales": 8287710,
+          "clientRevenue": 3570981,
+          "other": 240000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 12,
+          "stock": [
+            53,
+            42
+          ],
+          "queued": 1
+        },
+        "plus30": {
+          "cash": 11693898,
+          "min": 23991822,
+          "profit": 11693898,
+          "materials": 605580,
+          "penalties": 0,
+          "received": 640000,
+          "cost": 240000,
+          "regularSales": 10839764,
+          "clientRevenue": 4592364,
+          "other": 240000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 12,
+          "stock": [
+            37,
+            26
+          ],
+          "queued": 1
+        }
+      },
+      {
+        "plan": "departure",
+        "code": "AUR-141",
+        "available": [
+          44
+        ],
+        "plus22": {
+          "cash": 8656424,
+          "min": 23891822,
+          "profit": 8656424,
+          "materials": 438860,
+          "penalties": 0,
+          "received": 0,
+          "cost": 340000,
+          "regularSales": 8287710,
+          "clientRevenue": 3738184,
+          "other": 340000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 14,
+          "stock": [
+            53,
+            42
+          ],
+          "queued": 1
+        },
+        "plus30": {
+          "cash": 11179139,
+          "min": 23891822,
+          "profit": 11179139,
+          "materials": 555260,
+          "penalties": 0,
+          "received": 0,
+          "cost": 340000,
+          "regularSales": 10839764,
+          "clientRevenue": 4767285,
+          "other": 340000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 14,
+          "stock": [
+            37,
+            26
+          ],
+          "queued": 1
+        }
+      },
+      {
+        "plan": "rounds",
+        "code": "AUR-141",
+        "available": [
+          44,
+          54
+        ],
+        "plus22": {
+          "cash": 9137371,
+          "min": 23991822,
+          "profit": 9137371,
+          "materials": 530710,
+          "penalties": 0,
+          "received": 640000,
+          "cost": 240000,
+          "regularSales": 8287710,
+          "clientRevenue": 3570981,
+          "other": 240000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 12,
+          "stock": [
+            53,
+            42
+          ],
+          "queued": 1
+        },
+        "plus30": {
+          "cash": 11572815,
+          "min": 23991822,
+          "profit": 11572815,
+          "materials": 627710,
+          "penalties": 0,
+          "received": 640000,
+          "cost": 240000,
+          "regularSales": 10839764,
+          "clientRevenue": 4493411,
+          "other": 240000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 12,
+          "stock": [
+            37,
+            26
+          ],
+          "queued": 1
+        }
+      }
+    ]
+  },
+  {
+    "seed": 560,
+    "week": 246,
+    "level": "strong",
+    "district": "Farmacie della Riviera",
+    "stock": [
+      39,
+      38
+    ],
+    "terms": [
+      {
+        "title": "Treno diretto",
+        "dates": [
+          254
+        ],
+        "units": 64,
+        "price": 960000,
+        "fee": 340000
+      },
+      {
+        "title": "Due furgoni",
+        "dates": [
+          255,
+          262
+        ],
+        "units": 32,
+        "price": 448000,
+        "fee": 240000
+      }
+    ],
+    "winner22": "skip",
+    "winner30": "skip",
+    "results": [
+      {
+        "plan": "skip",
+        "code": null,
+        "available": [],
+        "plus22": {
+          "cash": 8193392,
+          "min": 19921506,
+          "profit": 8193392,
+          "materials": 479370,
+          "penalties": 0,
+          "received": 0,
+          "cost": 0,
+          "regularSales": 7555048,
+          "clientRevenue": 3723856,
+          "other": 0,
+          "missed": 0,
+          "late": 0,
+          "delivered": 11,
+          "stock": [
+            56,
+            55
+          ],
+          "queued": 1
+        },
+        "plus30": {
+          "cash": 11597715,
+          "min": 19921506,
+          "profit": 11597715,
+          "materials": 634570,
+          "penalties": 0,
+          "received": 0,
+          "cost": 0,
+          "regularSales": 10180328,
+          "clientRevenue": 5605787,
+          "other": 0,
+          "missed": 0,
+          "late": 0,
+          "delivered": 11,
+          "stock": [
+            40,
+            39
+          ],
+          "queued": 1
+        }
+      },
+      {
+        "plan": "departure",
+        "code": "AUR-140",
+        "available": [
+          55
+        ],
+        "plus22": {
+          "cash": 7744953,
+          "min": 19581506,
+          "profit": 7744953,
+          "materials": 503600,
+          "penalties": 0,
+          "received": 0,
+          "cost": 340000,
+          "regularSales": 7555048,
+          "clientRevenue": 3639647,
+          "other": 340000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 12,
+          "stock": [
+            56,
+            55
+          ],
+          "queued": 1
+        },
+        "plus30": {
+          "cash": 11095682,
+          "min": 19581506,
+          "profit": 11095682,
+          "materials": 658800,
+          "penalties": 0,
+          "received": 0,
+          "cost": 340000,
+          "regularSales": 10180328,
+          "clientRevenue": 5467984,
+          "other": 340000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 12,
+          "stock": [
+            40,
+            39
+          ],
+          "queued": 1
+        }
+      },
+      {
+        "plan": "rounds",
+        "code": "AUR-140",
+        "available": [
+          53,
+          36
+        ],
+        "plus22": {
+          "cash": 7933831,
+          "min": 19681506,
+          "profit": 7933831,
+          "materials": 509700,
+          "penalties": 0,
+          "received": 896000,
+          "cost": 240000,
+          "regularSales": 7555048,
+          "clientRevenue": 2838625,
+          "other": 240000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 10,
+          "stock": [
+            56,
+            55
+          ],
+          "queued": 1
+        },
+        "plus30": {
+          "cash": 11145323,
+          "min": 19681506,
+          "profit": 11145323,
+          "materials": 633700,
+          "penalties": 0,
+          "received": 896000,
+          "cost": 240000,
+          "regularSales": 10180328,
+          "clientRevenue": 4496525,
+          "other": 240000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 10,
+          "stock": [
+            40,
+            39
+          ],
+          "queued": 1
+        }
+      },
+      {
+        "plan": "departure",
+        "code": "AUR-141",
+        "available": [
+          54
+        ],
+        "plus22": {
+          "cash": 7744953,
+          "min": 19581506,
+          "profit": 7744953,
+          "materials": 503600,
+          "penalties": 0,
+          "received": 0,
+          "cost": 340000,
+          "regularSales": 7555048,
+          "clientRevenue": 3639647,
+          "other": 340000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 12,
+          "stock": [
+            56,
+            55
+          ],
+          "queued": 1
+        },
+        "plus30": {
+          "cash": 11042212,
+          "min": 19581506,
+          "profit": 11042212,
+          "materials": 658800,
+          "penalties": 0,
+          "received": 0,
+          "cost": 340000,
+          "regularSales": 10180328,
+          "clientRevenue": 5414514,
+          "other": 340000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 12,
+          "stock": [
+            40,
+            39
+          ],
+          "queued": 1
+        }
+      },
+      {
+        "plan": "rounds",
+        "code": "AUR-141",
+        "available": [
+          52,
+          35
+        ],
+        "plus22": {
+          "cash": 7933831,
+          "min": 19681506,
+          "profit": 7933831,
+          "materials": 509700,
+          "penalties": 0,
+          "received": 896000,
+          "cost": 240000,
+          "regularSales": 7555048,
+          "clientRevenue": 2838625,
+          "other": 240000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 10,
+          "stock": [
+            56,
+            55
+          ],
+          "queued": 1
+        },
+        "plus30": {
+          "cash": 11145323,
+          "min": 19681506,
+          "profit": 11145323,
+          "materials": 633700,
+          "penalties": 0,
+          "received": 896000,
+          "cost": 240000,
+          "regularSales": 10180328,
+          "clientRevenue": 4496525,
+          "other": 240000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 10,
+          "stock": [
+            40,
+            39
+          ],
+          "queued": 1
+        }
+      }
+    ]
+  },
+  {
+    "seed": 597,
+    "week": 246,
+    "level": "strong",
+    "district": "Farmacie della Riviera",
+    "stock": [
+      44,
+      50
+    ],
+    "terms": [
+      {
+        "title": "Treno diretto",
+        "dates": [
+          255
+        ],
+        "units": 64,
+        "price": 960000,
+        "fee": 340000
+      },
+      {
+        "title": "Due furgoni",
+        "dates": [
+          256,
+          262
+        ],
+        "units": 28,
+        "price": 392000,
+        "fee": 240000
+      }
+    ],
+    "winner22": "skip",
+    "winner30": "skip",
+    "results": [
+      {
+        "plan": "skip",
+        "code": null,
+        "available": [],
+        "plus22": {
+          "cash": 8782697,
+          "min": 24841337,
+          "profit": 8782697,
+          "materials": 467040,
+          "penalties": 0,
+          "received": 0,
+          "cost": 0,
+          "regularSales": 8288050,
+          "clientRevenue": 3559997,
+          "other": 0,
+          "missed": 0,
+          "late": 0,
+          "delivered": 14,
+          "stock": [
+            26,
+            32
+          ],
+          "queued": 1
+        },
+        "plus30": {
+          "cash": 11743466,
+          "min": 24841337,
+          "profit": 11743466,
+          "materials": 636040,
+          "penalties": 0,
+          "received": 0,
+          "cost": 0,
+          "regularSales": 10855950,
+          "clientRevenue": 5066706,
+          "other": 0,
+          "missed": 0,
+          "late": 0,
+          "delivered": 14,
+          "stock": [
+            42,
+            48
+          ],
+          "queued": 1
+        }
+      },
+      {
+        "plan": "departure",
+        "code": "AUR-140",
+        "available": [
+          90
+        ],
+        "plus22": {
+          "cash": 8637610,
+          "min": 24501337,
+          "profit": 8637610,
+          "materials": 465240,
+          "penalties": 0,
+          "received": 960000,
+          "cost": 340000,
+          "regularSales": 8288050,
+          "clientRevenue": 2793110,
+          "other": 340000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 11,
+          "stock": [
+            26,
+            32
+          ],
+          "queued": 1
+        },
+        "plus30": {
+          "cash": 11364455,
+          "min": 24501337,
+          "profit": 11364455,
+          "materials": 609240,
+          "penalties": 0,
+          "received": 960000,
+          "cost": 340000,
+          "regularSales": 10855950,
+          "clientRevenue": 4040895,
+          "other": 340000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 11,
+          "stock": [
+            42,
+            48
+          ],
+          "queued": 1
+        }
+      },
+      {
+        "plan": "rounds",
+        "code": "AUR-140",
+        "available": [
+          56,
+          42
+        ],
+        "plus22": {
+          "cash": 8726309,
+          "min": 24601337,
+          "profit": 8726309,
+          "materials": 467970,
+          "penalties": 0,
+          "received": 784000,
+          "cost": 240000,
+          "regularSales": 8288050,
+          "clientRevenue": 2960539,
+          "other": 240000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 11,
+          "stock": [
+            34,
+            32
+          ],
+          "queued": 1
+        },
+        "plus30": {
+          "cash": 11387438,
+          "min": 24601337,
+          "profit": 11387438,
+          "materials": 631370,
+          "penalties": 0,
+          "received": 784000,
+          "cost": 240000,
+          "regularSales": 10855950,
+          "clientRevenue": 4162008,
+          "other": 240000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 11,
+          "stock": [
+            50,
+            48
+          ],
+          "queued": 1
+        }
+      },
+      {
+        "plan": "departure",
+        "code": "AUR-141",
+        "available": [
+          64
+        ],
+        "plus22": {
+          "cash": 8675398,
+          "min": 24501337,
+          "profit": 8675398,
+          "materials": 473580,
+          "penalties": 0,
+          "received": 960000,
+          "cost": 340000,
+          "regularSales": 8288050,
+          "clientRevenue": 2839238,
+          "other": 340000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 12,
+          "stock": [
+            26,
+            32
+          ],
+          "queued": 1
+        },
+        "plus30": {
+          "cash": 11641054,
+          "min": 24501337,
+          "profit": 11641054,
+          "materials": 623180,
+          "penalties": 0,
+          "received": 960000,
+          "cost": 340000,
+          "regularSales": 10855950,
+          "clientRevenue": 4331434,
+          "other": 340000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 12,
+          "stock": [
+            42,
+            48
+          ],
+          "queued": 1
+        }
+      },
+      {
+        "plan": "rounds",
+        "code": "AUR-141",
+        "available": [
+          30,
+          48
+        ],
+        "plus22": {
+          "cash": 8726309,
+          "min": 24601337,
+          "profit": 8726309,
+          "materials": 467970,
+          "penalties": 0,
+          "received": 784000,
+          "cost": 240000,
+          "regularSales": 8288050,
+          "clientRevenue": 2960539,
+          "other": 240000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 11,
+          "stock": [
+            26,
+            40
+          ],
+          "queued": 2
+        },
+        "plus30": {
+          "cash": 11564293,
+          "min": 24601337,
+          "profit": 11564293,
+          "materials": 601970,
+          "penalties": 0,
+          "received": 784000,
+          "cost": 240000,
+          "regularSales": 10855950,
+          "clientRevenue": 4309463,
+          "other": 240000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 11,
+          "stock": [
+            42,
+            24
+          ],
+          "queued": 1
+        }
+      }
+    ]
+  },
+  {
+    "seed": 634,
+    "failed": 2
+  },
+  {
+    "seed": 671,
+    "week": 298,
+    "level": "mild",
+    "district": "Farmacie della Riviera",
+    "stock": [
+      32,
+      50
+    ],
+    "terms": [
+      {
+        "title": "Treno diretto",
+        "dates": [
+          305
+        ],
+        "units": 64,
+        "price": 960000,
+        "fee": 340000
+      },
+      {
+        "title": "Due furgoni",
+        "dates": [
+          307,
+          314
+        ],
+        "units": 36,
+        "price": 504000,
+        "fee": 240000
+      }
+    ],
+    "winner22": "rounds",
+    "winner30": "rounds",
+    "results": [
+      {
+        "plan": "skip",
+        "code": null,
+        "available": [],
+        "plus22": {
+          "cash": 6870568,
+          "min": 37032479,
+          "profit": 6870568,
+          "materials": 491580,
+          "penalties": 0,
+          "received": 0,
+          "cost": 0,
+          "regularSales": 6016472,
+          "clientRevenue": 3932436,
+          "other": 0,
+          "missed": 0,
+          "late": 0,
+          "delivered": 14,
+          "stock": [
+            52,
+            38
+          ],
+          "queued": 1
+        },
+        "plus30": {
+          "cash": 9094166,
+          "min": 37032479,
+          "profit": 9094166,
+          "materials": 601470,
+          "penalties": 0,
+          "received": 0,
+          "cost": 0,
+          "regularSales": 7980092,
+          "clientRevenue": 5242944,
+          "other": 0,
+          "missed": 0,
+          "late": 0,
+          "delivered": 14,
+          "stock": [
+            36,
+            22
+          ],
+          "queued": 2
+        }
+      },
+      {
+        "plan": "departure",
+        "code": "AUR-140",
+        "available": [
+          50
+        ],
+        "plus22": {
+          "cash": 6433684,
+          "min": 36692479,
+          "profit": 6433684,
+          "materials": 495250,
+          "penalties": 0,
+          "received": 0,
+          "cost": 340000,
+          "regularSales": 6016472,
+          "clientRevenue": 3839222,
+          "other": 340000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 15,
+          "stock": [
+            52,
+            38
+          ],
+          "queued": 1
+        },
+        "plus30": {
+          "cash": 8661240,
+          "min": 36692479,
+          "profit": 8661240,
+          "materials": 605140,
+          "penalties": 0,
+          "received": 0,
+          "cost": 340000,
+          "regularSales": 7980092,
+          "clientRevenue": 5153688,
+          "other": 340000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 15,
+          "stock": [
+            36,
+            22
+          ],
+          "queued": 2
+        }
+      },
+      {
+        "plan": "rounds",
+        "code": "AUR-140",
+        "available": [
+          46,
+          60
+        ],
+        "plus22": {
+          "cash": 7239834,
+          "min": 36792479,
+          "profit": 7239834,
+          "materials": 521140,
+          "penalties": 0,
+          "received": 1008000,
+          "cost": 240000,
+          "regularSales": 6016472,
+          "clientRevenue": 3563262,
+          "other": 240000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 13,
+          "stock": [
+            44,
+            38
+          ],
+          "queued": 1
+        },
+        "plus30": {
+          "cash": 9365335,
+          "min": 36792479,
+          "profit": 9365335,
+          "materials": 683330,
+          "penalties": 0,
+          "received": 1008000,
+          "cost": 240000,
+          "regularSales": 7980092,
+          "clientRevenue": 4827973,
+          "other": 240000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 13,
+          "stock": [
+            28,
+            54
+          ],
+          "queued": 1
+        }
+      },
+      {
+        "plan": "departure",
+        "code": "AUR-141",
+        "available": [
+          68
+        ],
+        "plus22": {
+          "cash": 6678033,
+          "min": 36692479,
+          "profit": 6678033,
+          "materials": 524410,
+          "penalties": 0,
+          "received": 960000,
+          "cost": 340000,
+          "regularSales": 5582786,
+          "clientRevenue": 3586417,
+          "other": 340000,
+          "missed": 4,
+          "late": 0,
+          "delivered": 13,
+          "stock": [
+            52,
+            42
+          ],
+          "queued": 1
+        },
+        "plus30": {
+          "cash": 8792156,
+          "min": 36692479,
+          "profit": 8792156,
+          "materials": 667970,
+          "penalties": 0,
+          "received": 960000,
+          "cost": 340000,
+          "regularSales": 7448224,
+          "clientRevenue": 4919302,
+          "other": 340000,
+          "missed": 4,
+          "late": 0,
+          "delivered": 13,
+          "stock": [
+            36,
+            26
+          ],
+          "queued": 1
+        }
+      },
+      {
+        "plan": "rounds",
+        "code": "AUR-141",
+        "available": [
+          32,
+          50
+        ],
+        "plus22": {
+          "cash": 6688281,
+          "min": 36792479,
+          "profit": 6688281,
+          "materials": 467260,
+          "penalties": 0,
+          "received": 504000,
+          "cost": 240000,
+          "regularSales": 6016472,
+          "clientRevenue": 3461829,
+          "other": 240000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 13,
+          "stock": [
+            52,
+            34
+          ],
+          "queued": 1
+        },
+        "plus30": {
+          "cash": 8749886,
+          "min": 36792479,
+          "profit": 8749886,
+          "materials": 655640,
+          "penalties": 0,
+          "received": 504000,
+          "cost": 240000,
+          "regularSales": 7980092,
+          "clientRevenue": 4688834,
+          "other": 240000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 13,
+          "stock": [
+            36,
+            50
+          ],
+          "queued": 1
+        }
+      }
+    ]
+  },
+  {
+    "seed": 708,
+    "week": 246,
+    "level": "mild",
+    "district": "Farmacie delle Isole",
+    "stock": [
+      32,
+      46
+    ],
+    "terms": [
+      {
+        "title": "Traghetto",
+        "dates": [
+          254
+        ],
+        "units": 48,
+        "price": 720000,
+        "fee": 340000
+      },
+      {
+        "title": "Due battelli",
+        "dates": [
+          256,
+          262
+        ],
+        "units": 36,
+        "price": 504000,
+        "fee": 240000
+      }
+    ],
+    "winner22": "rounds",
+    "winner30": "rounds",
+    "results": [
+      {
+        "plan": "skip",
+        "code": null,
+        "available": [],
+        "plus22": {
+          "cash": 7969761,
+          "min": 25594725,
+          "profit": 7969761,
+          "materials": 447440,
+          "penalties": 0,
+          "received": 0,
+          "cost": 0,
+          "regularSales": 7037734,
+          "clientRevenue": 3985609,
+          "other": 0,
+          "missed": 0,
+          "late": 0,
+          "delivered": 13,
+          "stock": [
+            52,
+            34
+          ],
+          "queued": 1
+        },
+        "plus30": {
+          "cash": 10860155,
+          "min": 25594725,
+          "profit": 10860155,
+          "materials": 597040,
+          "penalties": 0,
+          "received": 0,
+          "cost": 0,
+          "regularSales": 9574572,
+          "clientRevenue": 5436453,
+          "other": 0,
+          "missed": 0,
+          "late": 0,
+          "delivered": 13,
+          "stock": [
+            36,
+            50
+          ],
+          "queued": 1
+        }
+      },
+      {
+        "plan": "departure",
+        "code": "AUR-140",
+        "available": [
+          48
+        ],
+        "plus22": {
+          "cash": 8030072,
+          "min": 25254725,
+          "profit": 8030072,
+          "materials": 453440,
+          "penalties": 0,
+          "received": 720000,
+          "cost": 340000,
+          "regularSales": 7037734,
+          "clientRevenue": 3671920,
+          "other": 340000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 13,
+          "stock": [
+            36,
+            34
+          ],
+          "queued": 1
+        },
+        "plus30": {
+          "cash": 10628802,
+          "min": 25254725,
+          "profit": 10628802,
+          "materials": 616840,
+          "penalties": 0,
+          "received": 720000,
+          "cost": 340000,
+          "regularSales": 9574572,
+          "clientRevenue": 4844900,
+          "other": 340000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 13,
+          "stock": [
+            52,
+            50
+          ],
+          "queued": 1
+        }
+      },
+      {
+        "plan": "rounds",
+        "code": "AUR-140",
+        "available": [
+          44,
+          60
+        ],
+        "plus22": {
+          "cash": 8290773,
+          "min": 25354725,
+          "profit": 8290773,
+          "materials": 479720,
+          "penalties": 0,
+          "received": 1008000,
+          "cost": 240000,
+          "regularSales": 7037734,
+          "clientRevenue": 3570901,
+          "other": 240000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 12,
+          "stock": [
+            44,
+            34
+          ],
+          "queued": 1
+        },
+        "plus30": {
+          "cash": 11266257,
+          "min": 25354725,
+          "profit": 11266257,
+          "materials": 629320,
+          "penalties": 0,
+          "received": 1008000,
+          "cost": 240000,
+          "regularSales": 9574572,
+          "clientRevenue": 5106835,
+          "other": 240000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 12,
+          "stock": [
+            28,
+            50
+          ],
+          "queued": 1
+        }
+      },
+      {
+        "plan": "departure",
+        "code": "AUR-141",
+        "available": [
+          62
+        ],
+        "plus22": {
+          "cash": 7732907,
+          "min": 25254725,
+          "profit": 7732907,
+          "materials": 455640,
+          "penalties": 0,
+          "received": 720000,
+          "cost": 340000,
+          "regularSales": 7037734,
+          "clientRevenue": 3376955,
+          "other": 340000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 12,
+          "stock": [
+            52,
+            50
+          ],
+          "queued": 1
+        },
+        "plus30": {
+          "cash": 10697843,
+          "min": 25254725,
+          "profit": 10697843,
+          "materials": 610840,
+          "penalties": 0,
+          "received": 720000,
+          "cost": 340000,
+          "regularSales": 9574572,
+          "clientRevenue": 4907941,
+          "other": 340000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 12,
+          "stock": [
+            36,
+            34
+          ],
+          "queued": 1
+        }
+      },
+      {
+        "plan": "rounds",
+        "code": "AUR-141",
+        "available": [
+          58,
+          42
+        ],
+        "plus22": {
+          "cash": 7746105,
+          "min": 25354725,
+          "profit": 7746105,
+          "materials": 455400,
+          "penalties": 0,
+          "received": 1008000,
+          "cost": 240000,
+          "regularSales": 7037734,
+          "clientRevenue": 3001913,
+          "other": 240000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 11,
+          "stock": [
+            52,
+            58
+          ],
+          "queued": 1
+        },
+        "plus30": {
+          "cash": 10826767,
+          "min": 25354725,
+          "profit": 10826767,
+          "materials": 595000,
+          "penalties": 0,
+          "received": 1008000,
+          "cost": 240000,
+          "regularSales": 9574572,
+          "clientRevenue": 4633025,
+          "other": 240000,
+          "missed": 0,
+          "late": 0,
+          "delivered": 11,
+          "stock": [
+            36,
+            42
+          ],
+          "queued": 1
+        }
+      }
+    ]
+  },
+  {
+    "seed": 745,
+    "week": 246,
+    "level": "strong",
+    "district": "Farmacie della Riviera",
+    "stock": [
+      41,
+      36
+    ],
+    "terms": [
+      {
+        "title": "Treno diretto",
+        "dates": [
+          253
+        ],
+        "units": 48,
+        "price": 912000,
+        "fee": 340000
+      },
+      {
+        "title": "Due furgoni",
+        "dates": [
+          254,
+          262
+        ],
+        "units": 28,
+        "price": 280000,
+        "fee": 240000
+      }
+    ],
+    "winner22": "rounds",
+    "winner30": "departure",
+    "results": [
+      {
+        "plan": "skip",
+        "code": null,
+        "available": [],
+        "plus22": {
+          "cash": 8161270,
+          "min": 21432988,
+          "profit": 8161270,
+          "materials": 482200,
+          "penalties": 0,
+          "received": 0,
+          "cost": 0,
+          "regularSales": 7625108,
+          "clientRevenue": 3605122,
+          "other": 0,
+          "missed": 0,
+          "late": 1,
+          "delivered": 12,
+          "stock": [
+            58,
+            53
+          ],
+          "queued": 1
+        },
+        "plus30": {
+          "cash": 11457811,
+          "min": 21432988,
+          "profit": 11457811,
+          "materials": 618000,
+          "penalties": 0,
+          "received": 0,
+          "cost": 0,
+          "regularSales": 10250388,
+          "clientRevenue": 5352823,
+          "other": 0,
+          "missed": 0,
+          "late": 1,
+          "delivered": 12,
+          "stock": [
+            42,
+            37
+          ],
+          "queued": 1
+        }
+      },
+      {
+        "plan": "departure",
+        "code": "AUR-140",
+        "available": [
+          59
+        ],
+        "plus22": {
+          "cash": 8331415,
+          "min": 21092988,
+          "profit": 8331415,
+          "materials": 491320,
+          "penalties": 0,
+          "received": 912000,
+          "cost": 340000,
+          "regularSales": 7625108,
+          "clientRevenue": 3212387,
+          "other": 340000,
+          "missed": 0,
+          "late": 1,
+          "delivered": 11,
+          "stock": [
+            42,
+            53
+          ],
+          "queued": 1
+        },
+        "plus30": {
+          "cash": 11629139,
+          "min": 21092988,
+          "profit": 11629139,
+          "materials": 627120,
+          "penalties": 0,
+          "received": 912000,
+          "cost": 340000,
+          "regularSales": 10250388,
+          "clientRevenue": 4961271,
+          "other": 340000,
+          "missed": 0,
+          "late": 1,
+          "delivered": 11,
+          "stock": [
+            26,
+            37
+          ],
+          "queued": 2
+        }
+      },
+      {
+        "plan": "rounds",
+        "code": "AUR-140",
+        "available": [
+          57,
+          42
+        ],
+        "plus22": {
+          "cash": 8384702,
+          "min": 21192988,
+          "profit": 8384702,
+          "materials": 500390,
+          "penalties": 0,
+          "received": 560000,
+          "cost": 240000,
+          "regularSales": 7625108,
+          "clientRevenue": 3526744,
+          "other": 240000,
+          "missed": 0,
+          "late": 1,
+          "delivered": 11,
+          "stock": [
+            34,
+            53
+          ],
+          "queued": 1
+        },
+        "plus30": {
+          "cash": 11312288,
+          "min": 21192988,
+          "profit": 11312288,
+          "materials": 669390,
+          "penalties": 0,
+          "received": 560000,
+          "cost": 240000,
+          "regularSales": 10250388,
+          "clientRevenue": 4938690,
+          "other": 240000,
+          "missed": 0,
+          "late": 1,
+          "delivered": 11,
+          "stock": [
+            50,
+            37
+          ],
+          "queued": 1
+        }
+      },
+      {
+        "plan": "departure",
+        "code": "AUR-141",
+        "available": [
+          54
+        ],
+        "plus22": {
+          "cash": 8331058,
+          "min": 21092988,
+          "profit": 8331058,
+          "materials": 487520,
+          "penalties": 0,
+          "received": 912000,
+          "cost": 340000,
+          "regularSales": 7458566,
+          "clientRevenue": 3374772,
+          "other": 340000,
+          "missed": 2,
+          "late": 1,
+          "delivered": 12,
+          "stock": [
+            58,
+            39
+          ],
+          "queued": 1
+        },
+        "plus30": {
+          "cash": 11342747,
+          "min": 21092988,
+          "profit": 11342747,
+          "materials": 637120,
+          "penalties": 0,
+          "received": 912000,
+          "cost": 340000,
+          "regularSales": 10060174,
+          "clientRevenue": 4875093,
+          "other": 340000,
+          "missed": 2,
+          "late": 1,
+          "delivered": 12,
+          "stock": [
+            42,
+            55
+          ],
+          "queued": 1
+        }
+      },
+      {
+        "plan": "rounds",
+        "code": "AUR-141",
+        "available": [
+          52,
+          37
+        ],
+        "plus22": {
+          "cash": 8384702,
+          "min": 21192988,
+          "profit": 8384702,
+          "materials": 500390,
+          "penalties": 0,
+          "received": 560000,
+          "cost": 240000,
+          "regularSales": 7625108,
+          "clientRevenue": 3526744,
+          "other": 240000,
+          "missed": 0,
+          "late": 1,
+          "delivered": 12,
+          "stock": [
+            58,
+            29
+          ],
+          "queued": 2
+        },
+        "plus30": {
+          "cash": 11230075,
+          "min": 21192988,
+          "profit": 11230075,
+          "materials": 649990,
+          "penalties": 0,
+          "received": 560000,
+          "cost": 240000,
+          "regularSales": 10250388,
+          "clientRevenue": 4837077,
+          "other": 240000,
+          "missed": 0,
+          "late": 1,
+          "delivered": 12,
+          "stock": [
+            42,
+            45
+          ],
+          "queued": 1
+        }
+      }
+    ]
+  }
+]

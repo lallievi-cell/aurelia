@@ -1,0 +1,3869 @@
+{
+  "summary": {
+    "forecast": {
+      "free": { "reports": 36, "absolute": 90, "mean": 2.5 },
+      "r7": { "reports": 36, "absolute": 28, "mean": 0.78 }
+    },
+    "attempts": 10,
+    "launched": 9,
+    "close": {
+      "r7Work": {
+        "wins": 2,
+        "ties": 0,
+        "cash": -180800,
+        "operations": -15400,
+        "share": 0,
+        "lost": 0,
+        "late": 0
+      },
+      "r7Hold": {
+        "wins": 2,
+        "ties": 0,
+        "cash": -180800,
+        "operations": -15400,
+        "share": 0,
+        "lost": 0,
+        "late": 0
+      },
+      "r7Adaptive": {
+        "wins": 4,
+        "ties": 0,
+        "cash": -71959,
+        "operations": 93441,
+        "share": 0,
+        "lost": 0,
+        "late": 0
+      },
+      "reportOnly": {
+        "wins": 4,
+        "ties": 2,
+        "cash": 0,
+        "operations": 0,
+        "share": 0,
+        "lost": 0,
+        "late": 0
+      },
+      "holdFree": {
+        "wins": 0,
+        "ties": 0,
+        "cash": -2646992,
+        "operations": -2646992,
+        "share": 0,
+        "lost": 0,
+        "late": 0
+      },
+      "holdR7": {
+        "wins": 0,
+        "ties": 0,
+        "cash": -2646992,
+        "operations": -2646992,
+        "share": 0,
+        "lost": 0,
+        "late": 0
+      },
+      "adaptiveR7": {
+        "wins": 0,
+        "ties": 7,
+        "cash": 0,
+        "operations": 0,
+        "share": 0,
+        "lost": 0,
+        "late": 0
+      }
+    },
+    "recovery": {
+      "r7Work": {
+        "wins": 3,
+        "ties": 0,
+        "cash": -219935,
+        "operations": -47535,
+        "share": 0,
+        "lost": 0,
+        "late": 0
+      },
+      "r7Hold": {
+        "wins": 2,
+        "ties": 0,
+        "cash": -290523,
+        "operations": -118123,
+        "share": 0,
+        "lost": 0,
+        "late": 0
+      },
+      "r7Adaptive": {
+        "wins": 4,
+        "ties": 0,
+        "cash": -219935,
+        "operations": -47535,
+        "share": 0,
+        "lost": 0,
+        "late": 0
+      },
+      "reportOnly": {
+        "wins": 3,
+        "ties": 1,
+        "cash": -26535,
+        "operations": -26535,
+        "share": 0,
+        "lost": 0,
+        "late": 0
+      },
+      "holdFree": {
+        "wins": 0,
+        "ties": 0,
+        "cash": -2472231,
+        "operations": -2472231,
+        "share": 0,
+        "lost": 0,
+        "late": 0
+      },
+      "holdR7": {
+        "wins": 0,
+        "ties": 0,
+        "cash": -2472231,
+        "operations": -2472231,
+        "share": 0,
+        "lost": 0,
+        "late": 0
+      },
+      "adaptiveR7": {
+        "wins": 0,
+        "ties": 7,
+        "cash": 0,
+        "operations": 0,
+        "share": 0,
+        "lost": 0,
+        "late": 0
+      }
+    }
+  },
+  "results": [
+    {
+      "seed": 42,
+      "launch": true,
+      "week": 155,
+      "level": "strong",
+      "cashFree": 14667422,
+      "cashR7": 14485922,
+      "mode": "inhouse",
+      "stock": 30,
+      "paths": {
+        "work": {
+          "free": {
+            "decisions": [
+              [100, 30, 28],
+              [115, 24, 28],
+              [115, 30, 25],
+              [115, 24, 21]
+            ],
+            "close": {
+              "cash": 24093781,
+              "low": 14667422,
+              "operations": 9426359,
+              "products": 9039069,
+              "clients": 3539952,
+              "goals": 0,
+              "materials": 521220,
+              "penalties": 0,
+              "requested": 100,
+              "sold": 100,
+              "lost": 0,
+              "lots": 15,
+              "late": 0,
+              "stock": 26,
+              "share": 10.75,
+              "queue": 2
+            },
+            "recovery": {
+              "cash": 27316389,
+              "low": 14667422,
+              "operations": 12648967,
+              "products": 11624635,
+              "clients": 5302882,
+              "goals": 0,
+              "materials": 690220,
+              "penalties": 0,
+              "requested": 127,
+              "sold": 127,
+              "lost": 0,
+              "lots": 22,
+              "late": 0,
+              "stock": 31,
+              "share": 10.75,
+              "queue": 1
+            }
+          },
+          "installed": {
+            "decisions": [
+              [100, 30, 28],
+              [115, 24, 28],
+              [115, 30, 25],
+              [115, 24, 21]
+            ],
+            "close": {
+              "cash": 23896881,
+              "low": 14485922,
+              "operations": 9410959,
+              "products": 9039069,
+              "clients": 3539952,
+              "goals": 0,
+              "materials": 521220,
+              "penalties": 0,
+              "requested": 100,
+              "sold": 100,
+              "lost": 0,
+              "lots": 15,
+              "late": 0,
+              "stock": 26,
+              "share": 10.75,
+              "queue": 2
+            },
+            "recovery": {
+              "cash": 27113889,
+              "low": 14485922,
+              "operations": 12627967,
+              "products": 11624635,
+              "clients": 5302882,
+              "goals": 0,
+              "materials": 690220,
+              "penalties": 0,
+              "requested": 127,
+              "sold": 127,
+              "lost": 0,
+              "lots": 22,
+              "late": 0,
+              "stock": 31,
+              "share": 10.75,
+              "queue": 1
+            }
+          },
+          "r7": {
+            "decisions": [
+              [100, 27, 28],
+              [115, 28, 28],
+              [115, 24, 25],
+              [115, 21, 21]
+            ],
+            "close": {
+              "cash": 23896881,
+              "low": 14485922,
+              "operations": 9410959,
+              "products": 9039069,
+              "clients": 3539952,
+              "goals": 0,
+              "materials": 521220,
+              "penalties": 0,
+              "requested": 100,
+              "sold": 100,
+              "lost": 0,
+              "lots": 15,
+              "late": 0,
+              "stock": 26,
+              "share": 10.75,
+              "queue": 2
+            },
+            "recovery": {
+              "cash": 27113889,
+              "low": 14485922,
+              "operations": 12627967,
+              "products": 11624635,
+              "clients": 5302882,
+              "goals": 0,
+              "materials": 690220,
+              "penalties": 0,
+              "requested": 127,
+              "sold": 127,
+              "lost": 0,
+              "lots": 22,
+              "late": 0,
+              "stock": 31,
+              "share": 10.75,
+              "queue": 1
+            }
+          }
+        },
+        "hold": {
+          "free": {
+            "decisions": [
+              [100, 30, 28],
+              [115, 24, 28],
+              [115, 30, 25],
+              [115, 24, 21]
+            ],
+            "close": {
+              "cash": 21999767,
+              "low": 14667422,
+              "operations": 7332345,
+              "products": 9039069,
+              "clients": 1257488,
+              "goals": 0,
+              "materials": 332770,
+              "penalties": 0,
+              "requested": 100,
+              "sold": 100,
+              "lost": 0,
+              "lots": 5,
+              "late": 0,
+              "stock": 26,
+              "share": 10.75,
+              "queue": 2
+            },
+            "recovery": {
+              "cash": 24844158,
+              "low": 14667422,
+              "operations": 10176736,
+              "products": 11624635,
+              "clients": 2591601,
+              "goals": 0,
+              "materials": 451170,
+              "penalties": 0,
+              "requested": 127,
+              "sold": 127,
+              "lost": 0,
+              "lots": 12,
+              "late": 0,
+              "stock": 31,
+              "share": 10.75,
+              "queue": 1
+            }
+          },
+          "installed": {
+            "decisions": [
+              [100, 30, 28],
+              [115, 24, 28],
+              [115, 30, 25],
+              [115, 24, 21]
+            ],
+            "close": {
+              "cash": 21802867,
+              "low": 14485922,
+              "operations": 7316945,
+              "products": 9039069,
+              "clients": 1257488,
+              "goals": 0,
+              "materials": 332770,
+              "penalties": 0,
+              "requested": 100,
+              "sold": 100,
+              "lost": 0,
+              "lots": 5,
+              "late": 0,
+              "stock": 26,
+              "share": 10.75,
+              "queue": 2
+            },
+            "recovery": {
+              "cash": 24641658,
+              "low": 14485922,
+              "operations": 10155736,
+              "products": 11624635,
+              "clients": 2591601,
+              "goals": 0,
+              "materials": 451170,
+              "penalties": 0,
+              "requested": 127,
+              "sold": 127,
+              "lost": 0,
+              "lots": 12,
+              "late": 0,
+              "stock": 31,
+              "share": 10.75,
+              "queue": 1
+            }
+          },
+          "r7": {
+            "decisions": [
+              [100, 27, 28],
+              [115, 28, 28],
+              [115, 24, 25],
+              [115, 21, 21]
+            ],
+            "close": {
+              "cash": 21802867,
+              "low": 14485922,
+              "operations": 7316945,
+              "products": 9039069,
+              "clients": 1257488,
+              "goals": 0,
+              "materials": 332770,
+              "penalties": 0,
+              "requested": 100,
+              "sold": 100,
+              "lost": 0,
+              "lots": 5,
+              "late": 0,
+              "stock": 26,
+              "share": 10.75,
+              "queue": 2
+            },
+            "recovery": {
+              "cash": 24641658,
+              "low": 14485922,
+              "operations": 10155736,
+              "products": 11624635,
+              "clients": 2591601,
+              "goals": 0,
+              "materials": 451170,
+              "penalties": 0,
+              "requested": 127,
+              "sold": 127,
+              "lost": 0,
+              "lots": 12,
+              "late": 0,
+              "stock": 31,
+              "share": 10.75,
+              "queue": 1
+            }
+          }
+        },
+        "adaptive": {
+          "free": {
+            "decisions": [
+              [100, 30, 28],
+              [115, 24, 28],
+              [115, 30, 25],
+              [115, 24, 21]
+            ],
+            "close": {
+              "cash": 24079024,
+              "low": 14667422,
+              "operations": 9411602,
+              "products": 9039069,
+              "clients": 3525195,
+              "goals": 0,
+              "materials": 521220,
+              "penalties": 0,
+              "requested": 100,
+              "sold": 100,
+              "lost": 0,
+              "lots": 15,
+              "late": 0,
+              "stock": 26,
+              "share": 10.75,
+              "queue": 2
+            },
+            "recovery": {
+              "cash": 27291719,
+              "low": 14667422,
+              "operations": 12624297,
+              "products": 11624635,
+              "clients": 5278212,
+              "goals": 0,
+              "materials": 690220,
+              "penalties": 0,
+              "requested": 127,
+              "sold": 127,
+              "lost": 0,
+              "lots": 22,
+              "late": 0,
+              "stock": 31,
+              "share": 10.75,
+              "queue": 1
+            }
+          },
+          "installed": {
+            "decisions": [
+              [100, 30, 28],
+              [115, 24, 28],
+              [115, 30, 25],
+              [115, 24, 21]
+            ],
+            "close": {
+              "cash": 23882124,
+              "low": 14485922,
+              "operations": 9396202,
+              "products": 9039069,
+              "clients": 3525195,
+              "goals": 0,
+              "materials": 521220,
+              "penalties": 0,
+              "requested": 100,
+              "sold": 100,
+              "lost": 0,
+              "lots": 15,
+              "late": 0,
+              "stock": 26,
+              "share": 10.75,
+              "queue": 2
+            },
+            "recovery": {
+              "cash": 27089219,
+              "low": 14485922,
+              "operations": 12603297,
+              "products": 11624635,
+              "clients": 5278212,
+              "goals": 0,
+              "materials": 690220,
+              "penalties": 0,
+              "requested": 127,
+              "sold": 127,
+              "lost": 0,
+              "lots": 22,
+              "late": 0,
+              "stock": 31,
+              "share": 10.75,
+              "queue": 1
+            }
+          },
+          "r7": {
+            "decisions": [
+              [100, 27, 28],
+              [115, 28, 28],
+              [115, 24, 25],
+              [115, 21, 21]
+            ],
+            "close": {
+              "cash": 23287794,
+              "low": 14485922,
+              "operations": 8801872,
+              "products": 9039069,
+              "clients": 2866875,
+              "goals": 0,
+              "materials": 457230,
+              "penalties": 0,
+              "requested": 100,
+              "sold": 100,
+              "lost": 0,
+              "lots": 13,
+              "late": 0,
+              "stock": 26,
+              "share": 10.75,
+              "queue": 2
+            },
+            "recovery": {
+              "cash": 26259582,
+              "low": 14485922,
+              "operations": 11773660,
+              "products": 11624635,
+              "clients": 4368985,
+              "goals": 0,
+              "materials": 610630,
+              "penalties": 0,
+              "requested": 127,
+              "sold": 127,
+              "lost": 0,
+              "lots": 20,
+              "late": 0,
+              "stock": 31,
+              "share": 10.75,
+              "queue": 1
+            }
+          }
+        }
+      }
+    },
+    {
+      "seed": 79,
+      "launch": true,
+      "week": 169,
+      "level": "strong",
+      "cashFree": 10409042,
+      "cashR7": 10237342,
+      "mode": "inhouse",
+      "stock": 48,
+      "paths": {
+        "work": {
+          "free": {
+            "decisions": [
+              [100, 24, 26],
+              [100, 30, 30],
+              [115, 30, 23],
+              [115, 18, 16]
+            ],
+            "close": {
+              "cash": 19336023,
+              "low": 10409042,
+              "operations": 8926981,
+              "products": 8268810,
+              "clients": 3847951,
+              "goals": 0,
+              "materials": 562320,
+              "penalties": 0,
+              "requested": 96,
+              "sold": 96,
+              "lost": 0,
+              "lots": 17,
+              "late": 0,
+              "stock": 16,
+              "share": 8.24,
+              "queue": 2
+            },
+            "recovery": {
+              "cash": 21678961,
+              "low": 10409042,
+              "operations": 11269919,
+              "products": 10184042,
+              "clients": 5365097,
+              "goals": 0,
+              "materials": 696320,
+              "penalties": 0,
+              "requested": 116,
+              "sold": 116,
+              "lost": 0,
+              "lots": 24,
+              "late": 0,
+              "stock": 28,
+              "share": 8.24,
+              "queue": 2
+            }
+          },
+          "installed": {
+            "decisions": [
+              [100, 24, 26],
+              [100, 30, 30],
+              [115, 30, 23],
+              [115, 18, 16]
+            ],
+            "close": {
+              "cash": 19148923,
+              "low": 10237342,
+              "operations": 8911581,
+              "products": 8268810,
+              "clients": 3847951,
+              "goals": 0,
+              "materials": 562320,
+              "penalties": 0,
+              "requested": 96,
+              "sold": 96,
+              "lost": 0,
+              "lots": 17,
+              "late": 0,
+              "stock": 16,
+              "share": 8.24,
+              "queue": 2
+            },
+            "recovery": {
+              "cash": 21486261,
+              "low": 10237342,
+              "operations": 11248919,
+              "products": 10184042,
+              "clients": 5365097,
+              "goals": 0,
+              "materials": 696320,
+              "penalties": 0,
+              "requested": 116,
+              "sold": 116,
+              "lost": 0,
+              "lots": 24,
+              "late": 0,
+              "stock": 28,
+              "share": 8.24,
+              "queue": 2
+            }
+          },
+          "r7": {
+            "decisions": [
+              [100, 24, 26],
+              [115, 29, 29],
+              [115, 23, 23],
+              [115, 16, 16]
+            ],
+            "close": {
+              "cash": 19490333,
+              "low": 10237342,
+              "operations": 9252991,
+              "products": 8610220,
+              "clients": 3847951,
+              "goals": 0,
+              "materials": 562320,
+              "penalties": 0,
+              "requested": 95,
+              "sold": 95,
+              "lost": 0,
+              "lots": 17,
+              "late": 0,
+              "stock": 17,
+              "share": 8.24,
+              "queue": 2
+            },
+            "recovery": {
+              "cash": 21827671,
+              "low": 10237342,
+              "operations": 11590329,
+              "products": 10525452,
+              "clients": 5365097,
+              "goals": 0,
+              "materials": 696320,
+              "penalties": 0,
+              "requested": 115,
+              "sold": 115,
+              "lost": 0,
+              "lots": 24,
+              "late": 0,
+              "stock": 29,
+              "share": 8.24,
+              "queue": 2
+            }
+          }
+        },
+        "hold": {
+          "free": {
+            "decisions": [
+              [100, 24, 26],
+              [100, 30, 30],
+              [115, 30, 23],
+              [115, 18, 16]
+            ],
+            "close": {
+              "cash": 16808257,
+              "low": 10409042,
+              "operations": 6399215,
+              "products": 8268810,
+              "clients": 1011785,
+              "goals": 0,
+              "materials": 253920,
+              "penalties": 0,
+              "requested": 96,
+              "sold": 96,
+              "lost": 0,
+              "lots": 4,
+              "late": 0,
+              "stock": 48,
+              "share": 8.24,
+              "queue": 1
+            },
+            "recovery": {
+              "cash": 19527367,
+              "low": 10409042,
+              "operations": 9118325,
+              "products": 10184042,
+              "clients": 2945703,
+              "goals": 0,
+              "materials": 428520,
+              "penalties": 0,
+              "requested": 116,
+              "sold": 116,
+              "lost": 0,
+              "lots": 12,
+              "late": 0,
+              "stock": 28,
+              "share": 8.24,
+              "queue": 2
+            }
+          },
+          "installed": {
+            "decisions": [
+              [100, 24, 26],
+              [100, 30, 30],
+              [115, 30, 23],
+              [115, 18, 16]
+            ],
+            "close": {
+              "cash": 16621157,
+              "low": 10237342,
+              "operations": 6383815,
+              "products": 8268810,
+              "clients": 1011785,
+              "goals": 0,
+              "materials": 253920,
+              "penalties": 0,
+              "requested": 96,
+              "sold": 96,
+              "lost": 0,
+              "lots": 4,
+              "late": 0,
+              "stock": 48,
+              "share": 8.24,
+              "queue": 1
+            },
+            "recovery": {
+              "cash": 19334667,
+              "low": 10237342,
+              "operations": 9097325,
+              "products": 10184042,
+              "clients": 2945703,
+              "goals": 0,
+              "materials": 428520,
+              "penalties": 0,
+              "requested": 116,
+              "sold": 116,
+              "lost": 0,
+              "lots": 12,
+              "late": 0,
+              "stock": 28,
+              "share": 8.24,
+              "queue": 2
+            }
+          },
+          "r7": {
+            "decisions": [
+              [100, 24, 26],
+              [115, 29, 29],
+              [115, 23, 23],
+              [115, 16, 16]
+            ],
+            "close": {
+              "cash": 16962567,
+              "low": 10237342,
+              "operations": 6725225,
+              "products": 8610220,
+              "clients": 1011785,
+              "goals": 0,
+              "materials": 253920,
+              "penalties": 0,
+              "requested": 95,
+              "sold": 95,
+              "lost": 0,
+              "lots": 4,
+              "late": 0,
+              "stock": 49,
+              "share": 8.24,
+              "queue": 1
+            },
+            "recovery": {
+              "cash": 19676077,
+              "low": 10237342,
+              "operations": 9438735,
+              "products": 10525452,
+              "clients": 2945703,
+              "goals": 0,
+              "materials": 428520,
+              "penalties": 0,
+              "requested": 115,
+              "sold": 115,
+              "lost": 0,
+              "lots": 12,
+              "late": 0,
+              "stock": 29,
+              "share": 8.24,
+              "queue": 2
+            }
+          }
+        },
+        "adaptive": {
+          "free": {
+            "decisions": [
+              [100, 24, 26],
+              [100, 30, 30],
+              [115, 30, 23],
+              [115, 18, 16]
+            ],
+            "close": {
+              "cash": 19336023,
+              "low": 10409042,
+              "operations": 8926981,
+              "products": 8268810,
+              "clients": 3847951,
+              "goals": 0,
+              "materials": 562320,
+              "penalties": 0,
+              "requested": 96,
+              "sold": 96,
+              "lost": 0,
+              "lots": 17,
+              "late": 0,
+              "stock": 16,
+              "share": 8.24,
+              "queue": 2
+            },
+            "recovery": {
+              "cash": 21678961,
+              "low": 10409042,
+              "operations": 11269919,
+              "products": 10184042,
+              "clients": 5365097,
+              "goals": 0,
+              "materials": 696320,
+              "penalties": 0,
+              "requested": 116,
+              "sold": 116,
+              "lost": 0,
+              "lots": 24,
+              "late": 0,
+              "stock": 28,
+              "share": 8.24,
+              "queue": 2
+            }
+          },
+          "installed": {
+            "decisions": [
+              [100, 24, 26],
+              [100, 30, 30],
+              [115, 30, 23],
+              [115, 18, 16]
+            ],
+            "close": {
+              "cash": 19148923,
+              "low": 10237342,
+              "operations": 8911581,
+              "products": 8268810,
+              "clients": 3847951,
+              "goals": 0,
+              "materials": 562320,
+              "penalties": 0,
+              "requested": 96,
+              "sold": 96,
+              "lost": 0,
+              "lots": 17,
+              "late": 0,
+              "stock": 16,
+              "share": 8.24,
+              "queue": 2
+            },
+            "recovery": {
+              "cash": 21486261,
+              "low": 10237342,
+              "operations": 11248919,
+              "products": 10184042,
+              "clients": 5365097,
+              "goals": 0,
+              "materials": 696320,
+              "penalties": 0,
+              "requested": 116,
+              "sold": 116,
+              "lost": 0,
+              "lots": 24,
+              "late": 0,
+              "stock": 28,
+              "share": 8.24,
+              "queue": 2
+            }
+          },
+          "r7": {
+            "decisions": [
+              [100, 24, 26],
+              [115, 29, 29],
+              [115, 23, 23],
+              [115, 16, 16]
+            ],
+            "close": {
+              "cash": 19490333,
+              "low": 10237342,
+              "operations": 9252991,
+              "products": 8610220,
+              "clients": 3847951,
+              "goals": 0,
+              "materials": 562320,
+              "penalties": 0,
+              "requested": 95,
+              "sold": 95,
+              "lost": 0,
+              "lots": 17,
+              "late": 0,
+              "stock": 17,
+              "share": 8.24,
+              "queue": 2
+            },
+            "recovery": {
+              "cash": 21827671,
+              "low": 10237342,
+              "operations": 11590329,
+              "products": 10525452,
+              "clients": 5365097,
+              "goals": 0,
+              "materials": 696320,
+              "penalties": 0,
+              "requested": 115,
+              "sold": 115,
+              "lost": 0,
+              "lots": 24,
+              "late": 0,
+              "stock": 29,
+              "share": 8.24,
+              "queue": 2
+            }
+          }
+        }
+      }
+    },
+    { "seed": 116, "launch": false },
+    {
+      "seed": 153,
+      "launch": true,
+      "week": 168,
+      "level": "mild",
+      "cashFree": 11681575,
+      "cashR7": 11509175,
+      "mode": "inhouse",
+      "stock": 53,
+      "paths": {
+        "work": {
+          "free": {
+            "decisions": [
+              [100, 24, 24],
+              [115, 24, 24],
+              [100, 30, 23],
+              [115, 18, 18]
+            ],
+            "close": {
+              "cash": 20094040,
+              "low": 11681575,
+              "operations": 8412465,
+              "products": 7461084,
+              "clients": 4055369,
+              "goals": 0,
+              "materials": 484360,
+              "penalties": 0,
+              "requested": 86,
+              "sold": 86,
+              "lost": 0,
+              "lots": 17,
+              "late": 0,
+              "stock": 31,
+              "share": 8.43,
+              "queue": 1
+            },
+            "recovery": {
+              "cash": 22583577,
+              "low": 11681575,
+              "operations": 10902002,
+              "products": 9567840,
+              "clients": 5559742,
+              "goals": 0,
+              "materials": 653360,
+              "penalties": 0,
+              "requested": 108,
+              "sold": 108,
+              "lost": 0,
+              "lots": 23,
+              "late": 0,
+              "stock": 41,
+              "share": 8.43,
+              "queue": 1
+            }
+          },
+          "installed": {
+            "decisions": [
+              [100, 24, 24],
+              [115, 24, 24],
+              [100, 30, 23],
+              [115, 18, 18]
+            ],
+            "close": {
+              "cash": 19906240,
+              "low": 11509175,
+              "operations": 8397065,
+              "products": 7461084,
+              "clients": 4055369,
+              "goals": 0,
+              "materials": 484360,
+              "penalties": 0,
+              "requested": 86,
+              "sold": 86,
+              "lost": 0,
+              "lots": 17,
+              "late": 0,
+              "stock": 31,
+              "share": 8.43,
+              "queue": 1
+            },
+            "recovery": {
+              "cash": 22390177,
+              "low": 11509175,
+              "operations": 10881002,
+              "products": 9567840,
+              "clients": 5559742,
+              "goals": 0,
+              "materials": 653360,
+              "penalties": 0,
+              "requested": 108,
+              "sold": 108,
+              "lost": 0,
+              "lots": 23,
+              "late": 0,
+              "stock": 41,
+              "share": 8.43,
+              "queue": 1
+            }
+          },
+          "r7": {
+            "decisions": [
+              [100, 24, 24],
+              [115, 24, 24],
+              [115, 20, 20],
+              [115, 18, 18]
+            ],
+            "close": {
+              "cash": 19943713,
+              "low": 11509175,
+              "operations": 8434538,
+              "products": 7498557,
+              "clients": 4055369,
+              "goals": 0,
+              "materials": 484360,
+              "penalties": 0,
+              "requested": 83,
+              "sold": 83,
+              "lost": 0,
+              "lots": 17,
+              "late": 0,
+              "stock": 34,
+              "share": 8.43,
+              "queue": 1
+            },
+            "recovery": {
+              "cash": 22363642,
+              "low": 11509175,
+              "operations": 10854467,
+              "products": 9605313,
+              "clients": 5480134,
+              "goals": 0,
+              "materials": 637760,
+              "penalties": 0,
+              "requested": 105,
+              "sold": 105,
+              "lost": 0,
+              "lots": 23,
+              "late": 0,
+              "stock": 44,
+              "share": 8.43,
+              "queue": 1
+            }
+          }
+        },
+        "hold": {
+          "free": {
+            "decisions": [
+              [100, 24, 24],
+              [115, 24, 24],
+              [100, 30, 23],
+              [115, 18, 18]
+            ],
+            "close": {
+              "cash": 17447048,
+              "low": 11681575,
+              "operations": 5765473,
+              "products": 7461084,
+              "clients": 1109667,
+              "goals": 0,
+              "materials": 185650,
+              "penalties": 0,
+              "requested": 86,
+              "sold": 86,
+              "lost": 0,
+              "lots": 5,
+              "late": 0,
+              "stock": 31,
+              "share": 8.43,
+              "queue": 1
+            },
+            "recovery": {
+              "cash": 19864620,
+              "low": 11681575,
+              "operations": 8183045,
+              "products": 9567840,
+              "clients": 2545875,
+              "goals": 0,
+              "materials": 358450,
+              "penalties": 0,
+              "requested": 108,
+              "sold": 108,
+              "lost": 0,
+              "lots": 12,
+              "late": 0,
+              "stock": 41,
+              "share": 8.43,
+              "queue": 1
+            }
+          },
+          "installed": {
+            "decisions": [
+              [100, 24, 24],
+              [115, 24, 24],
+              [100, 30, 23],
+              [115, 18, 18]
+            ],
+            "close": {
+              "cash": 17259248,
+              "low": 11509175,
+              "operations": 5750073,
+              "products": 7461084,
+              "clients": 1109667,
+              "goals": 0,
+              "materials": 185650,
+              "penalties": 0,
+              "requested": 86,
+              "sold": 86,
+              "lost": 0,
+              "lots": 5,
+              "late": 0,
+              "stock": 31,
+              "share": 8.43,
+              "queue": 1
+            },
+            "recovery": {
+              "cash": 19671220,
+              "low": 11509175,
+              "operations": 8162045,
+              "products": 9567840,
+              "clients": 2545875,
+              "goals": 0,
+              "materials": 358450,
+              "penalties": 0,
+              "requested": 108,
+              "sold": 108,
+              "lost": 0,
+              "lots": 12,
+              "late": 0,
+              "stock": 41,
+              "share": 8.43,
+              "queue": 1
+            }
+          },
+          "r7": {
+            "decisions": [
+              [100, 24, 24],
+              [115, 24, 24],
+              [115, 20, 20],
+              [115, 18, 18]
+            ],
+            "close": {
+              "cash": 17296721,
+              "low": 11509175,
+              "operations": 5787546,
+              "products": 7498557,
+              "clients": 1109667,
+              "goals": 0,
+              "materials": 185650,
+              "penalties": 0,
+              "requested": 83,
+              "sold": 83,
+              "lost": 0,
+              "lots": 5,
+              "late": 0,
+              "stock": 34,
+              "share": 8.43,
+              "queue": 1
+            },
+            "recovery": {
+              "cash": 19574097,
+              "low": 11509175,
+              "operations": 8064922,
+              "products": 9605313,
+              "clients": 2376279,
+              "goals": 0,
+              "materials": 323450,
+              "penalties": 0,
+              "requested": 105,
+              "sold": 105,
+              "lost": 0,
+              "lots": 12,
+              "late": 0,
+              "stock": 44,
+              "share": 8.43,
+              "queue": 1
+            }
+          }
+        },
+        "adaptive": {
+          "free": {
+            "decisions": [
+              [100, 24, 24],
+              [115, 24, 24],
+              [100, 30, 23],
+              [115, 18, 18]
+            ],
+            "close": {
+              "cash": 20094040,
+              "low": 11681575,
+              "operations": 8412465,
+              "products": 7461084,
+              "clients": 4055369,
+              "goals": 0,
+              "materials": 484360,
+              "penalties": 0,
+              "requested": 86,
+              "sold": 86,
+              "lost": 0,
+              "lots": 17,
+              "late": 0,
+              "stock": 31,
+              "share": 8.43,
+              "queue": 1
+            },
+            "recovery": {
+              "cash": 22583577,
+              "low": 11681575,
+              "operations": 10902002,
+              "products": 9567840,
+              "clients": 5559742,
+              "goals": 0,
+              "materials": 653360,
+              "penalties": 0,
+              "requested": 108,
+              "sold": 108,
+              "lost": 0,
+              "lots": 23,
+              "late": 0,
+              "stock": 41,
+              "share": 8.43,
+              "queue": 1
+            }
+          },
+          "installed": {
+            "decisions": [
+              [100, 24, 24],
+              [115, 24, 24],
+              [100, 30, 23],
+              [115, 18, 18]
+            ],
+            "close": {
+              "cash": 19906240,
+              "low": 11509175,
+              "operations": 8397065,
+              "products": 7461084,
+              "clients": 4055369,
+              "goals": 0,
+              "materials": 484360,
+              "penalties": 0,
+              "requested": 86,
+              "sold": 86,
+              "lost": 0,
+              "lots": 17,
+              "late": 0,
+              "stock": 31,
+              "share": 8.43,
+              "queue": 1
+            },
+            "recovery": {
+              "cash": 22390177,
+              "low": 11509175,
+              "operations": 10881002,
+              "products": 9567840,
+              "clients": 5559742,
+              "goals": 0,
+              "materials": 653360,
+              "penalties": 0,
+              "requested": 108,
+              "sold": 108,
+              "lost": 0,
+              "lots": 23,
+              "late": 0,
+              "stock": 41,
+              "share": 8.43,
+              "queue": 1
+            }
+          },
+          "r7": {
+            "decisions": [
+              [100, 24, 24],
+              [115, 24, 24],
+              [115, 20, 20],
+              [115, 18, 18]
+            ],
+            "close": {
+              "cash": 19943713,
+              "low": 11509175,
+              "operations": 8434538,
+              "products": 7498557,
+              "clients": 4055369,
+              "goals": 0,
+              "materials": 484360,
+              "penalties": 0,
+              "requested": 83,
+              "sold": 83,
+              "lost": 0,
+              "lots": 17,
+              "late": 0,
+              "stock": 34,
+              "share": 8.43,
+              "queue": 1
+            },
+            "recovery": {
+              "cash": 22363642,
+              "low": 11509175,
+              "operations": 10854467,
+              "products": 9605313,
+              "clients": 5480134,
+              "goals": 0,
+              "materials": 637760,
+              "penalties": 0,
+              "requested": 105,
+              "sold": 105,
+              "lost": 0,
+              "lots": 23,
+              "late": 0,
+              "stock": 44,
+              "share": 8.43,
+              "queue": 1
+            }
+          }
+        }
+      }
+    },
+    {
+      "seed": 190,
+      "launch": true,
+      "week": 164,
+      "level": "strong",
+      "cashFree": 12923573,
+      "cashR7": 12748373,
+      "mode": "inhouse",
+      "stock": 55,
+      "paths": {
+        "work": {
+          "free": {
+            "decisions": [
+              [85, 30, 27],
+              [100, 30, 33],
+              [100, 30, 26],
+              [115, 24, 20]
+            ],
+            "close": {
+              "cash": 22213227,
+              "low": 12923573,
+              "operations": 9289654,
+              "products": 8210520,
+              "clients": 4323716,
+              "goals": 0,
+              "materials": 601590,
+              "penalties": 0,
+              "requested": 104,
+              "sold": 104,
+              "lost": 0,
+              "lots": 19,
+              "late": 0,
+              "stock": 47,
+              "share": 10.45,
+              "queue": 1
+            },
+            "recovery": {
+              "cash": 24935283,
+              "low": 12923573,
+              "operations": 12011710,
+              "products": 10700324,
+              "clients": 5594656,
+              "goals": 0,
+              "materials": 679190,
+              "penalties": 0,
+              "requested": 130,
+              "sold": 130,
+              "lost": 0,
+              "lots": 24,
+              "late": 0,
+              "stock": 21,
+              "share": 10.45,
+              "queue": 2
+            }
+          },
+          "installed": {
+            "decisions": [
+              [85, 30, 27],
+              [100, 30, 33],
+              [100, 30, 26],
+              [115, 24, 20]
+            ],
+            "close": {
+              "cash": 22022627,
+              "low": 12748373,
+              "operations": 9274254,
+              "products": 8210520,
+              "clients": 4323716,
+              "goals": 0,
+              "materials": 601590,
+              "penalties": 0,
+              "requested": 104,
+              "sold": 104,
+              "lost": 0,
+              "lots": 19,
+              "late": 0,
+              "stock": 47,
+              "share": 10.45,
+              "queue": 1
+            },
+            "recovery": {
+              "cash": 24739083,
+              "low": 12748373,
+              "operations": 11990710,
+              "products": 10700324,
+              "clients": 5594656,
+              "goals": 0,
+              "materials": 679190,
+              "penalties": 0,
+              "requested": 130,
+              "sold": 130,
+              "lost": 0,
+              "lots": 24,
+              "late": 0,
+              "stock": 21,
+              "share": 10.45,
+              "queue": 2
+            }
+          },
+          "r7": {
+            "decisions": [
+              [100, 27, 24],
+              [115, 27, 27],
+              [115, 21, 23],
+              [100, 21, 21]
+            ],
+            "close": {
+              "cash": 22134807,
+              "low": 12748373,
+              "operations": 9386434,
+              "products": 8168888,
+              "clients": 4403458,
+              "goals": 0,
+              "materials": 527520,
+              "penalties": 0,
+              "requested": 90,
+              "sold": 90,
+              "lost": 0,
+              "lots": 20,
+              "late": 0,
+              "stock": 29,
+              "share": 9.4,
+              "queue": 1
+            },
+            "recovery": {
+              "cash": 24301687,
+              "low": 12748373,
+              "operations": 11553314,
+              "products": 10417205,
+              "clients": 5399509,
+              "goals": 0,
+              "materials": 638320,
+              "penalties": 0,
+              "requested": 117,
+              "sold": 117,
+              "lost": 0,
+              "lots": 24,
+              "late": 0,
+              "stock": 34,
+              "share": 9.4,
+              "queue": 1
+            }
+          }
+        },
+        "hold": {
+          "free": {
+            "decisions": [
+              [85, 30, 27],
+              [100, 30, 33],
+              [100, 30, 26],
+              [115, 24, 20]
+            ],
+            "close": {
+              "cash": 19253934,
+              "low": 12923573,
+              "operations": 6330361,
+              "products": 8210520,
+              "clients": 1021383,
+              "goals": 0,
+              "materials": 258550,
+              "penalties": 0,
+              "requested": 104,
+              "sold": 104,
+              "lost": 0,
+              "lots": 4,
+              "late": 0,
+              "stock": 47,
+              "share": 10.45,
+              "queue": 1
+            },
+            "recovery": {
+              "cash": 22399140,
+              "low": 12923573,
+              "operations": 9475567,
+              "products": 10700324,
+              "clients": 2806873,
+              "goals": 0,
+              "materials": 427550,
+              "penalties": 0,
+              "requested": 130,
+              "sold": 130,
+              "lost": 0,
+              "lots": 11,
+              "late": 0,
+              "stock": 53,
+              "share": 10.45,
+              "queue": 1
+            }
+          },
+          "installed": {
+            "decisions": [
+              [85, 30, 27],
+              [100, 30, 33],
+              [100, 30, 26],
+              [115, 24, 20]
+            ],
+            "close": {
+              "cash": 19063334,
+              "low": 12748373,
+              "operations": 6314961,
+              "products": 8210520,
+              "clients": 1021383,
+              "goals": 0,
+              "materials": 258550,
+              "penalties": 0,
+              "requested": 104,
+              "sold": 104,
+              "lost": 0,
+              "lots": 4,
+              "late": 0,
+              "stock": 47,
+              "share": 10.45,
+              "queue": 1
+            },
+            "recovery": {
+              "cash": 22202940,
+              "low": 12748373,
+              "operations": 9454567,
+              "products": 10700324,
+              "clients": 2806873,
+              "goals": 0,
+              "materials": 427550,
+              "penalties": 0,
+              "requested": 130,
+              "sold": 130,
+              "lost": 0,
+              "lots": 11,
+              "late": 0,
+              "stock": 53,
+              "share": 10.45,
+              "queue": 1
+            }
+          },
+          "r7": {
+            "decisions": [
+              [100, 27, 24],
+              [115, 27, 27],
+              [115, 21, 23],
+              [100, 21, 21]
+            ],
+            "close": {
+              "cash": 19289889,
+              "low": 12748373,
+              "operations": 6541516,
+              "products": 8168888,
+              "clients": 1270940,
+              "goals": 0,
+              "materials": 239920,
+              "penalties": 0,
+              "requested": 90,
+              "sold": 90,
+              "lost": 0,
+              "lots": 5,
+              "late": 0,
+              "stock": 29,
+              "share": 9.4,
+              "queue": 1
+            },
+            "recovery": {
+              "cash": 22199690,
+              "low": 12748373,
+              "operations": 9451317,
+              "products": 10417205,
+              "clients": 3048712,
+              "goals": 0,
+              "materials": 389520,
+              "penalties": 0,
+              "requested": 117,
+              "sold": 117,
+              "lost": 0,
+              "lots": 12,
+              "late": 0,
+              "stock": 34,
+              "share": 9.4,
+              "queue": 1
+            }
+          }
+        },
+        "adaptive": {
+          "free": {
+            "decisions": [
+              [85, 30, 27],
+              [100, 30, 33],
+              [100, 30, 26],
+              [115, 24, 20]
+            ],
+            "close": {
+              "cash": 21442572,
+              "low": 12923573,
+              "operations": 8518999,
+              "products": 8210520,
+              "clients": 3456091,
+              "goals": 0,
+              "materials": 504620,
+              "penalties": 0,
+              "requested": 104,
+              "sold": 104,
+              "lost": 0,
+              "lots": 17,
+              "late": 0,
+              "stock": 47,
+              "share": 10.45,
+              "queue": 1
+            },
+            "recovery": {
+              "cash": 24046275,
+              "low": 12923573,
+              "operations": 11122702,
+              "products": 10700324,
+              "clients": 4628078,
+              "goals": 0,
+              "materials": 601620,
+              "penalties": 0,
+              "requested": 130,
+              "sold": 130,
+              "lost": 0,
+              "lots": 22,
+              "late": 0,
+              "stock": 21,
+              "share": 10.45,
+              "queue": 2
+            }
+          },
+          "installed": {
+            "decisions": [
+              [85, 30, 27],
+              [100, 30, 33],
+              [100, 30, 26],
+              [115, 24, 20]
+            ],
+            "close": {
+              "cash": 21251972,
+              "low": 12748373,
+              "operations": 8503599,
+              "products": 8210520,
+              "clients": 3456091,
+              "goals": 0,
+              "materials": 504620,
+              "penalties": 0,
+              "requested": 104,
+              "sold": 104,
+              "lost": 0,
+              "lots": 17,
+              "late": 0,
+              "stock": 47,
+              "share": 10.45,
+              "queue": 1
+            },
+            "recovery": {
+              "cash": 23850075,
+              "low": 12748373,
+              "operations": 11101702,
+              "products": 10700324,
+              "clients": 4628078,
+              "goals": 0,
+              "materials": 601620,
+              "penalties": 0,
+              "requested": 130,
+              "sold": 130,
+              "lost": 0,
+              "lots": 22,
+              "late": 0,
+              "stock": 21,
+              "share": 10.45,
+              "queue": 2
+            }
+          },
+          "r7": {
+            "decisions": [
+              [100, 27, 24],
+              [115, 27, 27],
+              [115, 21, 23],
+              [100, 21, 21]
+            ],
+            "close": {
+              "cash": 21493530,
+              "low": 12748373,
+              "operations": 8745157,
+              "products": 8168888,
+              "clients": 3713861,
+              "goals": 0,
+              "materials": 479200,
+              "penalties": 0,
+              "requested": 90,
+              "sold": 90,
+              "lost": 0,
+              "lots": 18,
+              "late": 0,
+              "stock": 29,
+              "share": 9.4,
+              "queue": 1
+            },
+            "recovery": {
+              "cash": 23683565,
+              "low": 12748373,
+              "operations": 10935192,
+              "products": 10417205,
+              "clients": 4733067,
+              "goals": 0,
+              "materials": 590000,
+              "penalties": 0,
+              "requested": 117,
+              "sold": 117,
+              "lost": 0,
+              "lots": 22,
+              "late": 0,
+              "stock": 34,
+              "share": 9.4,
+              "queue": 1
+            }
+          }
+        }
+      }
+    },
+    {
+      "seed": 227,
+      "launch": true,
+      "week": 163,
+      "level": "mild",
+      "cashFree": 12818300,
+      "cashR7": 12642400,
+      "mode": "inhouse",
+      "stock": 45,
+      "paths": {
+        "work": {
+          "free": {
+            "decisions": [
+              [85, 30, 32],
+              [100, 36, 32],
+              [115, 24, 24],
+              [115, 24, 21]
+            ],
+            "close": {
+              "cash": 22586350,
+              "low": 12818300,
+              "operations": 9768050,
+              "products": 8722641,
+              "clients": 4150429,
+              "goals": 0,
+              "materials": 477560,
+              "penalties": 0,
+              "requested": 107,
+              "sold": 107,
+              "lost": 0,
+              "lots": 18,
+              "late": 0,
+              "stock": 34,
+              "share": 10.6,
+              "queue": 1
+            },
+            "recovery": {
+              "cash": 25042218,
+              "low": 12818300,
+              "operations": 12223918,
+              "products": 11403969,
+              "clients": 4975609,
+              "goals": 0,
+              "materials": 572760,
+              "penalties": 0,
+              "requested": 135,
+              "sold": 135,
+              "lost": 0,
+              "lots": 22,
+              "late": 0,
+              "stock": 38,
+              "share": 10.6,
+              "queue": 1
+            }
+          },
+          "installed": {
+            "decisions": [
+              [85, 30, 32],
+              [100, 36, 32],
+              [115, 24, 24],
+              [115, 24, 21]
+            ],
+            "close": {
+              "cash": 22395050,
+              "low": 12642400,
+              "operations": 9752650,
+              "products": 8722641,
+              "clients": 4150429,
+              "goals": 0,
+              "materials": 477560,
+              "penalties": 0,
+              "requested": 107,
+              "sold": 107,
+              "lost": 0,
+              "lots": 18,
+              "late": 0,
+              "stock": 34,
+              "share": 10.6,
+              "queue": 1
+            },
+            "recovery": {
+              "cash": 24845318,
+              "low": 12642400,
+              "operations": 12202918,
+              "products": 11403969,
+              "clients": 4975609,
+              "goals": 0,
+              "materials": 572760,
+              "penalties": 0,
+              "requested": 135,
+              "sold": 135,
+              "lost": 0,
+              "lots": 22,
+              "late": 0,
+              "stock": 38,
+              "share": 10.6,
+              "queue": 1
+            }
+          },
+          "r7": {
+            "decisions": [
+              [100, 26, 29],
+              [115, 28, 28],
+              [115, 20, 22],
+              [100, 21, 21]
+            ],
+            "close": {
+              "cash": 22319668,
+              "low": 12642400,
+              "operations": 9677268,
+              "products": 8822565,
+              "clients": 3956403,
+              "goals": 0,
+              "materials": 458840,
+              "penalties": 0,
+              "requested": 98,
+              "sold": 98,
+              "lost": 0,
+              "lots": 18,
+              "late": 0,
+              "stock": 43,
+              "share": 9.55,
+              "queue": 1
+            },
+            "recovery": {
+              "cash": 24427091,
+              "low": 12642400,
+              "operations": 11784691,
+              "products": 11154153,
+              "clients": 4788478,
+              "goals": 0,
+              "materials": 554040,
+              "penalties": 0,
+              "requested": 126,
+              "sold": 126,
+              "lost": 0,
+              "lots": 22,
+              "late": 0,
+              "stock": 47,
+              "share": 9.55,
+              "queue": 1
+            }
+          }
+        },
+        "hold": {
+          "free": {
+            "decisions": [
+              [85, 30, 32],
+              [100, 36, 32],
+              [115, 24, 24],
+              [115, 24, 21]
+            ],
+            "close": {
+              "cash": 19752776,
+              "low": 12818300,
+              "operations": 6934476,
+              "products": 8722641,
+              "clients": 1084335,
+              "goals": 0,
+              "materials": 245040,
+              "penalties": 0,
+              "requested": 107,
+              "sold": 107,
+              "lost": 0,
+              "lots": 5,
+              "late": 0,
+              "stock": 34,
+              "share": 10.6,
+              "queue": 1
+            },
+            "recovery": {
+              "cash": 22796295,
+              "low": 12818300,
+              "operations": 9977995,
+              "products": 11403969,
+              "clients": 2570966,
+              "goals": 0,
+              "materials": 414040,
+              "penalties": 0,
+              "requested": 135,
+              "sold": 135,
+              "lost": 0,
+              "lots": 11,
+              "late": 0,
+              "stock": 38,
+              "share": 10.6,
+              "queue": 1
+            }
+          },
+          "installed": {
+            "decisions": [
+              [85, 30, 32],
+              [100, 36, 32],
+              [115, 24, 24],
+              [115, 24, 21]
+            ],
+            "close": {
+              "cash": 19561476,
+              "low": 12642400,
+              "operations": 6919076,
+              "products": 8722641,
+              "clients": 1084335,
+              "goals": 0,
+              "materials": 245040,
+              "penalties": 0,
+              "requested": 107,
+              "sold": 107,
+              "lost": 0,
+              "lots": 5,
+              "late": 0,
+              "stock": 34,
+              "share": 10.6,
+              "queue": 1
+            },
+            "recovery": {
+              "cash": 22599395,
+              "low": 12642400,
+              "operations": 9956995,
+              "products": 11403969,
+              "clients": 2570966,
+              "goals": 0,
+              "materials": 414040,
+              "penalties": 0,
+              "requested": 135,
+              "sold": 135,
+              "lost": 0,
+              "lots": 11,
+              "late": 0,
+              "stock": 38,
+              "share": 10.6,
+              "queue": 1
+            }
+          },
+          "r7": {
+            "decisions": [
+              [100, 26, 29],
+              [115, 28, 28],
+              [115, 20, 22],
+              [100, 21, 21]
+            ],
+            "close": {
+              "cash": 19521830,
+              "low": 12642400,
+              "operations": 6879430,
+              "products": 8822565,
+              "clients": 946575,
+              "goals": 0,
+              "materials": 246850,
+              "penalties": 0,
+              "requested": 98,
+              "sold": 98,
+              "lost": 0,
+              "lots": 4,
+              "late": 0,
+              "stock": 43,
+              "share": 9.55,
+              "queue": 1
+            },
+            "recovery": {
+              "cash": 22390126,
+              "low": 12642400,
+              "operations": 9747726,
+              "products": 11154153,
+              "clients": 2613323,
+              "goals": 0,
+              "materials": 415850,
+              "penalties": 0,
+              "requested": 126,
+              "sold": 126,
+              "lost": 0,
+              "lots": 11,
+              "late": 0,
+              "stock": 47,
+              "share": 9.55,
+              "queue": 1
+            }
+          }
+        },
+        "adaptive": {
+          "free": {
+            "decisions": [
+              [85, 30, 32],
+              [100, 36, 32],
+              [115, 24, 24],
+              [115, 24, 21]
+            ],
+            "close": {
+              "cash": 21784227,
+              "low": 12818300,
+              "operations": 8965927,
+              "products": 8722641,
+              "clients": 3273826,
+              "goals": 0,
+              "materials": 403080,
+              "penalties": 0,
+              "requested": 107,
+              "sold": 107,
+              "lost": 0,
+              "lots": 14,
+              "late": 0,
+              "stock": 34,
+              "share": 10.6,
+              "queue": 1
+            },
+            "recovery": {
+              "cash": 24359540,
+              "low": 12818300,
+              "operations": 11541240,
+              "products": 11403969,
+              "clients": 4253451,
+              "goals": 0,
+              "materials": 533280,
+              "penalties": 0,
+              "requested": 135,
+              "sold": 135,
+              "lost": 0,
+              "lots": 18,
+              "late": 0,
+              "stock": 38,
+              "share": 10.6,
+              "queue": 1
+            }
+          },
+          "installed": {
+            "decisions": [
+              [85, 30, 32],
+              [100, 36, 32],
+              [115, 24, 24],
+              [115, 24, 21]
+            ],
+            "close": {
+              "cash": 21592927,
+              "low": 12642400,
+              "operations": 8950527,
+              "products": 8722641,
+              "clients": 3273826,
+              "goals": 0,
+              "materials": 403080,
+              "penalties": 0,
+              "requested": 107,
+              "sold": 107,
+              "lost": 0,
+              "lots": 14,
+              "late": 0,
+              "stock": 34,
+              "share": 10.6,
+              "queue": 1
+            },
+            "recovery": {
+              "cash": 24162640,
+              "low": 12642400,
+              "operations": 11520240,
+              "products": 11403969,
+              "clients": 4253451,
+              "goals": 0,
+              "materials": 533280,
+              "penalties": 0,
+              "requested": 135,
+              "sold": 135,
+              "lost": 0,
+              "lots": 18,
+              "late": 0,
+              "stock": 38,
+              "share": 10.6,
+              "queue": 1
+            }
+          },
+          "r7": {
+            "decisions": [
+              [100, 26, 29],
+              [115, 28, 28],
+              [115, 20, 22],
+              [100, 21, 21]
+            ],
+            "close": {
+              "cash": 22319668,
+              "low": 12642400,
+              "operations": 9677268,
+              "products": 8822565,
+              "clients": 3956403,
+              "goals": 0,
+              "materials": 458840,
+              "penalties": 0,
+              "requested": 98,
+              "sold": 98,
+              "lost": 0,
+              "lots": 18,
+              "late": 0,
+              "stock": 43,
+              "share": 9.55,
+              "queue": 1
+            },
+            "recovery": {
+              "cash": 24427091,
+              "low": 12642400,
+              "operations": 11784691,
+              "products": 11154153,
+              "clients": 4788478,
+              "goals": 0,
+              "materials": 554040,
+              "penalties": 0,
+              "requested": 126,
+              "sold": 126,
+              "lost": 0,
+              "lots": 22,
+              "late": 0,
+              "stock": 47,
+              "share": 9.55,
+              "queue": 1
+            }
+          }
+        }
+      }
+    },
+    {
+      "seed": 264,
+      "launch": true,
+      "week": 160,
+      "level": "mild",
+      "cashFree": 12338374,
+      "cashR7": 12160374,
+      "mode": "inhouse",
+      "stock": 41,
+      "paths": {
+        "work": {
+          "free": {
+            "decisions": [
+              [85, 30, 26],
+              [100, 30, 26],
+              [100, 30, 28],
+              [115, 24, 22]
+            ],
+            "close": {
+              "cash": 20849778,
+              "low": 12338374,
+              "operations": 8511404,
+              "products": 7806655,
+              "clients": 3864887,
+              "goals": 0,
+              "materials": 540510,
+              "penalties": 0,
+              "requested": 99,
+              "sold": 99,
+              "lost": 0,
+              "lots": 16,
+              "late": 0,
+              "stock": 38,
+              "share": 11.05,
+              "queue": 1
+            },
+            "recovery": {
+              "cash": 23524318,
+              "low": 12338374,
+              "operations": 11185944,
+              "products": 10487983,
+              "clients": 4940891,
+              "goals": 0,
+              "materials": 670710,
+              "penalties": 0,
+              "requested": 127,
+              "sold": 127,
+              "lost": 0,
+              "lots": 21,
+              "late": 0,
+              "stock": 42,
+              "share": 11.05,
+              "queue": 1
+            }
+          },
+          "installed": {
+            "decisions": [
+              [85, 30, 26],
+              [100, 30, 26],
+              [100, 30, 28],
+              [115, 24, 22]
+            ],
+            "close": {
+              "cash": 20656378,
+              "low": 12160374,
+              "operations": 8496004,
+              "products": 7806655,
+              "clients": 3864887,
+              "goals": 0,
+              "materials": 540510,
+              "penalties": 0,
+              "requested": 99,
+              "sold": 99,
+              "lost": 0,
+              "lots": 16,
+              "late": 0,
+              "stock": 38,
+              "share": 11.05,
+              "queue": 1
+            },
+            "recovery": {
+              "cash": 23325318,
+              "low": 12160374,
+              "operations": 11164944,
+              "products": 10487983,
+              "clients": 4940891,
+              "goals": 0,
+              "materials": 670710,
+              "penalties": 0,
+              "requested": 127,
+              "sold": 127,
+              "lost": 0,
+              "lots": 21,
+              "late": 0,
+              "stock": 42,
+              "share": 11.05,
+              "queue": 1
+            }
+          },
+          "r7": {
+            "decisions": [
+              [100, 27, 24],
+              [115, 22, 22],
+              [115, 21, 24],
+              [115, 19, 19]
+            ],
+            "close": {
+              "cash": 21013595,
+              "low": 12160374,
+              "operations": 8853221,
+              "products": 7856624,
+              "clients": 4092285,
+              "goals": 0,
+              "materials": 460660,
+              "penalties": 0,
+              "requested": 87,
+              "sold": 87,
+              "lost": 0,
+              "lots": 18,
+              "late": 0,
+              "stock": 18,
+              "share": 10,
+              "queue": 2
+            },
+            "recovery": {
+              "cash": 23055128,
+              "low": 12160374,
+              "operations": 10894754,
+              "products": 10250666,
+              "clients": 4822568,
+              "goals": 0,
+              "materials": 585260,
+              "penalties": 0,
+              "requested": 112,
+              "sold": 112,
+              "lost": 0,
+              "lots": 21,
+              "late": 0,
+              "stock": 57,
+              "share": 10,
+              "queue": 1
+            }
+          }
+        },
+        "hold": {
+          "free": {
+            "decisions": [
+              [85, 30, 26],
+              [100, 30, 26],
+              [100, 30, 28],
+              [115, 24, 22]
+            ],
+            "close": {
+              "cash": 17869144,
+              "low": 12338374,
+              "operations": 5530770,
+              "products": 7806655,
+              "clients": 588163,
+              "goals": 0,
+              "materials": 244420,
+              "penalties": 0,
+              "requested": 99,
+              "sold": 99,
+              "lost": 0,
+              "lots": 3,
+              "late": 0,
+              "stock": 38,
+              "share": 11.05,
+              "queue": 1
+            },
+            "recovery": {
+              "cash": 21122910,
+              "low": 12338374,
+              "operations": 8784536,
+              "products": 10487983,
+              "clients": 2266593,
+              "goals": 0,
+              "materials": 397820,
+              "penalties": 0,
+              "requested": 127,
+              "sold": 127,
+              "lost": 0,
+              "lots": 10,
+              "late": 0,
+              "stock": 42,
+              "share": 11.05,
+              "queue": 1
+            }
+          },
+          "installed": {
+            "decisions": [
+              [85, 30, 26],
+              [100, 30, 26],
+              [100, 30, 28],
+              [115, 24, 22]
+            ],
+            "close": {
+              "cash": 17675744,
+              "low": 12160374,
+              "operations": 5515370,
+              "products": 7806655,
+              "clients": 588163,
+              "goals": 0,
+              "materials": 244420,
+              "penalties": 0,
+              "requested": 99,
+              "sold": 99,
+              "lost": 0,
+              "lots": 3,
+              "late": 0,
+              "stock": 38,
+              "share": 11.05,
+              "queue": 1
+            },
+            "recovery": {
+              "cash": 20923910,
+              "low": 12160374,
+              "operations": 8763536,
+              "products": 10487983,
+              "clients": 2266593,
+              "goals": 0,
+              "materials": 397820,
+              "penalties": 0,
+              "requested": 127,
+              "sold": 127,
+              "lost": 0,
+              "lots": 10,
+              "late": 0,
+              "stock": 42,
+              "share": 11.05,
+              "queue": 1
+            }
+          },
+          "r7": {
+            "decisions": [
+              [100, 27, 24],
+              [115, 22, 22],
+              [115, 21, 24],
+              [100, 22, 22]
+            ],
+            "close": {
+              "cash": 17785016,
+              "low": 12160374,
+              "operations": 5624642,
+              "products": 7856624,
+              "clients": 592116,
+              "goals": 0,
+              "materials": 189070,
+              "penalties": 0,
+              "requested": 87,
+              "sold": 87,
+              "lost": 0,
+              "lots": 3,
+              "late": 0,
+              "stock": 50,
+              "share": 10,
+              "queue": 1
+            },
+            "recovery": {
+              "cash": 20329739,
+              "low": 12160374,
+              "operations": 8169365,
+              "products": 10188212,
+              "clients": 1920643,
+              "goals": 0,
+              "materials": 346270,
+              "penalties": 0,
+              "requested": 115,
+              "sold": 115,
+              "lost": 0,
+              "lots": 10,
+              "late": 0,
+              "stock": 54,
+              "share": 10,
+              "queue": 1
+            }
+          }
+        },
+        "adaptive": {
+          "free": {
+            "decisions": [
+              [85, 30, 26],
+              [100, 30, 26],
+              [100, 30, 28],
+              [115, 24, 22]
+            ],
+            "close": {
+              "cash": 20849778,
+              "low": 12338374,
+              "operations": 8511404,
+              "products": 7806655,
+              "clients": 3864887,
+              "goals": 0,
+              "materials": 540510,
+              "penalties": 0,
+              "requested": 99,
+              "sold": 99,
+              "lost": 0,
+              "lots": 16,
+              "late": 0,
+              "stock": 38,
+              "share": 11.05,
+              "queue": 1
+            },
+            "recovery": {
+              "cash": 23524318,
+              "low": 12338374,
+              "operations": 11185944,
+              "products": 10487983,
+              "clients": 4940891,
+              "goals": 0,
+              "materials": 670710,
+              "penalties": 0,
+              "requested": 127,
+              "sold": 127,
+              "lost": 0,
+              "lots": 21,
+              "late": 0,
+              "stock": 42,
+              "share": 11.05,
+              "queue": 1
+            }
+          },
+          "installed": {
+            "decisions": [
+              [85, 30, 26],
+              [100, 30, 26],
+              [100, 30, 28],
+              [115, 24, 22]
+            ],
+            "close": {
+              "cash": 20656378,
+              "low": 12160374,
+              "operations": 8496004,
+              "products": 7806655,
+              "clients": 3864887,
+              "goals": 0,
+              "materials": 540510,
+              "penalties": 0,
+              "requested": 99,
+              "sold": 99,
+              "lost": 0,
+              "lots": 16,
+              "late": 0,
+              "stock": 38,
+              "share": 11.05,
+              "queue": 1
+            },
+            "recovery": {
+              "cash": 23325318,
+              "low": 12160374,
+              "operations": 11164944,
+              "products": 10487983,
+              "clients": 4940891,
+              "goals": 0,
+              "materials": 670710,
+              "penalties": 0,
+              "requested": 127,
+              "sold": 127,
+              "lost": 0,
+              "lots": 21,
+              "late": 0,
+              "stock": 42,
+              "share": 11.05,
+              "queue": 1
+            }
+          },
+          "r7": {
+            "decisions": [
+              [100, 27, 24],
+              [115, 22, 22],
+              [115, 21, 24],
+              [115, 19, 19]
+            ],
+            "close": {
+              "cash": 21013595,
+              "low": 12160374,
+              "operations": 8853221,
+              "products": 7856624,
+              "clients": 4092285,
+              "goals": 0,
+              "materials": 460660,
+              "penalties": 0,
+              "requested": 87,
+              "sold": 87,
+              "lost": 0,
+              "lots": 18,
+              "late": 0,
+              "stock": 18,
+              "share": 10,
+              "queue": 2
+            },
+            "recovery": {
+              "cash": 23055128,
+              "low": 12160374,
+              "operations": 10894754,
+              "products": 10250666,
+              "clients": 4822568,
+              "goals": 0,
+              "materials": 585260,
+              "penalties": 0,
+              "requested": 112,
+              "sold": 112,
+              "lost": 0,
+              "lots": 21,
+              "late": 0,
+              "stock": 57,
+              "share": 10,
+              "queue": 1
+            }
+          }
+        }
+      }
+    },
+    {
+      "seed": 338,
+      "launch": true,
+      "week": 182,
+      "level": "mild",
+      "cashFree": 11341205,
+      "cashR7": 11178605,
+      "mode": "inhouse",
+      "stock": 53,
+      "paths": {
+        "work": {
+          "free": {
+            "decisions": [
+              [85, 24, 19],
+              [85, 24, 27],
+              [100, 30, 30],
+              [115, 24, 24]
+            ],
+            "close": {
+              "cash": 18949404,
+              "low": 11341205,
+              "operations": 7608199,
+              "products": 6948964,
+              "clients": 3791917,
+              "goals": 0,
+              "materials": 489690,
+              "penalties": 0,
+              "requested": 92,
+              "sold": 92,
+              "lost": 0,
+              "lots": 16,
+              "late": 0,
+              "stock": 25,
+              "share": 11.8,
+              "queue": 2
+            },
+            "recovery": {
+              "cash": 22378337,
+              "low": 11341205,
+              "operations": 11037132,
+              "products": 10013340,
+              "clients": 5300362,
+              "goals": 0,
+              "materials": 672490,
+              "penalties": 0,
+              "requested": 124,
+              "sold": 124,
+              "lost": 0,
+              "lots": 22,
+              "late": 0,
+              "stock": 57,
+              "share": 11.8,
+              "queue": 2
+            }
+          },
+          "installed": {
+            "decisions": [
+              [85, 24, 19],
+              [85, 24, 27],
+              [100, 30, 30],
+              [115, 24, 24]
+            ],
+            "close": {
+              "cash": 18771404,
+              "low": 11178605,
+              "operations": 7592799,
+              "products": 6948964,
+              "clients": 3791917,
+              "goals": 0,
+              "materials": 489690,
+              "penalties": 0,
+              "requested": 92,
+              "sold": 92,
+              "lost": 0,
+              "lots": 16,
+              "late": 0,
+              "stock": 25,
+              "share": 11.8,
+              "queue": 2
+            },
+            "recovery": {
+              "cash": 22194737,
+              "low": 11178605,
+              "operations": 11016132,
+              "products": 10013340,
+              "clients": 5300362,
+              "goals": 0,
+              "materials": 672490,
+              "penalties": 0,
+              "requested": 124,
+              "sold": 124,
+              "lost": 0,
+              "lots": 22,
+              "late": 0,
+              "stock": 57,
+              "share": 11.8,
+              "queue": 2
+            }
+          },
+          "r7": {
+            "decisions": [
+              [85, 24, 19],
+              [100, 24, 24],
+              [115, 23, 24],
+              [115, 21, 21]
+            ],
+            "close": {
+              "cash": 18688136,
+              "low": 11178605,
+              "operations": 7509531,
+              "products": 6865696,
+              "clients": 3791917,
+              "goals": 0,
+              "materials": 489690,
+              "penalties": 0,
+              "requested": 82,
+              "sold": 82,
+              "lost": 0,
+              "lots": 16,
+              "late": 0,
+              "stock": 35,
+              "share": 10.75,
+              "queue": 1
+            },
+            "recovery": {
+              "cash": 21801982,
+              "low": 11178605,
+              "operations": 10623377,
+              "products": 9547024,
+              "clients": 5379523,
+              "goals": 0,
+              "materials": 678090,
+              "penalties": 0,
+              "requested": 110,
+              "sold": 110,
+              "lost": 0,
+              "lots": 23,
+              "late": 0,
+              "stock": 39,
+              "share": 10.75,
+              "queue": 1
+            }
+          }
+        },
+        "hold": {
+          "free": {
+            "decisions": [
+              [85, 24, 19],
+              [85, 24, 27],
+              [100, 30, 30],
+              [115, 24, 24]
+            ],
+            "close": {
+              "cash": 16007397,
+              "low": 11341205,
+              "operations": 4666192,
+              "products": 6948964,
+              "clients": 514550,
+              "goals": 0,
+              "materials": 154330,
+              "penalties": 0,
+              "requested": 92,
+              "sold": 92,
+              "lost": 0,
+              "lots": 2,
+              "late": 0,
+              "stock": 25,
+              "share": 11.8,
+              "queue": 2
+            },
+            "recovery": {
+              "cash": 19665116,
+              "low": 11341205,
+              "operations": 8323911,
+              "products": 10013340,
+              "clients": 2218581,
+              "goals": 0,
+              "materials": 303930,
+              "penalties": 0,
+              "requested": 124,
+              "sold": 124,
+              "lost": 0,
+              "lots": 9,
+              "late": 0,
+              "stock": 25,
+              "share": 11.8,
+              "queue": 2
+            }
+          },
+          "installed": {
+            "decisions": [
+              [85, 24, 19],
+              [85, 24, 27],
+              [100, 30, 30],
+              [115, 24, 24]
+            ],
+            "close": {
+              "cash": 15829397,
+              "low": 11178605,
+              "operations": 4650792,
+              "products": 6948964,
+              "clients": 514550,
+              "goals": 0,
+              "materials": 154330,
+              "penalties": 0,
+              "requested": 92,
+              "sold": 92,
+              "lost": 0,
+              "lots": 2,
+              "late": 0,
+              "stock": 25,
+              "share": 11.8,
+              "queue": 2
+            },
+            "recovery": {
+              "cash": 19481516,
+              "low": 11178605,
+              "operations": 8302911,
+              "products": 10013340,
+              "clients": 2218581,
+              "goals": 0,
+              "materials": 303930,
+              "penalties": 0,
+              "requested": 124,
+              "sold": 124,
+              "lost": 0,
+              "lots": 9,
+              "late": 0,
+              "stock": 25,
+              "share": 11.8,
+              "queue": 2
+            }
+          },
+          "r7": {
+            "decisions": [
+              [85, 24, 19],
+              [100, 24, 24],
+              [115, 23, 24],
+              [115, 21, 21]
+            ],
+            "close": {
+              "cash": 15746129,
+              "low": 11178605,
+              "operations": 4567524,
+              "products": 6865696,
+              "clients": 514550,
+              "goals": 0,
+              "materials": 154330,
+              "penalties": 0,
+              "requested": 82,
+              "sold": 82,
+              "lost": 0,
+              "lots": 2,
+              "late": 0,
+              "stock": 35,
+              "share": 10.75,
+              "queue": 1
+            },
+            "recovery": {
+              "cash": 19015200,
+              "low": 11178605,
+              "operations": 7836595,
+              "products": 9547024,
+              "clients": 2218581,
+              "goals": 0,
+              "materials": 303930,
+              "penalties": 0,
+              "requested": 110,
+              "sold": 110,
+              "lost": 0,
+              "lots": 9,
+              "late": 0,
+              "stock": 39,
+              "share": 10.75,
+              "queue": 1
+            }
+          }
+        },
+        "adaptive": {
+          "free": {
+            "decisions": [
+              [85, 24, 19],
+              [85, 24, 27],
+              [100, 30, 30],
+              [115, 24, 24]
+            ],
+            "close": {
+              "cash": 18949404,
+              "low": 11341205,
+              "operations": 7608199,
+              "products": 6948964,
+              "clients": 3791917,
+              "goals": 0,
+              "materials": 489690,
+              "penalties": 0,
+              "requested": 92,
+              "sold": 92,
+              "lost": 0,
+              "lots": 16,
+              "late": 0,
+              "stock": 25,
+              "share": 11.8,
+              "queue": 2
+            },
+            "recovery": {
+              "cash": 22378337,
+              "low": 11341205,
+              "operations": 11037132,
+              "products": 10013340,
+              "clients": 5300362,
+              "goals": 0,
+              "materials": 672490,
+              "penalties": 0,
+              "requested": 124,
+              "sold": 124,
+              "lost": 0,
+              "lots": 22,
+              "late": 0,
+              "stock": 57,
+              "share": 11.8,
+              "queue": 2
+            }
+          },
+          "installed": {
+            "decisions": [
+              [85, 24, 19],
+              [85, 24, 27],
+              [100, 30, 30],
+              [115, 24, 24]
+            ],
+            "close": {
+              "cash": 18771404,
+              "low": 11178605,
+              "operations": 7592799,
+              "products": 6948964,
+              "clients": 3791917,
+              "goals": 0,
+              "materials": 489690,
+              "penalties": 0,
+              "requested": 92,
+              "sold": 92,
+              "lost": 0,
+              "lots": 16,
+              "late": 0,
+              "stock": 25,
+              "share": 11.8,
+              "queue": 2
+            },
+            "recovery": {
+              "cash": 22194737,
+              "low": 11178605,
+              "operations": 11016132,
+              "products": 10013340,
+              "clients": 5300362,
+              "goals": 0,
+              "materials": 672490,
+              "penalties": 0,
+              "requested": 124,
+              "sold": 124,
+              "lost": 0,
+              "lots": 22,
+              "late": 0,
+              "stock": 57,
+              "share": 11.8,
+              "queue": 2
+            }
+          },
+          "r7": {
+            "decisions": [
+              [85, 24, 19],
+              [100, 24, 24],
+              [115, 23, 24],
+              [115, 21, 21]
+            ],
+            "close": {
+              "cash": 18688136,
+              "low": 11178605,
+              "operations": 7509531,
+              "products": 6865696,
+              "clients": 3791917,
+              "goals": 0,
+              "materials": 489690,
+              "penalties": 0,
+              "requested": 82,
+              "sold": 82,
+              "lost": 0,
+              "lots": 16,
+              "late": 0,
+              "stock": 35,
+              "share": 10.75,
+              "queue": 1
+            },
+            "recovery": {
+              "cash": 21801982,
+              "low": 11178605,
+              "operations": 10623377,
+              "products": 9547024,
+              "clients": 5379523,
+              "goals": 0,
+              "materials": 678090,
+              "penalties": 0,
+              "requested": 110,
+              "sold": 110,
+              "lost": 0,
+              "lots": 23,
+              "late": 0,
+              "stock": 39,
+              "share": 10.75,
+              "queue": 1
+            }
+          }
+        }
+      }
+    },
+    {
+      "seed": 375,
+      "launch": true,
+      "week": 178,
+      "level": "mild",
+      "cashFree": 10814180,
+      "cashR7": 10648780,
+      "mode": "inhouse",
+      "stock": 50,
+      "paths": {
+        "work": {
+          "free": {
+            "decisions": [
+              [100, 24, 24],
+              [115, 24, 24],
+              [115, 24, 24],
+              [115, 24, 19]
+            ],
+            "close": {
+              "cash": 19493443,
+              "low": 10814180,
+              "operations": 8679263,
+              "products": 7977367,
+              "clients": 3863774,
+              "goals": 0,
+              "materials": 519150,
+              "penalties": 0,
+              "requested": 88,
+              "sold": 88,
+              "lost": 0,
+              "lots": 16,
+              "late": 0,
+              "stock": 26,
+              "share": 10.3,
+              "queue": 2
+            },
+            "recovery": {
+              "cash": 22084471,
+              "low": 10814180,
+              "operations": 11270291,
+              "products": 10179885,
+              "clients": 5366676,
+              "goals": 0,
+              "materials": 672550,
+              "penalties": 0,
+              "requested": 111,
+              "sold": 111,
+              "lost": 0,
+              "lots": 23,
+              "late": 0,
+              "stock": 35,
+              "share": 7.3,
+              "queue": 1
+            }
+          },
+          "installed": {
+            "decisions": [
+              [100, 24, 24],
+              [115, 24, 24],
+              [115, 24, 24],
+              [115, 24, 19]
+            ],
+            "close": {
+              "cash": 19312643,
+              "low": 10648780,
+              "operations": 8663863,
+              "products": 7977367,
+              "clients": 3863774,
+              "goals": 0,
+              "materials": 519150,
+              "penalties": 0,
+              "requested": 88,
+              "sold": 88,
+              "lost": 0,
+              "lots": 16,
+              "late": 0,
+              "stock": 26,
+              "share": 10.3,
+              "queue": 2
+            },
+            "recovery": {
+              "cash": 21898071,
+              "low": 10648780,
+              "operations": 11249291,
+              "products": 10179885,
+              "clients": 5366676,
+              "goals": 0,
+              "materials": 672550,
+              "penalties": 0,
+              "requested": 111,
+              "sold": 111,
+              "lost": 0,
+              "lots": 23,
+              "late": 0,
+              "stock": 35,
+              "share": 7.3,
+              "queue": 1
+            }
+          },
+          "r7": {
+            "decisions": [
+              [100, 24, 24],
+              [115, 24, 24],
+              [115, 22, 24],
+              [100, 23, 23]
+            ],
+            "close": {
+              "cash": 19312643,
+              "low": 10648780,
+              "operations": 8663863,
+              "products": 7977367,
+              "clients": 3863774,
+              "goals": 0,
+              "materials": 519150,
+              "penalties": 0,
+              "requested": 88,
+              "sold": 88,
+              "lost": 0,
+              "lots": 16,
+              "late": 0,
+              "stock": 26,
+              "share": 10.3,
+              "queue": 2
+            },
+            "recovery": {
+              "cash": 22110412,
+              "low": 10648780,
+              "operations": 11461632,
+              "products": 10392226,
+              "clients": 5366676,
+              "goals": 0,
+              "materials": 672550,
+              "penalties": 0,
+              "requested": 117,
+              "sold": 117,
+              "lost": 0,
+              "lots": 23,
+              "late": 0,
+              "stock": 29,
+              "share": 7.3,
+              "queue": 1
+            }
+          }
+        },
+        "hold": {
+          "free": {
+            "decisions": [
+              [100, 24, 24],
+              [115, 24, 24],
+              [115, 24, 24],
+              [115, 24, 19]
+            ],
+            "close": {
+              "cash": 16942685,
+              "low": 10814180,
+              "operations": 6128505,
+              "products": 7977367,
+              "clients": 1019206,
+              "goals": 0,
+              "materials": 225340,
+              "penalties": 0,
+              "requested": 88,
+              "sold": 88,
+              "lost": 0,
+              "lots": 4,
+              "late": 0,
+              "stock": 58,
+              "share": 10.3,
+              "queue": 2
+            },
+            "recovery": {
+              "cash": 19264842,
+              "low": 10814180,
+              "operations": 8450662,
+              "products": 10179885,
+              "clients": 2200637,
+              "goals": 0,
+              "materials": 326140,
+              "penalties": 0,
+              "requested": 111,
+              "sold": 111,
+              "lost": 0,
+              "lots": 9,
+              "late": 0,
+              "stock": 35,
+              "share": 7.3,
+              "queue": 1
+            }
+          },
+          "installed": {
+            "decisions": [
+              [100, 24, 24],
+              [115, 24, 24],
+              [115, 24, 24],
+              [115, 24, 19]
+            ],
+            "close": {
+              "cash": 16761885,
+              "low": 10648780,
+              "operations": 6113105,
+              "products": 7977367,
+              "clients": 1019206,
+              "goals": 0,
+              "materials": 225340,
+              "penalties": 0,
+              "requested": 88,
+              "sold": 88,
+              "lost": 0,
+              "lots": 4,
+              "late": 0,
+              "stock": 58,
+              "share": 10.3,
+              "queue": 2
+            },
+            "recovery": {
+              "cash": 19078442,
+              "low": 10648780,
+              "operations": 8429662,
+              "products": 10179885,
+              "clients": 2200637,
+              "goals": 0,
+              "materials": 326140,
+              "penalties": 0,
+              "requested": 111,
+              "sold": 111,
+              "lost": 0,
+              "lots": 9,
+              "late": 0,
+              "stock": 35,
+              "share": 7.3,
+              "queue": 1
+            }
+          },
+          "r7": {
+            "decisions": [
+              [100, 24, 24],
+              [115, 24, 24],
+              [115, 22, 24],
+              [100, 23, 23]
+            ],
+            "close": {
+              "cash": 16761885,
+              "low": 10648780,
+              "operations": 6113105,
+              "products": 7977367,
+              "clients": 1019206,
+              "goals": 0,
+              "materials": 225340,
+              "penalties": 0,
+              "requested": 88,
+              "sold": 88,
+              "lost": 0,
+              "lots": 4,
+              "late": 0,
+              "stock": 58,
+              "share": 10.3,
+              "queue": 2
+            },
+            "recovery": {
+              "cash": 19290783,
+              "low": 10648780,
+              "operations": 8642003,
+              "products": 10392226,
+              "clients": 2200637,
+              "goals": 0,
+              "materials": 326140,
+              "penalties": 0,
+              "requested": 117,
+              "sold": 117,
+              "lost": 0,
+              "lots": 9,
+              "late": 0,
+              "stock": 29,
+              "share": 7.3,
+              "queue": 1
+            }
+          }
+        },
+        "adaptive": {
+          "free": {
+            "decisions": [
+              [100, 24, 24],
+              [115, 24, 24],
+              [115, 24, 24],
+              [115, 24, 19]
+            ],
+            "close": {
+              "cash": 19384602,
+              "low": 10814180,
+              "operations": 8570422,
+              "products": 7785844,
+              "clients": 3920266,
+              "goals": 0,
+              "materials": 492960,
+              "penalties": 0,
+              "requested": 88,
+              "sold": 86,
+              "lost": 2,
+              "lots": 16,
+              "late": 0,
+              "stock": 28,
+              "share": 10.1,
+              "queue": 1
+            },
+            "recovery": {
+              "cash": 21969500,
+              "low": 10814180,
+              "operations": 11155320,
+              "products": 9988362,
+              "clients": 5436438,
+              "goals": 0,
+              "materials": 665760,
+              "penalties": 0,
+              "requested": 111,
+              "sold": 109,
+              "lost": 2,
+              "lots": 23,
+              "late": 0,
+              "stock": 37,
+              "share": 7.1,
+              "queue": 1
+            }
+          },
+          "installed": {
+            "decisions": [
+              [100, 24, 24],
+              [115, 24, 24],
+              [115, 24, 24],
+              [115, 24, 19]
+            ],
+            "close": {
+              "cash": 19203802,
+              "low": 10648780,
+              "operations": 8555022,
+              "products": 7785844,
+              "clients": 3920266,
+              "goals": 0,
+              "materials": 492960,
+              "penalties": 0,
+              "requested": 88,
+              "sold": 86,
+              "lost": 2,
+              "lots": 16,
+              "late": 0,
+              "stock": 28,
+              "share": 10.1,
+              "queue": 1
+            },
+            "recovery": {
+              "cash": 21783100,
+              "low": 10648780,
+              "operations": 11134320,
+              "products": 9988362,
+              "clients": 5436438,
+              "goals": 0,
+              "materials": 665760,
+              "penalties": 0,
+              "requested": 111,
+              "sold": 109,
+              "lost": 2,
+              "lots": 23,
+              "late": 0,
+              "stock": 37,
+              "share": 7.1,
+              "queue": 1
+            }
+          },
+          "r7": {
+            "decisions": [
+              [100, 24, 24],
+              [115, 24, 24],
+              [115, 22, 24],
+              [100, 23, 23]
+            ],
+            "close": {
+              "cash": 19312643,
+              "low": 10648780,
+              "operations": 8663863,
+              "products": 7977367,
+              "clients": 3863774,
+              "goals": 0,
+              "materials": 519150,
+              "penalties": 0,
+              "requested": 88,
+              "sold": 88,
+              "lost": 0,
+              "lots": 16,
+              "late": 0,
+              "stock": 26,
+              "share": 10.3,
+              "queue": 2
+            },
+            "recovery": {
+              "cash": 22110412,
+              "low": 10648780,
+              "operations": 11461632,
+              "products": 10392226,
+              "clients": 5366676,
+              "goals": 0,
+              "materials": 672550,
+              "penalties": 0,
+              "requested": 117,
+              "sold": 117,
+              "lost": 0,
+              "lots": 23,
+              "late": 0,
+              "stock": 29,
+              "share": 7.3,
+              "queue": 1
+            }
+          }
+        }
+      }
+    },
+    {
+      "seed": 412,
+      "launch": true,
+      "week": 169,
+      "level": "mild",
+      "cashFree": 10161779,
+      "cashR7": 9890079,
+      "mode": "outsource",
+      "stock": 0,
+      "paths": {
+        "work": {
+          "free": {
+            "decisions": [
+              [100, 24, 24],
+              [100, 24, 27],
+              [100, 30, 26],
+              [115, 18, 15]
+            ],
+            "close": {
+              "cash": 18564035,
+              "low": 10161779,
+              "operations": 8402256,
+              "products": 7777511,
+              "clients": 3779587,
+              "goals": 0,
+              "materials": 500300,
+              "penalties": 0,
+              "requested": 94,
+              "sold": 94,
+              "lost": 0,
+              "lots": 15,
+              "late": 0,
+              "stock": 2,
+              "share": 8.65,
+              "queue": 1
+            },
+            "recovery": {
+              "cash": 20108737,
+              "low": 10161779,
+              "operations": 9946958,
+              "products": 8926649,
+              "clients": 5323239,
+              "goals": 0,
+              "materials": 683100,
+              "penalties": 0,
+              "requested": 113,
+              "sold": 106,
+              "lost": 7,
+              "lots": 21,
+              "late": 0,
+              "stock": 54,
+              "share": 7.72,
+              "queue": 1
+            }
+          },
+          "installed": {
+            "decisions": [
+              [100, 24, 24],
+              [100, 24, 27],
+              [100, 30, 26],
+              [115, 18, 15]
+            ],
+            "close": {
+              "cash": 18376935,
+              "low": 9890079,
+              "operations": 8386856,
+              "products": 7777511,
+              "clients": 3779587,
+              "goals": 100000,
+              "materials": 500300,
+              "penalties": 0,
+              "requested": 94,
+              "sold": 94,
+              "lost": 0,
+              "lots": 15,
+              "late": 0,
+              "stock": 2,
+              "share": 8.65,
+              "queue": 1
+            },
+            "recovery": {
+              "cash": 19916037,
+              "low": 9890079,
+              "operations": 9925958,
+              "products": 8926649,
+              "clients": 5323239,
+              "goals": 100000,
+              "materials": 683100,
+              "penalties": 0,
+              "requested": 113,
+              "sold": 106,
+              "lost": 7,
+              "lots": 21,
+              "late": 0,
+              "stock": 54,
+              "share": 7.72,
+              "queue": 1
+            }
+          },
+          "r7": {
+            "decisions": [
+              [100, 24, 24],
+              [100, 27, 27],
+              [115, 21, 21],
+              [115, 18, 18]
+            ],
+            "close": {
+              "cash": 18177086,
+              "low": 9890079,
+              "operations": 8187007,
+              "products": 7577662,
+              "clients": 3779587,
+              "goals": 100000,
+              "materials": 500300,
+              "penalties": 0,
+              "requested": 88,
+              "sold": 88,
+              "lost": 0,
+              "lots": 15,
+              "late": 0,
+              "stock": 8,
+              "share": 8.65,
+              "queue": 1
+            },
+            "recovery": {
+              "cash": 20578044,
+              "low": 9890079,
+              "operations": 10587965,
+              "products": 9588656,
+              "clients": 5323239,
+              "goals": 100000,
+              "materials": 683100,
+              "penalties": 0,
+              "requested": 110,
+              "sold": 109,
+              "lost": 1,
+              "lots": 21,
+              "late": 0,
+              "stock": 51,
+              "share": 8.52,
+              "queue": 1
+            }
+          }
+        },
+        "hold": {
+          "free": {
+            "decisions": [
+              [100, 24, 24],
+              [100, 24, 27],
+              [100, 30, 26],
+              [115, 18, 18]
+            ],
+            "close": {
+              "cash": 16246356,
+              "low": 10161779,
+              "operations": 6084577,
+              "products": 7777511,
+              "clients": 1309568,
+              "goals": 0,
+              "materials": 347960,
+              "penalties": 0,
+              "requested": 94,
+              "sold": 94,
+              "lost": 0,
+              "lots": 5,
+              "late": 0,
+              "stock": 34,
+              "share": 8.65,
+              "queue": 1
+            },
+            "recovery": {
+              "cash": 18638882,
+              "low": 10161779,
+              "operations": 8477103,
+              "products": 9884267,
+              "clients": 2671226,
+              "goals": 0,
+              "materials": 458560,
+              "penalties": 0,
+              "requested": 116,
+              "sold": 116,
+              "lost": 0,
+              "lots": 12,
+              "late": 0,
+              "stock": 44,
+              "share": 8.65,
+              "queue": 1
+            }
+          },
+          "installed": {
+            "decisions": [
+              [100, 24, 24],
+              [100, 24, 27],
+              [100, 30, 26],
+              [115, 18, 18]
+            ],
+            "close": {
+              "cash": 16059256,
+              "low": 9890079,
+              "operations": 6069177,
+              "products": 7777511,
+              "clients": 1309568,
+              "goals": 100000,
+              "materials": 347960,
+              "penalties": 0,
+              "requested": 94,
+              "sold": 94,
+              "lost": 0,
+              "lots": 5,
+              "late": 0,
+              "stock": 34,
+              "share": 8.65,
+              "queue": 1
+            },
+            "recovery": {
+              "cash": 18446182,
+              "low": 9890079,
+              "operations": 8456103,
+              "products": 9884267,
+              "clients": 2671226,
+              "goals": 100000,
+              "materials": 458560,
+              "penalties": 0,
+              "requested": 116,
+              "sold": 116,
+              "lost": 0,
+              "lots": 12,
+              "late": 0,
+              "stock": 44,
+              "share": 8.65,
+              "queue": 1
+            }
+          },
+          "r7": {
+            "decisions": [
+              [100, 24, 24],
+              [100, 27, 27],
+              [115, 21, 21],
+              [115, 18, 18]
+            ],
+            "close": {
+              "cash": 15859407,
+              "low": 9890079,
+              "operations": 5869328,
+              "products": 7577662,
+              "clients": 1309568,
+              "goals": 100000,
+              "materials": 347960,
+              "penalties": 0,
+              "requested": 88,
+              "sold": 88,
+              "lost": 0,
+              "lots": 5,
+              "late": 0,
+              "stock": 40,
+              "share": 8.65,
+              "queue": 1
+            },
+            "recovery": {
+              "cash": 18229110,
+              "low": 9890079,
+              "operations": 8239031,
+              "products": 9684418,
+              "clients": 2673403,
+              "goals": 100000,
+              "materials": 477960,
+              "penalties": 0,
+              "requested": 110,
+              "sold": 110,
+              "lost": 0,
+              "lots": 12,
+              "late": 0,
+              "stock": 50,
+              "share": 8.65,
+              "queue": 1
+            }
+          }
+        },
+        "adaptive": {
+          "free": {
+            "decisions": [
+              [100, 24, 24],
+              [100, 24, 27],
+              [100, 30, 26],
+              [115, 18, 15]
+            ],
+            "close": {
+              "cash": 18564035,
+              "low": 10161779,
+              "operations": 8402256,
+              "products": 7777511,
+              "clients": 3779587,
+              "goals": 0,
+              "materials": 500300,
+              "penalties": 0,
+              "requested": 94,
+              "sold": 94,
+              "lost": 0,
+              "lots": 15,
+              "late": 0,
+              "stock": 2,
+              "share": 8.65,
+              "queue": 1
+            },
+            "recovery": {
+              "cash": 20108737,
+              "low": 10161779,
+              "operations": 9946958,
+              "products": 8926649,
+              "clients": 5323239,
+              "goals": 0,
+              "materials": 683100,
+              "penalties": 0,
+              "requested": 113,
+              "sold": 106,
+              "lost": 7,
+              "lots": 21,
+              "late": 0,
+              "stock": 54,
+              "share": 7.72,
+              "queue": 1
+            }
+          },
+          "installed": {
+            "decisions": [
+              [100, 24, 24],
+              [100, 24, 27],
+              [100, 30, 26],
+              [115, 18, 15]
+            ],
+            "close": {
+              "cash": 18376935,
+              "low": 9890079,
+              "operations": 8386856,
+              "products": 7777511,
+              "clients": 3779587,
+              "goals": 100000,
+              "materials": 500300,
+              "penalties": 0,
+              "requested": 94,
+              "sold": 94,
+              "lost": 0,
+              "lots": 15,
+              "late": 0,
+              "stock": 2,
+              "share": 8.65,
+              "queue": 1
+            },
+            "recovery": {
+              "cash": 19916037,
+              "low": 9890079,
+              "operations": 9925958,
+              "products": 8926649,
+              "clients": 5323239,
+              "goals": 100000,
+              "materials": 683100,
+              "penalties": 0,
+              "requested": 113,
+              "sold": 106,
+              "lost": 7,
+              "lots": 21,
+              "late": 0,
+              "stock": 54,
+              "share": 7.72,
+              "queue": 1
+            }
+          },
+          "r7": {
+            "decisions": [
+              [100, 24, 24],
+              [100, 27, 27],
+              [115, 21, 21],
+              [115, 18, 18]
+            ],
+            "close": {
+              "cash": 18177086,
+              "low": 9890079,
+              "operations": 8187007,
+              "products": 7577662,
+              "clients": 3779587,
+              "goals": 100000,
+              "materials": 500300,
+              "penalties": 0,
+              "requested": 88,
+              "sold": 88,
+              "lost": 0,
+              "lots": 15,
+              "late": 0,
+              "stock": 8,
+              "share": 8.65,
+              "queue": 1
+            },
+            "recovery": {
+              "cash": 20578044,
+              "low": 9890079,
+              "operations": 10587965,
+              "products": 9588656,
+              "clients": 5323239,
+              "goals": 100000,
+              "materials": 683100,
+              "penalties": 0,
+              "requested": 110,
+              "sold": 109,
+              "lost": 1,
+              "lots": 21,
+              "late": 0,
+              "stock": 51,
+              "share": 8.52,
+              "queue": 1
+            }
+          }
+        }
+      }
+    }
+  ]
+}

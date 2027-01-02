@@ -1,3 +1,4 @@
+import { collectPharmacy, pharmacyNews, pharmacyTarget } from "@/tycoon/engine/pharmacy";
 import { announceWinter, closeWinterWeek, countPurchase, restoreWinter, winterDates, winterMultiplier, winterNews, winterPhase, type WinterEpisode } from "@/tycoon/engine/winter";
 import { forecast, recordMarketWeek, restoreStudies, reportResult, type MarketReport, type MarketStudy } from "@/tycoon/engine/marketStudy";
 import { areaHistory, areaReading, archiveDemandEvent, respiratoryEvent } from "@/tycoon/engine/areaDemand";
@@ -6777,6 +6778,12 @@ function ensureHouseProcess(g: Game, product: Product, tier: Tier) {
   g.processes.push(created);
   return created;
 }
+export function hasSupplyLine(g: Game, product: Product) {
+  return g.rooms.some(room => (
+    room.type === "pilot" || room.type === "plant" ||
+    (product.modality === "biologico" && room.type === "sterile")
+  ) && lineOf(g, room) !== null);
+}
 function enqueueOwnProductLots(g: Game) {
   if (!g.products.length) return;
   if (g.playerShare < 0.005) {
@@ -6789,7 +6796,11 @@ function enqueueOwnProductLots(g: Game) {
   // Rank only NEW automatic requests, never rearrange the player's products or active lots.
   const pending = new Set(g.jobs.map(j=>j.ownProductId));
   const requests = g.products
-    .filter(p=>needsReplenishment(p,pending.has(p.id)))
+    .filter(p=>{
+      if(g.winter?.pharmacy?.productId!==p.id)return needsReplenishment(p,pending.has(p.id));
+      const targetStock=pharmacyTarget(g,p,productDemandAt(g,p,p.price,g.week));
+      return needsReplenishment({...p,targetStock},pending.has(p.id));
+    })
     .map(product=>({
       product,
       cover:(product.stock ?? 0) / Math.max(1,productDemandAt(g,product,product.price,g.week)),
@@ -7474,6 +7485,14 @@ export function tick(g: Game) {
   completeMarketStudy(next,g);
   research(next);
   commerce(next,g);
+  collectPharmacy(next);
+  const deliveryNotice=pharmacyNews(next);
+  if(deliveryNotice){
+    const delivered=deliveryNotice.tone==="success";
+    pushLog(next,deliveryNotice.title+" · "+deliveryNotice.detail,delivered?"good":deliveryNotice.tone==="warning"?"bad":"info");
+    const depot=next.rooms.find(r=>r.type==="warehouse");
+    if(depot&&delivered)addFloating("Farmacie ✓","good",depot.c,depot.r);
+  }
   closeWinterWeek(next,g);
   turnSupply.delete(next);
   // An inspection closes the following full turns, including production.

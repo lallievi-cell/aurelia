@@ -1,5 +1,9 @@
 # Content inventory — source audit, 2026-12-15
 
+## WORLD.4b · Il giro delle farmacie
+
+[Una proposta stagionale facoltativa](implementation/WORLD.4b.md), tre zone, due modi per consegnare e un solo prodotto alla volta. Le farmacie sono acquirenti stagionali, fuori dal catalogo dei clienti abituali. Invariati i conteggi di tecnologie, stanze, attrezzature, eventi casuali, arredi e contratti. Nessun requisito aggiuntivo per stelle o campagna.
+
 ## WORLD.4a · L’inverno della Riviera
 
 [Un episodio stagionale](implementation/WORLD.4a.md) con cinque avvisi, due intensità e un resoconto consultabile fino al prossimo annuncio. I 37 dilemmi, gli ordini, le tecnologie e gli oggetti restano gli stessi. Le aree interessate sono Respiratorio e Infezioni. Il materiale base è già nel Magazzino. Nessun nuovo bene da salvare o disegnare in 3D.

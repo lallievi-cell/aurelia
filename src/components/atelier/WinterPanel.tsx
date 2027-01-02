@@ -1,3 +1,6 @@
+import { CashWarning } from "./CashWarning";
+import { PharmacyPanel } from "./PharmacyPanel";
+import { pharmacyWindow, pharmacyStatus } from "@/tycoon/engine/pharmacy";
 import type { MouseEventHandler } from "react";
 import { Snowflake, ChevronRight } from "lucide-react";
 import {
@@ -39,18 +42,23 @@ export function WinterButton({
   const { prices, retreat, close, surcharge } = winterDates(e);
   if (game.week > close + 3) return null;
   const rush = firstRush(game);
-  const cue = rush
-    ? rush.client +
-      (rush.expires === game.week ? " · ultima settimana" : " · firma entro S" + rush.expires)
-    : game.week >= close
-      ? "Il tuo resoconto"
-      : game.week >= retreat
-        ? "Prezzi invernali terminati"
-        : game.week >= prices
-          ? "Materiali +" + surcharge + "% fino a S" + (retreat - 1)
-          : e.prepared
-            ? "Scorta acquistata"
-            : "Materiali +" + surcharge + "% da S" + prices;
+  const booking = pharmacyStatus(game);
+  const cue = pharmacyWindow(game)
+    ? "Farmacie · scegli entro S" + (prices - 1)
+    : booking?.next && booking.next <= game.week + 1
+      ? "Ritiro " + booking.product.code + " a S" + booking.next
+      : rush
+        ? rush.client +
+          (rush.expires === game.week ? " · ultima settimana" : " · firma entro S" + rush.expires)
+        : game.week >= close
+          ? "Il tuo resoconto"
+          : game.week >= retreat
+            ? "Prezzi invernali terminati"
+            : game.week >= prices
+              ? "Materiali +" + surcharge + "% fino a S" + (retreat - 1)
+              : e.prepared
+                ? "Scorta acquistata"
+                : "Materiali +" + surcharge + "% da S" + prices;
   return (
     <button type="button" data-testid="winter-open" className="winter-entry" onClick={onClick}>
       <Snowflake size={22} />
@@ -109,6 +117,11 @@ export function WinterPanel({ game, apply, onMaterials, onRush }: Props) {
   const expensive = phase === "rising" || phase === "peak";
   const dates = [e.notice, prices, peak, retreat, close];
   const q = winterQuote(game);
+  const outstanding = game.jobs.reduce(
+    (n, j) => n + Math.max(0, j.batches - j.done - Number(!!j.materialsReserved)) * j.api,
+    0,
+  );
+  const short = Math.max(0, outstanding - game.api - q.reserved);
   const rush = firstRush(game);
   const forecast = rush && contractForecast(game, rush);
   const big = game.jobs.find((j) => !j.ownProductId && j.batches >= 3);
@@ -142,6 +155,7 @@ export function WinterPanel({ game, apply, onMaterials, onRush }: Props) {
           </div>
         ))}
       </div>
+      <PharmacyPanel key={e.notice} game={game} apply={apply} />
       {rush && forecast && (
         <div className="winter-call">
           <b>
@@ -206,7 +220,7 @@ export function WinterPanel({ game, apply, onMaterials, onRush }: Props) {
           </dl>
           {e.productWeeks > 0 && (
             <p>
-              Respiratorio e Infezioni · vendute {e.sold} unità su {e.requested} richieste.
+              Vendite ordinarie · {e.sold} su {e.requested} richieste per Respiratorio e Infezioni.
             </p>
           )}
           <p>
@@ -239,6 +253,7 @@ export function WinterPanel({ game, apply, onMaterials, onRush }: Props) {
               <p>{q.block}</p>
             ) : (
               <>
+                <CashWarning game={game} cost={q.cost} />
                 <button
                   type="button"
                   data-testid="winter-buy"
@@ -246,7 +261,13 @@ export function WinterPanel({ game, apply, onMaterials, onRush }: Props) {
                 >
                   Compra {q.units} · {price(q.cost)}
                 </button>
-                <p>Se hai pochi ordini puoi aspettare. Le scorte impegnano cassa e spazio.</p>
+                <p data-testid="winter-need">
+                  {short
+                    ? "Per i lotti già in programma mancano " +
+                      short +
+                      " unità, contati gli arrivi."
+                    : "Scorte e arrivi coprono i lotti già in programma."}
+                </p>
               </>
             ))}
           {!notice && (
