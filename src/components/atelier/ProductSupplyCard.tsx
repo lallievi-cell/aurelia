@@ -4,7 +4,8 @@ import {
   extendPatent,
   formulationPrice,
   listPrice,
-  productDemandAt,
+  marketPulse,
+  productSaleAt,
   productPriceLimit,
   euro,
   productSupplyOverview,
@@ -15,6 +16,7 @@ import {
   type Product,
 } from "@/tycoon/model";
 import { soundCash, soundClick } from "@/tycoon/audio";
+import { AreaPulse } from "./AreaPulse";
 import { BALANCE } from "@/tycoon/balance";
 
 const externalPercent = Math.round(BALANCE.ownProduct.outsourceMarginMul * 100);
@@ -36,6 +38,11 @@ export function ProductSupplyCard({
 }) {
   const program = showPricing ? game.pipeline.find((p) => p.code === product.code && p.stage === "launched") : null;
   const info = productSupplyOverview(game, product.id);
+  const pulse = marketPulse(game, product.indication);
+  const market = <AreaPulse area={product.indication} pulse={pulse} />;
+  const sold = product.salesWeek && product.weeklyDemand !== undefined
+    ? info.lastSold + " su " + product.weeklyDemand
+    : info.lastSold ? info.lastSold + " unità" : "—";
   const stalled = info.weeklyDemand === 0;
   const priceLimit = showPricing ? productPriceLimit(game, product) : null;
   const otherHigh = stalled && showPricing && game.products.find(
@@ -54,7 +61,7 @@ export function ProductSupplyCard({
             : info.lowStock
               ? "bg-[#fbf0d7] text-[#7a4d11]"
               : "bg-[#e8f0ec] text-[#284f48]";
-  const statusLabel = stalled ? "Nessuna domanda" :
+  const statusLabel = stalled ? (pulse ? "Quota a zero" : "Nessuna domanda") :
     info.stock === 0 && info.mode === "inhouse"
       ? "Scorte esaurite"
       : info.inProduction
@@ -89,16 +96,21 @@ export function ProductSupplyCard({
               </button>
             )}
           </div>
+          {market}
           <div className="rd-prices">
             {([-5, 0, 5] as const).map((delta) => {
               const price = delta ? listPrice(product.price + delta) : product.price;
-              const demand = productDemandAt(game, product, price);
+              const quote = productSaleAt(game, product, price);
+              const amounts = <>
+                <small>{quote.weeklyDemand} u/sett.</small>
+                {pulse && <small className="area-income">{euro(quote.revenue)}</small>}
+              </>;
               if (!delta)
                 return (
                   <div key={delta} aria-live="polite">
                     <small>Prezzo</small>
                     <strong>{price}%</strong>
-                    <small>{demand} u/sett.</small>
+                    {amounts}
                   </div>
                 );
               const possible = delta > 0 ? price > product.price : price < product.price;
@@ -117,7 +129,7 @@ export function ProductSupplyCard({
                     <>
                       <small>{delta > 0 ? "Alza a" : "Riduci a"}</small>
                       <strong>{price}%</strong>
-                      <small>{demand} u/sett.</small>
+                      {amounts}
                     </>
                   ) : delta > 0 ? (
                     "Massimo"
@@ -128,6 +140,9 @@ export function ProductSupplyCard({
               );
             })}
           </div>
+          {pulse && !stalled && <small className="area-estimate">
+            Richieste e incasso stimati per S{pulse.week} {info.mode === "inhouse" ? "con le scorte attuali." : "con l’aiuto del terzista."}
+          </small>}
           {stalled ? (
             <div className="grid gap-1.5 rounded-xl border border-amber/40 bg-[#fff4d5] p-2 text-xs text-[#72381a]" data-testid={"recover-market-" + product.id}>
               <strong>Quota di mercato a zero</strong>
@@ -148,7 +163,7 @@ export function ProductSupplyCard({
               Sopra il {priceLimit}% rischi di perdere clienti{game.products.length > 1 ? " anche per gli altri farmaci" : ""}.
             </p>
           ) : (
-            <p>Il 100% è il prezzo base. Sotto ogni prezzo vedi quante unità potresti vendere a settimana.</p>
+            <p>{pulse ? "Sotto il 90% puoi attirare clienti. Se la domanda è debole, un rincaro pesa di più." : "Il 100% è il prezzo base. Le unità indicano la domanda prevista per S"+(game.week+1)+"."}</p>
           )}
           <details key={product.patentLeft + "-" + product.price} className="rd-license">
             <summary>Prolunga il brevetto di {FORMULATION.weeks} sett.</summary>
@@ -203,6 +218,7 @@ export function ProductSupplyCard({
         </span>
       </div>
 
+      {!showPricing && market}
       {/* Stock bar & compact metrics */}
       <div className="grid gap-1.5">
         <div className="flex items-baseline justify-between gap-2 text-xs">
@@ -234,12 +250,12 @@ export function ProductSupplyCard({
         </div>
         <div className="grid grid-cols-3 gap-1.5 pt-0.5 text-center text-xs">
           <div className="rounded-lg bg-white/80 px-2 py-1">
-            <small className="block text-[10px] uppercase tracking-wide text-mist">Domanda stimata</small>
-            <strong className="whitespace-nowrap">{info.weeklyDemand} unità/sett.</strong>
+            <small className="block text-[10px] uppercase tracking-wide text-mist">Stima S{game.week + 1}</small>
+            <strong className="break-words">{info.weeklyDemand} richieste</strong>
           </div>
           <div className="rounded-lg bg-white/80 px-2 py-1">
-            <small className="block text-[10px] uppercase tracking-wide text-mist">Vendute nel turno</small>
-            <strong className="whitespace-nowrap">{info.lastSold} unità</strong>
+            <small className="block text-[10px] uppercase tracking-wide text-mist">Vendute{product.salesWeek ? " S" + product.salesWeek : ""}</small>
+            <strong className="whitespace-nowrap">{sold}</strong>
           </div>
           <div className="rounded-lg bg-white/80 px-2 py-1">
             <small className="block text-[10px] uppercase tracking-wide text-mist">Autonomia</small>

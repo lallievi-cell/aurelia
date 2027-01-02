@@ -1,5 +1,9 @@
 # Content inventory — source audit, 2026-12-15
 
+## WORLD.3a · Segnali del mercato
+
+[Otto aree esistenti](implementation/WORLD.3a.md). Infezioni, Oncologia, Metabolico, Malattie rare, Immunologia, Cardiologia, Neurologia e Respiratorio mantengono i nomi in `INDICATION_BOOK`. Calendario derivato da seme e settimana, versione facoltativa `demandVersion` e date recenti `respiratoryHistory`. Nessun nuovo tipo di contratto, locale, strumento o tecnologia.
+
 ## M5b.2c · Linee flessibili
 
 [53 tecnologie, 32 stanze, 106 attrezzature e 58 arredi](implementation/M5b.2c.md). 65 collegamenti diretti, 12 progetti avanzati. Tecnologia `flessibili`, strumento `selettore-linea` e arredo `portaordini` in `plant`. Stato facoltativo di impianto `linePolicy`, cambio `delegatedSetup`, uso `autoSwitched` e calendario `candidateRotation`. I vecchi salvataggi conservano la sequenza precedente.

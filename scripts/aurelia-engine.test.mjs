@@ -9,6 +9,7 @@ import "./world2a-relationships.test.mjs";
 import "./world2b-portfolio.test.mjs";
 import "./world2c-nara.test.mjs";
 import "./world2c-flow.test.mjs";
+import "./world3a-demand.test.mjs";
 import "./eco1a.test.mjs";
 import "./eco1b-priority.test.mjs";
 import "./eco1c.test.mjs";

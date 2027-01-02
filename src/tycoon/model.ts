@@ -1,3 +1,4 @@
+import { areaHistory, areaReading, archiveDemandEvent, respiratoryEvent } from "@/tycoon/engine/areaDemand";
 import { nextCandidateWeek, restoreCandidateRotation, spontaneousRole, type CandidateRotation } from "@/tycoon/engine/candidateRotation";
 import { canPlanCampus, neutralCalendar, preparedPercent, prepareFromDelivery, priorityGate, priorityNames, priorityRate, restoreCampusPriority, type CampusChoice, type CampusPriority } from "@/tycoon/engine/campusPriority";
 import { forecastProjects, projectBlock, projectWork, quickSlots, restoreAdoption, workOnProject, type Adoption } from "@/tycoon/engine/adoption";
@@ -27,6 +28,7 @@ import { DEFAULT_COMPANY_NAME } from "@/tycoon/brand";
 import {
   TARGET_STOCK_PRESETS,
   calculateProductSale,
+  quoteVolume,
   estimateWeeklyDemand,
   needsReplenishment,
   type ProductProductionMode,
@@ -451,6 +453,9 @@ export type Game = {
   rngState?: number;
   /** Optional, fixed at foundation. Existing saves retain the original commercial sequence. */
   marketSeed?: number;
+  /** An absent version preserves the pre-WORLD.3 sales calendar. */
+  demandVersion?: 1;
+  respiratoryHistory?: number[];
   nara?: NaraPlan;
   adoption?: Adoption;
   candidateRotation?: CandidateRotation;
@@ -1003,7 +1008,7 @@ export function newGame(name: string, focus: Focus, layoutVersion:CampusLayoutVe
   const g: Game = {
     v: 3,
     ...(validMarketSeed(marketSeed)?{marketSeed}:{}),
-    ...(layoutVersion===2&&validMarketSeed(marketSeed)&&safeDifficulty!=="sandbox"?{adoption:{version:1 as const,queue:[]},candidateRotation:{version:1 as const,recent:[]}}:{}),
+    ...(layoutVersion===2&&validMarketSeed(marketSeed)&&safeDifficulty!=="sandbox"?{adoption:{version:1 as const,queue:[]},candidateRotation:{version:1 as const,recent:[]},demandVersion:1 as const}:{}),
     ...(safeDifficulty !== "standard" ? { difficulty: safeDifficulty } : {}),
     ...(layoutVersion===2?{layoutVersion}:{}),
     name: name.trim().slice(0, 22) || DEFAULT_COMPANY_NAME,
@@ -1085,6 +1090,10 @@ export function normalize(input: unknown): Game | null {
   const g = input as Game;
   if (!g.tiles || !g.rooms || !g.name) return null;
   if(!validMarketSeed(g.marketSeed))delete g.marketSeed;
+  if(g.demandVersion!==1||g.layoutVersion!==2||g.marketSeed===undefined||g.difficulty==="sandbox")delete g.demandVersion;
+  if (g.demandVersion !== 1 || !Array.isArray(g.respiratoryHistory) || !g.respiratoryHistory.length ||
+      g.respiratoryHistory.length > 2 || g.respiratoryHistory.some(end => !Number.isSafeInteger(end) || end < 1 ||
+        end > g.week || end < g.week-BALANCE.areaDemand.history)) delete g.respiratoryHistory;
   if(g.layoutVersion!==undefined&&g.layoutVersion!==1&&g.layoutVersion!==2)return null;
   if(g.difficulty!==undefined&&g.difficulty!=="standard"&&g.difficulty!=="sfida"&&g.difficulty!=="sandbox")delete g.difficulty;
   if(!Array.isArray(g.tiles)||!matchesLayoutDimensions(campusLayout(g.layoutVersion),g.tiles))return null;
@@ -1175,7 +1184,7 @@ export function normalize(input: unknown): Game | null {
       const l=lineOf(g,r);
       return l!==null&&!g.jobs.some(j=>j.status==="active"&&j.roomId===r.id);
     });
-    const estDemand=estimateWeeklyDemand({
+    const estDemand=g.demandVersion?productDemandAt(g,prod,prod.price):estimateWeeklyDemand({
       playerShare:g.playerShare,
       marketDemand:demandOf(g),
       price:prod.price,
@@ -1658,7 +1667,7 @@ export function matPrice(g: Game, key: MatKey | "vials") {
   return Math.round(MAT_PRICE[key] * mul * desk * buy);
 }
 export function demandOf(g: Game) {
-  return g.market.demand + (g.mod ? g.mod.demandAdd : 0);
+  return g.market.demand + (g.mod && !(g.demandVersion && respiratoryEvent(g)) ? g.mod.demandAdd : 0);
 }
 
 /** Local contribution before the campus-wide mastery bonus. */
@@ -6395,13 +6404,7 @@ export function launchProduct(g: Game, id: string) {
   const bump = Math.max(4, Math.round((hasTech(next, "lancio") ? 10 : 7) * marketMul(program)))
     + (program.productProfile === "broad" ? BALANCE.productDev.broadShareBonus : 0);
   next.playerShare = clamp(next.playerShare + bump, 0, shareCap(next));
-  const estDemand = estimateWeeklyDemand({
-    playerShare: next.playerShare,
-    marketDemand: demandOf(next),
-    price: 100,
-    profile: program.productProfile,
-    pandemicBoost: !!next.mod?.label.includes("Pandemia") && program.indication === "Respiratorio",
-  });
+  const estDemand = productDemandAt(next,{ indication:program.indication,profile:program.productProfile },100);
   const hasLine = next.rooms.some((r) => lineOf(next, r) !== null);
   const b = BALANCE.ownProduct;
   next.products.push({
@@ -6435,11 +6438,21 @@ export function shareCap(g: Game) {
   if (!hasTech(g, "lancio")) return 34;
   return hasMastery(g, "lancio") ? 54 : 48;
 }
-export function productDemandAt(g:Game,product:Product,price:number){
-  return estimateWeeklyDemand({
-    playerShare:g.playerShare, marketDemand:demandOf(g), price, profile:product.profile,
-    pandemicBoost:!!g.mod?.label.includes("Pandemia")&&product.indication==="Respiratorio",
-  });
+// UI forecasts the next sale. Inside a turn the week has already advanced.
+export function marketPulse(g:Game,indication:string,week=g.week+1){
+  return areaHistory(g,indication,indicationOf(indication).pull,week);
+}
+type ProductMarket=Pick<Product,"indication"|"profile">;
+function demandQuote(g:Game,product:ProductMarket,price:number,week:number){
+  const name=product.indication;
+  const area=areaReading(g,name,indicationOf(name).pull,week);
+  const marketDemand=area?.marketDemand??demandOf(g);
+  const pandemicBoost=!g.demandVersion&&!!g.mod?.label.includes("Pandemia")&&name==="Respiratorio";
+  const input={playerShare:g.playerShare,marketDemand,price,profile:product.profile,pandemicBoost,areaDelta:area?.delta};
+  return {marketDemand,pandemicBoost,...quoteVolume(input)};
+}
+export function productDemandAt(g:Game,product:ProductMarket,price:number,week=g.week+1){
+  return demandQuote(g,product,price,week).weeklyDemand;
 }
 export function listPrice(price:number){return clamp(Math.round(price),70,160);}
 export function setPrice(g: Game, id: string, price: number) {
@@ -6529,7 +6542,7 @@ function enqueueOwnProductLots(g: Game) {
     .filter(p=>needsReplenishment(p,pending.has(p.id)))
     .map(product=>({
       product,
-      cover:(product.stock ?? 0) / Math.max(1,productDemandAt(g,product,product.price)),
+      cover:(product.stock ?? 0) / Math.max(1,productDemandAt(g,product,product.price,g.week)),
     }))
     .sort((a,b)=>a.cover-b.cover || restockIds.compare(a.product.id,b.product.id));
   for (const {product:prod} of requests) {
@@ -6593,35 +6606,33 @@ export function productPriceLimit(g:Game,product:Product){
   return base + (product.profile === "broad" ? BALANCE.productDev.broadPriceToleranceDelta
     : product.profile === "niche" ? BALANCE.productDev.nichePriceToleranceDelta : 0);
 }
+export function productSaleAt(g:Game,product:Product,price:number,week=g.week+1){
+  const ship = (operationalLevel(g, "baia") ? 1 : 0.75) * (hasMastery(g, "packaging") ? 1.05 : 1);
+  const serialOk = operationalLevel(g, "serial") ? 1 : 0.9;
+  const {weeklyDemand,marketDemand,pandemicBoost,revenueVolume}=demandQuote(g,product,price,week);
+  const pandemic=pandemicBoost?1.35:1;
+  const profileRevMul = product.profile === "broad"
+    ? (product.profileMastery ? BALANCE.productDev.broadMasteryRevenueMul : BALANCE.productDev.broadRevenueMul)
+    : product.profile === "niche" ? BALANCE.productDev.nicheRevenueMul : 1;
+  const grossRevenue=Math.round(g.playerShare * marketDemand * (price / 100) * 1100 * ship * serialOk * pandemic * profileRevMul * revenueVolume);
+  const sale=calculateProductSale({
+    stock:product.stock??0, weeklyDemand, grossRevenue,
+    mode:product.productionMode==="outsource"?"outsource":"inhouse",
+    outsourceMarginMul:BALANCE.ownProduct.outsourceMarginMul,
+  });
+  return {weeklyDemand,grossRevenue,...sale};
+}
 function commerce(g: Game) {
   if (!g.products.length) return;
   const cap = shareCap(g);
-  const ship = (operationalLevel(g, "baia") ? 1 : 0.75) * (hasMastery(g, "packaging") ? 1.05 : 1);
-  const serialOk = operationalLevel(g, "serial") ? 1 : 0.9;
   let drift = 0;
   let expired = 0;
   for (const product of g.products) {
     const tol = productPriceLimit(g,product);
     if (product.price > tol) drift -= 0.3;
     else if (product.price < 90) drift += 0.15;
-    const isPandemic = !!g.mod?.label.includes("Pandemia") && product.indication === "Respiratorio";
-    const pandemic = isPandemic ? 1.35 : 1;
-    const profileRevMul = product.profile === "broad"
-      ? (product.profileMastery ? BALANCE.productDev.broadMasteryRevenueMul : BALANCE.productDev.broadRevenueMul)
-      : product.profile === "niche"
-        ? BALANCE.productDev.nicheRevenueMul
-        : 1;
-    const grossRevenue = Math.round(g.playerShare * demandOf(g) * (product.price / 100) * 1100 * ship * serialOk * pandemic * profileRevMul);
-    const weeklyDemand = productDemandAt(g,product,product.price);
-    product.weeklyDemand = weeklyDemand;
-    const mode: ProductProductionMode = product.productionMode === "outsource" ? "outsource" : "inhouse";
-    const sale = calculateProductSale({
-      stock: product.stock ?? 0,
-      weeklyDemand,
-      grossRevenue,
-      mode,
-      outsourceMarginMul: BALANCE.ownProduct.outsourceMarginMul,
-    });
+    const sale=productSaleAt(g,product,product.price,g.week);
+    product.weeklyDemand=sale.weeklyDemand;
     product.stock = sale.nextStock;
     product.lastSold = sale.soldTotal;
     product.salesWeek = g.week;
@@ -6775,8 +6786,8 @@ function worldEvent(g: Game) {
   g.nextEvent = g.week + 8 + Math.floor(roll(g.week * 11) * 5);
   const n = Math.floor(roll(g.week * 29) * 8);
   if (n === 0 && g.week > 36) {
-    g.mod = { label: "Pandemia respiratoria", apiMul: 1.55, demandAdd: 24, until: g.week + 8 };
-    pushLog(g, "Pandemia. Domanda su, materie care.", "bad");
+    g.mod = { label: "Pandemia respiratoria", apiMul: 1.55, demandAdd: g.demandVersion?0:24, until: g.week + 8 };
+    pushLog(g, g.demandVersion?"Per 8 settimane cresce la richiesta in Respiratorio. Materiali più cari per tutti.":"Pandemia. Domanda su, materie care.", "bad");
   } else if (n === 1 && g.week > 16) {
     const lines=g.rooms.filter(room=>equippedLine(g,room));
     if(!lines.length || !(g.stats.batches || g.productionReport?.work?.some(w=>w.amount>0)))return;
@@ -7172,6 +7183,7 @@ export function tick(g: Game) {
   turnSupply.delete(next);
   // An inspection closes the following full turns, including production.
   for (const room of next.rooms) if (room.halt > 0) room.halt -= 1;
+  archiveDemandEvent(next);
   worldEvent(next);
   rivalPress(next);
   candidates(next);

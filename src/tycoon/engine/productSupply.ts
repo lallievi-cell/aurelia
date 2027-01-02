@@ -1,3 +1,5 @@
+import { BALANCE } from "@/tycoon/balance";
+
 export type ProductProductionMode = "inhouse" | "outsource";
 
 export const TARGET_STOCK_PRESETS = [32, 64, 96] as const;
@@ -8,6 +10,7 @@ export type ProductDemandInput = {
   price: number;
   profile?: "broad" | "niche";
   pandemicBoost?: boolean;
+  areaDelta?: number;
 };
 
 export type ProductSaleInput = {
@@ -31,24 +34,48 @@ function clampNumber(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
 }
 
-export function estimateWeeklyDemand({
+// A weak market is more sensitive to markups. Discounting still helps recover share.
+function demandAtPrice(price: number, areaDelta?: number) {
+  const safePrice = Number.isFinite(price) ? price : 100;
+  const normal = clampNumber(1.15 - (safePrice - 80) * 0.004, 0.65, 1.25);
+  if (areaDelta === undefined || safePrice <= 100) return normal;
+  const rules = BALANCE.areaDemand;
+  const market = clampNumber(areaDelta / rules.maxSwing, -1, 1);
+  const sensitivity = rules.premiumSensitivity - market * rules.sensitivityRange;
+  return normal * (1 - sensitivity * clampNumber((safePrice - 100) / 100, 0, 0.6));
+}
+
+export function quoteVolume({
   playerShare,
   marketDemand,
   price,
   profile,
   pandemicBoost = false,
-}: ProductDemandInput): number {
-  if (!Number.isFinite(playerShare) || playerShare < 0.005) return 0;
+  areaDelta,
+}: ProductDemandInput) {
+  if (!Number.isFinite(playerShare) || playerShare < 0.005)
+    return { weeklyDemand: 0, revenueVolume: 1 };
   const safeShare = Math.max(1, playerShare);
   const safeMarket = Math.max(20, Number.isFinite(marketDemand) ? marketDemand : 20);
-  const safePrice = Number.isFinite(price) ? price : 100;
   const profileVolMul = profile === "broad" ? 1.15 : profile === "niche" ? 0.85 : 1;
-  const priceFactor = clampNumber(1.15 - (safePrice - 80) * 0.004, 0.65, 1.25);
+  const priceFactor = demandAtPrice(price, areaDelta);
   const pandemicMul = pandemicBoost ? 1.25 : 1;
-  return Math.max(
-    2,
-    Math.round(((safeShare * safeMarket) / 120) * profileVolMul * priceFactor * pandemicMul),
-  );
+  const scale = ((safeShare * safeMarket) / 120) * profileVolMul;
+  if (areaDelta === undefined)
+    return {
+      weeklyDemand: Math.max(2, Math.round(scale * priceFactor * pandemicMul)),
+      revenueVolume: 1,
+    };
+  // Give an emerging market two units at list price. A high markup can lose one.
+  // A unit sold is worth the same at a fixed price regardless of the rounding
+  // threshold crossed that week. Never pay the full markup on lost units.
+  const reference = Math.max(2, scale * demandAtPrice(100));
+  const weeklyDemand = Math.max(1, Math.round((reference * priceFactor) / demandAtPrice(100)));
+  return { weeklyDemand, revenueVolume: weeklyDemand / reference };
+}
+
+export function estimateWeeklyDemand(input: ProductDemandInput) {
+  return quoteVolume(input).weeklyDemand;
 }
 
 export function calculateProductSale({

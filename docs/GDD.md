@@ -10,6 +10,12 @@ La [roadmap v3.2](ROADMAP_GAMEPLAY_V32.md) governa l’ordine. Le seguenti sono 
 4. I concorrenti attivi seguono intenti riconoscibili e capacità limitate. Il ritiro di un rivale interrompe le pressioni future. Il Diario conserva i fatti passati. La Gazzetta e la Radio derivano dai risultati e non fanno avanzare il gioco.
 5. Le persone e gli spazi mostrano l’effetto delle scelte. Un giocatore può arrivare alla prima stella senza aprire un profilo, leggere il giornale, microgestire le relazioni o conoscere il settore. Gli approfondimenti offrono scelte ulteriori. La storia nasce da una decisione, da un vincolo e dalla possibilità di reagire.
 
+## WORLD.3a · Mercato dei prodotti propri
+
+Nelle nuove campagne V2 Classica e Sfida con seme di mercato, ogni area ha un livello di riferimento. La freccia mostra il movimento nell’ultimo turno. La percentuale indica la distanza dal livello abituale. Le cause hanno una scadenza e possono riguardare due aree. Le tendenze attuali possono terminare prima del lancio. Lo stesso segnale alimenta la quantità richiesta, la preparazione delle scorte e i prezzi vicini mostrati al giocatore. Una domanda alta non garantisce un incasso se manca la merce. Il modello non cambia i contratti già firmati o il tipo di linea.
+
+Con un prezzo più alto la richiesta può calare, soprattutto se il mercato è debole. L’incasso riguarda solo le unità servite. Le stime considerano l’attuale disponibilità di merce e servizi, il consuntivo mantiene la quantità effettiva del turno concluso. Sotto il 90% il prezzo aiuta a recuperare quota. [Regole e verifiche di WORLD.3a](implementation/WORLD.3a.md). I salvataggi precedenti conservano il modello di vendita iniziale.
+
 ## WORLD.1a · Promesse commerciali
 
 La data valida è l’ultima concordata. Fino alla fine della settimana promessa la consegna è puntuale. Il cliente valuta l’ordine quando accetta l’ultimo lotto. Il compenso continua a maturare per ciascun lotto. Un incasso differito non scatena una seconda valutazione. Nuove firme e rinnovi fissano la priorità alla firma, incluso un preventivo già sul tavolo. Il primo ordine guidato e le firme prive di versione conservano la regola precedente.

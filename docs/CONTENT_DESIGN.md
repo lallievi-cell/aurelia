@@ -2,6 +2,8 @@
 
 ## WORLD · Varietà prima del volume
 
+**[WORLD.3a](implementation/WORLD.3a.md).** Ogni segnale indica il mercato coinvolto, la durata, la causa e la direzione. La percentuale si riferisce alla norma della singola area. La freccia confronta due settimane. Un mercato in ripresa può rimanere sotto la norma. Il prezzo cambia le unità richieste, mentre le scorte e il fornitore stabiliscono quante ne vengono servite. Non attribuire a un rivale identificato una scelta generata dal calendario generale.
+
 Per ogni cliente documentare identificativo stabile, referente, frase breve, requisito inderogabile, preferenza, offerta iniziale, alternativa, costo, limite, conseguenza visibile, possibile ritorno e motivo di esclusione. Una percentuale diversa non basta a distinguere due profili. [Dieci prove narrative](LORE.md) prima di moltiplicare il catalogo. Non ampliare il gruppo iniziale finché non è verificato il primo campus.
 
 Per ogni episodio indicare ambito, origine, durata, preavviso, segnale osservabile, scelta, effetto economico, via di recupero e condizione di ritiro. Prevedere un caso negativo senza requisiti, un concorrente uscito, un cambio di settimana a 4× e un ripristino. Provare due strategie sostenibili. Un fatto può alimentare ricevuta, Gazzetta e battuta senza triplicare l’effetto. [Sequenza e criteri v3.2](ROADMAP_GAMEPLAY_V32.md).

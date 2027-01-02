@@ -10,9 +10,9 @@ Questa è una storia che vogliamo rendere possibile. Si deve capire dal campus c
 
 Su `a654d8a` sono presenti 51 tecnologie, 31 stanze, 102 attrezzature, 37 dilemmi con 74 risposte, 93 testi radio, 10 clienti e 3 rivali. I primi tre scenari hanno obiettivi e nove stelle sulla mappa di fondazione. Sandbox ha progressione separata. [UX8.8](implementation/UX8.8.md) è pubblicata. ANIM.4 riguarda la scena. [WORLD.0](implementation/WORLD.0.md) misura il comportamento di questa versione.
 
-**Punto attuale · [M5b.2c, P4](implementation/M5b.2c.md)**. Il catalogo arriva a 53 tecnologie, 32 stanze e 106 strumenti. Il ritmo resta di 12 secondi per settimana a 1×. In Staff si vede la prossima candidatura prevista. Sul singolo Impianto GMP puoi delegare i cambi e dare una precedenza quando vuoi.
+**Punto attuale · [WORLD.3a](implementation/WORLD.3a.md)**. Otto aree a domanda variabile nelle nuove campagne con mercato. Il segnale compare in Ricerca, al lancio e nella scheda prodotto. Il catalogo resta a 53 tecnologie, 32 stanze e 106 strumenti. Una settimana a 1× dura 12 secondi.
 
-**Prossimo lavoro · [WORLD.3a](#world3--tendenze-leggibili).** Due mercati con domanda divergente e una causa leggibile. Separare l’interesse per i prodotti dalle offerte ai reparti e dalle vendite effettive. Ripetere i confronti sul personale e sulla capacità anche nella fase di rientro.
+**Prossimo lavoro · [WORLD.3b](#world3--tendenze-leggibili).** Rendere leggibile la domanda non servita e verificare gli incassi di più prodotti a parità di quota. Ripetere il confronto sul personale e sulla capacità durante un calo di domanda e la ripresa, separando mercato dei prodotti e offerte ai reparti.
 
 ### Ordine delle consegne
 
@@ -25,7 +25,8 @@ Su `a654d8a` sono presenti 51 tecnologie, 31 stanze, 102 attrezzature, 37 dilemm
 | [M5b.2a](implementation/M5b.2a.md) | Decidi chi passa dopo la consegna del lotto | [40 coppie e sei condotte](implementation/m5b2a/prova.json). Precedenza annullabile, due scadenze e tempo perso |
 | [M5b.2b · P3](implementation/M5b.2b.md) | Affidi una linea alla console. Puoi cambiare idea o dare precedenza a un altro cliente | [20 mercati](implementation/m5b2b/economia.json), tempo effettivo, investimento, consumi, occupazione e consegne |
 | [M5b.2c · P4](implementation/M5b.2c.md) | Deleghi le scadenze o le sole urgenze e scegli quando assumere | [84 prove di coda](implementation/m5b2c/ordini.json), 120 percorsi fino a S260 e [calendario delle assunzioni](implementation/m5b2c/assunzioni.md) |
-| WORLD.3 | Leggi dove sta cambiando la domanda e adegui le tue scelte | Due mercati divergono, un prodotto esaurito continua a mostrare domanda insoddisfatta |
+| [WORLD.3a](implementation/WORLD.3a.md) | Confronti tendenze, scorte, prezzi e incassi | [20 mercati](implementation/world3a/economia.md) e tre casi di coda invertita |
+| WORLD.3b | Capisci perché alcune richieste sono rimaste scoperte | Quantità servita e persa, riconciliazione del totale e prova con più prodotti |
 | M5b.3 · Q3/R7 | Deleghi le verifiche e investi tempo di ricerca nelle previsioni | La previsione usa la stessa domanda del gioco e pubblica il proprio errore |
 | WORLD.4 | Affronti stagioni, crisi e opportunità di durata limitata | L’avviso arriva in tempo per reagire. Verificare anche la fine della crisi |
 | M5b.4 · L3/L4 | Avvicini scorte alle linee e unisci le spedizioni | La disposizione cambia i tempi e la stessa unità può partire una volta sola |
@@ -116,6 +117,10 @@ La reputazione misura come il mercato vede l’azienda. La fiducia riguarda un c
 ## Il mondo reagisce al campus
 
 ### WORLD.3 · Tendenze leggibili
+
+**[Esito 3a](implementation/WORLD.3a.md).** Il prezzo massimo prevale da solo in 69 confronti su 480 a scorte piene, in 218 con sei unità. A quota iniziale del 28%, in un anno dieci mercati premiano lo sconto all’85% e dieci il 120%. A quota 34% un prodotto con terzista al 120% incassa 32,90 M€ annui in mediana prima delle spese del campus. Nella partita 42, da S171 al 7% di quota, produrre in casa all’85% supera sia il terzista sia la scelta che massimizza solo l’incasso immediato. [Misure per mercato e ipotesi di confronto](implementation/world3a/economia.md).
+
+**Per 3b.** Provare uno, due e tre prodotti partendo dalla stessa quota complessiva e separando area, profilo e brevetti. Contare gli incassi con scorte disponibili ed esaurite, le consegne esterne e la quota persa. Separare crescita della domanda da crescita della capacità. Verificare dal primo investimento quando un secondo prodotto recupera il proprio costo. La baia e la serializzazione oggi modificano il ricavo. Non attribuire loro unità perse senza una regola di capacità effettiva.
 
 **Controllo economico prima di M5b.3.** Nelle prove con molte firme le sei strategie di P4 superano 20 M€ di cassa mediana a S260. Separare offerte disponibili, ordini accettati, settimane di lavoro e capacità inattiva. Incrociare direzione della domanda, una o due linee e data di assunzione con la stessa posizione iniziale per mercato. Ripetere a S52, S104 e S260 con una contrazione segnalata seguita da ripresa. Contare anche gli acquisti che il giocatore può pagare tutti insieme e il tempo per renderli operativi. Se una strategia continua a dominare per utile, tempo e puntualità in almeno 16 coppie su 20, intervenire sulla causa e ripetere il confronto.
 
