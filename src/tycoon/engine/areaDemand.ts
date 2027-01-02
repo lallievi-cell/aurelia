@@ -1,0 +1,93 @@
+import { BALANCE } from "@/tycoon/balance";
+import { nextRandom, seedFromString } from "@/tycoon/engine/foundation";
+import type { Game } from "@/tycoon/model";
+
+const rules = BALANCE.areaDemand;
+// The two areas in a pair can share an order cycle. In all other windows
+// they have their own market. Stagger starts so the whole market never resets.
+const groups = [
+  ["Respiratorio", "Infezioni"],
+  ["Immunologia", "Malattie rare"],
+  ["Metabolico", "Cardiologia"],
+  ["Neurologia", "Oncologia"],
+] as const;
+const drivers = [
+  { cause: "Nuovi fondi", sign: 1 },
+  { cause: "Più ordini dalle farmacie", sign: 1 },
+  { cause: "Un concorrente si ritira", sign: 1 },
+  { cause: "Finanziamenti in calo", sign: -1 },
+  { cause: "Scade un brevetto rivale", sign: -1 },
+  { cause: "Un rivale lancia un prodotto", sign: -1 },
+] as const;
+type Market = Pick<Game, "demandVersion" | "marketSeed" | "market" | "mod" | "respiratoryHistory">;
+function sample(seed: number, key: string) {
+  return nextRandom({}, seedFromString("area:1:" + seed + ":" + key));
+}
+
+export function respiratoryEvent(g: Market) {
+  return g.mod?.label === "Pandemia respiratoria" ? g.mod.until : undefined;
+}
+// Keep only the end dates needed to reconstruct the trailing eight observations.
+// An event is announced AFTER sales, so the first affected turn is until-7.
+export function archiveDemandEvent(g: Game) {
+  if (g.demandVersion !== 1) return;
+  const end = respiratoryEvent(g);
+  const recent = (g.respiratoryHistory ?? []).filter((n) => n >= g.week - rules.history);
+  if (end === g.week && !recent.includes(end)) recent.push(end);
+  if (recent.length) g.respiratoryHistory = recent.slice(-2);
+  else delete g.respiratoryHistory;
+}
+
+export function areaReading(g: Market, name: string, pull: number, week: number) {
+  if (g.demandVersion !== 1 || g.marketSeed === undefined) return null;
+  const group = groups.findIndex((pair) => pair.some((n) => n === name));
+  if (group < 0) return null;
+  const seed = g.marketSeed;
+  const pair = groups[group]!;
+  const slot = Math.floor((week - 1 - group * 3) / rules.window);
+  const start = 1 + group * 3 + slot * rules.window;
+  const age = week - start;
+  const winter = group === 0 && slot % 4 === 0;
+  const common = winter || sample(seed, "pair:" + group + ":" + slot) < rules.sharedChance;
+  const key = (common ? "pair-" + group : name) + ":" + slot;
+  const driver = drivers[Math.floor(sample(seed, key) * drivers.length)]!;
+  const size =
+    rules.minSwing + Math.round(sample(seed, key + ":size") * (rules.maxSwing - rules.minSwing));
+  const amplitude = winter ? rules.seasonal : driver.sign * size;
+  const reach = Math.min(age, rules.window - 1 - age) / ((rules.window - 1) / 2);
+  const local = Math.round(reach * amplitude);
+  const current = respiratoryEvent(g);
+  const end =
+    name === "Respiratorio"
+      ? [current, ...(g.respiratoryHistory ?? [])].find(
+          (n) => n !== undefined && week <= n && week > n - 8,
+        )
+      : undefined;
+  const surge = end === undefined ? 0 : Math.min(week - end + 8, end - week + 1) * rules.healthStep;
+  const delta = Math.min(rules.maxRise, local + surge);
+  const base = g.market.demand * (1 + (pull - rules.pullCenter) * rules.pullWeight);
+  const peak = surge > 0 && surge >= Math.abs(local);
+  return {
+    week,
+    base,
+    index: 100 + delta,
+    delta,
+    marketDemand: base * (1 + delta / 100),
+    cause: peak ? "Emergenza respiratoria" : winter ? "Ordini invernali" : driver.cause,
+    areas: peak || !common ? [name] : [...pair],
+    until: peak ? end! : start + rules.window - 1,
+  };
+}
+
+export function areaHistory(g: Market, name: string, pull: number, week: number) {
+  const now = areaReading(g, name, pull, week);
+  if (!now) return null;
+  const history: number[] = [];
+  for (let w = Math.max(1, week - rules.history + 1); w < week; w++)
+    history.push(areaReading(g, name, pull, w)!.index);
+  const previous = history.at(-1) ?? now.index;
+  history.push(now.index);
+  const direction: "up" | "down" | "steady" =
+    now.index > previous ? "up" : now.index < previous ? "down" : "steady";
+  return { ...now, direction, history };
+}

@@ -1,0 +1,302 @@
+{
+  "methods": [
+    "Confronti controllati con prodotti ipotetici. Le offerte ai clienti sono escluse.",
+    "Venti mercati, otto aree in ordine di catalogo, S1–S260, quota 24%, listino 100%, nessuno shock aggiunto. Index e units riportano minimo, media e massimo. SoleLead conta solo i primi posti senza pari merito.",
+    "A S52, S104 e S260 ciascun prodotto viene valutato separatamente a quattro prezzi. Gli incassi sono totali in euro su copie indipendenti con 32 o 6 unità. Nessuna variazione di quota si trasferisce alla prova successiva.",
+    "Swings confronta Infezioni e Metabolico a pari scorta, saltando le parità nel conteggio dei cambi di priorità. Tre casi con forte inversione vengono rieseguiti con il motore completo, due prodotti da 12 unità e una linea pilota.",
+    "Prezzi mantenuti da S105 a S156 con quota iniziale 4% o 24%. Il prodotto Infezioni parte con zero scorte, fornitura esterna, prezzo tollerato fino al 120%, nessuna infrastruttura ulteriore. Eventi generici e dilemmi rinviati per evitare variazioni di quota estranee ai prezzi. Si registra solo l’incasso da commercio. Mediane di unità, incasso e quota finale su 20 mercati. UniqueBest indica le vittorie senza parità."
+  ],
+  "stats": [
+    {
+      "indication": "Infezioni",
+      "higher": 2400,
+      "lower": 2400,
+      "same": 380,
+      "largestStep": 5,
+      "soleLead": 131,
+      "index": [72, 102.34, 128],
+      "units": [6, 8.48, 11]
+    },
+    {
+      "indication": "Oncologia",
+      "higher": 2387,
+      "lower": 2393,
+      "same": 400,
+      "largestStep": 5,
+      "soleLead": 443,
+      "index": [72, 100.2, 128],
+      "units": [7, 9.29, 12]
+    },
+    {
+      "indication": "Metabolico",
+      "higher": 2389,
+      "lower": 2391,
+      "same": 400,
+      "largestStep": 5,
+      "soleLead": 129,
+      "index": [72, 99.96, 128],
+      "units": [6, 8.4, 11]
+    },
+    {
+      "indication": "Malattie rare",
+      "higher": 2379,
+      "lower": 2401,
+      "same": 400,
+      "largestStep": 5,
+      "soleLead": 0,
+      "index": [72, 99.48, 128],
+      "units": [5, 7.38, 10]
+    },
+    {
+      "indication": "Immunologia",
+      "higher": 2393,
+      "lower": 2387,
+      "same": 400,
+      "largestStep": 5,
+      "soleLead": 450,
+      "index": [72, 100.02, 128],
+      "units": [6, 8.79, 11]
+    },
+    {
+      "indication": "Cardiologia",
+      "higher": 2380,
+      "lower": 2400,
+      "same": 400,
+      "largestStep": 5,
+      "soleLead": 186,
+      "index": [72, 99.47, 128],
+      "units": [6, 8.59, 11]
+    },
+    {
+      "indication": "Neurologia",
+      "higher": 2373,
+      "lower": 2407,
+      "same": 400,
+      "largestStep": 5,
+      "soleLead": 1055,
+      "index": [72, 100.01, 128],
+      "units": [7, 9.59, 12]
+    },
+    {
+      "indication": "Respiratorio",
+      "higher": 2400,
+      "lower": 2400,
+      "same": 380,
+      "largestStep": 5,
+      "soleLead": 35,
+      "index": [72, 103.23, 128],
+      "units": [6, 8.32, 10]
+    }
+  ],
+  "rollup": [
+    {
+      "price": 85,
+      "full": {
+        "samples": 480,
+        "requests": 4335,
+        "sold": 4335,
+        "unmet": 0,
+        "receipts": 287773662,
+        "uniqueBest": 0
+      },
+      "limited": {
+        "samples": 480,
+        "requests": 4335,
+        "sold": 2880,
+        "unmet": 1455,
+        "receipts": 191250444,
+        "uniqueBest": 0
+      }
+    },
+    {
+      "price": 100,
+      "full": {
+        "samples": 480,
+        "requests": 4049,
+        "sold": 4049,
+        "unmet": 0,
+        "receipts": 338557197,
+        "uniqueBest": 0
+      },
+      "limited": {
+        "samples": 480,
+        "requests": 4049,
+        "sold": 2880,
+        "unmet": 1169,
+        "receipts": 240931812,
+        "uniqueBest": 0
+      }
+    },
+    {
+      "price": 120,
+      "full": {
+        "samples": 480,
+        "requests": 3744,
+        "sold": 3744,
+        "unmet": 0,
+        "receipts": 406268610,
+        "uniqueBest": 0
+      },
+      "limited": {
+        "samples": 480,
+        "requests": 3744,
+        "sold": 2880,
+        "unmet": 864,
+        "receipts": 313397783,
+        "uniqueBest": 0
+      }
+    },
+    {
+      "price": 160,
+      "full": {
+        "samples": 480,
+        "requests": 3085,
+        "sold": 3085,
+        "unmet": 0,
+        "receipts": 541691558,
+        "uniqueBest": 480
+      },
+      "limited": {
+        "samples": 480,
+        "requests": 3085,
+        "sold": 2777,
+        "unmet": 308,
+        "receipts": 488964980,
+        "uniqueBest": 480
+      }
+    }
+  ],
+  "swings": [
+    { "seed": 42, "first": 128, "second": 95, "tied": 37, "changes": 22 },
+    { "seed": 79, "first": 117, "second": 110, "tied": 33, "changes": 21 },
+    { "seed": 116, "first": 154, "second": 84, "tied": 22, "changes": 19 },
+    { "seed": 153, "first": 104, "second": 118, "tied": 38, "changes": 23 },
+    { "seed": 190, "first": 94, "second": 134, "tied": 32, "changes": 22 },
+    { "seed": 227, "first": 160, "second": 81, "tied": 19, "changes": 21 },
+    { "seed": 264, "first": 108, "second": 127, "tied": 25, "changes": 26 },
+    { "seed": 301, "first": 101, "second": 131, "tied": 28, "changes": 25 },
+    { "seed": 338, "first": 140, "second": 88, "tied": 32, "changes": 26 },
+    { "seed": 375, "first": 145, "second": 92, "tied": 23, "changes": 18 },
+    { "seed": 412, "first": 124, "second": 109, "tied": 27, "changes": 23 },
+    { "seed": 449, "first": 118, "second": 106, "tied": 36, "changes": 23 },
+    { "seed": 486, "first": 134, "second": 108, "tied": 18, "changes": 15 },
+    { "seed": 523, "first": 111, "second": 105, "tied": 44, "changes": 28 },
+    { "seed": 560, "first": 102, "second": 136, "tied": 22, "changes": 21 },
+    { "seed": 597, "first": 160, "second": 82, "tied": 18, "changes": 13 },
+    { "seed": 634, "first": 136, "second": 102, "tied": 22, "changes": 18 },
+    { "seed": 671, "first": 123, "second": 110, "tied": 27, "changes": 19 },
+    { "seed": 708, "first": 121, "second": 110, "tied": 29, "changes": 21 },
+    { "seed": 745, "first": 134, "second": 115, "tied": 11, "changes": 16 }
+  ],
+  "checkpoints": [
+    { "seed": 42, "week": 52, "units": [8, 10, 7, 7, 8, 10, 8, 8] },
+    { "seed": 42, "week": 104, "units": [8, 8, 10, 7, 10, 6, 8, 8] },
+    { "seed": 42, "week": 260, "units": [8, 8, 6, 7, 8, 10, 11, 8] },
+    { "seed": 79, "week": 52, "units": [8, 10, 10, 7, 8, 11, 8, 8] },
+    { "seed": 79, "week": 104, "units": [8, 11, 10, 7, 8, 10, 11, 8] },
+    { "seed": 79, "week": 260, "units": [8, 10, 7, 8, 8, 10, 11, 8] },
+    { "seed": 116, "week": 52, "units": [8, 10, 10, 7, 8, 10, 8, 8] },
+    { "seed": 116, "week": 104, "units": [8, 8, 7, 7, 10, 7, 11, 8] },
+    { "seed": 116, "week": 260, "units": [8, 8, 10, 8, 10, 7, 9, 8] },
+    { "seed": 153, "week": 52, "units": [8, 10, 10, 7, 8, 7, 9, 8] },
+    { "seed": 153, "week": 104, "units": [8, 8, 10, 7, 8, 7, 11, 8] },
+    { "seed": 153, "week": 260, "units": [8, 10, 10, 7, 8, 6, 10, 8] },
+    { "seed": 190, "week": 52, "units": [8, 10, 7, 8, 8, 7, 10, 8] },
+    { "seed": 190, "week": 104, "units": [8, 8, 10, 7, 10, 7, 8, 8] },
+    { "seed": 190, "week": 260, "units": [8, 10, 7, 7, 10, 11, 8, 8] },
+    { "seed": 227, "week": 52, "units": [8, 11, 11, 7, 8, 6, 11, 8] },
+    { "seed": 227, "week": 104, "units": [8, 10, 10, 9, 8, 10, 8, 8] },
+    { "seed": 227, "week": 260, "units": [8, 8, 11, 8, 10, 11, 9, 8] },
+    { "seed": 264, "week": 52, "units": [8, 10, 6, 9, 10, 7, 9, 8] },
+    { "seed": 264, "week": 104, "units": [8, 8, 11, 8, 9, 7, 11, 8] },
+    { "seed": 264, "week": 260, "units": [8, 8, 10, 7, 8, 10, 9, 8] },
+    { "seed": 301, "week": 52, "units": [8, 8, 10, 8, 10, 7, 11, 8] },
+    { "seed": 301, "week": 104, "units": [8, 10, 7, 9, 8, 7, 9, 8] },
+    { "seed": 301, "week": 260, "units": [8, 8, 6, 8, 10, 10, 8, 8] },
+    { "seed": 338, "week": 52, "units": [8, 10, 6, 7, 10, 10, 11, 8] },
+    { "seed": 338, "week": 104, "units": [8, 8, 10, 8, 10, 10, 11, 8] },
+    { "seed": 338, "week": 260, "units": [8, 8, 7, 8, 10, 7, 8, 8] },
+    { "seed": 375, "week": 52, "units": [8, 10, 11, 7, 8, 7, 11, 8] },
+    { "seed": 375, "week": 104, "units": [8, 10, 6, 7, 10, 10, 9, 8] },
+    { "seed": 375, "week": 260, "units": [8, 10, 10, 7, 10, 7, 9, 8] },
+    { "seed": 412, "week": 52, "units": [8, 8, 7, 7, 8, 10, 11, 8] },
+    { "seed": 412, "week": 104, "units": [8, 8, 6, 7, 8, 7, 8, 8] },
+    { "seed": 412, "week": 260, "units": [8, 8, 6, 8, 8, 6, 8, 8] },
+    { "seed": 449, "week": 52, "units": [8, 10, 6, 7, 10, 6, 11, 8] },
+    { "seed": 449, "week": 104, "units": [8, 8, 7, 7, 8, 11, 9, 8] },
+    { "seed": 449, "week": 260, "units": [8, 9, 10, 7, 10, 7, 11, 8] },
+    { "seed": 486, "week": 52, "units": [8, 10, 7, 8, 10, 7, 10, 8] },
+    { "seed": 486, "week": 104, "units": [8, 8, 7, 8, 10, 10, 10, 8] },
+    { "seed": 486, "week": 260, "units": [8, 10, 7, 7, 10, 11, 8, 8] },
+    { "seed": 523, "week": 52, "units": [8, 8, 10, 7, 8, 11, 11, 8] },
+    { "seed": 523, "week": 104, "units": [8, 8, 10, 7, 8, 7, 8, 8] },
+    { "seed": 523, "week": 260, "units": [8, 10, 10, 7, 8, 11, 9, 8] },
+    { "seed": 560, "week": 52, "units": [8, 10, 7, 7, 10, 11, 9, 8] },
+    { "seed": 560, "week": 104, "units": [8, 8, 10, 8, 10, 11, 9, 8] },
+    { "seed": 560, "week": 260, "units": [8, 10, 7, 7, 8, 7, 11, 8] },
+    { "seed": 597, "week": 52, "units": [8, 10, 6, 6, 8, 6, 11, 8] },
+    { "seed": 597, "week": 104, "units": [8, 9, 6, 7, 10, 6, 9, 8] },
+    { "seed": 597, "week": 260, "units": [8, 11, 7, 8, 8, 7, 11, 8] },
+    { "seed": 634, "week": 52, "units": [8, 8, 10, 7, 10, 6, 9, 8] },
+    { "seed": 634, "week": 104, "units": [8, 9, 6, 7, 8, 6, 8, 8] },
+    { "seed": 634, "week": 260, "units": [8, 10, 6, 7, 10, 7, 10, 8] },
+    { "seed": 671, "week": 52, "units": [8, 10, 10, 7, 10, 7, 9, 8] },
+    { "seed": 671, "week": 104, "units": [8, 10, 10, 7, 10, 7, 10, 8] },
+    { "seed": 671, "week": 260, "units": [8, 8, 10, 7, 8, 10, 8, 8] },
+    { "seed": 708, "week": 52, "units": [8, 9, 10, 7, 8, 10, 9, 8] },
+    { "seed": 708, "week": 104, "units": [8, 8, 11, 7, 10, 6, 8, 8] },
+    { "seed": 708, "week": 260, "units": [8, 8, 11, 7, 8, 11, 8, 8] },
+    { "seed": 745, "week": 52, "units": [8, 10, 10, 8, 8, 10, 8, 8] },
+    { "seed": 745, "week": 104, "units": [8, 8, 6, 8, 10, 6, 9, 8] },
+    { "seed": 745, "week": 260, "units": [8, 8, 7, 7, 8, 7, 8, 8] }
+  ],
+  "queue": [
+    {
+      "seed": 42,
+      "week": 65,
+      "pair": [
+        { "indication": "Infezioni", "demand": 8, "index": 100, "cause": "Ordini invernali" },
+        { "indication": "Metabolico", "demand": 6, "index": 76, "cause": "Scade un brevetto rivale" }
+      ],
+      "first": "Infezioni"
+    },
+    {
+      "seed": 745,
+      "week": 65,
+      "pair": [
+        { "indication": "Infezioni", "demand": 8, "index": 100, "cause": "Ordini invernali" },
+        { "indication": "Metabolico", "demand": 11, "index": 127, "cause": "Nuovi fondi" }
+      ],
+      "first": "Metabolico"
+    },
+    {
+      "seed": 42,
+      "week": 72,
+      "pair": [
+        { "indication": "Infezioni", "demand": 6, "index": 76, "cause": "Un rivale lancia un prodotto" },
+        { "indication": "Metabolico", "demand": 8, "index": 100, "cause": "Scade un brevetto rivale" }
+      ],
+      "first": "Metabolico"
+    }
+  ],
+  "annual": [
+    {
+      "initialShare": 4,
+      "results": [
+        { "price": 85, "units": 154, "receipts": 6302718.5, "closingShare": 11.8, "uniqueBest": 20 },
+        { "price": 100, "units": 104, "receipts": 3828809, "closingShare": 4, "uniqueBest": 0 },
+        { "price": 120, "units": 104, "receipts": 4594570.5, "closingShare": 4, "uniqueBest": 0 },
+        { "price": 160, "units": 28, "receipts": 910742, "closingShare": 0, "uniqueBest": 0 }
+      ]
+    },
+    {
+      "initialShare": 24,
+      "results": [
+        { "price": 85, "units": 542.5, "receipts": 22576668, "closingShare": 31.8, "uniqueBest": 0 },
+        { "price": 100, "units": 443.5, "receipts": 22972851, "closingShare": 24, "uniqueBest": 0 },
+        { "price": 120, "units": 413, "receipts": 27567412, "closingShare": 24, "uniqueBest": 20 },
+        { "price": 160, "units": 232, "receipts": 25295039, "closingShare": 8.4, "uniqueBest": 0 }
+      ]
+    }
+  ]
+}

@@ -18,7 +18,8 @@
 | [M5b.2a](implementation/M5b.2a.md) | Consegna in corso, poi precedenza facoltativa a un altro ordine. [Prove economiche](implementation/m5b2a/economia.json) | 51 / 31 |
 | [M5b.2b · P3](implementation/M5b.2b.md) | Scegli una linea e verifichi se l’anticipo ripaga squadra e strumenti | 52 / 32 |
 | [M5b.2c · P4](implementation/M5b.2c.md) | Scegli tra precedenza manuale, Scadenze e Solo urgenze. Vedi la prossima candidatura per ruolo | 53 / 32 |
-| WORLD.3 | Distinguere tendenza e vendite prima di prevedere | 53 / 32 |
+| [WORLD.3a](implementation/WORLD.3a.md) | Scegli l’area e confronti tre prezzi sullo stesso prodotto | 53 / 32 |
+| WORLD.3b | Distingui domanda potenziale, vendite, mancate vendite e valore del portafoglio | 53 / 32 |
 | M5b.3 · Q3, R7 | Affidare le verifiche specialistiche e stimare la domanda nello Studio | 55 / 33 |
 | WORLD.4 | Preparare, attraversare e chiudere una crisi con scorte e impegni reali | 55 / 33 |
 | M5b.4 · L3, L4 | Tenere scorte vicino alle linee e unire spedizioni senza doppio consumo | 57 / 34 |

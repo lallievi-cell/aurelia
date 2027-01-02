@@ -3,6 +3,11 @@ export const BALANCE = {
   session: { weekMs: 12_000, filterCost:60_000, calibrationCost:45_000, calibrationCapacity:0.35, calibrationCoverage:6 },
   campusPriority: { fee:18_000, weeks:4, regular:1.08, recurring:1.18, growthRegular:1, growthRecurring:1.08, displaced:0.80, rush:1.32, others:0.86,
     client:0.88, own:1.18, project:1.30, maxPrep:5, prepPercent:5 },
+  areaDemand: {
+    window: 13, history: 8, pullCenter: 1.11, pullWeight: 0.50,
+    minSwing: 16, maxSwing: 28, seasonal: 24, healthStep: 6, maxRise: 40,
+    sharedChance: 0.22, premiumSensitivity: 0.48, sensitivityRange: 0.33,
+  },
   automation: { base:0.20, withBench:0.28 },
   adoption: { quick:2, intermediate:2, slots:3, major:4, platform:6, withLab:2 },
   training: { feeShare: 0.45 },

@@ -77,6 +77,7 @@ import { roomDiagnostics,type RoomDiagnosticAction } from "@/tycoon/engine/roomD
 import { Campus3D } from "@/components/Campus3D";
 import { DEFAULT_COMPANY_NAME, GAME_TITLE } from "@/tycoon/brand";
 import { MainMenu } from "./atelier/MainMenu";
+import { AreaPulse, StudyAreas } from "./atelier/AreaPulse";
 import { SaveRecovery } from "./atelier/SaveRecovery";
 import {
   campusDimensions, campusParcels, roomAllowedOnLand, DIFFICULTY_PROFILES,
@@ -84,6 +85,7 @@ import {
   BRANCH_LABEL,
   GEAR,
   INDICATION_BOOK,
+  marketPulse,
   INDICATIONS,
   MAT_LABEL,
   NEXT_STAGE,
@@ -3344,17 +3346,9 @@ function Research({ game, apply, postpone, market,onInspectOrder,returnStudy,see
           <button type="button" className={`aurelia-research-modality min-h-11 rounded-xl text-sm ${modality === "biologico" ? "bg-ink text-card" : "bg-card"}`} aria-pressed={modality==="biologico"} onClick={() => setModality("biologico")}><ResearchArtwork code="preview-bio" modality="biologico" glyph="research"/>Biologico</button>
         </div>
         <p className="mt-2 text-sm text-mist">{modality === "chimica" ? "Il banco che hai. Se sei partito dai biologici, la scoperta è un filo più lenta." : "Più svelta se sei partito dai biologici. In fase II e III chiede 4 flaconi."}</p>
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          {INDICATION_BOOK.map((item) => (
-            <button key={item.name} type="button" className={`min-h-11 rounded-2xl px-2 text-sm ${item.name === picked.name ? "bg-teal text-card" : "bg-card"}`} aria-pressed={item.name===picked.name} onClick={() => setIndication(item.name)}>
-              {item.name}
-            </button>
-          ))}
-        </div>
-        <h3 className="mt-3 font-display text-3xl leading-none">{picked.name}</h3>
+        <StudyAreas game={game} selected={picked} choose={setIndication}/>
         {boards.length>0&&<small>Selezione libera · {modality==="chimica"?"Chimica":"Biologico"}</small>}
-        <p className="mt-1 text-sm">{picked.note}</p>
-        <div className="aurelia-science-metrics is-pair"><div><span>Rischio di base</span><strong>{picked.risk >= 0.16 ? "Alto" : picked.risk >= 0.11 ? "Medio" : "Basso"}</strong></div><div><span>Potenziale mercato</span><strong>{picked.pull >= 1.25 ? "Elevato" : picked.pull >= 1.05 ? "Ampio" : "Limitato"}</strong></div></div>
+        <div className="aurelia-science-metrics is-pair"><div><span>Rischio di base</span><strong>{picked.risk >= 0.16 ? "Alto" : picked.risk >= 0.11 ? "Medio" : "Basso"}</strong></div><div><span>Mercato di base</span><strong>{picked.pull >= 1.25 ? "Elevato" : picked.pull >= 1.05 ? "Ampio" : "Limitato"}</strong></div></div>
         <p className="mt-2 text-sm text-mist">Progetti {active}/{slots} · conoscenza {Math.floor(game.science)} · {rate.toFixed(1).replace(".", ",")} punti/sett.</p>
         {!labReady||active>=slots||game.cash<70000?<div className="aurelia-science-gate" data-testid="research-start-block">{!labReady&&<p>Serve il laboratorio di scoperta operativo, con banco chimico e scienziato.</p>}{active>=slots&&<p>Tutti i posti progetto sono occupati.</p>}{game.cash<70000&&<p>Liquidità insufficiente: servono 70 mila €.</p>}</div>:null}
         <ResearchPrep game={game}/>
@@ -3452,6 +3446,7 @@ function StudyPage({ game, program, apply,postpone,openTech,onRoom }: { postpone
   const path=researchPath(game,program,dossier),facility=path.facility;
   const requirement=researchRequirement(game,program);
   const launchInfo=program.stage==="approved"?launchSupplyPreview(game,program.id):null;
+  const launchPulse=launchInfo?marketPulse(game,program.indication):null;
   const another=game.pipeline.some(p=>p.id!==program.id&&p.waiting&&!p.deferred);
   const resume=!another&&game.cash>=0;
   const rival = activeRival(game, program.rivalId);
@@ -3491,6 +3486,7 @@ function StudyPage({ game, program, apply,postpone,openTech,onRoom }: { postpone
         {!program.waiting&&program.stage!=="approved"&&!canPush&&!dossier.canLicense&&<p className="text-sm text-mist">Nessuna decisione immediata.</p>}
       {program.stage === "approved" ? (
         <>
+          <AreaPulse area={program.indication} pulse={launchPulse}/>
           <p>Il lancio non costa nulla. Dopo il lancio puoi cambiare prezzo e modalità di fornitura in Bilancio → Mercato.</p>
           {launchInfo && (
             <div className="rounded-xl border border-line/80 bg-paper/70 p-2.5 text-xs text-mist grid gap-1" data-testid="launch-supply-preview">
@@ -3498,7 +3494,7 @@ function StudyPage({ game, program, apply,postpone,openTech,onRoom }: { postpone
                 {launchInfo.mode === "inhouse" ? "Produci tu e incassi il prezzo pieno" : "Un fornitore copre le unità mancanti. Su queste incassi il 62%."}
               </strong>
               <span>
-                Parti con {launchInfo.initialStock} unità. Domanda stimata di {launchInfo.weeklyDemand} a settimana.
+                Parti con {launchInfo.initialStock} unità. Domanda stimata di {launchInfo.weeklyDemand} {launchPulse?"a S"+launchPulse.week:"a settimana"}.
                 {launchInfo.mode === "inhouse" && " Sotto "+launchInfo.targetStock+" unità la fabbrica cerca di produrre un nuovo lotto."}
               </span>
               {game.products.length > 0 && <span data-testid="launch-market-share">
@@ -3555,7 +3551,7 @@ function StudyPage({ game, program, apply,postpone,openTech,onRoom }: { postpone
       </section>
       <section className="aurelia-dossier-section" aria-label="Profilo del programma">
         <h5>Profilo scientifico</h5>
-        {book&&<p className="text-sm">{book.note}</p>}
+        {book&&!launchPulse&&<p className="text-sm">{book.note}</p>}
         <div className="aurelia-recruit-summary"><div><small>Proprietà intellettuale</small><strong>{program.patented?"Brevettato":"Non brevettato"}</strong></div><div><small>Pressione competitiva</small><strong>{rival?(program.heat??0)+"/3":"Nessun rivale associato"}</strong></div></div>
         {rival&&<p className="text-sm text-mist">Concorrente: {rival.name}</p>}
       </section>

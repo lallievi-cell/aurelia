@@ -1,0 +1,469 @@
+{
+  "methods": [
+    "Confronti controllati con prodotti ipotetici. Le offerte ai clienti sono escluse.",
+    "Venti mercati, otto aree in ordine di catalogo, S1–S260, quota 24%, listino 100%, nessuno shock aggiunto. Index e units riportano minimo, media e massimo. SoleLead conta solo i primi posti senza pari merito.",
+    "A S52, S104 e S260 ciascun prodotto viene valutato separatamente a quattro prezzi. Gli incassi sono totali in euro su copie indipendenti con 32 o 6 unità. Nessuna variazione di quota si trasferisce alla prova successiva.",
+    "Swings confronta Infezioni e Metabolico a pari scorta, saltando le parità nel conteggio dei cambi di priorità. Tre casi con forte inversione vengono rieseguiti con il motore completo, due prodotti da 12 unità e una linea pilota.",
+    "Steps confronta incrementi di cinque punti dal 70% al 160% con 32 unità. Si conta il prezzo con incasso massimo immediato in ciascuno dei 480 casi. A parità si conserva il prezzo inferiore.",
+    "Prezzi mantenuti da S105 a S156 con quote iniziali 4%, 16%, 24%, 28% e 34%. Il prodotto Infezioni parte con zero scorte, fornitura esterna, prezzo tollerato fino al 120%, nessuna infrastruttura ulteriore. Eventi generici e dilemmi rinviati per evitare variazioni di quota estranee ai prezzi. Si registra solo l’incasso da commercio. Mediane di unità, incasso e quota finale su 20 mercati. UniqueBest indica le vittorie senza parità."
+  ],
+  "stats": [
+    {
+      "indication": "Infezioni",
+      "higher": 2400,
+      "lower": 2400,
+      "same": 380,
+      "largestStep": 5,
+      "soleLead": 131,
+      "index": [72, 102.34, 128],
+      "units": [6, 8.48, 11]
+    },
+    {
+      "indication": "Oncologia",
+      "higher": 2387,
+      "lower": 2393,
+      "same": 400,
+      "largestStep": 5,
+      "soleLead": 443,
+      "index": [72, 100.2, 128],
+      "units": [7, 9.29, 12]
+    },
+    {
+      "indication": "Metabolico",
+      "higher": 2389,
+      "lower": 2391,
+      "same": 400,
+      "largestStep": 5,
+      "soleLead": 129,
+      "index": [72, 99.96, 128],
+      "units": [6, 8.4, 11]
+    },
+    {
+      "indication": "Malattie rare",
+      "higher": 2379,
+      "lower": 2401,
+      "same": 400,
+      "largestStep": 5,
+      "soleLead": 0,
+      "index": [72, 99.48, 128],
+      "units": [5, 7.38, 10]
+    },
+    {
+      "indication": "Immunologia",
+      "higher": 2393,
+      "lower": 2387,
+      "same": 400,
+      "largestStep": 5,
+      "soleLead": 450,
+      "index": [72, 100.02, 128],
+      "units": [6, 8.79, 11]
+    },
+    {
+      "indication": "Cardiologia",
+      "higher": 2380,
+      "lower": 2400,
+      "same": 400,
+      "largestStep": 5,
+      "soleLead": 186,
+      "index": [72, 99.47, 128],
+      "units": [6, 8.59, 11]
+    },
+    {
+      "indication": "Neurologia",
+      "higher": 2373,
+      "lower": 2407,
+      "same": 400,
+      "largestStep": 5,
+      "soleLead": 1055,
+      "index": [72, 100.01, 128],
+      "units": [7, 9.59, 12]
+    },
+    {
+      "indication": "Respiratorio",
+      "higher": 2400,
+      "lower": 2400,
+      "same": 380,
+      "largestStep": 5,
+      "soleLead": 35,
+      "index": [72, 103.23, 128],
+      "units": [6, 8.32, 10]
+    }
+  ],
+  "rollup": [
+    {
+      "price": 85,
+      "full": {
+        "samples": 480,
+        "requests": 4335,
+        "sold": 4335,
+        "unmet": 0,
+        "receipts": 306832878,
+        "uniqueBest": 0
+      },
+      "limited": {
+        "samples": 480,
+        "requests": 4335,
+        "sold": 2880,
+        "unmet": 1455,
+        "receipts": 203847462,
+        "uniqueBest": 0
+      }
+    },
+    {
+      "price": 100,
+      "full": {
+        "samples": 480,
+        "requests": 4049,
+        "sold": 4049,
+        "unmet": 0,
+        "receipts": 337164279,
+        "uniqueBest": 127
+      },
+      "limited": {
+        "samples": 480,
+        "requests": 4049,
+        "sold": 2880,
+        "unmet": 1169,
+        "receipts": 239820480,
+        "uniqueBest": 0
+      }
+    },
+    {
+      "price": 120,
+      "full": {
+        "samples": 480,
+        "requests": 3421,
+        "sold": 3421,
+        "unmet": 0,
+        "receipts": 341844259,
+        "uniqueBest": 258
+      },
+      "limited": {
+        "samples": 480,
+        "requests": 3421,
+        "sold": 2798,
+        "unmet": 623,
+        "receipts": 279590866,
+        "uniqueBest": 180
+      }
+    },
+    {
+      "price": 160,
+      "full": {
+        "samples": 480,
+        "requests": 2252,
+        "sold": 2252,
+        "unmet": 0,
+        "receipts": 300042259,
+        "uniqueBest": 69
+      },
+      "limited": {
+        "samples": 480,
+        "requests": 2252,
+        "sold": 2171,
+        "unmet": 81,
+        "receipts": 289250316,
+        "uniqueBest": 218
+      }
+    }
+  ],
+  "swings": [
+    { "seed": 42, "first": 128, "second": 95, "tied": 37, "changes": 22 },
+    { "seed": 79, "first": 117, "second": 110, "tied": 33, "changes": 21 },
+    { "seed": 116, "first": 154, "second": 84, "tied": 22, "changes": 19 },
+    { "seed": 153, "first": 104, "second": 118, "tied": 38, "changes": 23 },
+    { "seed": 190, "first": 94, "second": 134, "tied": 32, "changes": 22 },
+    { "seed": 227, "first": 160, "second": 81, "tied": 19, "changes": 21 },
+    { "seed": 264, "first": 108, "second": 127, "tied": 25, "changes": 26 },
+    { "seed": 301, "first": 101, "second": 131, "tied": 28, "changes": 25 },
+    { "seed": 338, "first": 140, "second": 88, "tied": 32, "changes": 26 },
+    { "seed": 375, "first": 145, "second": 92, "tied": 23, "changes": 18 },
+    { "seed": 412, "first": 124, "second": 109, "tied": 27, "changes": 23 },
+    { "seed": 449, "first": 118, "second": 106, "tied": 36, "changes": 23 },
+    { "seed": 486, "first": 134, "second": 108, "tied": 18, "changes": 15 },
+    { "seed": 523, "first": 111, "second": 105, "tied": 44, "changes": 28 },
+    { "seed": 560, "first": 102, "second": 136, "tied": 22, "changes": 21 },
+    { "seed": 597, "first": 160, "second": 82, "tied": 18, "changes": 13 },
+    { "seed": 634, "first": 136, "second": 102, "tied": 22, "changes": 18 },
+    { "seed": 671, "first": 123, "second": 110, "tied": 27, "changes": 19 },
+    { "seed": 708, "first": 121, "second": 110, "tied": 29, "changes": 21 },
+    { "seed": 745, "first": 134, "second": 115, "tied": 11, "changes": 16 }
+  ],
+  "checkpoints": [
+    { "seed": 42, "week": 52, "units": [8, 10, 7, 7, 8, 10, 8, 8] },
+    { "seed": 42, "week": 104, "units": [8, 8, 10, 7, 10, 6, 8, 8] },
+    { "seed": 42, "week": 260, "units": [8, 8, 6, 7, 8, 10, 11, 8] },
+    { "seed": 79, "week": 52, "units": [8, 10, 10, 7, 8, 11, 8, 8] },
+    { "seed": 79, "week": 104, "units": [8, 11, 10, 7, 8, 10, 11, 8] },
+    { "seed": 79, "week": 260, "units": [8, 10, 7, 8, 8, 10, 11, 8] },
+    { "seed": 116, "week": 52, "units": [8, 10, 10, 7, 8, 10, 8, 8] },
+    { "seed": 116, "week": 104, "units": [8, 8, 7, 7, 10, 7, 11, 8] },
+    { "seed": 116, "week": 260, "units": [8, 8, 10, 8, 10, 7, 9, 8] },
+    { "seed": 153, "week": 52, "units": [8, 10, 10, 7, 8, 7, 9, 8] },
+    { "seed": 153, "week": 104, "units": [8, 8, 10, 7, 8, 7, 11, 8] },
+    { "seed": 153, "week": 260, "units": [8, 10, 10, 7, 8, 6, 10, 8] },
+    { "seed": 190, "week": 52, "units": [8, 10, 7, 8, 8, 7, 10, 8] },
+    { "seed": 190, "week": 104, "units": [8, 8, 10, 7, 10, 7, 8, 8] },
+    { "seed": 190, "week": 260, "units": [8, 10, 7, 7, 10, 11, 8, 8] },
+    { "seed": 227, "week": 52, "units": [8, 11, 11, 7, 8, 6, 11, 8] },
+    { "seed": 227, "week": 104, "units": [8, 10, 10, 9, 8, 10, 8, 8] },
+    { "seed": 227, "week": 260, "units": [8, 8, 11, 8, 10, 11, 9, 8] },
+    { "seed": 264, "week": 52, "units": [8, 10, 6, 9, 10, 7, 9, 8] },
+    { "seed": 264, "week": 104, "units": [8, 8, 11, 8, 9, 7, 11, 8] },
+    { "seed": 264, "week": 260, "units": [8, 8, 10, 7, 8, 10, 9, 8] },
+    { "seed": 301, "week": 52, "units": [8, 8, 10, 8, 10, 7, 11, 8] },
+    { "seed": 301, "week": 104, "units": [8, 10, 7, 9, 8, 7, 9, 8] },
+    { "seed": 301, "week": 260, "units": [8, 8, 6, 8, 10, 10, 8, 8] },
+    { "seed": 338, "week": 52, "units": [8, 10, 6, 7, 10, 10, 11, 8] },
+    { "seed": 338, "week": 104, "units": [8, 8, 10, 8, 10, 10, 11, 8] },
+    { "seed": 338, "week": 260, "units": [8, 8, 7, 8, 10, 7, 8, 8] },
+    { "seed": 375, "week": 52, "units": [8, 10, 11, 7, 8, 7, 11, 8] },
+    { "seed": 375, "week": 104, "units": [8, 10, 6, 7, 10, 10, 9, 8] },
+    { "seed": 375, "week": 260, "units": [8, 10, 10, 7, 10, 7, 9, 8] },
+    { "seed": 412, "week": 52, "units": [8, 8, 7, 7, 8, 10, 11, 8] },
+    { "seed": 412, "week": 104, "units": [8, 8, 6, 7, 8, 7, 8, 8] },
+    { "seed": 412, "week": 260, "units": [8, 8, 6, 8, 8, 6, 8, 8] },
+    { "seed": 449, "week": 52, "units": [8, 10, 6, 7, 10, 6, 11, 8] },
+    { "seed": 449, "week": 104, "units": [8, 8, 7, 7, 8, 11, 9, 8] },
+    { "seed": 449, "week": 260, "units": [8, 9, 10, 7, 10, 7, 11, 8] },
+    { "seed": 486, "week": 52, "units": [8, 10, 7, 8, 10, 7, 10, 8] },
+    { "seed": 486, "week": 104, "units": [8, 8, 7, 8, 10, 10, 10, 8] },
+    { "seed": 486, "week": 260, "units": [8, 10, 7, 7, 10, 11, 8, 8] },
+    { "seed": 523, "week": 52, "units": [8, 8, 10, 7, 8, 11, 11, 8] },
+    { "seed": 523, "week": 104, "units": [8, 8, 10, 7, 8, 7, 8, 8] },
+    { "seed": 523, "week": 260, "units": [8, 10, 10, 7, 8, 11, 9, 8] },
+    { "seed": 560, "week": 52, "units": [8, 10, 7, 7, 10, 11, 9, 8] },
+    { "seed": 560, "week": 104, "units": [8, 8, 10, 8, 10, 11, 9, 8] },
+    { "seed": 560, "week": 260, "units": [8, 10, 7, 7, 8, 7, 11, 8] },
+    { "seed": 597, "week": 52, "units": [8, 10, 6, 6, 8, 6, 11, 8] },
+    { "seed": 597, "week": 104, "units": [8, 9, 6, 7, 10, 6, 9, 8] },
+    { "seed": 597, "week": 260, "units": [8, 11, 7, 8, 8, 7, 11, 8] },
+    { "seed": 634, "week": 52, "units": [8, 8, 10, 7, 10, 6, 9, 8] },
+    { "seed": 634, "week": 104, "units": [8, 9, 6, 7, 8, 6, 8, 8] },
+    { "seed": 634, "week": 260, "units": [8, 10, 6, 7, 10, 7, 10, 8] },
+    { "seed": 671, "week": 52, "units": [8, 10, 10, 7, 10, 7, 9, 8] },
+    { "seed": 671, "week": 104, "units": [8, 10, 10, 7, 10, 7, 10, 8] },
+    { "seed": 671, "week": 260, "units": [8, 8, 10, 7, 8, 10, 8, 8] },
+    { "seed": 708, "week": 52, "units": [8, 9, 10, 7, 8, 10, 9, 8] },
+    { "seed": 708, "week": 104, "units": [8, 8, 11, 7, 10, 6, 8, 8] },
+    { "seed": 708, "week": 260, "units": [8, 8, 11, 7, 8, 11, 8, 8] },
+    { "seed": 745, "week": 52, "units": [8, 10, 10, 8, 8, 10, 8, 8] },
+    { "seed": 745, "week": 104, "units": [8, 8, 6, 8, 10, 6, 9, 8] },
+    { "seed": 745, "week": 260, "units": [8, 8, 7, 7, 8, 7, 8, 8] }
+  ],
+  "queue": [
+    {
+      "seed": 42,
+      "week": 65,
+      "pair": [
+        { "indication": "Infezioni", "demand": 8, "index": 100, "cause": "Ordini invernali" },
+        { "indication": "Metabolico", "demand": 6, "index": 76, "cause": "Scade un brevetto rivale" }
+      ],
+      "first": "Infezioni"
+    },
+    {
+      "seed": 745,
+      "week": 65,
+      "pair": [
+        { "indication": "Infezioni", "demand": 8, "index": 100, "cause": "Ordini invernali" },
+        { "indication": "Metabolico", "demand": 11, "index": 127, "cause": "Nuovi fondi" }
+      ],
+      "first": "Metabolico"
+    },
+    {
+      "seed": 42,
+      "week": 72,
+      "pair": [
+        { "indication": "Infezioni", "demand": 6, "index": 76, "cause": "Un rivale lancia un prodotto" },
+        { "indication": "Metabolico", "demand": 8, "index": 100, "cause": "Scade un brevetto rivale" }
+      ],
+      "first": "Metabolico"
+    }
+  ],
+  "steps": [
+    {
+      "share": 4,
+      "best": { "120": 59, "125": 143, "130": 120, "135": 101, "140": 37, "145": 17, "150": 3 },
+      "lowerVolume": 480,
+      "moreMoneyDespiteLowerVolume": 0
+    },
+    {
+      "share": 24,
+      "best": {
+        "95": 8,
+        "100": 73,
+        "105": 128,
+        "110": 89,
+        "115": 20,
+        "120": 26,
+        "125": 33,
+        "130": 40,
+        "135": 13,
+        "140": 6,
+        "145": 12,
+        "150": 12,
+        "155": 10,
+        "160": 10
+      },
+      "lowerVolume": 2250,
+      "moreMoneyDespiteLowerVolume": 0
+    }
+  ],
+  "annual": [
+    {
+      "initialShare": 4,
+      "results": [
+        { "price": 85, "units": 154, "receipts": 6670614, "closingShare": 11.8, "uniqueBest": 20 },
+        { "price": 100, "units": 104, "receipts": 3828809, "closingShare": 4, "uniqueBest": 0 },
+        { "price": 120, "units": 104, "receipts": 4594570.5, "closingShare": 4, "uniqueBest": 0 },
+        { "price": 160, "units": 14, "receipts": 455369, "closingShare": 0, "uniqueBest": 0 }
+      ],
+      "byMarket": [
+        { "seed": 42, "price": 85, "receipts": [6715362, 3895253, 4674302, 455369] },
+        { "seed": 79, "price": 85, "receipts": [7285854, 4083151, 4899790, 455369] },
+        { "seed": 116, "price": 85, "receipts": [6091516, 3578033, 4293639, 455369] },
+        { "seed": 153, "price": 85, "receipts": [6091516, 3565886, 4279066, 455369] },
+        { "seed": 190, "price": 85, "receipts": [6554771, 3730211, 4476256, 455369] },
+        { "seed": 227, "price": 85, "receipts": [7241970, 4106018, 4927220, 455369] },
+        { "seed": 264, "price": 85, "receipts": [6323194, 3668766, 4402525, 455369] },
+        { "seed": 301, "price": 85, "receipts": [6715362, 3894539, 4673447, 455369] },
+        { "seed": 338, "price": 85, "receipts": [6053058, 3558742, 4270490, 455369] },
+        { "seed": 375, "price": 85, "receipts": [6364290, 3720213, 4464255, 455369] },
+        { "seed": 412, "price": 85, "receipts": [6047632, 3556593, 4267923, 455369] },
+        { "seed": 449, "price": 85, "receipts": [7241970, 4083869, 4900649, 455369] },
+        { "seed": 486, "price": 85, "receipts": [6934782, 3956695, 4748036, 455369] },
+        { "seed": 523, "price": 85, "receipts": [6890898, 3898109, 4677734, 455369] },
+        { "seed": 560, "price": 85, "receipts": [6320407, 3699490, 4439388, 455369] },
+        { "seed": 597, "price": 85, "receipts": [7241970, 4101727, 4922079, 455369] },
+        { "seed": 634, "price": 85, "receipts": [6759246, 3968843, 4762613, 455369] },
+        { "seed": 671, "price": 85, "receipts": [6890899, 3908830, 4690595, 455369] },
+        { "seed": 708, "price": 85, "receipts": [6374196, 3723782, 4468540, 455369] },
+        { "seed": 745, "price": 85, "receipts": [6625866, 3763079, 4515694, 455369] }
+      ]
+    },
+    {
+      "initialShare": 16,
+      "results": [
+        { "price": 85, "units": 386, "receipts": 16939163.5, "closingShare": 23.8, "uniqueBest": 20 },
+        { "price": 100, "units": 300, "receipts": 15488400, "closingShare": 16, "uniqueBest": 0 },
+        { "price": 120, "units": 252.5, "receipts": 15643297.5, "closingShare": 16, "uniqueBest": 0 },
+        { "price": 160, "units": 100.5, "receipts": 7605471.5, "closingShare": 0.4, "uniqueBest": 0 }
+      ],
+      "byMarket": [
+        { "seed": 42, "price": 85, "receipts": [17158586, 15746540, 16169901, 8312579] },
+        { "seed": 79, "price": 85, "receipts": [18255677, 16520960, 16851384, 8257012] },
+        { "seed": 116, "price": 85, "receipts": [15842071, 14507468, 14373257, 6786571] },
+        { "seed": 153, "price": 85, "receipts": [15754303, 14455840, 14311303, 6774426] },
+        { "seed": 190, "price": 85, "receipts": [16544205, 15075376, 15178648, 6706027] },
+        { "seed": 227, "price": 85, "receipts": [18299559, 16624216, 17223108, 8418662] },
+        { "seed": 264, "price": 85, "receipts": [16280901, 14765608, 14868878, 6672457] },
+        { "seed": 301, "price": 85, "receipts": [17246353, 15746540, 16045993, 8233175] },
+        { "seed": 338, "price": 85, "receipts": [15754303, 14455840, 14249349, 6766566] },
+        { "seed": 375, "price": 85, "receipts": [16368679, 15023748, 15054740, 7682439] },
+        { "seed": 412, "price": 85, "receipts": [15754303, 14404212, 14249349, 6771625] },
+        { "seed": 449, "price": 85, "receipts": [18211791, 16520960, 17099200, 8325725] },
+        { "seed": 486, "price": 85, "receipts": [17553536, 15953052, 16355763, 7868568] },
+        { "seed": 523, "price": 85, "receipts": [17334117, 15798168, 15984039, 7528504] },
+        { "seed": 560, "price": 85, "receipts": [16412563, 14920492, 14992786, 7503310] },
+        { "seed": 597, "price": 85, "receipts": [18255675, 16727472, 17099200, 8410804] },
+        { "seed": 634, "price": 85, "receipts": [17509655, 16004680, 16355763, 8495337] },
+        { "seed": 671, "price": 85, "receipts": [17378001, 15746540, 16169901, 7684437] },
+        { "seed": 708, "price": 85, "receipts": [16456441, 15127004, 15178648, 7252275] },
+        { "seed": 745, "price": 85, "receipts": [16719741, 15230260, 15302556, 6948838] }
+      ]
+    },
+    {
+      "initialShare": 24,
+      "results": [
+        { "price": 85, "units": 542.5, "receipts": 23806968, "closingShare": 31.8, "uniqueBest": 19 },
+        { "price": 100, "units": 443.5, "receipts": 22897018, "closingShare": 24, "uniqueBest": 0 },
+        { "price": 120, "units": 375.5, "receipts": 23263601.5, "closingShare": 24, "uniqueBest": 1 },
+        { "price": 160, "units": 177.5, "receipts": 14662375.5, "closingShare": 8.4, "uniqueBest": 0 }
+      ],
+      "byMarket": [
+        { "seed": 42, "price": 85, "receipts": [24223864, 23439112, 23914113, 15529724] },
+        { "seed": 79, "price": 85, "receipts": [25496500, 24420044, 25029280, 16273172] },
+        { "seed": 116, "price": 85, "receipts": [22205204, 21425620, 21435971, 13134184] },
+        { "seed": 153, "price": 85, "receipts": [22161321, 21270736, 21374017, 13216789] },
+        { "seed": 190, "price": 85, "receipts": [23214538, 22458180, 22675042, 13712419] },
+        { "seed": 227, "price": 85, "receipts": [25584268, 24678184, 25401000, 16520985] },
+        { "seed": 264, "price": 85, "receipts": [22863469, 22096784, 22179412, 13629814] },
+        { "seed": 301, "price": 85, "receipts": [24136096, 23335856, 23790207, 15529725] },
+        { "seed": 338, "price": 85, "receipts": [22117436, 21270736, 21312063, 13134184] },
+        { "seed": 375, "price": 85, "receipts": [23038997, 22251668, 22613088, 14208045] },
+        { "seed": 412, "price": 85, "receipts": [22073553, 21219108, 21435971, 13051579] },
+        { "seed": 449, "price": 85, "receipts": [25540384, 24574928, 25153186, 16520985] },
+        { "seed": 486, "price": 85, "receipts": [24618820, 23697252, 24161929, 15529723] },
+        { "seed": 523, "price": 85, "receipts": [24267748, 23387484, 23852161, 15116702] },
+        { "seed": 560, "price": 85, "receipts": [22907346, 22096784, 22241366, 14208047] },
+        { "seed": 597, "price": 120, "receipts": [25496500, 24574928, 25524908, 16520984] },
+        { "seed": 634, "price": 85, "receipts": [24574936, 23697252, 24223883, 16107958] },
+        { "seed": 671, "price": 85, "receipts": [24267751, 23439112, 23790207, 15364515] },
+        { "seed": 708, "price": 85, "receipts": [23126770, 22354924, 22675042, 14042839] },
+        { "seed": 745, "price": 85, "receipts": [23477840, 22458180, 22736996, 14208049] }
+      ]
+    },
+    {
+      "initialShare": 28,
+      "results": [
+        { "price": 85, "units": 618, "receipts": 27120207.5, "closingShare": 34, "uniqueBest": 10 },
+        { "price": 100, "units": 519.5, "receipts": 26820746, "closingShare": 28, "uniqueBest": 0 },
+        { "price": 120, "units": 438.5, "receipts": 27166675, "closingShare": 28, "uniqueBest": 10 },
+        { "price": 160, "units": 221.5, "receipts": 18296984, "closingShare": 12.4, "uniqueBest": 0 }
+      ],
+      "byMarket": [
+        { "seed": 42, "price": 120, "receipts": [27427396, 27311212, 27817186, 19081727] },
+        { "seed": 79, "price": 120, "receipts": [29007219, 28705168, 29613838, 20072989] },
+        { "seed": 116, "price": 85, "receipts": [25277080, 25091208, 24843420, 16190566] },
+        { "seed": 153, "price": 85, "receipts": [25189312, 24987952, 24719512, 15942751] },
+        { "seed": 190, "price": 85, "receipts": [26418065, 26175396, 26392256, 17181826] },
+        { "seed": 227, "price": 120, "receipts": [29226639, 28705168, 29613838, 20403406] },
+        { "seed": 264, "price": 85, "receipts": [26066993, 25762372, 25772718, 16768801] },
+        { "seed": 301, "price": 120, "receipts": [27602932, 27311212, 27817186, 19164331] },
+        { "seed": 338, "price": 85, "receipts": [25189312, 24987952, 24719512, 16025356] },
+        { "seed": 375, "price": 85, "receipts": [26242528, 26072140, 26082488, 17842656] },
+        { "seed": 412, "price": 85, "receipts": [25101544, 24884696, 24595604, 16025356] },
+        { "seed": 449, "price": 120, "receipts": [29051104, 28653540, 29366024, 20320800] },
+        { "seed": 486, "price": 120, "receipts": [28129539, 27672608, 28312816, 19412151] },
+        { "seed": 523, "price": 120, "receipts": [27646816, 27207956, 27817188, 18751312] },
+        { "seed": 560, "price": 85, "receipts": [26198644, 26020512, 26082488, 17512236] },
+        { "seed": 597, "price": 120, "receipts": [29094988, 28705168, 29861652, 20403406] },
+        { "seed": 634, "price": 120, "receipts": [28129540, 27879120, 28312816, 19577355] },
+        { "seed": 671, "price": 120, "receipts": [27822351, 27517724, 27879140, 18999126] },
+        { "seed": 708, "price": 85, "receipts": [26418065, 26072140, 26330302, 17264426] },
+        { "seed": 745, "price": 85, "receipts": [26813019, 26433536, 26516164, 17347036] }
+      ]
+    },
+    {
+      "initialShare": 34,
+      "results": [
+        { "price": 85, "units": 662.5, "receipts": 29073045.5, "closingShare": 34, "uniqueBest": 0 },
+        { "price": 100, "units": 630.5, "receipts": 32551454, "closingShare": 34, "uniqueBest": 6 },
+        { "price": 120, "units": 531, "receipts": 32897381.5, "closingShare": 34, "uniqueBest": 14 },
+        { "price": 160, "units": 281.5, "receipts": 23253273.5, "closingShare": 18.4, "uniqueBest": 0 }
+      ],
+      "byMarket": [
+        { "seed": 42, "price": 120, "receipts": [29489944, 33248432, 33516918, 24368437] },
+        { "seed": 79, "price": 120, "receipts": [31113651, 34590760, 35809200, 25937923] },
+        { "seed": 116, "price": 100, "receipts": [27164092, 30460520, 30109469, 20568624] },
+        { "seed": 153, "price": 100, "receipts": [27076324, 30305636, 30171424, 20403414] },
+        { "seed": 190, "price": 100, "receipts": [28129540, 31802848, 31782217, 21890296] },
+        { "seed": 227, "price": 120, "receipts": [31201419, 35107040, 35871153, 26350948] },
+        { "seed": 264, "price": 120, "receipts": [27822352, 31286568, 31286589, 21312063] },
+        { "seed": 301, "price": 120, "receipts": [29533828, 33145176, 33764732, 24451042] },
+        { "seed": 338, "price": 100, "receipts": [27076324, 30305636, 30047516, 20486018] },
+        { "seed": 375, "price": 120, "receipts": [28217308, 31699592, 31720264, 22303322] },
+        { "seed": 412, "price": 100, "receipts": [26988556, 30357264, 29985563, 20403414] },
+        { "seed": 449, "price": 120, "receipts": [30982000, 34900528, 35561386, 26103134] },
+        { "seed": 486, "price": 120, "receipts": [30060434, 33713084, 34260358, 24864068] },
+        { "seed": 523, "price": 120, "receipts": [29489944, 33196804, 33578869, 24120623] },
+        { "seed": 560, "price": 120, "receipts": [28173424, 31441452, 31782217, 22303322] },
+        { "seed": 597, "price": 120, "receipts": [31069768, 34952156, 35933108, 26598763] },
+        { "seed": 634, "price": 120, "receipts": [30235970, 33713084, 34384266, 25277092] },
+        { "seed": 671, "price": 120, "receipts": [29621595, 33196804, 33640824, 24203228] },
+        { "seed": 708, "price": 100, "receipts": [28217308, 31802848, 31782217, 22220715] },
+        { "seed": 745, "price": 120, "receipts": [28656147, 31957732, 32277845, 22385924] }
+      ]
+    }
+  ]
+}

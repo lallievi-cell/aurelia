@@ -1,0 +1,86 @@
+.campus-hud.aurelia-shell {
+  & .area-income {
+    font: 900 12px/1.18 var(--game-type);
+    white-space: nowrap;
+  }
+  & .area-estimate {
+    line-height: 1.25;
+    display: block;
+  }
+  & .area-pick {
+    display: flex;
+    gap: 5px;
+    justify-content: center;
+    align-items: center;
+    line-height: 1.12;
+    min-width: 0;
+  }
+  & .area-pick svg {
+    flex: none;
+  }
+  & .area-pick[aria-pressed="false"] svg[data-direction="up"] {
+    color: #06715a;
+  }
+  & .area-pick[aria-pressed="false"] svg[data-direction="down"] {
+    color: #ac4419;
+  }
+  & .area-pulse {
+    --pulse-ink: #184b73;
+    --pulse-bg: #dbf0fe;
+    --pulse-edge: #99c6e0;
+    &[data-direction="up"] {
+      --pulse-ink: #075c50;
+      --pulse-bg: #cff6e9;
+      --pulse-edge: #7fcbbb;
+    }
+    &[data-direction="down"] {
+      --pulse-ink: #843917;
+      --pulse-bg: #ffe9cc;
+      --pulse-edge: #e9b67e;
+    }
+    border: 1px solid var(--pulse-edge);
+    background: #fff;
+    color: var(--pulse-ink);
+    border-radius: 14px;
+    font: 800 13px/1.22 var(--game-type);
+    min-width: 0;
+    overflow-wrap: anywhere;
+    margin-top: 4px;
+  }
+  & .area-summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-radius: 13px 13px 0 0;
+    gap: 5px;
+    padding: 6px 9px;
+    background: linear-gradient(112deg, var(--pulse-bg) 50%, #f6fbfc);
+  }
+  & .area-direction {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-weight: 1000;
+    font-size: 15px;
+    & svg {
+      flex: none;
+    }
+  }
+  & .area-baseline {
+    display: block;
+    margin-top: 2px;
+  }
+  & .area-history {
+    width: 24%;
+    max-width: 96px;
+    flex: none;
+  }
+  & .area-cause {
+    color: #234761;
+    padding: 5px 9px;
+    & span {
+      display: block;
+      font-weight: 700;
+    }
+  }
+}

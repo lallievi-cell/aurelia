@@ -36,7 +36,9 @@
 
 **[M5b.2c · Linee flessibili](implementation/M5b.2c.md)** · In Contratti → Linee scegli Manuale, Scadenze o Solo urgenze. L’Impianto cambia cliente alla consegna. In Staff puoi vedere la prossima candidatura prevista e capire quanto tempo compri aprendo [l’Ufficio personale](implementation/m5b2c/assunzioni.md).
 
-**Prossimo passaggio · [WORLD.3a](ROADMAP_GAMEPLAY_V32.md#world3--tendenze-leggibili).** Dare una direzione alla domanda nelle otto aree. Misurare il valore di assumere prima, il lavoro disponibile per una seconda linea e il rientro da un calo di ordini. Nelle prove a ritmo sostenuto la cassa mediana supera 20 milioni a S260. Con [una firma ogni quattro settimane](implementation/m5b2b/firme.jsonl) la seconda linea fallisce in 11 mercati su 20. Ricalibrare solo dopo aver distinto domanda e frequenza delle firme.
+**[WORLD.3a · Dove cresce la domanda?](implementation/WORLD.3a.md)** · Confronta le otto aree in Ricerca e i tre prezzi vicini in Bilancio → Mercato. Domanda, incasso stimato e vendita conclusa si leggono separatamente. L’evento respiratorio resta locale per le vendite e comune per i costi. [Dieci percorsi dalla stessa partita](implementation/world3a/campus.json).
+
+**Prossimo passaggio · [WORLD.3b](ROADMAP_GAMEPLAY_V32.md#world3--tendenze-leggibili).** Spiegare quante richieste restano scoperte e perché. Misurare il rendimento di prodotti multipli sullo stesso mercato e quello di una seconda linea a domanda variabile. Provare il recupero prima di modificare i costi fissi. Restano le verifiche economiche di P4, compreso il caso di [una firma ogni quattro settimane](implementation/m5b2b/firme.jsonl).
 
 **Catalogo con P4** · [53 tecnologie, 32 stanze, 106 attrezzature](CONTENT_INVENTORY.md), tre scenari da tre stelle e Sandbox. Per la campagna a 75 nodi e 38 stanze rimangono 22 tecnologie e 6 stanze.
 

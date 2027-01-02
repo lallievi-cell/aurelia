@@ -1,0 +1,590 @@
+{
+  "seed": 42,
+  "start": 171,
+  "cash": 12010538,
+  "stock": 27,
+  "share": 7,
+  "weeks": 52,
+  "rows": [
+    {
+      "mode": "inhouse",
+      "policy": 85,
+      "summary": [
+        {
+          "week": 184,
+          "share": 8.95,
+          "cash": 15581488,
+          "low": 12010538,
+          "ordered": 39,
+          "sold": 39,
+          "retail": 2760433,
+          "contracts": 2595860,
+          "cost": 1785343,
+          "operating": 3570950,
+          "changes": 1
+        },
+        {
+          "week": 197,
+          "share": 10.9,
+          "cash": 19266017,
+          "low": 12010538,
+          "ordered": 83,
+          "sold": 83,
+          "retail": 5874766,
+          "contracts": 4894999,
+          "cost": 3514286,
+          "operating": 7255479,
+          "changes": 1
+        },
+        {
+          "week": 210,
+          "share": 9.85,
+          "cash": 23651841,
+          "low": 12010538,
+          "ordered": 132,
+          "sold": 132,
+          "retail": 9342999,
+          "contracts": 7564733,
+          "cost": 5266429,
+          "operating": 11641303,
+          "changes": 1
+        },
+        {
+          "week": 223,
+          "share": 11.8,
+          "cash": 27378380,
+          "low": 12010538,
+          "ordered": 188,
+          "sold": 188,
+          "retail": 13306696,
+          "contracts": 9089998,
+          "cost": 7028852,
+          "operating": 15367842,
+          "changes": 1
+        }
+      ]
+    },
+    {
+      "mode": "inhouse",
+      "policy": 100,
+      "summary": [
+        {
+          "week": 184,
+          "share": 7,
+          "cash": 15735540,
+          "low": 12010538,
+          "ordered": 35,
+          "sold": 35,
+          "retail": 2914485,
+          "contracts": 2595860,
+          "cost": 1785343,
+          "operating": 3725002,
+          "changes": 0
+        },
+        {
+          "week": 197,
+          "share": 7,
+          "cash": 18807812,
+          "low": 12010538,
+          "ordered": 62,
+          "sold": 62,
+          "retail": 5162802,
+          "contracts": 5134958,
+          "cost": 3500486,
+          "operating": 6797274,
+          "changes": 0
+        },
+        {
+          "week": 210,
+          "share": 4,
+          "cash": 21315364,
+          "low": 12010538,
+          "ordered": 89,
+          "sold": 89,
+          "retail": 6974061,
+          "contracts": 7579394,
+          "cost": 5248629,
+          "operating": 9304826,
+          "changes": 0
+        },
+        {
+          "week": 223,
+          "share": 4,
+          "cash": 22738830,
+          "low": 12010538,
+          "ordered": 115,
+          "sold": 115,
+          "retail": 8630002,
+          "contracts": 9082632,
+          "cost": 6984342,
+          "operating": 10728292,
+          "changes": 0
+        }
+      ]
+    },
+    {
+      "mode": "inhouse",
+      "policy": 120,
+      "summary": [
+        {
+          "week": 184,
+          "share": 7,
+          "cash": 15808605,
+          "low": 12010538,
+          "ordered": 27,
+          "sold": 27,
+          "retail": 2697976,
+          "contracts": 2852234,
+          "cost": 1752143,
+          "operating": 3798067,
+          "changes": 1
+        },
+        {
+          "week": 197,
+          "share": 7,
+          "cash": 18778047,
+          "low": 12010538,
+          "ordered": 53,
+          "sold": 53,
+          "retail": 5296026,
+          "contracts": 4956369,
+          "cost": 3484886,
+          "operating": 6767509,
+          "changes": 1
+        },
+        {
+          "week": 210,
+          "share": 4,
+          "cash": 21537146,
+          "low": 12010538,
+          "ordered": 79,
+          "sold": 79,
+          "retail": 7369613,
+          "contracts": 7370624,
+          "cost": 5213629,
+          "operating": 9526608,
+          "changes": 1
+        },
+        {
+          "week": 223,
+          "share": 4,
+          "cash": 23682042,
+          "low": 12010538,
+          "ordered": 105,
+          "sold": 105,
+          "retail": 9356744,
+          "contracts": 9291282,
+          "cost": 6976522,
+          "operating": 11671504,
+          "changes": 1
+        }
+      ]
+    },
+    {
+      "mode": "inhouse",
+      "policy": 160,
+      "summary": [
+        {
+          "week": 184,
+          "share": 3.1,
+          "cash": 15301584,
+          "low": 12010538,
+          "ordered": 18,
+          "sold": 18,
+          "retail": 2190955,
+          "contracts": 2852234,
+          "cost": 1752143,
+          "operating": 3291046,
+          "changes": 1
+        },
+        {
+          "week": 197,
+          "share": 0,
+          "cash": 16150958,
+          "low": 12010538,
+          "ordered": 29,
+          "sold": 29,
+          "retail": 2556898,
+          "contracts": 5088484,
+          "cost": 3504962,
+          "operating": 4140420,
+          "changes": 1
+        },
+        {
+          "week": 210,
+          "share": 0,
+          "cash": 17461861,
+          "low": 12010538,
+          "ordered": 29,
+          "sold": 29,
+          "retail": 2556898,
+          "contracts": 8153330,
+          "cost": 5258905,
+          "operating": 5451323,
+          "changes": 1
+        },
+        {
+          "week": 223,
+          "share": 0,
+          "cash": 17896243,
+          "low": 12010538,
+          "ordered": 29,
+          "sold": 29,
+          "retail": 2556898,
+          "contracts": 10336805,
+          "cost": 7007998,
+          "operating": 5885705,
+          "changes": 1
+        }
+      ]
+    },
+    {
+      "mode": "inhouse",
+      "policy": "immediate",
+      "summary": [
+        {
+          "week": 184,
+          "share": 5.5,
+          "cash": 16002921,
+          "low": 12010538,
+          "ordered": 26,
+          "sold": 26,
+          "retail": 2892292,
+          "contracts": 2852234,
+          "cost": 1752143,
+          "operating": 3992383,
+          "changes": 2
+        },
+        {
+          "week": 197,
+          "share": 5.5,
+          "cash": 18678799,
+          "low": 12010538,
+          "ordered": 52,
+          "sold": 52,
+          "retail": 5196778,
+          "contracts": 4956369,
+          "cost": 3484886,
+          "operating": 6668261,
+          "changes": 2
+        },
+        {
+          "week": 210,
+          "share": 2.5,
+          "cash": 20735246,
+          "low": 12010538,
+          "ordered": 78,
+          "sold": 78,
+          "retail": 6567713,
+          "contracts": 7370624,
+          "cost": 5213629,
+          "operating": 8724708,
+          "changes": 2
+        },
+        {
+          "week": 223,
+          "share": 2.5,
+          "cash": 22134964,
+          "low": 12010538,
+          "ordered": 104,
+          "sold": 104,
+          "retail": 7809666,
+          "contracts": 9291282,
+          "cost": 6976522,
+          "operating": 10124426,
+          "changes": 2
+        }
+      ]
+    },
+    {
+      "mode": "outsource",
+      "policy": 85,
+      "summary": [
+        {
+          "week": 184,
+          "share": 8.95,
+          "cash": 15806825,
+          "low": 12010538,
+          "ordered": 39,
+          "sold": 39,
+          "retail": 2437673,
+          "contracts": 3131957,
+          "cost": 1773343,
+          "operating": 3796287,
+          "changes": 1
+        },
+        {
+          "week": 197,
+          "share": 10.9,
+          "cash": 18424418,
+          "low": 12010538,
+          "ordered": 83,
+          "sold": 83,
+          "retail": 4368556,
+          "contracts": 5518210,
+          "cost": 3472886,
+          "operating": 6413880,
+          "changes": 1
+        },
+        {
+          "week": 210,
+          "share": 9.85,
+          "cash": 21796572,
+          "low": 12010538,
+          "ordered": 132,
+          "sold": 132,
+          "retail": 6518859,
+          "contracts": 8494004,
+          "cost": 5226829,
+          "operating": 9786034,
+          "changes": 1
+        },
+        {
+          "week": 223,
+          "share": 11.8,
+          "cash": 24749089,
+          "low": 12010538,
+          "ordered": 188,
+          "sold": 188,
+          "retail": 8976350,
+          "contracts": 10757523,
+          "cost": 6995322,
+          "operating": 12738551,
+          "changes": 1
+        }
+      ]
+    },
+    {
+      "mode": "outsource",
+      "policy": 100,
+      "summary": [
+        {
+          "week": 184,
+          "share": 7,
+          "cash": 16030493,
+          "low": 12010538,
+          "ordered": 35,
+          "sold": 35,
+          "retail": 2661341,
+          "contracts": 3131957,
+          "cost": 1773343,
+          "operating": 4019955,
+          "changes": 0
+        },
+        {
+          "week": 197,
+          "share": 7,
+          "cash": 18111159,
+          "low": 12010538,
+          "ordered": 62,
+          "sold": 62,
+          "retail": 4055297,
+          "contracts": 5518210,
+          "cost": 3472886,
+          "operating": 6100621,
+          "changes": 0
+        },
+        {
+          "week": 210,
+          "share": 4,
+          "cash": 20455990,
+          "low": 12010538,
+          "ordered": 89,
+          "sold": 89,
+          "retail": 5178277,
+          "contracts": 8494004,
+          "cost": 5226829,
+          "operating": 8445452,
+          "changes": 0
+        },
+        {
+          "week": 223,
+          "share": 4,
+          "cash": 21977699,
+          "low": 12010538,
+          "ordered": 115,
+          "sold": 115,
+          "retail": 6204960,
+          "contracts": 10757523,
+          "cost": 6995322,
+          "operating": 9967161,
+          "changes": 0
+        }
+      ]
+    },
+    {
+      "mode": "outsource",
+      "policy": 120,
+      "summary": [
+        {
+          "week": 184,
+          "share": 7,
+          "cash": 16067128,
+          "low": 12010538,
+          "ordered": 27,
+          "sold": 27,
+          "retail": 2697976,
+          "contracts": 3131957,
+          "cost": 1773343,
+          "operating": 4056590,
+          "changes": 1
+        },
+        {
+          "week": 197,
+          "share": 7,
+          "cash": 18364629,
+          "low": 12010538,
+          "ordered": 53,
+          "sold": 53,
+          "retail": 4308767,
+          "contracts": 5518210,
+          "cost": 3472886,
+          "operating": 6354091,
+          "changes": 1
+        },
+        {
+          "week": 210,
+          "share": 4,
+          "cash": 20872104,
+          "low": 12010538,
+          "ordered": 79,
+          "sold": 79,
+          "retail": 5594391,
+          "contracts": 8494004,
+          "cost": 5226829,
+          "operating": 8861566,
+          "changes": 1
+        },
+        {
+          "week": 223,
+          "share": 4,
+          "cash": 22599153,
+          "low": 12010538,
+          "ordered": 105,
+          "sold": 105,
+          "retail": 6826414,
+          "contracts": 10757523,
+          "cost": 6995322,
+          "operating": 10588615,
+          "changes": 1
+        }
+      ]
+    },
+    {
+      "mode": "outsource",
+      "policy": 160,
+      "summary": [
+        {
+          "week": 184,
+          "share": 3.1,
+          "cash": 15560107,
+          "low": 12010538,
+          "ordered": 18,
+          "sold": 18,
+          "retail": 2190955,
+          "contracts": 3131957,
+          "cost": 1773343,
+          "operating": 3549569,
+          "changes": 1
+        },
+        {
+          "week": 197,
+          "share": 0,
+          "cash": 16608486,
+          "low": 12010538,
+          "ordered": 29,
+          "sold": 29,
+          "retail": 2552624,
+          "contracts": 5518210,
+          "cost": 3472886,
+          "operating": 4597948,
+          "changes": 1
+        },
+        {
+          "week": 210,
+          "share": 0,
+          "cash": 17830337,
+          "low": 12010538,
+          "ordered": 29,
+          "sold": 29,
+          "retail": 2552624,
+          "contracts": 8494004,
+          "cost": 5226829,
+          "operating": 5819799,
+          "changes": 1
+        },
+        {
+          "week": 223,
+          "share": 0,
+          "cash": 18325363,
+          "low": 12010538,
+          "ordered": 29,
+          "sold": 29,
+          "retail": 2552624,
+          "contracts": 10757523,
+          "cost": 6995322,
+          "operating": 6314825,
+          "changes": 1
+        }
+      ]
+    },
+    {
+      "mode": "outsource",
+      "policy": "immediate",
+      "summary": [
+        {
+          "week": 184,
+          "share": 5.5,
+          "cash": 16261444,
+          "low": 12010538,
+          "ordered": 26,
+          "sold": 26,
+          "retail": 2892292,
+          "contracts": 3131957,
+          "cost": 1773343,
+          "operating": 4250906,
+          "changes": 2
+        },
+        {
+          "week": 197,
+          "share": 5.5,
+          "cash": 18411256,
+          "low": 12010538,
+          "ordered": 52,
+          "sold": 52,
+          "retail": 4355394,
+          "contracts": 5518210,
+          "cost": 3472886,
+          "operating": 6400718,
+          "changes": 2
+        },
+        {
+          "week": 210,
+          "share": 2.5,
+          "cash": 20483087,
+          "low": 12010538,
+          "ordered": 78,
+          "sold": 78,
+          "retail": 5205374,
+          "contracts": 8494004,
+          "cost": 5226829,
+          "operating": 8472549,
+          "changes": 2
+        },
+        {
+          "week": 223,
+          "share": 2.5,
+          "cash": 21748123,
+          "low": 12010538,
+          "ordered": 104,
+          "sold": 104,
+          "retail": 5975384,
+          "contracts": 10757523,
+          "cost": 6995322,
+          "operating": 9737585,
+          "changes": 2
+        }
+      ]
+    }
+  ]
+}
