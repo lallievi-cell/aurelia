@@ -1,5 +1,9 @@
 # Content inventory — source audit, 2026-12-15
 
+## M5b.3a · Sala verifiche
+
+[54 tecnologie, 33 stanze, 108 attrezzature e 59 arredi](implementation/M5b.3a.md). 67 collegamenti diretti. Tecnologia `specialistiche`, stanza `verification`, `stazione-specialistica`, `banco-esiti`, `vassoio-documenti`. Salvataggio con due campi facoltativi, `rooms[].verificationPaused` e `specialistChecked`. Riuso di analista, percorso di controllo, rapporto settimanale e consegne.
+
 ## WORLD.3b · Vendite della settimana
 
 [Stesso catalogo](implementation/WORLD.3b.md). Nuovi campi facoltativi `portfolioVersion` e `products[].lastSale`. Sei esiti per spiegare una carenza, nessun nuovo evento o sblocco. La voce economica resta `commerce`.

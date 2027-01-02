@@ -1,3 +1,4 @@
+import { documentTray } from "./verification.generated.ts";
 import { orderBoard, signalMap } from "./automation.generated.ts";
 import { networkMap, serviceKeys } from "./campusNetwork.generated.ts";
 import { cards, windows } from "./depot.generated.ts";
@@ -34,6 +35,7 @@ const ROOM_MAT_COLOR: Partial<Record<string, { base: string; stripe: string; tac
   pilot: { base: "#6fa6ba", stripe: "#dceef4", tacky: true },
   plant: { base: "#629bb0", stripe: "#d7ebf2", tacky: true },
   sterile: { base: "#254975", stripe: "#88e7f2", tacky: true },
+  verification: { base: "#11485C", stripe: "#FFB63D", tacky: true },
   qc: { base: "#7098ad", stripe: "#e1edf2", tacky: true },
   discovery: { base: "#6f9f9c", stripe: "#e2f0ef", tacky: true },
   gown: { base: "#146863", stripe: "#ffce62", tacky: true },
@@ -52,10 +54,10 @@ const ROOM_MAT_COLOR: Partial<Record<string, { base: string; stripe: string; tac
 };
 
 const CLEANROOM_TYPES = new Set([
-  "pilot", "plant", "sterile", "qc", "discovery", "stability", "preclinical", "gown",
+  "pilot", "plant", "sterile", "qc", "verification", "discovery", "stability", "preclinical", "gown",
 ]);
 
-const wallParts={...wallInlays,...hospitalityInlays,...operationsInlays,orderBoard,signalMap,networkMap,serviceKeys,cards,windows};
+const wallParts={...wallInlays,...hospitalityInlays,...operationsInlays,documentTray,orderBoard,signalMap,networkMap,serviceKeys,cards,windows};
 
 // Keep the inlay in its local group for selection, wall cutaway and move ghosts.
 function addInlay(group: THREE.Group, kind: string, bank: Record<string, PaintedMesh>) {
@@ -1060,6 +1062,18 @@ function wallModelFactory(o: RoomDecorOptions) {
         break;
       }
 
+      case "documentTray": {
+        // Each occupied pocket gains a sheet and a protruding mint tab.
+        const count = Math.min(3, Math.max(0, Math.floor(o.verificationWaiting || 0)));
+        g.userData.signal = count;
+        for (let i = 0; i < count; i++) {
+          const x = (i - 1) * .13;
+          box(.106, .135, .017, x, .051, .083, M.ivory);
+          box(.112, .055, .042, x, .121, .091, M.ledMint);
+          box(.063, .015, .012, x, .051, .096, M.teal);
+        }
+        break;
+      }
       case "orderBoard": {
         // One raised tab for a pending switch, both while the shuttle runs.
         const phase = o.lineSelector ?? 0;

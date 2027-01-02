@@ -1,3 +1,4 @@
+import {VerificationPanel} from "./VerificationPanel";
 import {LineSelector} from "./LineSelector";
 import {AutomationPanel,AutomationLink} from "./AutomationPanel";
 import {lotRequirements,type StockRequest} from "@/tycoon/engine/lineSupplies";
@@ -194,6 +195,7 @@ export function RoomOperations(props:Props){
  case "power":return <GridSupply {...props}/>;
  case "discovery":return <Discovery {...props}/>;
  case "pilot":case "plant":case "sterile":return <><LineSelector {...props}/><AutomationLink {...props}/><LineCare {...props}/></>;
+ case "verification":return <VerificationPanel {...props}/>;
  case "automation":return <AutomationPanel {...props}/>;
  case "energycenter":return <EnergyCenterPanel {...props}/>;
  case "workshop":return <WorkshopPanel {...props}/>;

@@ -18,7 +18,7 @@ export function dispatchDesk(game:Game,turn=previewLineTurn(game)){
    if(running?.handoff)planned.sort((a,b)=>Number(b.id===running.handoff!.jobId)-Number(a.id===running.handoff!.jobId));
    const load=plan.loads.get(line.id);
    return {...(compatible[0]?.option??line),tiers:compatible.map(x=>x.tier),running,next,planned,
-     load:qc&&load!==undefined&&Number.isFinite(load)?load:null};
+     load:(qc||releaseReady(game,running??next))&&load!==undefined&&Number.isFinite(load)?load:null};
  });
  const selected=game.rooms.filter(r=>r.linePolicy).map(r=>selectorStatus(game,r.id)?.choice);
  const cards=queue.map(job=>{

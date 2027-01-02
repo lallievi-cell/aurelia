@@ -8,6 +8,7 @@ export type RoomDecorId =
   | "fascia-mosaico"
   | "portafascicoli-clienti"
   | "indicatore-riserva"
+  | "vassoio-documenti"
   | "portaordini"
   | "mappa-segnali"
   | "planimetria-elettrica"
@@ -58,9 +59,9 @@ export type RoomDecorId =
   | "carrello-ordine";
 
 export type DecorCategory = "flora" | "arte" | "luce" | "relax" | "ordine" | "igiene";
-export type DecorZone = "plant" | "automation" | "energycenter" | "proto" | "devstudio" | "meeting" | "wellness" | "arcade" | "qc" | "warehouse" | "hq" | "hr" | "cafe" | "pilot" | "classroom" | "power" | "workshop" | "utility" | "lounge" | "discovery" | "office" | "all";
+export type DecorZone = "verification" | "plant" | "automation" | "energycenter" | "proto" | "devstudio" | "meeting" | "wellness" | "arcade" | "qc" | "warehouse" | "hq" | "hr" | "cafe" | "pilot" | "classroom" | "power" | "workshop" | "utility" | "lounge" | "discovery" | "office" | "all";
 export type DecorPlacement = "floor" | "wall";
-export type DecorTechId = "flessibili" | "automazione" | "rete-campus" | "interventi-coordinati" | "prototipi" | "sviluppo-prodotto" | "partnership" | "riserva" | "recupero" | "socialita" | "rapida" | "affidabilita" | "ricevimento" | "rinnovi" | "selezione" | "pause" | "turni" | "specializzazione" | "tutoraggio" | "didattica" | "monitoraggio" | "manutenzione" | "benessere" | "ideazione" | "gmp" | "commerciale" | "formazione" | "acquisti" | "scoperta";
+export type DecorTechId = "specialistiche" | "flessibili" | "automazione" | "rete-campus" | "interventi-coordinati" | "prototipi" | "sviluppo-prodotto" | "partnership" | "riserva" | "recupero" | "socialita" | "rapida" | "affidabilita" | "ricevimento" | "rinnovi" | "selezione" | "pause" | "turni" | "specializzazione" | "tutoraggio" | "didattica" | "monitoraggio" | "manutenzione" | "benessere" | "ideazione" | "gmp" | "commerciale" | "formazione" | "acquisti" | "scoperta";
 
 export type RoomDecorDef = {
   id: RoomDecorId;
@@ -81,12 +82,12 @@ const OFFICE_ROOMS = new Set(["meeting","wellness","arcade","hr","cafe","hq", "l
 
 /** Classified GMP, cleanroom, lab and gowning zones with strict contamination control. */
 const CLEANROOM_ROOMS = new Set([
-  "pilot", "plant", "sterile", "qc", "discovery", "proto", "devstudio", "stability", "preclinical", "gown",
+  "pilot", "plant", "sterile", "qc", "verification", "discovery", "proto", "devstudio", "stability", "preclinical", "gown",
 ]);
 
 /** Online lab/GMP rooms where a wipeable SOP board contributes to quality stability. */
 const QUALITY_BOARD_ROOMS = new Set([
-  "pilot", "plant", "sterile", "qc", "discovery", "proto", "devstudio", "stability", "preclinical",
+  "pilot", "plant", "sterile", "qc", "verification", "discovery", "proto", "devstudio", "stability", "preclinical",
 ]);
 
 const BASE_COMFORT: Partial<Record<string, number>> = {
@@ -102,6 +103,7 @@ const BASE_COMFORT: Partial<Record<string, number>> = {
   phase1: 48,
   phase23: 48,
   pilot: 46,
+  verification: 46,
   qc: 46,
   discovery: 46,
   proto: 48,
@@ -260,6 +262,7 @@ export const DECOR_CATALOG: readonly RoomDecorDef[] = [
   { id: "mappa-segnali", name: "Mappa segnali", category: "ordine", zone: "automation", placement: "wall", tech: "automazione", cost: 1_500, weight: 0, blurb: "Indicatore · Una spia per il Locale pilota, due per l’Impianto GMP. Si accendono quando il Centro aiuta la linea." },
   { id: "portaordini", name: "Portaordini magnetico", category: "ordine", zone: "plant", placement: "wall", tech: "flessibili", cost: 1_500, weight: 0, blurb: "Indicatore · Una spia quando la linea è pronta per il cambio, due mentre passa al nuovo ordine." },
   { id: "portachiavi-interventi", name: "Portachiavi interventi", category: "ordine", zone: "workshop", placement: "wall", tech: "interventi-coordinati", cost: 1_500, weight: 0, blurb: "Indicatore · Mostra quante linee ha servito il tecnico in questo turno." },
+  { id: "vassoio-documenti", name: "Vassoio documenti", category: "ordine", zone: "verification", placement: "wall", tech: "specialistiche", cost: 1_500, weight: 0, blurb: "Indicatore · Mostra un fascicolo per ogni ordine in attesa di una verifica specialistica, fino a tre." },
 ];
 
 export function decorDef(id: string): RoomDecorDef | undefined {
@@ -289,6 +292,7 @@ export function decorZoneBlock(roomType: string, def: RoomDecorDef): string | nu
   if(def.zone==="workshop")return roomType==="workshop"?null:"Solo in Officina";
   if(def.zone==="utility")return ["power","workshop","water","energycenter","automation"].includes(roomType)?null:"Solo nelle sale tecniche";
   if(def.zone==="classroom")return roomType==="classroom"?null:"Solo in Aula di formazione";
+  if(def.zone==="verification")return roomType==="verification"?null:"Solo nella Sala verifiche";
   if(def.zone==="qc")return roomType==="qc"?null:"Solo in Laboratorio QC";
   if(def.zone==="warehouse")return roomType==="warehouse"?null:"Solo in Magazzino";
   if(def.zone==="hq")return roomType==="hq"?null:"Solo in Direzione";

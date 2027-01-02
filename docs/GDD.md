@@ -10,6 +10,14 @@ La [roadmap v3.2](ROADMAP_GAMEPLAY_V32.md) governa l’ordine. Le seguenti sono 
 4. I concorrenti attivi seguono intenti riconoscibili e capacità limitate. Il ritiro di un rivale interrompe le pressioni future. Il Diario conserva i fatti passati. La Gazzetta e la Radio derivano dai risultati e non fanno avanzare il gioco.
 5. Le persone e gli spazi mostrano l’effetto delle scelte. Un giocatore può arrivare alla prima stella senza aprire un profilo, leggere il giornale, microgestire le relazioni o conoscere il settore. Gli approfondimenti offrono scelte ulteriori. La storia nasce da una decisione, da un vincolo e dalla possibilità di reagire.
 
+## M5b.3a · Due lotti al controllo
+
+[Controlli specialistici](implementation/M5b.3a.md) sblocca una Sala verifiche 3×2 su campus esteso dopo Gestione campioni e Stabilità. Chi gestisce pochi lotti può continuare con Bilancia o HPLC nel Laboratorio QC, allargare il laboratorio o aprirne un altro. Il controllo rapido rimane riservato ai lotti compatibili. La sala serve solo gli specialistici, mai gli ordini ordinari o le scorte di un prodotto proprio.
+
+Un analista arrivato, una stazione alimentata e il percorso fra i reparti abilitano la delega. La velocità della sola verifica finale aumenta del 40%, oppure del 70% in totale con il Banco esiti. Lo spostamento resta a carico della linea. La precedenza va alla sala finché ha capacità. Il laboratorio può finire lo stesso lotto anche nello stesso turno. Sospendere la delega libera la corrente. Lo stipendio, la manutenzione e la regola di esperienza per assegnazione restano in vigore. Dopo lavoro effettivo la padronanza riduce da 2 a 1 kW la richiesta della stazione.
+
+Contratti → Linee → Sala verifiche confronta le due decisioni sulla prossima settimana. Conta i controlli terminati, inclusi eventuali scarti. Gli incassi arrivano soltanto per le consegne secondo le condizioni firmate. [Conti e limiti della prova](implementation/m5b3a/economia.md).
+
 ## WORLD.3b · Scorta, vendite e clientela
 
 Ogni prodotto conserva l'ultima vendita conclusa. L'interesse indica le unità richieste al prezzo base, le richieste quelle al prezzo applicato. Prima si vende da magazzino. Solo il terzista può coprire il resto, al 62% del ricavo. Sono perse soltanto le richieste rimaste scoperte. Il resoconto mostra gratuitamente la causa osservata al momento della vendita. La stima della prossima settimana può cambiare indipendentemente dal resoconto.

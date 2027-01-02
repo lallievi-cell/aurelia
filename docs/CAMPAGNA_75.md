@@ -6,7 +6,7 @@
 
 [Decisioni, interfaccia e prove per fase](ROADMAP_GAMEPLAY_V32.md). WORLD riusa le tecnologie esistenti o previste. I 24–30 clienti sono una proposta di varietà progressiva dopo la prova dei primi dieci. Il numero di clienti non aumenta quello dei nodi.
 
-**Disponibile in [`87e54e8`](https://github.com/lallievi-cell/aurelia/actions/runs/53112797355)** · 51 tecnologie, 31 stanze, 102 attrezzature. [M5b.1](implementation/M5b.1.md#prezzi-e-vincoli-della-versione-integrata) e [M6.0](implementation/M6.0.md) sono pubblicate. L’officina, Campus in crescita e Fabbrica in fermento hanno nove stelle complessive. Sandbox resta separata. Il completamento delle tre mappe e i successivi tre campus restano da realizzare.
+**Base pubblicata [`5a03d78`](https://github.com/lallievi-cell/aurelia/actions/runs/53247655377)** · 53 tecnologie, 32 stanze, 106 attrezzature. [M5b.3a](implementation/M5b.3a.md) porta il catalogo a 54 tecnologie, 33 stanze e 108 attrezzature. [M5b.1](implementation/M5b.1.md#prezzi-e-vincoli-della-versione-integrata) e [M6.0](implementation/M6.0.md) sono pubblicate. L’officina, Campus in crescita e Fabbrica in fermento hanno nove stelle complessive. Sandbox resta separata. Il completamento delle tre mappe e i successivi tre campus restano da realizzare.
 
 **Prima del nuovo contenuto** · [UX8.4](implementation/UX8.4.md) chiarisce i nove obiettivi e i 18 traguardi aziendali. [UX8.5](implementation/UX8.5-campagna.md) prova i tre campus in sequenza. [UX8.7](implementation/UX8.7-carriera.md) verifica 60 carriere e il trasferimento in uno spazio vuoto. In Sfida il credito può anticipare l’ultima stella senza lasciare cassa sufficiente al rimborso immediato. In M5b.2 misurare anche il debito residuo. Mantenere separati il confronto sulle politiche P3 e P4 e il collaudo umano, ancora pendente.
 
@@ -20,7 +20,8 @@
 | [M5b.2c · P4](implementation/M5b.2c.md) | Scegli tra precedenza manuale, Scadenze e Solo urgenze. Vedi la prossima candidatura per ruolo | 53 / 32 |
 | [WORLD.3a](implementation/WORLD.3a.md) | Scegli l’area e confronti tre prezzi sullo stesso prodotto | 53 / 32 |
 | [WORLD.3b](implementation/WORLD.3b.md) | Spieghi le vendite perse, recuperi il lotto o usi un terzista. I prodotti si dividono i clienti | 53 / 32 |
-| M5b.3 · Q3, R7 | Affidare le verifiche specialistiche e stimare la domanda nello Studio | 55 / 33 |
+| [M5b.3a · Q3](implementation/M5b.3a.md) | Confronti i controlli previsti e deleghi i lotti specialistici | 54 / 33 |
+| M5b.3b · R7 con WORLD.3c | Stimi la domanda nello Studio e poi misuri l'errore | 55 / 33 |
 | WORLD.4 | Preparare, attraversare e chiudere una crisi con scorte e impegni reali | 55 / 33 |
 | M5b.4 · L3, L4 | Tenere scorte vicino alle linee e unire spedizioni senza doppio consumo | 57 / 34 |
 | WORLD.5 e WORLD.6 | Rispondere a una mossa rivale e ritrovare la storia nella Gazzetta | 57 / 34 |
@@ -187,6 +188,8 @@ La direzione riserva fondi per ciascun progetto parallelo entro la cassa disponi
 - Parete delle scadenze · segnala il primo progetto in ritardo.
 - In scena · Fascicoli scorrono tra colonne, fondi impegnati separati dalla cassa libera.
 
+<a id="scenari-r7"></a>
+
 #### R7 · Scenari di mercato †
 
 M5b · Richiede R3 + I1 · 115 / 13 (k€ / punti)
@@ -285,9 +288,9 @@ Un analista sceglie tra coda standard rapida e postazione universale. Lo strumen
 
 #### Q3 · Controlli specialistici
 
-M5b · Richiede Q1 + stabilita · 130 / 14 (k€ / punti)
+[M5b.3a](implementation/M5b.3a.md) · Gestione campioni e Stabilità · 130.000 € e 14 punti
 
-Un analista prende in carico le verifiche aggiuntive dei clienti speciali. Gli ordini ordinari restano al QC.
+Un analista prende in carico il controllo finale dei lotti specialistici. Gli ordini ordinari restano al QC. Se la sala si ferma o esaurisce il tempo, Bilancia o HPLC possono proseguire da dove era arrivata. Nessun controllo aggiuntivo. La [convenienza della sala](implementation/m5b3a/economia.md) dipende dal lavoro che accetti.
 
 - **Nuova** · Sala verifiche · Stazione specialistica, Banco esiti.
 - Vassoio documenti · evidenzia i fascicoli in sospeso.

@@ -52,7 +52,7 @@ export function lineRoutes(g: Game, line: Room) {
     const labs = new Set([qc.labId, ...checks.map(w => w.roomId)]);
     for (const id of labs) {
       const lab = g.rooms.find(r => r.id === id);
-      if (!lab || qcRoomCapacity(g, lab) <= 0) continue;
+      if (!lab || qcRoomCapacity(g, lab, job) <= 0 && !checks.some(w=>w.roomId===id)) continue;
       const path = doorRoute(nav, line.id, id);
       if (!path.length) continue;
       const time = qc.enabled ? transferWeeks(path.length + 1) : 0;

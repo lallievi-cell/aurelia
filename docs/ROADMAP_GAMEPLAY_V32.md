@@ -8,11 +8,13 @@ Questa è una storia che vogliamo rendere possibile. Si deve capire dal campus c
 
 ## Da dove ripartire
 
-Su `a654d8a` sono presenti 51 tecnologie, 31 stanze, 102 attrezzature, 37 dilemmi con 74 risposte, 93 testi radio, 10 clienti e 3 rivali. I primi tre scenari hanno obiettivi e nove stelle sulla mappa di fondazione. Sandbox ha progressione separata. [UX8.8](implementation/UX8.8.md) è pubblicata. ANIM.4 riguarda la scena. [WORLD.0](implementation/WORLD.0.md) misura il comportamento di questa versione.
+Alla partenza della v3.2, su `a654d8a`, erano presenti 51 tecnologie, 31 stanze, 102 attrezzature, 37 dilemmi con 74 risposte, 93 testi radio, 10 clienti e 3 rivali. I primi tre scenari hanno obiettivi e nove stelle sulla mappa di fondazione. Sandbox ha progressione separata. [UX8.8](implementation/UX8.8.md) è pubblicata. ANIM.4 riguarda la scena. [WORLD.0](implementation/WORLD.0.md) misura il comportamento di questa versione.
 
-**Punto attuale · [WORLD.3b](implementation/WORLD.3b.md).** Incasso, unità servite e perse per prodotto. Quota ripartita nelle nuove Classiche e Sfide con mercato. [Venti mercati](implementation/world3b/economia.md), [rientro del secondo lancio](implementation/world3b/campus.md) e [prove di espansione](implementation/world3b/capacita.md).
+**Punto attuale · [M5b.3a](implementation/M5b.3a.md).** Sala verifiche per gli ordini specialistici. Due controlli nello stesso turno oppure un laboratorio solo e l'altro analista libero. Il Laboratorio QC con una postazione universale continua a servire tutti i clienti. La [verifica economica](implementation/m5b3a/economia.md) copre 20 mercati, cinque scelte e 5.200 settimane.
 
-**Prossimo lavoro · [M5b.3, Q3](CAMPAGNA_75.md#q3--controlli-specialistici).** Rendere visibile chi attende, quali postazioni sono compatibili e quanto tempo si guadagna spostando una verifica. Ripartire dalla [settimana di Marco](implementation/WORLD.3b.md#la-settimana-di-marco) e aggiungere due linee su un solo posto. Poi R7 con WORLD.3c. Confermare con grafica e TECH la finestra per Sala verifiche e Studio prima di cambiare gli asset condivisi.
+**Prossimo lavoro · M5b.3b con WORLD.3c.** [R7](CAMPAGNA_75.md#scenari-r7) usa il quarto posto nello Studio sviluppo prodotti. Uno scienziato e una settimana di lavoro per valutare la domanda. Salvare le ipotesi disponibili a inizio turno, misurare l’errore anche a scorte esaurite. Conservare la tendenza e lo storico gratuiti. Nuova finestra TECH e grafica per Proiettore e Archivio.
+
+**Prova di difficoltà da fare prima di WORLD.4.** Nella strategia Pilota e Standard, con un unico analista, appena due ritardi su 453 ordini conclusi. Separare le offerte scartate a monte da quelle accettate, misurare il margine sulle scadenze e i ritardi su ordini grandi e urgenti. Ripetere con interruzioni e scorte limitate, sia in Standard sia in Sfida. Confrontare le alternative di Q3 a parità di apertura e disponibilità dei candidati. Mantenere le scadenze già firmate e la settimana di 12 secondi a 1×.
 
 ### Ordine delle consegne
 
@@ -27,7 +29,8 @@ Su `a654d8a` sono presenti 51 tecnologie, 31 stanze, 102 attrezzature, 37 dilemm
 | [M5b.2c · P4](implementation/M5b.2c.md) | Deleghi le scadenze o le sole urgenze e scegli quando assumere | [84 prove di coda](implementation/m5b2c/ordini.json), 120 percorsi fino a S260 e [calendario delle assunzioni](implementation/m5b2c/assunzioni.md) |
 | [WORLD.3a](implementation/WORLD.3a.md) | Confronti tendenze, scorte, prezzi e incassi | [20 mercati](implementation/world3a/economia.md) e tre casi di coda invertita |
 | [WORLD.3b](implementation/WORLD.3b.md) | Vedi le vendite perse e scegli tra rifornimento, analista e terzista | [Quattro esiti a S157](implementation/WORLD.3b.md#la-settimana-di-marco), 640 percorsi annuali e 12 percorsi fino a S312 |
-| M5b.3 · Q3/R7 | Deleghi le verifiche e investi tempo di ricerca nelle previsioni | La previsione usa la stessa domanda del gioco e pubblica il proprio errore |
+| [M5b.3a · Q3](implementation/M5b.3a.md) | Affidi le verifiche a un analista dedicato o tieni il laboratorio universale | [Risultati su 100 percorsi](implementation/m5b3a/economia.md) e confronto prima del turno |
+| M5b.3b · R7 e WORLD.3c | Investi una settimana di ricerca nelle previsioni | La previsione usa la domanda del gioco e mostra il proprio errore |
 | WORLD.4 | Affronti stagioni, crisi e opportunità di durata limitata | L’avviso arriva in tempo per reagire. Verificare anche la fine della crisi |
 | M5b.4 · L3/L4 | Avvicini scorte alle linee e unisci le spedizioni | La disposizione cambia i tempi e la stessa unità può partire una volta sola |
 | WORLD.5 | Scegli come rispondere alle mosse dei concorrenti | Perdita, contromossa e uscita di scena verificabili. Un rivale acquisito smette di competere |

@@ -19,6 +19,7 @@ import "./m5b2a-limiti.test.mjs";
 import "./m5b2b.test.mjs";
 import "./m5b2c-candidati.test.mjs";
 import "./m5b2c.test.mjs";
+import "./m5b3a.test.mjs";
 import "./ux8-research.test.mjs";
 import "./ux8-reserve.test.mjs";
 import "./ux81-save.test.mjs";
@@ -625,9 +626,9 @@ test("M1.2 new quotes distinguish routine, urgent and specialist terms and prese
 
 const catalog=load("src/tycoon/engine/catalog.ts");
 test("C1.1 all existing catalog definitions pass reference and graph validation",()=>{
-  assert.equal(model.ROOMS.length,32);
-  assert.equal(model.GEAR.length,106);
-  assert.equal(model.TECH.length,53);
+  assert.equal(model.ROOMS.length,33);
+  assert.equal(model.GEAR.length,108);
+  assert.equal(model.TECH.length,54);
   assert.deepEqual(catalog.catalogErrors(),[]);
   const broken=structuredClone(model.TECH);
   broken[0].need=[broken[0].id];
@@ -5153,7 +5154,7 @@ test("M4b.3.2 · Chiarezza testi, potenziamenti, padronanze e dossier arredi",()
     }
   }
   // Room level notes are accurate and never claim +1 staff slot where slotsFor does not increase staff capacity
-  const noExtraStaffRooms=["automation","energycenter","workshop","hr","cafe","warehouse","cold","power","canteen","lounge","wellness","arcade","gown","quarantine","shipping","water"];
+  const noExtraStaffRooms=["verification","automation","energycenter","workshop","hr","cafe","warehouse","cold","power","canteen","lounge","wellness","arcade","gown","quarantine","shipping","water"];
   for(const room of model.ROOMS){
     const n1=model.roomLevelNote(room.type,1);
     const n2=model.roomLevelNote(room.type,2);

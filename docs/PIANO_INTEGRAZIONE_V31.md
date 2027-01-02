@@ -25,8 +25,9 @@
 - **[M5b.2b #364](https://github.com/lallievi-cell/aurelia/pull/364)** integrata in `5a377bb` dopo otto controlli. [Pages](https://github.com/lallievi-cell/aurelia/actions/runs/53227839691).
 - **[M5b.2c #365](https://github.com/lallievi-cell/aurelia/pull/365)** integrata in `c469c90` con gli otto controlli superati. [Distribuzione](https://github.com/lallievi-cell/aurelia/actions/runs/53237926421).
 - **[WORLD.3a #366](https://github.com/lallievi-cell/aurelia/pull/366)** integrata in `492a2fd` con gli otto controlli superati. [Distribuzione](https://github.com/lallievi-cell/aurelia/actions/runs/53238009979).
-- **[WORLD.3b](implementation/WORLD.3b.md)** su `feat/world3b-domanda-e-portafoglio` da `492a2fd`. Gameplay su `model.ts`, `balance.ts`, `valuation.ts`, `productSupply.ts`, `saleReceipt.ts`, `researchPath.ts`, testo del lancio in `AureliaGame.tsx`, scheda prodotto e ricevuta. Nessuna modifica a grafica, animazioni o grafo TECH.
-- **Prossima finestra condivisa.** M5b.3 inizia da Q3. Concordare con TECH e grafica ingombri, presa in carico e resa della Sala verifiche, poi il quarto posto nello Studio per R7. Lasciare alla simulazione la capacità del singolo analista.
+- **[WORLD.3b #367](https://github.com/lallievi-cell/aurelia/pull/367)** integrata dopo sei controlli in `5a03d78`. [Distribuzione](https://github.com/lallievi-cell/aurelia/actions/runs/53247655377) riuscita.
+- **[M5b.3a · Q3](implementation/M5b.3a.md)** su `feat/m5b3a-sala-verifiche` da `5a03d78`. Finestra comune per modello, bilanciamento, percorsi, viste del personale, cataloghi e TECH, interfaccia, Blender, arredo, ingombri e collegamento a Three.js. La simulazione assegna il lavoro una volta sola. La scena legge postazione, coda e persona effettive. [Contratto grafico](implementation/m5b3a/arte.md). Nessuna modifica alla durata del turno o ai salvataggi di ANIM.
+- **Prossima finestra condivisa.** M5b.3b, R7 con WORLD.3c. Riesaminare main e PR prima di aprire il ramo. Concordare quarto posto di `devstudio`, Proiettore comparativo e Archivio ipotesi con TECH e grafica. Il terzo posto della Sala verifiche resta riservato a Q5.
 - Per M5b.2 e ogni nuova stanza pianificare una finestra comune per modelli, ingombri e collegamento alla scena. Stesso contratto per stanza, alimentazione, operatore e stato. Le animazioni leggono l’esito del motore. Un gesto non accredita produzione, fiducia o denaro. Chi integra aggiorna lo stato una volta sola e verifica il diff rispetto al nuovo main.
 - WORLD.1–2 precedono P3/P4. WORLD.3 precede Q3/R7. WORLD.4 precede L3/L4. WORLD.5–6 precedono M5c. La matrice dei nodi resta in [CAMPAGNA_75](CAMPAGNA_75.md).
 
@@ -108,10 +109,11 @@ Applicando la regola di [CAMPAGNA_75.md](CAMPAGNA_75.md) (*«Se due proposte fin
 | **C7 · Eventi di settore** | Integrata in **Sala incontri** (`meeting`) | Espande `meeting` con `Podio multimediale` e `Regia eventi`, evitando una sala conferenze doppione |
 | **C8 · Dimostrazioni** | Integrata in **Centro visitatori & Showroom** (`visitors`) | Condivide la stanza con `C3 · Visite` aggiungendo `Isola dimostrativa` + `Teche prodotti` |
 
-Il piano da 30 a 38 stanze prevede **8 aggiunte**. Le prime due sono implementate con M5b.1 e M5b.2b. Restano le altre sei.
+Il piano da 30 a 38 stanze prevede **8 aggiunte**. Le prime tre sono implementate con M5b.1, M5b.2b e M5b.3a. Restano cinque stanze.
+
 1. **Centro gestione energetica** (`I4` + `I6`)
 2. **Centro di automazione** ([P3](implementation/M5b.2b.md) implementata, P6 prevista)
-3. **Sala verifiche** (`Q3` + `Q5`)
+3. **Sala verifiche** ([Q3](implementation/M5b.3a.md) implementata, Q5 prevista)
 4. **Deposito intermedio** (`L3`, 2×2 posizionabile vicino alle linee lontane)
 5. **Ufficio gestione progetti** (`R6` + `R8`)
 6. **Reparto specialistico** (`P5`)

@@ -11,12 +11,13 @@ import {createStarterInterior, isStarterInterior, planInterior, interiorReservat
 import {serviceCounter} from "../src/tycoon/art/serviceCounter.ts";
 import {fitCabinetBehindDecor} from "../src/tycoon/art/roomDecor.ts";
 import {hospitalityInlays} from "../src/tycoon/art/hospitalityInlays.generated.ts";
+import {documentTray} from "../src/tycoon/art/verification.generated.ts";
 import {orderBoard,signalMap} from "../src/tycoon/art/automation.generated.ts";
 import {networkMap,serviceKeys} from "../src/tycoon/art/campusNetwork.generated.ts";
 import {operationsInlays} from "../src/tycoon/art/operationsInlays.generated.ts";
 
 const view=turn=>Math.PI/4+turn*Math.PI/2;
-const rooms=["hq","pilot","plant","qc","discovery","warehouse","automation","energycenter","power","workshop","classroom","hr","meeting","cafe","arcade","wellness","lounge","proto","devstudio"];
+const rooms=["hq","pilot","plant","verification","qc","discovery","warehouse","automation","energycenter","power","workshop","classroom","hr","meeting","cafe","arcade","wellness","lounge","proto","devstudio"];
 function options(item,turn){
   const roomType=rooms.find(r=>!decorZoneBlock(r,item));
   assert.ok(roomType,item.id);
@@ -48,9 +49,9 @@ function checkGhost(ghost,mounted,kind){
   assert.equal(parent.children.length,0);
   assert.equal(releases,2);
 }
-test("B11 · 23 unique reliefs have valid colours, triangles and Blender budgets",()=>{
-  const models=Object.entries({...operationsInlays,...hospitalityInlays,orderBoard,signalMap,networkMap,serviceKeys});
-  assert.equal(models.length,23);
+test("B11 · 24 unique reliefs have valid colours, triangles and Blender budgets",()=>{
+  const models=Object.entries({...operationsInlays,...hospitalityInlays,documentTray,orderBoard,signalMap,networkMap,serviceKeys});
+  assert.equal(models.length,24);
   const kinds=new Set(DECOR_CATALOG.map(d=>decorWallKind(d.id)));
   for(const [kind,m] of models){
     assert.ok(kinds.has(kind),kind);
@@ -66,9 +67,9 @@ test("B11 · 23 unique reliefs have valid colours, triangles and Blender budgets
     }
   }
 });
-test("B11 · 47 wall models follow their actual bay, door, glazing, move cursor and cutaway",()=>{
+test("B11 · 48 wall models follow their actual bay, door, glazing, move cursor and cutaway",()=>{
   const items=DECOR_CATALOG.filter(d=>d.placement==="wall");
-  assert.equal(items.length,47);
+  assert.equal(items.length,48);
   for(const item of items)for(let turn=0;turn<4;turn++){
     const o=options(item,turn);
     const kind=decorWallKind(item.id);
@@ -149,7 +150,7 @@ test("B11 · a guest behind a neighbour lowers the obstructing side until they l
   }
 });
 test("B11 · all six fitted interiors give wall reliefs room without moving the front edge",()=>{
-  for(const kind of ["hq","pilot","plant","qc","warehouse","plant","discovery"]){
+  for(const kind of ["hq","pilot","plant","verification","qc","warehouse","plant","discovery"]){
     const warehouse=kind==="warehouse", n=warehouse?3:2;
     const id=warehouse?"tabella-finestre":"poster-intuizioni";
     const host=new T.Group();

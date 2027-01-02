@@ -88,6 +88,20 @@ export function automationQuote(game: Game) {
   };
 }
 
+/** Minimum fit-out for specialist orders, excluding research and salaries.
+ * A custom shell quote comes from the current placement on the map. */
+export function verificationQuote(game: Game, shell?: { cost: number; upkeep: number }) {
+  const room = roomDef("verification");
+  const station = gearDef("stazione-specialistica");
+  return {
+    cost: (shell?.cost ?? room.shell) + station.cost,
+    upkeep: (shell?.upkeep ?? room.upkeep) + station.upkeep,
+    kw: hasMastery(game, "specialistiche") ? 1 : station.kw,
+    speed: BALANCE.verification.speed,
+    withDesk: BALANCE.verification.withDesk,
+  };
+}
+
 /** Cost for a single line. An additional selector needs no further research.
  * The reference shell is included only when no plant has been built yet. */
 export function flexibleLineQuote(game: Game) {

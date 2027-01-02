@@ -184,6 +184,7 @@ const ROOM_THEMES: Record<
   plant: { floor: 0xe0f2fe, wall: 0x143b42, accent: 0x0284c7, trim: 0xf59e0b, name: "Impianto GMP Bulk", grade: "GRADE C", motif: "hazard" },
   pack: { floor: 0xf1f5f9, wall: 0x7a4d29, accent: 0xb45309, trim: 0xc88812, name: "Confezionamento", grade: "GRADE D", motif: "dock" },
   sterile: { floor: 0xf8fafc, wall: 0x0d5c52, accent: 0x059669, trim: 0x10b981, name: "Suite Sterile Aseptic", grade: "GRADE A / B", motif: "sterile" },
+  verification: { floor: 0xace1d5, wall: 0x124859, accent: 0xffb63d, trim: 0x197d83, name: "Sala verifiche", grade: "VERIFICHE", motif: "sterile" },
   qc: { floor: 0xecfdf5, wall: 0x315c34, accent: 0x059669, trim: 0x34d399, name: "Laboratorio QC", grade: "GLP / ANALYTICAL", motif: "sterile" },
   stability: { floor: 0xf0fdf4, wall: 0x3d5c36, accent: 0x16a34a, trim: 0x4ade80, name: "Camere Stabilità ICH", grade: "ICH STABILITY", motif: "sterile" },
   discovery: { floor: 0xecfeff, wall: 0x10594b, accent: 0x0891b2, trim: 0x06b6d4, name: "Lab Drug Discovery", grade: "R&D DISCOVERY", motif: "sterile" },

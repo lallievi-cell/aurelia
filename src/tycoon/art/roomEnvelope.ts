@@ -10,6 +10,7 @@ import { studyGlass } from "./discovery.generated.ts";
 import { plantWindow } from "./plantWindow.generated.ts";
 import { pilotWindow } from "./pilotWindow.generated.ts";
 import { emblem } from "./direzione.generated.ts";
+import { verificationSeal } from "./verification.generated.ts";
 import { qcGlass } from "./qc.generated.ts";
 import { boltTile, dropTile, wrenchTile } from "./utilitySigns.generated.ts";
 import { coffeePane, lotusPane, gamePane } from "./breakWindows.generated.ts";
@@ -43,6 +44,7 @@ function splitInsert(data:typeof coldVent){
 const originalWings={
   hq:{mark:prepareInsert(riviera),rail:wallFinish("#103F46"),edge:wallFinish("#E7A748")},
   pilot:{mark:prepareInsert(pilotFlask),rail:wallFinish("#075855"),edge:wallFinish("#50DECB")},
+  verification:{mark:splitInsert(verificationSeal),rail:wallFinish("#11485C"),edge:wallFinish("#FFB63D")},
   qc:{mark:prepareInsert(qcLens),rail:wallFinish("#223B70"),edge:wallFinish("#4BADE9")},
   plant:{mark:prepareInsert(plantWheel),rail:wallFinish("#1A3855"),edge:wallFinish("#FA8530")},
   discovery:{mark:prepareInsert(studyCluster),rail:wallFinish("#135747"),edge:wallFinish("#BBE96D")},
@@ -161,8 +163,11 @@ export function createRoomEnvelope(o:ShellOptions):RoomEnvelope{
   const social=o.roomType==="canteen"||o.roomType==="lounge"||o.roomType==="classroom";
   const bureau=o.roomType==="regulatory"||o.roomType==="hr"||o.roomType==="meeting";
   const utility=o.roomType==="automation"||o.roomType==="energycenter"||o.roomType==="power"||o.roomType==="water"||o.roomType==="workshop"?utilityWalls[o.roomType]:undefined;
-  const signature=utility??design??finishing??ward??dock;
-  const office=o.roomType==="hq",qc=o.roomType==="qc";
+  const verification=o.roomType==="verification";
+  const signature=verification
+    ? {guard:wallFinish("#11485C"),panel:wallFinish("#E7FBF6"),kick:wallFinish("#208287")}
+    : utility??design??finishing??ward??dock;
+  const office=o.roomType==="hq",qc=verification||o.roomType==="qc";
   const wing=o.roomType&&Object.hasOwn(originalWings,o.roomType)?originalWings[o.roomType as keyof typeof originalWings]:undefined;
   const walnut=wallFinish("#81442D"),aqua=wallFinish("#8EDAD2"),reflection=wallFinish("#C4E9DE");
   const petrol=signature?.guard??(cold?ice.guard:wallFinish(depot?"#203953":lab?"#114E48":plant?"#1D3653":office?"#183E40":qc?"#1D385E":"#164851")),brass=wallFinish("#FFC161"),light=wallFinish("#E2FFF8");

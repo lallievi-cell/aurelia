@@ -52,6 +52,7 @@ export const ROOM_ART = {
   plant:      {floor:"#9FD0DA",trim:"#2683A0",sign:"#195469",motif:"Tall process vessels, industrial frame"},
   pack:       {floor:"#F5D7AC",trim:"#E77836",sign:"#853E18",motif:"Conveyor, cartons and rollers"},
   sterile:    {floor:"#B7E1EA",trim:"#2D94BE",sign:"#1A5E7D",motif:"Closed bioreactor and glass isolator"},
+  verification:{floor:"#ACE1D5",trim:"#197D83",sign:"#124859",motif:"Brass checkmark and enamel stamp"},
   qc:         {floor:"#B8CBEA",trim:"#4D73B8",sign:"#2F497D",motif:"Stacked analyzer and sample rack"},
   stability:  {floor:"#D7D3EE",trim:"#7E6BB3",sign:"#4F3F7D",motif:"Climate cabinets and sample archive"},
   discovery:  {floor:"#B2DCA8",trim:"#4CA14E",sign:"#2C6B30",motif:"Research bench, instruments and bottles"},

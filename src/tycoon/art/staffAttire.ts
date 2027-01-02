@@ -2,7 +2,7 @@ import type { Game,Role,RoomType } from "../model";
 import type { Cell } from "../engine/navigation";
 export type StaffAttire="campus"|"lab"|"gmp";
 const controlled=new Set<RoomType>(["plant","sterile"]);
-const labs=new Set<RoomType>(["pilot","qc","discovery","stability","preclinical","phase1","phase23","gown"]);
+const labs=new Set<RoomType>(["pilot","qc","verification","discovery","stability","preclinical","phase1","phase23","gown"]);
 export function defaultStaffAttire(role:Role):StaffAttire{
  return role==="operator"?"gmp":role==="scientist"||role==="qa"||role==="clinical"?"lab":"campus";
 }
