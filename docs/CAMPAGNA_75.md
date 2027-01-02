@@ -15,7 +15,9 @@
 | WORLD.0 | [Audit](implementation/WORLD.0.md) di fiducia, offerte, mercato e rivali | 51 / 31 |
 | WORLD.1 e WORLD.2 | Promesse, memoria, [portafoglio e riconquista](implementation/WORLD.2b.md), [crescita e pausa di Nara](implementation/WORLD.2c.md) facoltative. Futuri costi di esclusiva. Riutilizzare C1 e C2 | 51 / 31 |
 | [ECO.1](ROADMAP_GAMEPLAY_V32.md#eco1--il-costo-di-cambiare-strada) | [Dieci progetti](implementation/ECO.1a.md), [tre priorità](implementation/ECO.1b.md), [ordini e migliorie](implementation/ECO.1c.md). 40 carriere a nove stelle. Verificare la convenienza di P3 e P4 prima di estendere l’albero | 51 / 31 |
-| M5b.2 · P3, P4 | Quale linea supervisionare e quando cambiare commessa | 53 / 32 |
+| [M5b.2a](implementation/M5b.2a.md) | Consegna in corso, poi precedenza facoltativa a un altro ordine. [Prove economiche](implementation/m5b2a/economia.json) | 51 / 31 |
+| M5b.2b · P3 | Scegliere una linea da supervisionare e coprirne i costi | 52 / 32 |
+| M5b.2c · P4 | Affidare al selettore una regola persistente per i cambi | 53 / 32 |
 | WORLD.3 | Distinguere tendenza e vendite prima di prevedere | 53 / 32 |
 | M5b.3 · Q3, R7 | Affidare le verifiche specialistiche e stimare la domanda nello Studio | 55 / 33 |
 | WORLD.4 | Preparare, attraversare e chiudere una crisi con scorte e impegni reali | 55 / 33 |
@@ -220,6 +222,8 @@ Il responsabile riserva una squadra per il turno seguente. Gli operatori riserva
 
 M5b · Richiede P1 + I1 · 125 / 13 (k€ / punti)
 
+La [prova M5b.2a](implementation/m5b2a/prova.json) isola un possibile guadagno di ritmo. Verificare il costo totale di ricerca, stanza, strumenti, addetto, energia ed eventuale prestito su più ordini prima di fissare il valore.
+
 Un operatore supervisiona una sola linea collegata al ripetitore. Libera parte di un turno alla linea, consuma energia e torna alla gestione manuale in caso di fermo.
 
 - **Nuova** · Centro di automazione · Console automatica, Banco supervisione, Ripetitore di linea.
@@ -230,7 +234,7 @@ Un operatore supervisiona una sola linea collegata al ripetitore. Libera parte d
 
 M5b · Richiede P2 + scaleup + classeC · 175 / 18 (k€ / punti)
 
-L'operatore cambia ordine alla fine del lotto. Un breve fermo rende costoso saltare ripetutamente tra commesse.
+[M5b.2a](implementation/M5b.2a.md) permette già una scelta manuale per volta dopo la consegna. P4 aggiungerà all’Impianto GMP una regola persistente con intervento manuale possibile. Il cambio conserva un fermo. Il vantaggio va verificato su cambi ripetuti prima di fissare il prezzo.
 
 - Impianto GMP · Selettore di linea.
 - Portaordini magnetico · indica il prossimo ordine.

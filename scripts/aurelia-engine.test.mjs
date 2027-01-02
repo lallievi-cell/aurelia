@@ -12,6 +12,8 @@ import "./world2c-flow.test.mjs";
 import "./eco1a.test.mjs";
 import "./eco1b-priority.test.mjs";
 import "./eco1c.test.mjs";
+import "./m5b2a.test.mjs";
+import "./m5b2a-limiti.test.mjs";
 import "./ux8-research.test.mjs";
 import "./ux8-reserve.test.mjs";
 import "./ux81-save.test.mjs";

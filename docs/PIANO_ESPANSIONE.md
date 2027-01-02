@@ -155,6 +155,8 @@ Prima di creare un nuovo ID, indicare in una scheda di implementazione la scelta
 
 ## 8. Registro delle decisioni
 
+**[M5b.2a · 2 gennaio 2027](implementation/M5b.2a.md)** · Cambio manuale dopo un lotto consegnato. Restano 51 tecnologie e 31 stanze. [Confronto a ordini fissi](implementation/m5b2a/prova.json) e [nove strategie](implementation/m5b2a/economia.json). Il laboratorio rende molto quando anticipa gli acquisti. In M5b.2b verificare anche il costo del personale e del collegamento per P3. In M5b.2c confrontare P4 con la stessa linea gestita a mano per più cicli.
+
 **[ECO.1c](implementation/ECO.1c.md).** Le migliorie intermedie competono per il tempo della squadra oltre due installazioni immediate a settimana. Resta possibile ottenere 51 tecnologie. Prima del Centro di automazione verificare in quali partite conviene tenere la linea pilota e quali sblocchi cambiano davvero il lavoro. Confrontare una linea supervisionata e il cambio a fine lotto con la gestione manuale dello stesso portafoglio.
 
 **[ECO.1b](implementation/ECO.1b.md).** In Crescita e Fabbrica cambia la convenienza della specializzazione in base agli ordini disponibili e alla salute delle linee. La produzione per clienti può preparare un futuro progetto. Con ECO.1c verificare la sostenibilità della terza stella, poi M5b.2. Il confronto delle pose a 10 e 12 secondi prosegue con grafica.

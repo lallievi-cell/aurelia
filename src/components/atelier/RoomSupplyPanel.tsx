@@ -14,9 +14,11 @@ export function RoomSupplyPanel({ game, room, visit, openRoutes }: Props) {
   const depot = room.type === "warehouse";
   const lines = depot ? game.rooms.filter(r => ["plant","pilot","sterile"].includes(r.type)) : [room];
   const service = lines.map(line => {
-    const job = game.jobs.find(j => j.status === "active" && j.roomId === line.id);
+    const active = game.jobs.find(j => j.status === "active" && j.roomId === line.id);
+    const next = active?.materialsReserved && active.handoff && game.jobs.find(j => j.id === active.handoff!.jobId);
+    const job = next || active;
     const plan = supplyPlan(game, line, job);
-    return { line, job, plan };
+    return { line, job, plan, active };
   });
   const job=depot?undefined:service[0]?.job;
   const needs=job?lotRequirements(game,job):null;
@@ -62,6 +64,7 @@ export function RoomSupplyPanel({ game, room, visit, openRoutes }: Props) {
     <ServiceTitle symbol="truck" title={depot ? "Linee servite" : "Rifornimento materiali"} status={links.length===1?"1 percorso":links.length+" percorsi"}/>
     {job&&<div className="lot-supply" data-testid="lot-supply">
       <strong>{job.client} · {needs?(needs.upcoming?"Prossimo lotto ":"Lotto ")+needs.lot:"Lotto "+(job.done+1)}</strong>
+      {service[0]?.active?.handoff?.jobId===job.id&&<small>Dopo il lotto in corso di {service[0]?.active?.client}.</small>}
       {job.materialsReserved&&<small>Materiali del lotto in corso già prelevati.</small>}
       {needs&&<>
        <small>Scorte attuali / quantità per il lotto</small>

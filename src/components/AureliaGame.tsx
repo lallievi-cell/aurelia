@@ -151,6 +151,7 @@ import {
   newGame,
   payroll,
   peopleWaiting,
+  lineSwitchSource,
   pinJob,
   parcelAt,
   placeRoom,
@@ -275,6 +276,7 @@ import { clientIdentity } from "@/tycoon/engine/clientDirectory";
 import { CampusBadge } from "./atelier/CampusBadge";
 import "./atelier/campusHud.css";
 import "./atelier/contractJourney.css";
+import { LineChanges } from "./atelier/LineChanges";
 import "./atelier/dispatchDesk.css";
 import {ContractMaterials} from "./atelier/ContractMaterials";
 import {dispatchDesk,previewDispatch} from "@/tycoon/engine/dispatchDesk";
@@ -2523,8 +2525,10 @@ function ContractDispatch({game,turn,apply,onRoom,onResolve,initialJob,onStock}:
  const [peer,setPeer]=useState<string|null>(null);
  const editable=desk.cards.filter(c=>!reservedRenewal(c.job));
  const first=editable[0]??desk.cards[0];
- const current=choice?editable.find(c=>c.job.id===choice):first;
+ const switched=game.jobs.some(j=>j.id===choice&&j.status==="active");
+ const current=choice&&!switched?editable.find(c=>c.job.id===choice):first;
  const chosen=current&&!reservedRenewal(current.job)?current.job:null;
+ const locked=chosen&&lineSwitchSource(game,chosen.id);
  const previews=useMemo(()=>{
    const results=new Map<string|null,ReturnType<typeof previewDispatch>>();
    if(chosen){
@@ -2552,8 +2556,8 @@ function ContractDispatch({game,turn,apply,onRoom,onResolve,initialJob,onStock}:
        }}>
        {options.map(({job:j})=><option key={j.id} value={j.id}>{j.client} · S{j.due} · {TIER_LABEL[j.tier]}{game.jobs.some(other=>other.id!==j.id&&other.client===j.client)?" · Ordine "+(game.jobs.indexOf(j)+1):""}</option>)}
      </select></span>:<strong>{job.client}</strong>}</label>
-     <small>{TIER_LABEL[job.tier]} · {job.batches} {job.batches===1?"lotto":"lotti"}</small>
-     <strong>{job.ownProductId?"Scorte":euro(job.pay)}</strong>
+     <small>{TIER_LABEL[job.tier]} · {job.done?job.done+"/":""}{job.batches} {job.batches===1?"lotto":"lotti"}</small>
+     <strong>{job.ownProductId?"Scorte":(job.done?"Totale ":"")+euro(job.pay)}</strong>
      <small data-late={job.due<game.week}>Scadenza S{job.due}</small>
      <div><b>{label}</b>
        <small>{priority}</small>
@@ -2590,9 +2594,10 @@ function ContractDispatch({game,turn,apply,onRoom,onResolve,initialJob,onStock}:
   </div>
   {!desk.qc&&<p className="aurelia-dispatch-note" data-warning="true">Controlli fermi. I lotti aspettano prima della consegna.</p>}
   {desk.cards.some(c=>reservedRenewal(c.job))&&<p className="aurelia-dispatch-note">I rinnovi riservati hanno la precedenza e la linea è fissa.</p>}
+  <LineChanges game={game} chosen={chosen} lines={desk.lines} apply={apply}/>
   {current?<div className="dispatch-pair">{compare(current,true)}{second&&compare(second,false)}</div>:
     first&&<button type="button" className="aurelia-dispatch-secondary" onClick={()=>{setChoice(editable[0]?.job.id??null);setPeer(null)}}>La commessa è uscita dalla coda. Scegli un altro ordine ›</button>}
-  {chosen&&<div className="dispatch-choice">
+  {chosen&&!locked&&<div className="dispatch-choice">
     {preview(null)}
     <button type="button" className="aurelia-dispatch-action" data-testid="dispatch-auto" aria-pressed={!chosen.prefer} onClick={()=>pin(null)}>{chosen.prefer?"Lascia scegliere al campus":"✓ Scelta automatica del campus"} · {chosen.client}</button>
   </div>}
@@ -2607,7 +2612,7 @@ function ContractDispatch({game,turn,apply,onRoom,onResolve,initialJob,onStock}:
       {active&&<div className="aurelia-dispatch-current"><strong>{active.client}</strong><small>{productionStatus(game,active,turn).label} · {Math.round(Math.max(0,Math.min(1,lotProgress(active)))*100)}%</small></div>}
       {line.planned.length>0&&<small className="dispatch-workload">Piano · {line.planned.length} in coda · {line.planned.map(job=>job.client+(reservedRenewal(job)?" (rinnovo)":"")).join(", ")}</small>}
       {preview(line.id)}
-      <div className="aurelia-dispatch-actions">{chosen&&<button type="button" data-testid="dispatch-pin" className="aurelia-dispatch-action" disabled={!fit} aria-pressed={preferred} onClick={()=>pin(line.id)}>{preferred?"Vincolata qui":fit?"Usa solo questa linea":"Non compatibile"}{fit&&<small> · {chosen.client}</small>}</button>}<button type="button" className="aurelia-dispatch-secondary" onClick={()=>chosen&&onResolve?onResolve(chosen,line.id):onRoom(line.id)}>Vai alla stanza</button></div>
+      <div className="aurelia-dispatch-actions">{chosen&&!locked&&<button type="button" data-testid="dispatch-pin" className="aurelia-dispatch-action" disabled={!fit} aria-pressed={preferred} onClick={()=>pin(line.id)}>{preferred?"Vincolata qui":fit?"Usa solo questa linea":"Non compatibile"}{fit&&<small> · {chosen.client}</small>}</button>}<button type="button" className="aurelia-dispatch-secondary" onClick={()=>chosen&&onResolve?onResolve(chosen,line.id):onRoom(line.id)}>Vai alla stanza</button></div>
     </article>;
   })}
  </div>;
@@ -2983,6 +2988,7 @@ function JobCard({ game, turn, job, apply, onRoom,onFinance,onDispatch,onStock }
     {status.issue==="manual"&&<button data-testid="restore-auto-buy" type="button" onClick={()=>apply(setAutoBuy(game,true))}>Attiva riordino per tutto il campus</button>}
   </div>;
   const late = game.week > (job.due ?? game.week);
+  const source=lineSwitchSource(game,job.id);
   const commitment=job.promise&&<p data-testid="job-promise" className="promise-job">
     <AtelierIcon name={late||status.blocked?"warning":job.promise==="quality-v1"?"quality":"clock"}/>
     {job.recoveryOrder?"Prova di rientro · ":job.extraWeek?"Settimana extra · ":""}{job.promise==="quality-v1"?"Senza scarti":job.promise==="date-v1"?"La data conta":"Consegna promessa"} · {late?"Scadenza superata":"Settimana "+job.due}
@@ -3032,7 +3038,7 @@ function JobCard({ game, turn, job, apply, onRoom,onFinance,onDispatch,onStock }
       {status.blocked&&action}
       {reservedRenewal(job)?<><p data-testid="reserved-line" className="mt-2 text-sm font-bold">Rinnovo · prossima finestra riservata su {lines.find(l=>l.id===job.prefer)?.name??"linea in attesa"}</p><ReleaseReservation game={game} job={job} apply={apply}/></>:lines.length ? (
         <button type="button" className="journey-action" data-testid="compare-job" onClick={onDispatch}>
-          <AtelierIcon name="reactor"/> {lines.find(line=>line.id===job.prefer)?.name??"Prima linea libera"} · Confronta ›
+          <AtelierIcon name="reactor"/> {source?"Dopo "+source.client+" · Vedi cambio":(lines.find(line=>line.id===job.prefer)?.name??"Prima linea libera")+" · Confronta"} ›
         </button>
       ) : <p className="mt-2 text-sm text-mist">Resta fermo finché non costruisci la linea giusta.</p>}
     </article>

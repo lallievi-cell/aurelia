@@ -65,6 +65,17 @@ Nei campus con mercato variabile, una volta per campus, chiudi un ordine o un ri
 - Se i fondi slittano, Nara si assenta per sei settimane e torna con un lotto senza rinnovo. Un cliente compatibile e libero può chiedere di anticipare due lotti con il 15% in più se ricorda una promessa mantenuta nelle ultime sedici settimane. Nessun incasso prima di firmare. Restano le condizioni specifiche del cliente.
 - Ogni invito lascia spazio alle offerte normali. Lasciarlo scadere o rifiutarlo è lecito. La pausa finanziaria non abbassa la fiducia e non richiede di riconquistare il cliente. Le stelle rimangono raggiungibili senza questi ordini. [Prove e limiti](implementation/WORLD.2c.md).
 
+## M5b.2a · Il prossimo cliente
+
+In **Contratti → Linee** puoi far passare un altro cliente alla consegna del lotto in corso. Confronta la scadenza e la fine stimata di entrambi gli ordini. Se lasci tutto com’è, la squadra completa l’ordine attivo. La scelta è facoltativa. Il calendario continua come prima.
+
+- Nel Locale pilota e nell’Impianto GMP servono almeno due lotti residui, un ordine compatibile in attesa, operatore, corrente, controlli e materiali disponibili. Guida, prodotti propri e rinnovi riservati restano fuori.
+- Puoi annullare gratis prima della consegna. In caso di scarto la squadra riprova lo stesso lotto. Se mancano le condizioni per il subentro alla consegna, il cambio viene annullato e il diario spiega perché.
+- Il nuovo ordine usa per il cambio il 25% del primo turno di lavoro disponibile. La scelta non accantona materiali. Due linee possono contendersi le stesse scorte. Chi deve attendere conserva il cambio e paga il tempo una volta sola quando riparte.
+- Il primo cliente mantiene lotti consegnati, incassi, termine e preferenza di linea. Torna nella coda normale, quindi un terzo ordine può precederlo. Le date sono stime che tengono conto di questa coda. Uno scarto, un guasto o una nuova firma possono cambiarle.
+
+[Regole, partita di esempio e misure](implementation/M5b.2a.md). La futura automazione P3 e la politica persistente P4 restano da realizzare.
+
 ## ECO.1c · La terza stella
 
 - Nei nuovi campus di Crescita con mercato variabile, dalla settimana successiva alla seconda stella, chiudi in tempo ordini per due clienti diversi oppure tre ordini per lo stesso cliente. Un ordine già firmato vale alla consegna dell’ultimo lotto. Il prodotto interno e le consegne parziali sono esclusi. Obiettivi e Offerte mostrano cosa manca.

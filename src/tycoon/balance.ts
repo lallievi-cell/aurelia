@@ -80,6 +80,7 @@ export const BALANCE = {
   },
   foundation: { cash: 2_400_000, reputation: 46, quality: 42, power: 6 },
   production: {
+    manualSwitchShare: 0.25,
     qcBasicCapacity: 1.4, qcHplcCapacityPerLevel: 1.25, qcAnalystCapacity: 1.8,
     qcRapidCapacity: 1.1, qcRapidMasteryCapacity: 1.45, qcRapidAnalystFactor: 0.75,
     qcSelfCheckWork: 0.9, qcSelfCheckWeeks: 4, qcSelfCheckMasteryWeeks: 6,
