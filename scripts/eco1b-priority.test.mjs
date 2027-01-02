@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readFileSync } from "node:fs";
 import { load } from "./aurelia-test-loader.mjs";
 import { starts } from "./eco1b-fixture.mjs";
 import { installStorage, resolve } from "./ux85-fixture.mjs";
@@ -370,9 +371,9 @@ test("ECO.1b · in Crescita solo i clienti abituali accelerano e le urgenze hann
 
 test("ECO.1b · il rischio di fermo cambia per due offerte insieme, i termini della firma restano fissi", () => {
   const { priorityImpact } = load("src/tycoon/engine/priorityImpact.ts");
-  const saved = withoutFloating(() =>
-    starts({ seed: 338, focus: "biologici", difficulty: "sfida" }),
-  );
+  // The saved S134 maintenance window predates winter (bb19805, career 35).
+  const file = new URL("./fixtures/eco1b-fabbrica-s134.json", import.meta.url);
+  const saved = { fabbrica: readFileSync(file, "utf8") };
   const g = JSON.parse(saved.fabbrica);
   const rows = priorityImpact(g, "rush");
   const nara = ok(rows.find((r) => r.client === "Nara"));
@@ -385,5 +386,21 @@ test("ECO.1b · il rischio di fermo cambia per due offerte insieme, i termini de
     [siena.before, siena.after, siena.due, siena.beforeService, siena.afterService],
     [136, 137, 143, 0, 3],
   );
+  assert.deepEqual(g, JSON.parse(saved.fabbrica));
+});
+
+test("WORLD.4a · la stessa carriera arriva a S135, il fermo previsto resta su entrambe le offerte", () => {
+  const { priorityImpact } = load("src/tycoon/engine/priorityImpact.ts");
+  const saved = withoutFloating(() =>
+    starts({ seed: 338, focus: "biologici", difficulty: "sfida" }),
+  );
+  const g = JSON.parse(saved.fabbrica);
+  assert.equal(g.week, 135);
+  assert.equal(g.winter.notice, 90);
+  const rows = priorityImpact(g, "rush");
+  for (const [name, due] of [["Nara", 140], ["Siena Labs", 144]]) {
+    const r = ok(rows.find((row) => row.client === name));
+    assert.deepEqual([r.before, r.after, r.due, r.beforeService, r.afterService], [138, 138, due, 3, 3]);
+  }
   assert.deepEqual(g, JSON.parse(saved.fabbrica));
 });

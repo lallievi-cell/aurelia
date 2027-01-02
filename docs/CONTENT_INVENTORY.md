@@ -1,5 +1,9 @@
 # Content inventory — source audit, 2026-12-15
 
+## WORLD.4a · L’inverno della Riviera
+
+[Un episodio stagionale](implementation/WORLD.4a.md) con cinque avvisi, due intensità e un resoconto consultabile fino al prossimo annuncio. I 37 dilemmi, gli ordini, le tecnologie e gli oggetti restano gli stessi. Le aree interessate sono Respiratorio e Infezioni. Il materiale base è già nel Magazzino. Nessun nuovo bene da salvare o disegnare in 3D.
+
 ## M5b.3b · Scenari di mercato
 
 [55 tecnologie, 33 stanze, 109 attrezzature e 60 arredi](implementation/M5b.3b.md). 69 collegamenti diretti di cui 17 fra aree. Tecnologia `scenari-mercato`, quarto posto di `devstudio`, attrezzatura `proiettore-comparativo` e arredo a parete `archivio-ipotesi`. Campi facoltativi `marketStudy`, `marketCompared` e `products[].marketReport`. Ultima stima per prodotto, tre prezzi e sei osservazioni. Nessuna nuova stanza.

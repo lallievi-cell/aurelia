@@ -1,5 +1,6 @@
 import { BALANCE } from "@/tycoon/balance";
 import { nextRandom, seedFromString } from "@/tycoon/engine/foundation";
+import { winterFloor, winterUntil, type WinterNotice } from "@/tycoon/engine/winter";
 import type { Game } from "@/tycoon/model";
 
 const rules = BALANCE.areaDemand;
@@ -19,7 +20,10 @@ const drivers = [
   { cause: "Scade un brevetto rivale", sign: -1 },
   { cause: "Un rivale lancia un prodotto", sign: -1 },
 ] as const;
-type Market = Pick<Game, "demandVersion" | "marketSeed" | "market" | "mod" | "respiratoryHistory">;
+type Market = Pick<
+  Game,
+  "week" | "demandVersion" | "marketSeed" | "market" | "mod" | "respiratoryHistory" | "winter"
+>;
 function sample(seed: number, key: string) {
   return nextRandom({}, seedFromString("area:1:" + seed + ":" + key));
 }
@@ -42,6 +46,25 @@ export function archiveDemandEvent(g: Game) {
 export function respiratoryLift(week: number, end?: number) {
   if (end === undefined || week > end || week <= end - 8) return 0;
   return Math.min(week - end + 8, end - week + 1) * rules.healthStep;
+}
+
+/** A seasonal order can offset a slump. It cannot count the same demand
+ * twice when the local cycle, the emergency or both have already raised it. */
+export function combinedDemandDelta(local: number, surge: number, seasonal: number) {
+  return Math.min(rules.maxRise, Math.max(local + surge, Math.min(0, local) + seasonal));
+}
+
+function winterNotice(g: Market, group: number, week: number): WinterNotice | undefined {
+  const episode = g.winter;
+  if (
+    group !== 0 ||
+    !episode ||
+    g.week < episode.notice ||
+    week < episode.notice ||
+    week > winterUntil(episode)
+  )
+    return;
+  return { notice: episode.notice, level: episode.level };
 }
 
 export function areaReading(g: Market, name: string, pull: number, week: number) {
@@ -70,7 +93,9 @@ export function areaReading(g: Market, name: string, pull: number, week: number)
         )
       : undefined;
   const surge = respiratoryLift(week, end);
-  const delta = Math.min(rules.maxRise, local + surge);
+  const notice = winterNotice(g, group, week);
+  const delta = combinedDemandDelta(local, surge, winterFloor(notice, week));
+  const regional = notice && delta > local + surge;
   const base = g.market.demand * (1 + (pull - rules.pullCenter) * rules.pullWeight);
   const peak = surge > 0 && surge >= Math.abs(local);
   return {
@@ -79,9 +104,16 @@ export function areaReading(g: Market, name: string, pull: number, week: number)
     index: 100 + delta,
     delta,
     marketDemand: base * (1 + delta / 100),
-    cause: peak ? "Emergenza respiratoria" : winter ? "Ordini invernali" : driver.cause,
-    areas: peak || !common ? [name] : [...pair],
-    until: peak ? end! : start + rules.window - 1,
+    cause: regional
+      ? "Inverno in Riviera"
+      : peak
+        ? "Emergenza respiratoria"
+        : winter
+          ? "Ordini invernali"
+          : driver.cause,
+    areas: regional ? [...pair] : peak || !common ? [name] : [...pair],
+    until: regional ? winterUntil(notice) : peak ? end! : start + rules.window - 1,
+    ...(notice ? { winter: notice } : {}),
   };
 }
 

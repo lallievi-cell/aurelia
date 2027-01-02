@@ -3,6 +3,10 @@ export const BALANCE = {
   session: { weekMs: 12_000, filterCost:60_000, calibrationCost:45_000, calibrationCapacity:0.35, calibrationCoverage:6 },
   campusPriority: { fee:18_000, weeks:4, regular:1.08, recurring:1.18, growthRegular:1, growthRecurring:1.08, displaced:0.80, rush:1.32, others:0.86,
     client:0.88, own:1.18, project:1.30, maxPrep:5, prepPercent:5 },
+  winter: {
+    year:52, notice:38, prices:5, peak:11, retreat:17, close:22, reserve:6,
+    mild:{surcharge:20,lift:22}, strong:{surcharge:35,lift:34},
+  },
   areaDemand: {
     window: 13, history: 8, pullCenter: 1.11, pullWeight: 0.50,
     minSwing: 16, maxSwing: 28, seasonal: 24, healthStep: 6, maxRise: 40,

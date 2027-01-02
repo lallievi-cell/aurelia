@@ -1,3 +1,4 @@
+import { announceWinter, closeWinterWeek, countPurchase, restoreWinter, winterDates, winterMultiplier, winterNews, winterPhase, type WinterEpisode } from "@/tycoon/engine/winter";
 import { forecast, recordMarketWeek, restoreStudies, reportResult, type MarketReport, type MarketStudy } from "@/tycoon/engine/marketStudy";
 import { areaHistory, areaReading, archiveDemandEvent, respiratoryEvent } from "@/tycoon/engine/areaDemand";
 import { nextCandidateWeek, restoreCandidateRotation, spontaneousRole, type CandidateRotation } from "@/tycoon/engine/candidateRotation";
@@ -432,6 +433,7 @@ export type LogItem = {
 export type MarketMod = { label: string; apiMul: number; demandAdd: number; until: number } | null;
 
 export type Game = {
+  winter?: WinterEpisode;
   marketStudy?: MarketStudy;
   marketCompared?: true;
   prototypesCompared?: number;
@@ -1234,6 +1236,7 @@ export function normalize(input: unknown): Game | null {
   }
   const productIds=new Set(g.products.map(p=>p.id));
   g.jobs=g.jobs.filter(j=>!j.ownProductId||productIds.has(j.ownProductId));
+  restoreWinter(g);
   restoreStudies(g);
   if(g.marketCompared!==true||!hasTech(g,"scenari-mercato"))delete g.marketCompared;
   if(g.specialistChecked!==true||!hasTech(g,"specialistiche"))delete g.specialistChecked;
@@ -1687,15 +1690,51 @@ function itemLevel(g: Game, defId: string) {
   return Math.max(...hits.map((hit) => hit.item.level));
 }
 
+function baseMaterialPrice(g: Game, seasonal=true) {
+  const market=g.mod?.apiMul??1;
+  const pressure=seasonal?winterMultiplier(g.winter,g.week):1;
+  const factor=pressure>1?Math.max(market,pressure):market;
+  const mul=factor*(itemOn(g,"accettazione")?0.92:1)*(hasMastery(g,"acquisti")?0.96:1);
+  return Math.round(g.market.apiPrice*mul);
+}
 export function apiPrice(g: Game) {
-  const mul = (g.mod ? g.mod.apiMul : 1) * (itemOn(g, "accettazione") ? 0.92 : 1) * (hasMastery(g, "acquisti") ? 0.96 : 1);
-  return Math.round(g.market.apiPrice * mul);
+  return baseMaterialPrice(g);
 }
 export function matPrice(g: Game, key: MatKey | "vials") {
+  if(key==="api")return apiPrice(g);
   const mul = key === "vials" || !g.mod ? 1 : g.mod.apiMul;
   const desk = key !== "vials" && itemOn(g, "accettazione") ? 0.92 : 1;
   const buy = key !== "vials" && hasMastery(g, "acquisti") ? 0.96 : 1;
   return Math.round(MAT_PRICE[key] * mul * desk * buy);
+}
+function winterExtra(g:Game,units:number){
+  return units>0&&winterMultiplier(g.winter,g.week)>1?units*(apiPrice(g)-baseMaterialPrice(g,false)):0;
+}
+export function winterQuote(g:Game){
+  const e=g.winter;
+  const reserved=g.rooms.reduce((sum,r)=>sum+(r.inbound?.key==="api"?r.inbound.units:0),0);
+  const space=Math.max(0,capOf(g,"api")-g.api-reserved);
+  const units=Math.min(BALANCE.winter.reserve,space);
+  const price=apiPrice(g);
+  const cost=units*price;
+  const dates=e&&winterDates(e);
+  const estimate=dates?baseMaterialPrice({...g,week:dates.prices,mod:g.mod&&g.mod.until>=dates.prices?g.mod:null}):price;
+  const block=!e||winterPhase(e,g.week)!=="notice"?"La finestra per preparare la scorta è chiusa."
+    :e.prepared?"Scorta già acquistata."
+    :!units?reserved?"Spazio impegnato dagli arrivi prenotati.":"Magazzino pieno."
+    :cost>g.cash?"Cassa insufficiente per la scorta. Puoi acquistare meno in Materiali."
+    :price>=estimate?"Il prezzo attuale non è più conveniente. Controlla gli arrivi prima di acquistare."
+    :null;
+  return {units,price,cost,space,reserved,estimate,block};
+}
+export function prepareWinter(g:Game):Game|string{
+  const {block,units,cost}=winterQuote(g);
+  if(block)return block;
+  const next=orderMat(g,"api",units);
+  if(next===g||next.api!==g.api+units||!next.winter)return "Controlla cassa e spazio in magazzino.";
+  next.winter.prepared={week:g.week,units,cost};
+  pushLog(next,`Scorta invernale · +${units} materiali base per ${euro(cost)}. Già disponibili per i prossimi lotti.`,"info");
+  return next;
 }
 export function demandOf(g: Game) {
   return g.market.demand + (g.mod && !(g.demandVersion && respiratoryEvent(g)) ? g.mod.demandAdd : 0);
@@ -3458,7 +3497,7 @@ export function peopleWaiting(g: Game) {
   }));
 }
 
-export type ReceiptSlot={key:MatKey;units:number;due:number;cost:number;discount:number};
+export type ReceiptSlot={key:MatKey;units:number;due:number;cost:number;discount:number;winterCost?:number};
 export function receiptBlock(g:Game,room:Room){
   if(room.type!=="warehouse"||!hasTech(g,"ricevimento"))return "Sblocca Ricevimento in Magazzino.";
   for(const key of ["accettazione","pianificatore"]){
@@ -3479,7 +3518,8 @@ export function receiptQuote(g:Game,id:string,key:MatKey,units:number,delay:1|2)
   if(have(g,key)+pending+units>capOf(g,key))return "Spazio insufficiente per gli arrivi previsti.";
   const discount=(delay===1?8:15)+(hasMastery(g,"ricevimento")?4:0);
   const cost=Math.round(matPrice(g,key)*units*(100-discount)/100);
-  return {key,units,due,cost,discount};
+  const extra=key==="api"?cost-Math.round(baseMaterialPrice(g,false)*units*(100-discount)/100):0;
+  return {key,units,due,cost,discount,...(extra>0?{winterCost:extra}:{})};
 }
 export function bookReceipt(g:Game,id:string,key:MatKey,units:number,delay:1|2):Game|string{
   const slot=receiptQuote(g,id,key,units,delay);
@@ -3509,6 +3549,7 @@ function receiveOrders(g:Game){
       continue;
     }
     postCash(g,"materials",-cost);
+    if(key==="api"&&slot.winterCost&&slot.winterCost<=cost)countPurchase(g,units,slot.winterCost);
     add(g,key,units);
     g.receivedOrder=true;
     pushLog(g,"Scarico completato · +"+units+" "+MAT_LABEL[key]+" · "+euro(cost),"good");
@@ -3524,7 +3565,10 @@ export function orderMat(g: Game, key: MatKey | "vials", units: number) {
   const cost = n * matPrice(next, key);
   if (n <= 0 || next.cash < cost) return g;
   postCash(next, "materials", -(cost));
-  if (key === "api") next.api += n;
+  if (key === "api") {
+    countPurchase(next,n,winterExtra(next,n));
+    next.api += n;
+  }
   else if (key === "solvent") next.solvent += n;
   else if (key === "eccipient") next.eccipient += n;
   else next.vials += n;
@@ -5057,7 +5101,11 @@ function reserveLotMaterials(g:Game,job:Job,preview?:LineTurn){
     preview.materials.set(job.id,plan);
   }
   if(!plan.ready)return false;
-  if(plan.cost>0)postCash(g,"materials",-plan.cost);
+  if(plan.cost>0){
+    postCash(g,"materials",-plan.cost);
+    const units=plan.shortages.find(s=>s.key==="api")?.need??0;
+    if(!preview)countPurchase(g,units,winterExtra(g,units));
+  }
   for(const {key,need} of plan.shortages)add(g,key,need-job[key]);
   job.materialsReserved=true;
   return true;
@@ -7422,9 +7470,11 @@ export function tick(g: Game) {
   teachCourses(next);
   runRecoverySessions(next);
   updateStaffNeeds(next);
+  announceWinter(next);
   completeMarketStudy(next,g);
   research(next);
   commerce(next,g);
+  closeWinterWeek(next,g);
   turnSupply.delete(next);
   // An inspection closes the following full turns, including production.
   for (const room of next.rooms) if (room.halt > 0) room.halt -= 1;
@@ -7434,6 +7484,8 @@ export function tick(g: Game) {
   candidates(next);
   interview(next);
   refreshOffers(next, false);
+  const season=winterNews(next);
+  if(season)pushLog(next,season.title+" · "+season.detail,"info");
   if(g.adoption?.queue.length){
     const finished=workOnProject(next,researchPlan(g).labs.length>0);
     if(finished&&!hasTech(next,finished)){

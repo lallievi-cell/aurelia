@@ -10,11 +10,13 @@ Questa è una storia che vogliamo rendere possibile. Si deve capire dal campus c
 
 Alla partenza della v3.2, su `a654d8a`, erano presenti 51 tecnologie, 31 stanze, 102 attrezzature, 37 dilemmi con 74 risposte, 93 testi radio, 10 clienti e 3 rivali. I primi tre scenari hanno obiettivi e nove stelle sulla mappa di fondazione. Sandbox ha progressione separata. [UX8.8](implementation/UX8.8.md) è pubblicata. ANIM.4 riguarda la scena. [WORLD.0](implementation/WORLD.0.md) misura il comportamento di questa versione.
 
-**Punto attuale · [M5b.3b e WORLD.3c](implementation/M5b.3b.md).** Il quarto posto dello Studio serve a decidere se bastano le scorte per sei settimane. L’[errore medio su 49.920 confronti](implementation/m5b3b/economia.md) passa da 2,77 a 1,62 unità rispetto alla proiezione del prossimo turno. Usare sempre il limite alto può portare a rincari inutili. [Caso di gioco](implementation/m5b3b/partita.md). Nessuna modifica alla velocità di 12 secondi a 1×.
+**Passaggio precedente · [M5b.3b e WORLD.3c](implementation/M5b.3b.md).** Il quarto posto dello Studio serve a decidere se bastano le scorte per sei settimane. L’[errore medio su 49.920 confronti](implementation/m5b3b/economia.md) passa da 2,77 a 1,62 unità rispetto alla proiezione del prossimo turno. Usare sempre il limite alto può portare a rincari inutili. [Caso di gioco](implementation/m5b3b/partita.md). Nessuna modifica alla velocità di 12 secondi a 1×.
 
 **[Riuso per 52 settimane](implementation/m5b3b/riuso.md).** Con una politica orientata all’incasso del prossimo periodo lo Studio porta a più cassa in tre mercati su dieci. Durante il picco misurare anche la quota conservata, le scorte e i benefici su più prodotti. Nella [prova sulle urgenze](implementation/m5b3a/pressione.md) le nuove urgenze hanno uno o due lotti. Provarle mentre un altro ordine da almeno tre lotti occupa la linea.
 
-**Prossimo lavoro · WORLD.4a.** Un episodio con avviso prima della scelta, domanda in crescita, picco e rientro. Rivalutare insieme impegni e scorte, anche in assenza di prodotti propri. Le stime emesse prima dell’avviso restano intatte. Verificare un secondo percorso senza R7 e un salvataggio al picco. In WORLD.4b misurare le tre strategie prima di passare a L3 e L4.
+**Punto attuale · [WORLD.4a](implementation/WORLD.4a.md).** Il primo episodio stagionale mette alla prova la linea anche prima di costruire lo Studio. Il prezzo del materiale base cambia per dodici settimane. Il segnale di domanda riguarda Respiratorio e Infezioni. A S60 il campus rende conto di sovrapprezzi, consegne e vendite del periodo. Velocità invariata, 12 secondi a 1×.
+
+**Prossimo lavoro · WORLD.4b.** Ripetere il confronto con capitale scarso e produzione mista. Misurare quanto aiutano i sei turni di previsione di R7, quanto costa lasciare la linea libera e quanto dura il recupero dopo l’inverno. Poi M5b.4 con L3 e L4.
 
 **[Pressione sulle scadenze](implementation/m5b3b/carico.md).** In 20 mercati passare da tre a cinque ordini contemporanei con un laboratorio porta i ritardi da 2/453 a 51/457. Con la Sala verifiche sono 44/494, contro 45/494 con due laboratori. Va segnalata meglio l’attesa alla firma. Evitare una stretta uguale per tutti prima di provare anche la pressione stagionale.
 
@@ -139,12 +141,17 @@ La reputazione misura come il mercato vede l’azienda. La fiducia riguarda un c
 
 **4a.** Notizia anticipata → segnale verificabile → scelta → picco → rientro → bilancio. Dare almeno una finestra di azione utile prima di una conseguenza evitabile. Usare il calendario del gioco. Gli eventi sanitari sono fittizi e trattati con rispetto. Altri temi possibili includono richiami, nuove regole di mercato, fondi pubblici, crisi di fornitura e cambiamenti demografici. Ogni evento ha bersagli, durata massima, limiti di cumulo, condizione di annullamento e un rimedio accessibile.
 
-| Esempio narrativo da provare | Il campus fa vedere | Decisione e rischio |
+| [Prima stagione nel gioco](implementation/WORLD.4a.md) | Il campus fa vedere | Decisione e rischio |
 |---|---|---|
-| S38–41 · La Riviera si prepara all’inverno | Un cliente chiede disponibilità, la previsione si allarga | Tenere spazio libero o rinnovare il lavoro abituale |
-| S43–46 · Aumentano i costi e arriva una richiesta ospedaliera | Prezzo aggiornato nel magazzino, disponibilità e controllo richiesti | Fare scorta costa cassa e spazio. Offrire solo quanto è possibile consegnare |
-| S49–54 · Picco di domanda | Una gara, se sbloccata, compete con una commessa reale | Privilegiare continuità, margine o reputazione. Un’esclusiva già firmata ha conseguenze visibili |
-| S60 · Rientro | Resta lo spazio occupato dalla scorta in eccesso | Riutilizzarla, rinviare la prossima produzione o liberare una linea |
+| S38–42 · Avviso | Intensità, scorta e costo dell’acquisto immediato | Comprare fino a sei unità ora o preservare cassa e spazio |
+| S43–48 · Rincaro | Il prezzo incorpora il rincaro più alto. Gli arrivi prenotati conservano il prezzo | Usare la scorta per i clienti o per i propri prodotti |
+| S49–54 · Picco | La prima urgenza in scadenza, se esiste, con stima e penale. Niente gare prima dello sblocco | Firmare, mantenere la coda o cambiare ordine a fine lotto |
+| S55–59 · Rientro | Finisce il rincaro stagionale. Può rimanere un altro evento | Controllare il prezzo prima di rifornire |
+| S60 · Bilancio | Lotti consegnati a S43–59, spesa aggiuntiva, scorte e vendite interessate | Riutilizzare le scorte o rimandare l’acquisto successivo |
+
+**[Verifiche 4a](implementation/world4a/economia.md).** Avere una sola linea occupata favorisce l’acquisto anticipato in tutti i venti mercati della prova. Con soli ordini brevi ci si ritrova invece con meno cassa in undici casi. La precedenza all’urgenza migliora le penali in due conflitti, peggiora in uno e non sposta gli altri due. [Prove di domanda e limiti delle stime](implementation/world4a/domanda.md).
+
+**Prova da completare in 4b.** Per ogni partenza usare lo stesso mercato, le stesse scadenze e le stesse risorse. Confrontare due portafogli, uno con un prodotto stagionale e uno con due prodotti in concorrenza per la linea. Separare la previsione gratuita dal confronto con R7. A S60 e S68 registrare cassa minima e finale, scorte residue, acquisti e penali pagate, margine, richieste perse, ritardi e lavori in attesa. Ripetere con una e due linee, poco credito e una consegna già promessa. Se una scelta vince sempre anche con domanda debole, verificare prima gli automatismi e poi i coefficienti. Nessun bonus per aver premuto il pulsante di preparazione.
 
 **4b.** Confrontare tre partite identiche, una preparata, una prudente e una che ha sovrainvestito. Provare anche episodio ridotto, assenza del prodotto, assenza della tecnologia per la gara, saturazione, sovrapposizione con rincaro e ricarica al picco. I costi comuni possono crescere anche senza prodotti propri. Evitare falsi ordini, impatti su famiglie estranee, sovrascrittura silenziosa e doppia applicazione del vecchio modificatore. Rispettare scadenze e quantità già promesse.
 

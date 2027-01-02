@@ -57,6 +57,7 @@ Per orientarsi nel codice a questa revisione, consultare [modello](../src/tycoon
 | [M5b.2c](implementation/M5b.2c.md) | Cambi delegabili sull’Impianto e disponibilità dei candidati per ruolo | 53 tecnologie, 32 stanze, 106 strumenti. [Misura del costo del personale](implementation/m5b2c/assunzioni.md) |
 | [WORLD.3a](implementation/WORLD.3a.md) | Domanda e incasso in otto aree. Il prezzo e il rifornimento possono cambiare insieme | Nessun nodo nuovo. Precede il confronto avanzato di R7 |
 | [WORLD.3b](implementation/WORLD.3b.md) | Leggi l’esito e intervieni sul collo di bottiglia | Stesso catalogo. Prima di Q3 e R7 |
+| [WORLD.4a · Riviera](implementation/WORLD.4a.md) | Prepari le scorte e scegli la precedenza tra clienti prima del picco | 55 tecnologie, 33 stanze, 109 attrezzature, 60 arredi |
 | [M5b.3b · R7 e WORLD.3c](implementation/M5b.3b.md) | Confronti tre listini nello Studio e misuri gli errori su sei settimane | 55 tecnologie, 33 stanze, 109 attrezzature, 60 arredi |
 | [M5b.3a · Q3](implementation/M5b.3a.md) | Deleghi i lotti specialistici senza perdere il laboratorio come alternativa | 54 tecnologie, 33 stanze, 108 attrezzature, 59 arredi |
 | M5b.2–4 e M5c | Automazione, verifiche, logistica, portafoglio e distribuzione | [65 tecnologie e 37 stanze](CAMPAGNA_75.md), confrontando costi e lavoro risparmiato |
@@ -160,6 +161,8 @@ Prima di creare un nuovo ID, indicare in una scheda di implementazione la scelta
 - Registrare nel documento di stato il risultato della PR e della pubblicazione, con il prossimo passo. Se una verifica è già coperta dalla CI sul medesimo codice, concentrare le prove locali sui casi nuovi e sugli errori riproducibili.
 
 ## 8. Registro delle decisioni
+
+**[WORLD.4a · 2 gennaio 2027](implementation/WORLD.4a.md)** · Finestra stagionale sul calendario di gioco. Prima di L3/L4, WORLD.4b confronta l’utilizzo della linea con due prodotti e cassa ridotta. Non si anticipano tecnologie o gare.
 
 **[M5b.3b · 2 gennaio 2027](implementation/M5b.3b.md)** · Studio sviluppo prodotti con quarto posto. [Prova di carico Q3](implementation/m5b3b/carico.md). Seguono episodi stagionali WORLD.4a–b e logistica L3/L4. Restano 20 tecnologie e cinque stanze verso 75/38.
 

@@ -1,0 +1,172 @@
+button.winter-entry {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  flex: none;
+  text-align: left;
+  border-radius: 14px;
+  background: linear-gradient(110deg, #123855, #17657c);
+  padding: 7px 12px;
+  color: #ecfbff;
+  min-height: 48px;
+  font-size: 14px;
+  font-weight: 850;
+  line-height: 1.2;
+  box-shadow:
+    inset 0 1px #ffffff50,
+    0 2px #0d304b;
+}
+.winter-entry svg {
+  flex: none;
+  color: #a1e8fa;
+}
+.winter-entry span {
+  flex: 1;
+}
+.winter-entry small {
+  display: block;
+  color: #ffe3a2;
+  font-size: 12px;
+  margin-top: 2px;
+}
+.winter-card,
+.winter-archive {
+  background: #f5fafc;
+  color: #12394e;
+  border-radius: 16px;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 1.38;
+}
+.winter-card {
+  padding: 12px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+.winter-card .winter-coast {
+  position: relative;
+  isolation: isolate;
+  background: linear-gradient(140deg, #10436c, #4ba0af);
+  border-radius: 12px;
+  overflow: hidden;
+  min-height: 110px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  color: white;
+  padding: 14px;
+}
+.winter-coast svg,
+.winter-coast:after {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -2;
+}
+.winter-coast:after {
+  content: "";
+  background: linear-gradient(90deg, #103351 0%, #103351e6 34%, transparent 72%);
+  z-index: -1;
+}
+.winter-coast span {
+  font-size: 11px;
+  color: #ffdf9b;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  font-weight: 900;
+}
+.winter-coast strong {
+  max-width: 56%;
+  font-size: 22px;
+  line-height: 1.05;
+  margin-top: 5px;
+  text-wrap: balance;
+}
+.winter-card .winter-stages {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.winter-stages > div {
+  text-align: center;
+  background: #deedf2;
+  padding: 6px 0;
+  border-radius: 9px;
+  font-weight: 900;
+  font-size: 13px;
+}
+.winter-stages > div span {
+  font-size: clamp(10px, 3vw, 12px);
+  display: block;
+  font-weight: 700;
+}
+.winter-stages > div[aria-current] {
+  background: #165c76;
+  color: white;
+}
+.winter-card p {
+  margin: 4px 0;
+  font-size: 13px;
+  color: #304e5d;
+  line-height: 1.4;
+}
+.winter-card .winter-call {
+  background: #fff1d9;
+  border: 1px solid #edce8b;
+  border-radius: 12px;
+  padding: 10px;
+}
+.winter-card button {
+  width: 100%;
+  min-height: 44px;
+  border-radius: 12px;
+  padding: 8px 10px;
+  color: white;
+  background: #006e64;
+  font-weight: 850;
+  line-height: 1.25;
+  margin: 4px 0;
+}
+.winter-card button.winter-secondary {
+  background: #deedf2;
+  color: #124962;
+}
+.winter-card button:active,
+.winter-entry:active {
+  transform: translateY(1px);
+}
+.winter-card dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin: 8px 0;
+}
+.winter-card dl div {
+  background: #deedf2;
+  padding: 10px 7px;
+  border-radius: 10px;
+}
+.winter-card dt {
+  font-size: 12px;
+}
+.winter-card dd {
+  font-weight: 900;
+  font-size: 16px;
+  margin: 0;
+}
+.winter-card summary,
+.winter-archive > summary {
+  font-weight: 800;
+  cursor: pointer;
+  padding: 12px 0;
+  min-height: 44px;
+}
+.winter-archive > summary {
+  padding-inline: 12px;
+}

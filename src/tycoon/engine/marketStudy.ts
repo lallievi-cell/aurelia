@@ -1,4 +1,5 @@
-import { respiratoryLift } from "@/tycoon/engine/areaDemand";
+import { combinedDemandDelta, respiratoryLift } from "@/tycoon/engine/areaDemand";
+import { winterFloor, type WinterNotice } from "@/tycoon/engine/winter";
 import { BALANCE } from "@/tycoon/balance";
 import { quoteVolume } from "@/tycoon/engine/productSupply";
 import type { Game, Product } from "@/tycoon/model";
@@ -31,7 +32,7 @@ export type MarketReport = {
   observations: Observation[];
 };
 
-type Signal = { base: number; until: number; delta: number; cause: string };
+type Signal = { base: number; until: number; delta: number; cause: string; winter?: WinterNotice };
 export type ForecastInput = {
   week: number;
   price: number;
@@ -68,9 +69,13 @@ function envelope(input: ForecastInput, offset: number, detailed: boolean) {
   if (!signal) return null;
   // The published headline may be the seasonal cycle OR the emergency.
   // Separate the announced contribution before extrapolating the local trend.
+  const todaySurge = respiratoryLift(input.week, input.announcedEnd);
+  const todayWinter = winterFloor(signal.winter, input.week);
+  const local =
+    signal.delta - (signal.delta <= todayWinter ? Math.max(todayWinter, todaySurge) : todaySurge);
   const boost = respiratoryLift(input.week + offset, input.announcedEnd);
-  const local = signal.delta - respiratoryLift(input.week, input.announcedEnd);
-  const capped = (value: number) => Math.min(rules.maxRise, value + boost);
+  const seasonal = winterFloor(signal.winter, input.week + offset);
+  const capped = (value: number) => combinedDemandDelta(value, boost, seasonal);
   const range = (lo: number, expected: number, hi: number) => ({
     low: capped(lo),
     expected: capped(expected),
@@ -80,7 +85,7 @@ function envelope(input: ForecastInput, offset: number, detailed: boolean) {
   // The respiratory group always opens on S1. Its headline can show the
   // event's end date in place of the underlying calendar cycle's end.
   const left =
-    signal.cause === "Emergenza respiratoria"
+    signal.winter || signal.cause === "Emergenza respiratoria"
       ? rules.window - 1 - ((input.week - 1) % rules.window)
       : signal.until - input.week;
   const reach = (age: number) => Math.min(age, rules.window - 1 - age) / ((rules.window - 1) / 2);
@@ -91,6 +96,13 @@ function envelope(input: ForecastInput, offset: number, detailed: boolean) {
   const age = rules.window - 1 - left;
   const now = reach(age),
     then = reach(age + offset);
+  // At the seasonal floor, different positive local trends produce the
+  // same public index. Keep them all possible until the cycle is observed.
+  if (now > 0 && todayWinter > todaySurge && signal.delta === todayWinter) {
+    const low = Math.round(rules.minSwing * then);
+    const high = Math.round(rules.maxSwing * then);
+    return range(low, Math.round((low + high) / 2), high);
+  }
   // Rounding and overlapping news make the amplitude uncertain even before expiry.
   const magnitude = now > 0 ? Math.abs(local) / now : 0;
   const swing = now > 0 ? Math.max(rules.minSwing, Math.min(rules.maxSwing, magnitude)) : 0;

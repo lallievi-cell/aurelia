@@ -6,7 +6,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { load } from "./aurelia-test-loader.mjs";
-import { campaign } from "./world3a-fixture.mjs";
+import { legacyApproval } from "./world3a-fixture.mjs";
 
 const m = load("src/tycoon/model.ts");
 const { withoutFloating } = load("src/tycoon/floating.ts");
@@ -29,7 +29,7 @@ function reopen(game) {
 }
 
 export function compareSupply() {
-  const { approved } = campaign(42);
+  const approved = legacyApproval();
   return withoutFloating(() => {
     const analyst = approved.staff.find((s) => s.role === "qa");
     assert.ok(analyst.roomId);
