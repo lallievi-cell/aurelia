@@ -1,3 +1,4 @@
+import {CashWarning} from "./CashWarning";
 import { useMemo, useState } from "react";
 import { ArrowLeft, Check, Minus, Plus } from "lucide-react";
 import {
@@ -206,6 +207,7 @@ function MaterialCard({
     const {cost, cashAfter, blocked, conflict} = stockPurchase(game, key, n);
     return (
       <>
+        {key==="api" && !blocked && !minimum && game.winter && <CashWarning game={game} cost={cost}/> }
         {conflict && (
           <small className="stock-risk" role="status">
             Se compri {n} unità ora, rischi di perdere la consegna della settimana {conflict.due}. Senza spazio lo scarico salta e non paghi la consegna.

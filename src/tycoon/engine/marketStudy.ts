@@ -1,6 +1,7 @@
 import { combinedDemandDelta, respiratoryLift } from "@/tycoon/engine/areaDemand";
 import { winterFloor, type WinterNotice } from "@/tycoon/engine/winter";
 import { BALANCE } from "@/tycoon/balance";
+import { pharmacyStatus } from "@/tycoon/engine/pharmacy";
 import { quoteVolume } from "@/tycoon/engine/productSupply";
 import type { Game, Product } from "@/tycoon/model";
 
@@ -187,6 +188,28 @@ export function recordMarketWeek(report: MarketReport, point: Observation) {
 
 /** Only compare a different offer if it was used for every observed week.
  * For mixed lists the original offer is the only saved like-for-like series. */
+// A pickup needs physical stock but is never a retail observation or a forecast input.
+// The two scheduled rounds are at least six weeks apart, so only one fits this report.
+export function marketCoverage(g: Game, p: Product, report: MarketReport, row: Scenario) {
+  const remaining = row.weeks.slice(report.observations.length);
+  const low = remaining.reduce((s, w) => s + w.low, 0);
+  const high = remaining.reduce((s, w) => s + w.high, 0);
+  const booking = pharmacyStatus(g);
+  const pickup =
+    booking?.product.id === p.id &&
+    booking.next !== undefined &&
+    booking.next > g.week &&
+    booking.next >= report.from &&
+    booking.next <= report.until
+      ? { week: booking.next, units: booking.terms.units }
+      : null;
+  const stock = p.stock ?? 0;
+  const needed = pickup?.units ?? 0;
+  const short = (requested: number) => Math.max(0, requested + needed - stock);
+  const gap = p.productionMode === "outsource" ? null : { low: short(low), high: short(high) };
+  return { stock, low, high, pickup, gap };
+}
+
 export function reportResult(report: MarketReport, price = report.price) {
   const points = report.observations;
   const selected =

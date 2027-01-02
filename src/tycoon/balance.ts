@@ -7,6 +7,12 @@ export const BALANCE = {
     year:52, notice:38, prices:5, peak:11, retreat:17, close:22, reserve:6,
     mild:{surcharge:20,lift:22}, strong:{surcharge:35,lift:34},
   },
+  // One carrier per winter. Prices and deadlines belong to the signed version.
+  pharmacyV1: {
+    departure: { slots:[7,8,9], units:[48,56,64], fee:340_000, unitPrice:15_000 },
+    rounds: { slots:[8,9,10], last:16, units:[28,32,36], fee:240_000, unitPrice:10_000 },
+    preferredUnitBonus:4_000, bufferWeeks:2,
+  },
   areaDemand: {
     window: 13, history: 8, pullCenter: 1.11, pullWeight: 0.50,
     minSwing: 16, maxSwing: 28, seasonal: 24, healthStep: 6, maxRise: 40,

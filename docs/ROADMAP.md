@@ -46,7 +46,9 @@
 
 **[WORLD.4a · L’inverno della Riviera](implementation/WORLD.4a.md)** · Il campus riceve un avviso a S38. Puoi anticipare l’acquisto del materiale base o aspettare. A S50, nel [mercato 227](implementation/world4a/economia.md), una linea sola deve servire Nara e Quill. L’ordine di consegna cambia la cassa finale di 48.010 €. In un altro mercato il cambio provoca una penale.
 
-**Prossimo passaggio · WORLD.4b.** [Verifica stagionale](ROADMAP_GAMEPLAY_V32.md#world4--stagioni-e-crisi-con-un-inizio-e-una-fine) su due prodotti, capacità e cassa limitate. Poi L3 e L4.
+**[WORLD.4b · Il giro delle farmacie](implementation/WORLD.4b.md)** · Per un prodotto stagionale, confronti un viaggio unico e due ritiri più piccoli o conservi la linea per i tuoi clienti. A otto settimane dal resoconto, su sedici mercati la cassa migliore premia due ritiri in otto, un viaggio solo in cinque e la rinuncia in tre. Con poca liquidità, prima di acquistare vedi quanto rimane per gli stipendi.
+
+**Prossimo passaggio · M5b.4a, L3.** Verificare dove un deposito intermedio fa risparmiare tempo e dove costa solo spazio e denaro. Poi L4, spedizioni coordinate. Misurare l’effetto anche sui campus maturi che accumulano molta cassa.
 
 **Catalogo con R7** · [55 tecnologie, 33 stanze, 109 attrezzature e 60 arredi](CONTENT_INVENTORY.md), tre scenari da tre stelle e Sandbox. Per la campagna a 75 nodi e 38 stanze rimangono 20 tecnologie e 5 stanze.
 

@@ -22,6 +22,7 @@ import "./m5b2c.test.mjs";
 import "./m5b3a.test.mjs";
 import "./m5b3b.test.mjs";
 import "./world4a.test.mjs";
+import "./world4b.test.mjs";
 import "./world4a-demand.test.mjs";
 import "./ux8-research.test.mjs";
 import "./ux8-reserve.test.mjs";

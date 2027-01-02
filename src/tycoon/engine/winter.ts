@@ -1,3 +1,4 @@
+import { restorePharmacy, seasonalProduct, type PharmacyBooking } from "@/tycoon/engine/pharmacy";
 import { BALANCE } from "@/tycoon/balance";
 import { seedFromString } from "@/tycoon/engine/foundation";
 import type { Game } from "@/tycoon/model";
@@ -5,6 +6,7 @@ import type { Game } from "@/tycoon/model";
 const calendar = BALANCE.winter;
 export type WinterNotice = { notice: number; level: "mild" | "strong" };
 export type WinterEpisode = WinterNotice & {
+  pharmacy?: PharmacyBooking;
   prepared?: { week: number; units: number; cost: number };
   units: number;
   extraCost: number;
@@ -127,6 +129,7 @@ export function restoreWinter(g: Game) {
     (g.week > winterUntil(e) ? !valid(e.closingStock!) : e.closingStock !== undefined)
   )
     delete g.winter;
+  else restorePharmacy(g);
 }
 /** Only the additional part actually paid, net of simultaneous general price increases. */
 export function countPurchase(g: Game, units: number, extra: number) {
@@ -153,7 +156,7 @@ export function closeWinterWeek(g: Game, previous: Game) {
   }
   if (g.week < prices || g.week >= close) return;
   for (const p of g.products) {
-    if (p.indication !== "Respiratorio" && p.indication !== "Infezioni") continue;
+    if (!seasonalProduct(p)) continue;
     const sale = p.lastSale;
     if (sale?.week !== g.week) continue;
     e.productWeeks++;

@@ -13,6 +13,7 @@ import {
 } from "@/tycoon/model";
 import {
   FORECAST_WEEKS,
+  marketCoverage,
   reportResult,
   type MarketReport,
   type Scenario,
@@ -95,10 +96,7 @@ function Outlook({
   const result = reportResult(report, price);
   const row = report.rows.find((r) => r.price === price) ?? result.row;
   const elapsed = report.observations.length;
-  const remaining = row.weeks.slice(elapsed);
-  const low = remaining.reduce((s, w) => s + w.low, 0),
-    high = remaining.reduce((s, w) => s + w.high, 0);
-  const stock = product.stock ?? 0;
+  const { stock, low, high, pickup, gap } = marketCoverage(game, product, report, row);
   const same = row.price === result.row.price;
   const canApply = row.price <= 160 && product.price !== row.price && !result.complete;
   const block = marketStudyBlock(game, product.id);
@@ -143,18 +141,32 @@ function Outlook({
       {!result.complete && (
         <>
           <p className="ms-cover" data-testid="market-cover">
-            {product.productionMode === "outsource" ? (
-              "Il partner copre le richieste."
-            ) : (
+            {gap ? (
               <>
                 <b>{stock} in magazzino</b> · {interval(low, high)} richieste{" "}
                 {elapsed ? "ancora previste" : "previste"} al {row.price}%.{" "}
-                {stock >= high
+                {pickup && (
+                  <b>
+                    Per le farmacie servono altre {pickup.units} confezioni a S{pickup.week}.{" "}
+                  </b>
+                )}
+                {gap.high === 0
                   ? "Le scorte dovrebbero bastare."
-                  : stock < low
-                    ? `Senza rifornimenti mancano almeno ${low - stock} unità nella stima.`
-                    : `Potrebbero mancare ${high - stock} unità.`}
+                  : gap.low > 0
+                    ? `Senza rifornimenti mancano almeno ${gap.low} unità nella stima.`
+                    : `Potrebbero mancare ${gap.high} unità.`}
               </>
+            ) : pickup ? (
+              <>
+                Il partner copre le vendite ordinarie. Hai {stock} in magazzino. Per le farmacie
+                devono restare{" "}
+                <b>
+                  {pickup.units} confezioni dopo le vendite di S{pickup.week}
+                </b>
+                .
+              </>
+            ) : (
+              "Il partner copre le richieste."
             )}
           </p>
           {row.price > productPriceLimit(game, product) && (

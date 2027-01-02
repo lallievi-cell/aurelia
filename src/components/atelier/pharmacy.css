@@ -1,0 +1,167 @@
+.pharmacy-box {
+  border: 1px solid #b3d0cc;
+  background: #fffdf6;
+  overflow: hidden;
+  border-radius: 15px;
+  box-shadow: 0 2px 0 #b3d0cc;
+}
+.pharmacy-box .pharmacy-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  color: white;
+  width: 100%;
+  background: linear-gradient(110deg, #105e63, #1e7774);
+  padding: 12px 13px;
+  margin: 0;
+  border-radius: 0;
+  font-weight: 900;
+  line-height: 1.22;
+  border-top: 6px solid transparent;
+  border-image: repeating-linear-gradient(90deg, #ffc65b 0 14px, #fff6d4 14px 28px) 6;
+}
+.pharmacy-heading svg,
+.pharmacy-stop svg {
+  flex: none;
+}
+.pharmacy-heading span {
+  flex: 1;
+}
+.pharmacy-heading small {
+  display: block;
+  font-size: 12px;
+  color: #ffebbb;
+  padding-top: 3px;
+}
+.pharmacy-heading[aria-expanded="true"] svg:last-child {
+  transform: rotate(180deg);
+}
+.pharmacy-body {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.pharmacy-product {
+  display: grid;
+  font-size: 12px;
+  font-weight: 800;
+  gap: 2px;
+}
+.pharmacy-product select {
+  font-weight: 800;
+  border-radius: 9px;
+  min-height: 44px;
+  background: white;
+  border: 1px solid #9cb3b9;
+  min-width: 0;
+  width: 100%;
+  font-size: 14px;
+  color: #153948;
+  padding-inline: 7px;
+}
+.pharmacy-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.pharmacy-choices button {
+  border: 2px solid #cfdddd;
+  color: #244b5a;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  padding: 9px 6px;
+  background: white;
+  gap: 4px;
+  margin: 0;
+}
+.pharmacy-choices button[aria-pressed="true"] {
+  background: #d9f3ed;
+  border-color: #087361;
+  color: #03493e;
+  box-shadow: inset 0 -3px #087361;
+}
+.pharmacy-choices strong {
+  font-size: 14px;
+  line-height: 1.1;
+}
+.pharmacy-choices span,
+.pharmacy-choices small {
+  font-size: 12px;
+  font-weight: 700;
+}
+.pharmacy-choices small {
+  font-weight: 900;
+  border-top: 1px solid #10334435;
+  padding-top: 6px;
+  margin-top: auto;
+}
+.pharmacy-eval {
+  padding: 9px 10px;
+  background: #f9edd4;
+  border-radius: 10px;
+  color: #6e430a;
+}
+.pharmacy-box .pharmacy-sign {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+}
+.pharmacy-box .pharmacy-close {
+  color: #125164;
+  background: #e4f2f3;
+  margin: 0;
+}
+.pharmacy-body p {
+  margin: 2px 0;
+}
+.pharmacy-stop {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px dashed #bfcbcd;
+  padding: 6px 0;
+  font-size: 13px;
+  color: #265270;
+}
+.pharmacy-stop span {
+  flex: 1;
+  text-align: right;
+  font-weight: 850;
+}
+.pharmacy-stop small {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+}
+.pharmacy-stop[data-result="miss"] {
+  color: #93351f;
+}
+.pharmacy-stop[data-result="paid"] {
+  color: #006556;
+}
+.winter-card .pharmacy-warning,
+.winter-card .cash-warning,
+p.cash-warning {
+  background: #ffebdf;
+  border-left: 3px solid #c25936;
+  color: #782e13;
+  padding: 8px 9px;
+  border-radius: 6px;
+}
+@media (max-width: 350px) {
+  .pharmacy-body {
+    padding: 9px;
+  }
+  .pharmacy-choices button {
+    padding: 8px 5px;
+  }
+  .pharmacy-choices span,
+  .pharmacy-choices small {
+    font-size: 11px;
+  }
+}

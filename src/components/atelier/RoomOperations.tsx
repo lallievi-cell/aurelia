@@ -1,3 +1,4 @@
+import {CashWarning} from "./CashWarning";
 import {VerificationPanel} from "./VerificationPanel";
 import {LineSelector} from "./LineSelector";
 import {AutomationPanel,AutomationLink} from "./AutomationPanel";
@@ -80,6 +81,7 @@ function Stock({game,room,apply,visit,initialStock}:Props){
       detail:"Consegna immediata · "+game[key]+" → "+(game[key]+units)+" su "+capOf(game,key)+"."+(clash?" "+risk:""),
       commit:()=>{const next=orderMat(game,key,units);if(typeof next!=="string")setDesired(null);apply(next);}})}>Subito · {money(cost)}</button>
    </div>:<p className="course-warning">{cold&&capOf(game,key)===0?"Serve un Freezer alimentato":space===0?"Capacità esaurita":"Scorte oltre la capacità"} · {MAT_LABEL[key]}</p>}
+  {key==="api"&&game.winter&&units>0&&<CashWarning game={game} cost={cost}/>}
   {units>0&&game.cash<cost&&<p className="course-warning">Mancano {money(cost-game.cash)} per l’acquisto.</p>}
   <button type="button" role="switch" className="stock-auto" data-testid="stock-auto" aria-checked={game.autoBuy} onClick={()=>apply(setAutoBuy(game,!game.autoBuy))}>
     <span>Riordino automatico<small>Per tutto il campus</small></span><b>{game.autoBuy?"Attivo":"Spento"}</b><i aria-hidden/>

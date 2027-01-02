@@ -274,6 +274,7 @@ import "./contractBoard.css";
 import "./atelier/clientPromise.css";
 import { ClientDirectory, type ClientVisit } from "./atelier/clientVisit";
 import { WinterButton, WinterPanel } from "./atelier/WinterPanel";
+import { pharmacyNews } from "@/tycoon/engine/pharmacy";
 import { winterNews } from "@/tycoon/engine/winter";
 import { NaraNote, InvitationTerms, WaitingTime } from "./atelier/Nara";
 import { ClientLoad, ReleaseReservation } from "./atelier/Portfolio";
@@ -503,8 +504,10 @@ export function AureliaGame() {
       const tone=ticker.tone==="bad"?"warning":ticker.tone==="good"?"success":"info";
       feed.post({week,message:ticker.text,tone,kind:"radio"},quiet||!!newest||!!receipt||partnership);
     }
+    const collection=pharmacyNews(game);
+    if(collection)feed.post({week,message:collection.title,detail:collection.detail,tone:collection.tone,kind:"general"},quiet||!!first||!!receipt||!!newest||partnership);
     const bulletin=winterNews(game);
-    if(bulletin)feed.post({week,message:bulletin.title,detail:bulletin.detail,tone:"info",kind:"general"},quiet||!!first||!!receipt||!!newest||partnership);
+    if(bulletin)feed.post({week,message:bulletin.title,detail:bulletin.detail,tone:"info",kind:"general"},quiet||!!collection||!!first||!!receipt||!!newest||partnership);
     const finished=previous.adoption?.queue[0]?.id;
     if(finished&&game.tech.includes(finished)){
       const following=game.adoption?.queue[0]?.id;

@@ -10,6 +10,14 @@ La [roadmap v3.2](ROADMAP_GAMEPLAY_V32.md) governa l’ordine. Le seguenti sono 
 4. I concorrenti attivi seguono intenti riconoscibili e capacità limitate. Il ritiro di un rivale interrompe le pressioni future. Il Diario conserva i fatti passati. La Gazzetta e la Radio derivano dai risultati e non fanno avanzare il gioco.
 5. Le persone e gli spazi mostrano l’effetto delle scelte. Un giocatore può arrivare alla prima stella senza aprire un profilo, leggere il giornale, microgestire le relazioni o conoscere il settore. Gli approfondimenti offrono scelte ulteriori. La storia nasce da una decisione, da un vincolo e dalla possibilità di reagire.
 
+## WORLD.4b · Il giro delle farmacie
+
+Dopo il lancio di un prodotto per Respiratorio o Infezioni, apri Contratti → Offerte → Inverno in Riviera. Le farmacie delle Isole, di Valchiara e della Riviera si alternano. Puoi prenotare un mezzo grande o due piccoli per un solo prodotto fabbricato in casa. Puoi anche rinunciare senza conseguenze. Confronta costo, incasso massimo, date e scorte stimate al ritmo attuale. Il trasporto si paga subito e non è rimborsabile.
+
+La linea riceve richieste di rifornimento temporanee. Conservi la tua soglia per il ritorno alla normalità. Le vendite abituali passano prima. Se restano abbastanza confezioni per il ritiro, le farmacie le prendono e pagano subito. Se ne manca anche una, il carico resta a te. Il secondo giro rimane valido anche se il primo è saltato. Il terzista aiuta nelle vendite e non fornisce scorte per questo impegno. R7 segnala il carico separatamente.
+
+Puoi confrontare incassi e trasporto nel [resoconto](implementation/WORLD.4b.md). Per valutare il guadagno considera anche materiali, lavoro e ordini ai quali hai rinunciato. Prima di comprare materiale base o prenotare un viaggio, una cassa residua sotto due settimane di costi fissi fa apparire un avviso. La decisione resta tua.
+
 ## WORLD.4a · L’inverno della Riviera
 
 **Quanto mi conviene comprare prima del rincaro?** Dopo la prima consegna e in presenza di un mercato locale, ogni anno a S38 arriva un avviso. Per cinque settimane puoi acquistare fino a sei unità di materiale base in un solo gesto. È merce ordinaria. Il prossimo lotto può consumarla subito. Aspettare tiene liberi denaro e spazio. Gli acquisti ordinari rimangono disponibili.
