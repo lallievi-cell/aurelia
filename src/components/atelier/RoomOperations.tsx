@@ -28,7 +28,8 @@ function Stock({game,room,apply,visit,initialStock}:Props){
  const [key,choose]=useState<Material>(initialStock&&materials.includes(initialStock.key)?initialStock.key:materials[0]!);
  const [source]=useState(initialStock);
  const line=game.rooms.find(r=>r.id===source?.lineId);
- const job=game.jobs.find(j=>j.id===source?.jobId&&j.roomId===line?.id&&j.status==="active");
+ const active=game.jobs.find(j=>j.roomId===line?.id&&j.status==="active");
+ const job=active?.id===source?.jobId?active:active?.materialsReserved&&active.handoff?.jobId===source?.jobId?game.jobs.find(j=>j.id===source?.jobId):undefined;
  const lot=job?lotRequirements(game,job):null;
  const requested=lot?.materials.find(m=>m.key===key&&key===source?.key);
  const [desired,setDesired]=useState<number|null>(null);

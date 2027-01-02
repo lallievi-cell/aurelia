@@ -1,4 +1,4 @@
-import {contractForecast,latePenaltyFor,renewalQuote,deskLines,orderedQueue,previewLineTurn,materialReadiness,productionQueuePlan,releaseReady,reservedRenewal,type Game,type Job} from "@/tycoon/model";
+import {lineSwitchSource,contractForecast,latePenaltyFor,renewalQuote,deskLines,orderedQueue,previewLineTurn,materialReadiness,productionQueuePlan,releaseReady,reservedRenewal,type Game,type Job} from "@/tycoon/model";
 
 export function dispatchDesk(game:Game,turn=previewLineTurn(game)){
  const queue=orderedQueue(game);
@@ -14,21 +14,23 @@ export function dispatchDesk(game:Game,turn=previewLineTurn(game)){
    const running=active.find(j=>j.roomId===line.id);
    const next=queue.find(j=>starts.get(j.id)===line.id);
    // Longer-term workload can include orders that cannot start this turn.
-   const planned=queue.filter(j=>(j.prefer??plan.assignments[j.id])===line.id);
+   const planned=queue.filter(j=>(lineSwitchSource(game,j.id)?.roomId??j.prefer??plan.assignments[j.id])===line.id);
+   if(running?.handoff)planned.sort((a,b)=>Number(b.id===running.handoff!.jobId)-Number(a.id===running.handoff!.jobId));
    const load=plan.loads.get(line.id);
    return {...(compatible[0]?.option??line),tiers:compatible.map(x=>x.tier),running,next,planned,
      load:qc&&load!==undefined&&Number.isFinite(load)?load:null};
  });
  const cards=queue.map(job=>{
    const assigned=starts.get(job.id);
-   const target=assigned??job.prefer??plan.assignments[job.id];
+   const source=lineSwitchSource(game,job.id);
+   const target=source?.roomId??assigned??job.prefer??plan.assignments[job.id];
    const options=lines.filter(l=>l.tiers.includes(job.tier)&&(!job.prefer||job.prefer===l.id));
    const line=options.find(l=>l.id===target)??options.find(l=>l.operational)??options[0];
    const ahead=!assigned&&line?.operational?(line.running??line.next):undefined;
    const material=turn.materials.get(job.id)??materialReadiness(game,job);
    const working=turn.working.has(job.id);
-   const priority=reservedRenewal(job)?"Linea riservata al rinnovo":job.prefer?"Solo questa linea":"Scelta automatica";
-   const reason=assigned?(!material.ready?material.detail:working?"Parte questa settimana":"Linea assegnata, lavoro in attesa"):
+   const priority=source?"Cambio programmato":reservedRenewal(job)?"Linea riservata al rinnovo":job.prefer?"Solo questa linea":"Scelta automatica";
+   const reason=source?"Dopo il lotto di "+source.client:assigned?(!material.ready?material.detail:working?"Parte questa settimana":"Linea assegnata, lavoro in attesa"):
      !line?job.prefer?"La linea scelta non è adatta. Cambia linea.":"Prepara una linea adatta a questo ordine.":!line.operational?line.why:
      ahead?precedence(ahead,job):"Attende una linea libera";
    return {job,priority,assigned,line,reason,ahead,material,working};
@@ -46,7 +48,7 @@ function precedence(first:Job,waiting:Job){
 /** Show changes in work and resource availability even when assignments stay put. */
 export function previewDispatch(game:Game,desk:ReturnType<typeof dispatchDesk>,id:string,roomId:string|null){
  const chosen=desk.cards.find(c=>c.job.id===id);
- if(!chosen||reservedRenewal(chosen.job))return null;
+ if(!chosen||reservedRenewal(chosen.job)||lineSwitchSource(game,id))return null;
  if(roomId&&!desk.lines.some(l=>l.id===roomId&&l.tiers.includes(chosen.job.tier)))return null;
  const jobs=game.jobs.map(j=>j.id===id?{...j,prefer:roomId}:j);
  const turn=previewLineTurn({...game,jobs});

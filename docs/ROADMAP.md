@@ -30,7 +30,9 @@
 
 **[ECO.1c · La terza stella](implementation/ECO.1c.md)** · Una settimana dura 12, 6 o 3 secondi. Dopo la seconda stella di Crescita scegli fra più clienti e ordini ripetuti. La squadra può attivare subito due migliorie intermedie a settimana. [Prove su campagna e investimenti](implementation/eco1c/investimenti.json).
 
-**Prossimo passaggio · M5b.2, prima la scelta della linea.** Riprovare sugli stessi 20 mercati la linea pilota contro il laboratorio, confrontando anche il tempo alla stessa consegna. Prima di aggiungere P3 e P4 misurare quanto valgono supervisione, interventi risparmiati e cambio commessa a fine lotto. [Criteri e casi aperti](ROADMAP_GAMEPLAY_V32.md#eco1--il-costo-di-cambiare-strada).
+**[M5b.2a · Chi passa dopo questo lotto?](implementation/M5b.2a.md)** · Contratti → Linee. Due date stimate, una precedenza facoltativa e un quarto del primo turno per cambiare ordine. Su venti urgenze le coppie di ordini entrambe puntuali salgono da 1 a 11. Anticipare tutti gli ordini ordinari fa peggio.
+
+**Prossimo passaggio · M5b.2b, P3.** Il [vantaggio del laboratorio](implementation/m5b2a/economia.json) a S260 dipende soprattutto da quanto anticipa i potenziamenti. Provare una sola linea supervisionata con i costi completi e con il medesimo calendario degli acquisti. Verificare anche un percorso competitivo senza laboratorio anticipato. Il selettore P4 deve giustificarsi su cambi ripetuti. [Criteri e casi aperti](ROADMAP_GAMEPLAY_V32.md#eco1--il-costo-di-cambiare-strada).
 
 **Catalogo attivo** · [51 tecnologie, 31 stanze, 102 attrezzature](CONTENT_INVENTORY.md), tre scenari da tre stelle e Sandbox. Il test tecnico a 75 nodi misura la capacità dell’albero. I 24 sblocchi e le 7 stanze restanti sono ancora da sviluppare.
 

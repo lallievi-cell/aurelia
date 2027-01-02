@@ -1,0 +1,1177 @@
+{
+  "method": [
+    "Venti mercati ECO.1c, cinque per combinazione di indirizzo e difficoltà. Due posizioni per mercato, seconda commessa ordinaria oppure urgente. Le due posizioni non condividono necessariamente la settimana, i clienti o lo stato della linea. Confrontare le condotte all’interno di ciascuna posizione.",
+    "Partenza con magazzino, pilota, controlli e filtro dopo il primo incasso. Una sola linea, nessun ampliamento fra condotte. Fino a S46 scegliere l’ordine più lungo e poi il più pagato. Conservare la prima coppia idonea privilegiando almeno tre lotti residui di A e poi una scadenza di B anteriore ad A. Nessun risultato futuro è usato nella selezione.",
+    "A è attivo, B in coda. Stessi ordini firmati, personale, strumenti, settimana, stato casuale e liquidità a inizio confronto. Avanzare per 12 settimane anche a ordini esauriti, rispondere agli eventi al costo minimo, senza nuovi contratti. Gli incassi del tempo liberato non sono stimati. I risultati successivi possono cambiare gli eventi.",
+    "Finish completa A. Swap chiede sempre il cambio alla prima consegna. Manual lo chiede se B scade prima di A e il piano di chiusura di B raggiunge o supera la sua scadenza. Il fermo è il 25% del primo turno produttivo disponibile. Una sola decisione per coppia.",
+    "Prototipi solo nello script. Watch completa A con P3 simulato. Select applica il criterio di Manual con P4 simulato, fermo del 10%. Both abbina le due ipotesi. L’effetto del selettore qui è una prova sulla linea pilota, da verificare nell’Impianto GMP cui è destinato.",
+    "P3 moltiplica per 1,15 il ritmo delle sole fasi produttive dei due ordini se la linea è operativa e resta almeno 1 kW libero. Nessun effetto sui controlli. Simula la disponibilità del segnale, senza inserire edifici, addetti, carichi elettrici o modifiche ai salvataggi. Con soglia di 2 kW il caso di esempio torna identico alle due condotte senza P3.",
+    "Study ripete fuori campione il caso demo 227 Sintesi Standard a S17 con e senza prestito di 300.000 €. Gli interessi sono quelli del motore. I prezzi teorici P3 e P4 di 125.000 e 175.000 € di sola ricerca restano fuori dal motore. PaidBackAgainstManual conta i casi in cui il vantaggio finale di cassa netta rispetto a Manual coprirebbe quel prezzo, senza stanza, macchine, stipendi o altro. Nessun extrapolamento sul lungo periodo.",
+    "Riepilogo contro Finish salvo i confronti espliciti con Manual. FreedWeeks è la somma delle settimane anticipate al completamento di entrambe le commesse, solo dove entrambe le condotte le chiudono. Pending e late contano ordini. BetterService e worseService contano coppie con più o meno ordini puntuali. Commands conta solo i cambi richiesti a mano, esclusa l’impostazione della politica ipotetica.",
+    "A, B e cleared riportano settimane assolute di completamento, null se non concluso. Setup è il tempo di fermo effettivo in settimane di linea. Boosted conta turni produttivi con P3. Idle conta turni senza lavoro su alcuna fase a ordini presenti. WalkingSteps e supplySteps contano i passi del personale e i percorsi di fornitura. QcTime è il tempo di trasferimento ai controlli riportato dal motore.",
+    "Net è ricavo operativo meno spese di gestione sulle dodici settimane. Free è cassa meno debito, floor il minimo osservato a inizio e a fine settimana. MedianDelta confronta Free con Finish. Prezzi e importi in euro."
+  ],
+  "orderFields": ["job", "client", "remaining", "due", "pay"],
+  "fields": [
+    "a",
+    "b",
+    "cleared",
+    "lots",
+    "late",
+    "pending",
+    "scrapped",
+    "commands",
+    "changes",
+    "setup",
+    "boosted",
+    "idle",
+    "walkingSteps",
+    "supplySteps",
+    "qcTime",
+    "penalty",
+    "interest",
+    "net",
+    "cash",
+    "debt",
+    "free",
+    "floor"
+  ],
+  "summary": {
+    "ordinary": {
+      "finish": {
+        "pairs": 20,
+        "onTime": 36,
+        "pending": 0,
+        "late": 4,
+        "onTimeBoth": 16,
+        "betterService": 0,
+        "worseService": 0,
+        "completedPairs": 20,
+        "freedWeeks": 0,
+        "faster": 0,
+        "slower": 0,
+        "commands": 0,
+        "changes": 0,
+        "setup": 0,
+        "boosted": 0,
+        "idle": 2,
+        "penalties": 400000,
+        "winCash": 0,
+        "loseCash": 0,
+        "medianDelta": 0
+      },
+      "swap": {
+        "pairs": 20,
+        "onTime": 35,
+        "pending": 0,
+        "late": 5,
+        "onTimeBoth": 15,
+        "betterService": 2,
+        "worseService": 3,
+        "completedPairs": 20,
+        "freedWeeks": -2,
+        "faster": 1,
+        "slower": 4,
+        "commands": 20,
+        "changes": 20,
+        "setup": 5,
+        "boosted": 0,
+        "idle": 0,
+        "penalties": 687990,
+        "winCash": 3,
+        "loseCash": 11,
+        "medianDelta": -15690
+      },
+      "manual": {
+        "pairs": 20,
+        "onTime": 36,
+        "pending": 0,
+        "late": 4,
+        "onTimeBoth": 16,
+        "betterService": 0,
+        "worseService": 0,
+        "completedPairs": 20,
+        "freedWeeks": 0,
+        "faster": 0,
+        "slower": 0,
+        "commands": 0,
+        "changes": 0,
+        "setup": 0,
+        "boosted": 0,
+        "idle": 2,
+        "penalties": 400000,
+        "winCash": 0,
+        "loseCash": 0,
+        "medianDelta": 0
+      },
+      "watch": {
+        "pairs": 20,
+        "onTime": 39,
+        "pending": 0,
+        "late": 1,
+        "onTimeBoth": 19,
+        "betterService": 3,
+        "worseService": 0,
+        "completedPairs": 20,
+        "freedWeeks": 24,
+        "faster": 19,
+        "slower": 0,
+        "commands": 0,
+        "changes": 0,
+        "setup": 0,
+        "boosted": 119,
+        "idle": 4,
+        "penalties": 400000,
+        "winCash": 4,
+        "loseCash": 7,
+        "medianDelta": 0,
+        "price": 125000,
+        "minGainOverManual": -80000,
+        "maxGainOverManual": 80000,
+        "paidBackAgainstManual": 0
+      },
+      "select": {
+        "pairs": 20,
+        "onTime": 36,
+        "pending": 0,
+        "late": 4,
+        "onTimeBoth": 16,
+        "betterService": 0,
+        "worseService": 0,
+        "completedPairs": 20,
+        "freedWeeks": 0,
+        "faster": 0,
+        "slower": 0,
+        "commands": 0,
+        "changes": 0,
+        "setup": 0,
+        "boosted": 0,
+        "idle": 2,
+        "penalties": 400000,
+        "winCash": 0,
+        "loseCash": 0,
+        "medianDelta": 0,
+        "price": 175000,
+        "minGainOverManual": 0,
+        "maxGainOverManual": 0,
+        "paidBackAgainstManual": 0
+      },
+      "both": {
+        "pairs": 20,
+        "onTime": 39,
+        "pending": 0,
+        "late": 1,
+        "onTimeBoth": 19,
+        "betterService": 3,
+        "worseService": 0,
+        "completedPairs": 20,
+        "freedWeeks": 24,
+        "faster": 19,
+        "slower": 0,
+        "commands": 0,
+        "changes": 0,
+        "setup": 0,
+        "boosted": 119,
+        "idle": 4,
+        "penalties": 400000,
+        "winCash": 4,
+        "loseCash": 7,
+        "medianDelta": 0,
+        "price": 300000,
+        "minGainOverManual": -80000,
+        "maxGainOverManual": 80000,
+        "paidBackAgainstManual": 0
+      }
+    },
+    "rush": {
+      "finish": {
+        "pairs": 20,
+        "onTime": 21,
+        "pending": 0,
+        "late": 19,
+        "onTimeBoth": 1,
+        "betterService": 0,
+        "worseService": 0,
+        "completedPairs": 20,
+        "freedWeeks": 0,
+        "faster": 0,
+        "slower": 0,
+        "commands": 0,
+        "changes": 0,
+        "setup": 0,
+        "boosted": 0,
+        "idle": 2,
+        "penalties": 970160,
+        "winCash": 0,
+        "loseCash": 0,
+        "medianDelta": 0
+      },
+      "swap": {
+        "pairs": 20,
+        "onTime": 30,
+        "pending": 0,
+        "late": 10,
+        "onTimeBoth": 11,
+        "betterService": 10,
+        "worseService": 1,
+        "completedPairs": 20,
+        "freedWeeks": -2,
+        "faster": 1,
+        "slower": 3,
+        "commands": 20,
+        "changes": 20,
+        "setup": 5,
+        "boosted": 0,
+        "idle": 0,
+        "penalties": 590839,
+        "winCash": 12,
+        "loseCash": 4,
+        "medianDelta": 15812.5
+      },
+      "manual": {
+        "pairs": 20,
+        "onTime": 30,
+        "pending": 0,
+        "late": 10,
+        "onTimeBoth": 11,
+        "betterService": 10,
+        "worseService": 1,
+        "completedPairs": 20,
+        "freedWeeks": -2,
+        "faster": 1,
+        "slower": 3,
+        "commands": 20,
+        "changes": 20,
+        "setup": 5,
+        "boosted": 0,
+        "idle": 0,
+        "penalties": 590839,
+        "winCash": 12,
+        "loseCash": 4,
+        "medianDelta": 15812.5
+      },
+      "watch": {
+        "pairs": 20,
+        "onTime": 28,
+        "pending": 0,
+        "late": 12,
+        "onTimeBoth": 8,
+        "betterService": 7,
+        "worseService": 0,
+        "completedPairs": 20,
+        "freedWeeks": 17,
+        "faster": 16,
+        "slower": 0,
+        "commands": 0,
+        "changes": 0,
+        "setup": 0,
+        "boosted": 82,
+        "idle": 2,
+        "penalties": 782784,
+        "winCash": 7,
+        "loseCash": 3,
+        "medianDelta": 0,
+        "price": 125000,
+        "minGainOverManual": -126037,
+        "maxGainOverManual": 190000,
+        "paidBackAgainstManual": 1
+      },
+      "select": {
+        "pairs": 20,
+        "onTime": 30,
+        "pending": 0,
+        "late": 10,
+        "onTimeBoth": 11,
+        "betterService": 10,
+        "worseService": 1,
+        "completedPairs": 20,
+        "freedWeeks": -1,
+        "faster": 1,
+        "slower": 2,
+        "commands": 0,
+        "changes": 20,
+        "setup": 2,
+        "boosted": 0,
+        "idle": 0,
+        "penalties": 590839,
+        "winCash": 12,
+        "loseCash": 4,
+        "medianDelta": 15552,
+        "price": 175000,
+        "minGainOverManual": -521,
+        "maxGainOverManual": 0,
+        "paidBackAgainstManual": 0
+      },
+      "both": {
+        "pairs": 20,
+        "onTime": 30,
+        "pending": 0,
+        "late": 10,
+        "onTimeBoth": 11,
+        "betterService": 10,
+        "worseService": 1,
+        "completedPairs": 20,
+        "freedWeeks": 0,
+        "faster": 1,
+        "slower": 2,
+        "commands": 0,
+        "changes": 20,
+        "setup": 2,
+        "boosted": 99,
+        "idle": 0,
+        "penalties": 590839,
+        "winCash": 12,
+        "loseCash": 4,
+        "medianDelta": 15552,
+        "price": 300000,
+        "minGainOverManual": -521,
+        "maxGainOverManual": 0,
+        "paidBackAgainstManual": 0
+      }
+    }
+  },
+  "study": [
+    {
+      "market": 227,
+      "focus": "sintesi",
+      "difficulty": "standard",
+      "week": 17,
+      "rush": true,
+      "cash": 2439954,
+      "orders": [
+        ["o24", "nara", 3, 28, 403414],
+        ["o25", "lumen", 1, 22, 172795]
+      ],
+      "results": {
+        "finish": [23, 25, 25, 4, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 34559, 0, -191874, 2248080, 0, 2248080, 2248080],
+        "swap": [25, 20, 25, 4, 0, 0, 1, 1, 1, 0.25, 0, 0, 0, 0, 0, 0, 0, -158645, 2281309, 0, 2281309, 2281309],
+        "manual": [25, 20, 25, 4, 0, 0, 1, 1, 1, 0.25, 0, 0, 0, 0, 0, 0, 0, -158645, 2281309, 0, 2281309, 2281309],
+        "watch": [22, 24, 24, 4, 1, 0, 1, 0, 0, 0, 6, 0, 0, 0, 0, 34559, 0, -191874, 2248080, 0, 2248080, 2248080],
+        "select": [25, 20, 25, 4, 0, 0, 1, 0, 1, 0.1, 0, 0, 0, 0, 0, 0, 0, -158645, 2281309, 0, 2281309, 2281309],
+        "both": [25, 20, 25, 4, 0, 0, 1, 0, 1, 0.1, 7, 0, 0, 0, 0, 0, 0, -158645, 2281309, 0, 2281309, 2281309]
+      }
+    },
+    {
+      "market": 227,
+      "focus": "sintesi",
+      "difficulty": "standard",
+      "week": 17,
+      "rush": true,
+      "cash": 2739954,
+      "orders": [
+        ["o24", "nara", 3, 28, 403414],
+        ["o25", "lumen", 1, 22, 172795]
+      ],
+      "results": {
+        "finish": [23, 25, 25, 4, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 34559, 3213, -195087, 2544867, 300000, 2244867, 2244867],
+        "swap": [25, 20, 25, 4, 0, 0, 1, 1, 1, 0.25, 0, 0, 0, 0, 0, 0, 2993, -161638, 2578316, 300000, 2278316, 2278316],
+        "manual": [25, 20, 25, 4, 0, 0, 1, 1, 1, 0.25, 0, 0, 0, 0, 0, 0, 2993, -161638, 2578316, 300000, 2278316, 2278316],
+        "watch": [22, 24, 24, 4, 1, 0, 1, 0, 0, 0, 6, 0, 0, 0, 0, 34559, 3213, -195087, 2544867, 300000, 2244867, 2244867],
+        "select": [25, 20, 25, 4, 0, 0, 1, 0, 1, 0.1, 0, 0, 0, 0, 0, 0, 2993, -161638, 2578316, 300000, 2278316, 2278316],
+        "both": [25, 20, 25, 4, 0, 0, 1, 0, 1, 0.1, 7, 0, 0, 0, 0, 0, 2993, -161638, 2578316, 300000, 2278316, 2278316]
+      }
+    }
+  ],
+  "pairs": [
+    {
+      "market": 42,
+      "focus": "sintesi",
+      "difficulty": "standard",
+      "week": 13,
+      "rush": false,
+      "cash": 2336342,
+      "orders": [
+        ["o21", "lumen", 2, 23, 271190],
+        ["o24", "quill", 2, 22, 267781]
+      ],
+      "results": {
+        "finish": [16, 20, 20, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -157349, 2178993, 0, 2178993, 2178993],
+        "swap": [20, 18, 20, 4, 0, 0, 0, 1, 1, 0.25, 0, 0, 0, 0, 0, 0, 0, -157349, 2178993, 0, 2178993, 2178993],
+        "manual": [16, 20, 20, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -157349, 2178993, 0, 2178993, 2178993],
+        "watch": [16, 19, 19, 4, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, -157349, 2178993, 0, 2178993, 2178993],
+        "select": [16, 20, 20, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -157349, 2178993, 0, 2178993, 2178993],
+        "both": [16, 19, 19, 4, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, -157349, 2178993, 0, 2178993, 2178993]
+      }
+    },
+    {
+      "market": 42,
+      "focus": "sintesi",
+      "difficulty": "standard",
+      "week": 13,
+      "rush": true,
+      "cash": 2336342,
+      "orders": [
+        ["o21", "lumen", 2, 23, 271190],
+        ["o23", "nara", 1, 17, 164954]
+      ],
+      "results": {
+        "finish": [16, 18, 18, 3, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 32991, 0, -289367, 2046975, 0, 2046975, 2046975],
+        "swap": [18, 16, 18, 3, 0, 0, 0, 1, 1, 0.25, 0, 0, 0, 0, 0, 0, 0, -256376, 2079966, 0, 2079966, 2079966],
+        "manual": [18, 16, 18, 3, 0, 0, 0, 1, 1, 0.25, 0, 0, 0, 0, 0, 0, 0, -256376, 2079966, 0, 2079966, 2079966],
+        "watch": [16, 18, 18, 3, 1, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 32991, 0, -289367, 2046975, 0, 2046975, 2046975],
+        "select": [18, 16, 18, 3, 0, 0, 0, 0, 1, 0.1, 0, 0, 0, 0, 0, 0, 0, -256376, 2079966, 0, 2079966, 2079966],
+        "both": [18, 16, 18, 3, 0, 0, 0, 0, 1, 0.1, 4, 0, 0, 0, 0, 0, 0, -256376, 2079966, 0, 2079966, 2079966]
+      }
+    },
+    {
+      "market": 79,
+      "focus": "biologici",
+      "difficulty": "sfida",
+      "week": 5,
+      "rush": false,
+      "cash": 1449093,
+      "orders": [
+        ["o16", "siena", 2, 13, 269144],
+        ["o9", "lumen", 2, 16, 267033]
+      ],
+      "results": {
+        "finish": [8, 12, 12, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -156343, 1292750, 0, 1292750, 1292750],
+        "swap": [12, 10, 12, 4, 0, 0, 0, 1, 1, 0.25, 0, 0, 0, 0, 0, 0, 0, -156343, 1292750, 0, 1292750, 1292750],
+        "manual": [8, 12, 12, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -156343, 1292750, 0, 1292750, 1292750],
+        "watch": [8, 11, 11, 4, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, -196343, 1252750, 0, 1252750, 1252750],
+        "select": [8, 12, 12, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -156343, 1292750, 0, 1292750, 1292750],
+        "both": [8, 11, 11, 4, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, -196343, 1252750, 0, 1252750, 1252750]
+      }
+    },
+    {
+      "market": 79,
+      "focus": "biologici",
+      "difficulty": "sfida",
+      "week": 21,
+      "rush": true,
+      "cash": 1741473,
+      "orders": [
+        ["o29", "siena", 2, 29, 273980],
+        ["o33", "quill", 1, 23, 164646]
+      ],
+      "results": {
+        "finish": [24, 26, 26, 3, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 44454, 0, -333836, 1407637, 0, 1407637, 1407637],
+        "swap": [26, 24, 26, 3, 1, 0, 0, 1, 1, 0.25, 0, 0, 0, 0, 0, 44454, 0, -358836, 1382637, 0, 1382637, 1382637],
+        "manual": [26, 24, 26, 3, 1, 0, 0, 1, 1, 0.25, 0, 0, 0, 0, 0, 44454, 0, -358836, 1382637, 0, 1382637, 1382637],
+        "watch": [23, 25, 25, 3, 1, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 44454, 0, -333836, 1407637, 0, 1407637, 1407637],
+        "select": [26, 24, 26, 3, 1, 0, 0, 0, 1, 0.1, 0, 0, 0, 0, 0, 44454, 0, -358836, 1382637, 0, 1382637, 1382637],
+        "both": [26, 24, 26, 3, 1, 0, 0, 0, 1, 0.1, 4, 0, 0, 0, 0, 44454, 0, -358836, 1382637, 0, 1382637, 1382637]
+      }
+    },
+    {
+      "market": 116,
+      "focus": "biologici",
+      "difficulty": "standard",
+      "week": 36,
+      "rush": false,
+      "cash": 2410556,
+      "orders": [
+        ["o45", "lumen", 2, 46, 320811],
+        ["o40", "marrow", 2, 45, 269799]
+      ],
+      "results": {
+        "finish": [39, 43, 43, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -150018, 2260538, 0, 2260538, 2260538],
+        "swap": [43, 41, 43, 4, 0, 0, 0, 1, 1, 0.25, 0, 0, 0, 0, 0, 0, 0, -156398, 2254158, 0, 2254158, 2254158],
+        "manual": [39, 43, 43, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -150018, 2260538, 0, 2260538, 2260538],
+        "watch": [38, 41, 41, 4, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, -150018, 2235538, 0, 2235538, 2235538],
+        "select": [39, 43, 43, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -150018, 2260538, 0, 2260538, 2260538],
+        "both": [38, 41, 41, 4, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, -150018, 2235538, 0, 2235538, 2235538]
+      }
+    },
+    {
+      "market": 116,
+      "focus": "biologici",
+      "difficulty": "standard",
+      "week": 9,
+      "rush": true,
+      "cash": 2141805,
+      "orders": [
+        ["o20", "siena", 2, 18, 290377],
+        ["o19", "quill", 1, 13, 166310]
+      ],
+      "results": {
+        "finish": [12, 14, 14, 3, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 33262, 0, -269095, 2022710, 0, 2022710, 2022710],
+        "swap": [14, 12, 14, 3, 0, 0, 0, 1, 1, 0.25, 0, 0, 0, 0, 0, 0, 0, -235833, 2055972, 0, 2055972, 2055972],
+        "manual": [14, 12, 14, 3, 0, 0, 0, 1, 1, 0.25, 0, 0, 0, 0, 0, 0, 0, -235833, 2055972, 0, 2055972, 2055972],
+        "watch": [11, 13, 13, 3, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, -275833, 2015972, 0, 2015972, 2015972],
+        "select": [14, 12, 14, 3, 0, 0, 0, 0, 1, 0.1, 0, 0, 0, 0, 0, 0, 0, -235833, 2055972, 0, 2055972, 2055972],
+        "both": [14, 12, 14, 3, 0, 0, 0, 0, 1, 0.1, 4, 0, 0, 0, 0, 0, 0, -235833, 2055972, 0, 2055972, 2055972]
+      }
+    },
+    {
+      "market": 153,
+      "focus": "sintesi",
+      "difficulty": "sfida",
+      "week": 17,
+      "rush": false,
+      "cash": 1633259,
+      "orders": [
+        ["o25", "lumen", 2, 27, 273481],
+        ["o27", "siena", 2, 26, 278244]
+      ],
+      "results": {
+        "finish": [20, 24, 24, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 80000, 0, -242079, 1391180, 0, 1391180, 1391180],
+        "swap": [24, 22, 24, 4, 0, 0, 0, 1, 1, 0.25, 0, 0, 0, 0, 0, 80000, 0, -267079, 1366180, 0, 1366180, 1366180],
+        "manual": [20, 24, 24, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 80000, 0, -242079, 1391180, 0, 1391180, 1391180],
+        "watch": [19, 22, 22, 4, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 80000, 0, -242079, 1391180, 0, 1391180, 1391180],
+        "select": [20, 24, 24, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 80000, 0, -242079, 1391180, 0, 1391180, 1391180],
+        "both": [19, 22, 22, 4, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 80000, 0, -242079, 1391180, 0, 1391180, 1391180]
+      }
+    },
+    {
+      "market": 153,
+      "focus": "sintesi",
+      "difficulty": "sfida",
+      "week": 13,
+      "rush": true,
+      "cash": 1576870,
+      "orders": [
+        ["o20", "siena", 2, 22, 287229],
+        ["o24", "quill", 1, 18, 165553]
+      ],
+      "results": {
+        "finish": [16, 18, 18, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -239738, 1337132, 0, 1337132, 1337132],
+        "swap": [18, 16, 18, 3, 0, 0, 0, 1, 1, 0.25, 0, 0, 0, 0, 0, 0, 0, -239738, 1337132, 0, 1337132, 1337132],
+        "manual": [18, 16, 18, 3, 0, 0, 0, 1, 1, 0.25, 0, 0, 0, 0, 0, 0, 0, -239738, 1337132, 0, 1337132, 1337132],
+        "watch": [15, 17, 17, 3, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, -239738, 1337132, 0, 1337132, 1337132],
+        "select": [18, 16, 18, 3, 0, 0, 0, 0, 1, 0.1, 0, 0, 0, 0, 0, 0, 0, -239738, 1337132, 0, 1337132, 1337132],
+        "both": [18, 16, 18, 3, 0, 0, 0, 0, 1, 0.1, 4, 0, 0, 0, 0, 0, 0, -239738, 1337132, 0, 1337132, 1337132]
+      }
+    },
+    {
+      "market": 190,
+      "focus": "sintesi",
+      "difficulty": "standard",
+      "week": 13,
+      "rush": false,
+      "cash": 2336342,
+      "orders": [
+        ["o21", "lumen", 2, 23, 271190],
+        ["o25", "siena", 2, 22, 281852]
+      ],
+      "results": {
+        "finish": [16, 20, 20, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -143278, 2193064, 0, 2193064, 2193064],
+        "swap": [20, 18, 20, 4, 0, 0, 0, 1, 1, 0.25, 0, 0, 0, 0, 0, 0, 0, -143278, 2193064, 0, 2193064, 2193064],
+        "manual": [16, 20, 20, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -143278, 2193064, 0, 2193064, 2193064],
+        "watch": [16, 19, 19, 4, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, -183278, 2153064, 0, 2153064, 2153064],
+        "select": [16, 20, 20, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -143278, 2193064, 0, 2193064, 2193064],
+        "both": [16, 19, 19, 4, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, -183278, 2153064, 0, 2153064, 2153064]
+      }
+    },
+    {
+      "market": 190,
+      "focus": "sintesi",
+      "difficulty": "standard",
+      "week": 9,
+      "rush": true,
+      "cash": 2126805,
+      "orders": [
+        ["o20", "siena", 2, 18, 290377],
+        ["o19", "quill", 1, 13, 166310]
+      ],
+      "results": {
+        "finish": [12, 14, 14, 3, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 33262, 0, -269095, 1982710, 0, 1982710, 1982710],
+        "swap": [14, 12, 14, 3, 0, 0, 0, 1, 1, 0.25, 0, 0, 0, 0, 0, 0, 0, -235833, 2015972, 0, 2015972, 2015972],
+        "manual": [14, 12, 14, 3, 0, 0, 0, 1, 1, 0.25, 0, 0, 0, 0, 0, 0, 0, -235833, 2015972, 0, 2015972, 2015972],
+        "watch": [11, 13, 13, 3, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, -235833, 2015972, 0, 2015972, 2015972],
+        "select": [14, 12, 14, 3, 0, 0, 0, 0, 1, 0.1, 0, 0, 0, 0, 0, 0, 0, -235833, 2015972, 0, 2015972, 2015972],
+        "both": [14, 12, 14, 3, 0, 0, 0, 0, 1, 0.1, 4, 0, 0, 0, 0, 0, 0, -235833, 2015972, 0, 2015972, 2015972]
+      }
+    },
+    {
+      "market": 227,
+      "focus": "biologici",
+      "difficulty": "sfida",
+      "week": 25,
+      "rush": false,
+      "cash": 1670989,
+      "orders": [
+        ["o34", "nara", 4, 34, 600251],
+        ["o32", "marrow", 2, 34, 266413]
+      ],
+      "results": {
+        "finish": [31, 35, 35, 6, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 109304, 1930293, 0, 1930293, 1670989],
+        "swap": [35, 30, 35, 6, 1, 0, 0, 1, 1, 0.25, 0, 0, 0, 0, 0, 86823, 0, 22481, 1843470, 0, 1843470, 1670989],
+        "manual": [31, 35, 35, 6, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 109304, 1930293, 0, 1930293, 1670989],
+        "watch": [30, 33, 33, 6, 0, 0, 0, 0, 0, 0, 8, 0, 0, 0, 0, 0, 0, 69304, 1890293, 0, 1890293, 1670989],
+        "select": [31, 35, 35, 6, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 109304, 1930293, 0, 1930293, 1670989],
+        "both": [30, 33, 33, 6, 0, 0, 0, 0, 0, 0, 8, 0, 0, 0, 0, 0, 0, 69304, 1890293, 0, 1890293, 1670989]
+      }
+    },
+    {
+      "market": 227,
+      "focus": "biologici",
+      "difficulty": "sfida",
+      "week": 25,
+      "rush": true,
+      "cash": 1670989,
+      "orders": [
+        ["o34", "nara", 4, 34, 600251],
+        ["o35", "ilex", 1, 27, 168150]
+      ],
+      "results": {
+        "finish": [31, 33, 33, 5, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 45401, 0, -22760, 1798229, 0, 1798229, 1670989],
+        "swap": [33, 28, 33, 5, 1, 0, 0, 1, 1, 0.25, 0, 0, 0, 0, 0, 45401, 0, -22760, 1798229, 0, 1798229, 1670989],
+        "manual": [33, 28, 33, 5, 1, 0, 0, 1, 1, 0.25, 0, 0, 0, 0, 0, 45401, 0, -22760, 1798229, 0, 1798229, 1670989],
+        "watch": [30, 32, 32, 5, 1, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 45401, 0, -22760, 1798229, 0, 1798229, 1670989],
+        "select": [33, 28, 33, 5, 1, 0, 0, 0, 1, 0.1, 0, 0, 0, 0, 0, 45401, 0, -22760, 1798229, 0, 1798229, 1670989],
+        "both": [33, 28, 33, 5, 1, 0, 0, 0, 1, 0.1, 7, 0, 0, 0, 0, 45401, 0, -22760, 1798229, 0, 1798229, 1670989]
+      }
+    },
+    {
+      "market": 264,
+      "focus": "biologici",
+      "difficulty": "standard",
+      "week": 45,
+      "rush": false,
+      "cash": 2827395,
+      "orders": [
+        ["o53", "nara", 3, 56, 414894],
+        ["o51", "oster", 2, 54, 282985]
+      ],
+      "results": {
+        "finish": [51, 55, 55, 5, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -76753, 2970642, 0, 2970642, 2820841],
+        "swap": [56, 52, 56, 5, 0, 0, 1, 1, 1, 0.25, 0, 0, 0, 0, 0, 0, 0, -80813, 2866582, 0, 2866582, 2663789],
+        "manual": [51, 55, 55, 5, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -76753, 2970642, 0, 2970642, 2820841],
+        "watch": [50, 54, 54, 5, 0, 0, 1, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, -72693, 2974702, 0, 2974702, 2827395],
+        "select": [51, 55, 55, 5, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -76753, 2970642, 0, 2970642, 2820841],
+        "both": [50, 54, 54, 5, 0, 0, 1, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, -72693, 2974702, 0, 2974702, 2827395]
+      }
+    },
+    {
+      "market": 264,
+      "focus": "biologici",
+      "difficulty": "standard",
+      "week": 9,
+      "rush": true,
+      "cash": 2141805,
+      "orders": [
+        ["o21", "siena", 2, 18, 290377],
+        ["o19", "oster", 1, 13, 168368]
+      ],
+      "results": {
+        "finish": [12, 14, 14, 3, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 33674, 0, -267449, 2024356, 0, 2024356, 2024356],
+        "swap": [14, 12, 14, 3, 0, 0, 0, 1, 1, 0.25, 0, 0, 0, 0, 0, 0, 0, -233775, 2058030, 0, 2058030, 2058030],
+        "manual": [14, 12, 14, 3, 0, 0, 0, 1, 1, 0.25, 0, 0, 0, 0, 0, 0, 0, -233775, 2058030, 0, 2058030, 2058030],
+        "watch": [11, 13, 13, 3, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, -273775, 2018030, 0, 2018030, 2018030],
+        "select": [14, 12, 14, 3, 0, 0, 0, 0, 1, 0.1, 0, 0, 0, 0, 0, 0, 0, -233775, 2058030, 0, 2058030, 2058030],
+        "both": [14, 12, 14, 3, 0, 0, 0, 0, 1, 0.1, 4, 0, 0, 0, 0, 0, 0, -233775, 2058030, 0, 2058030, 2058030]
+      }
+    },
+    {
+      "market": 301,
+      "focus": "sintesi",
+      "difficulty": "sfida",
+      "week": 21,
+      "rush": false,
+      "cash": 1773225,
+      "orders": [
+        ["o28", "lumen", 2, 31, 274229],
+        ["o31", "siena", 2, 30, 275974]
+      ],
+      "results": {
+        "finish": [24, 28, 28, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 80000, 0, -261285, 1511940, 0, 1511940, 1511940],
+        "swap": [28, 26, 28, 4, 0, 0, 0, 1, 1, 0.25, 0, 0, 0, 0, 0, 80000, 0, -286285, 1486940, 0, 1486940, 1486940],
+        "manual": [24, 28, 28, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 80000, 0, -261285, 1511940, 0, 1511940, 1511940],
+        "watch": [23, 26, 26, 4, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 80000, 0, -261285, 1511940, 0, 1511940, 1511940],
+        "select": [24, 28, 28, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 80000, 0, -261285, 1511940, 0, 1511940, 1511940],
+        "both": [23, 26, 26, 4, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 80000, 0, -261285, 1511940, 0, 1511940, 1511940]
+      }
+    },
+    {
+      "market": 301,
+      "focus": "sintesi",
+      "difficulty": "sfida",
+      "week": 21,
+      "rush": true,
+      "cash": 1773225,
+      "orders": [
+        ["o28", "lumen", 2, 31, 274229],
+        ["o30", "quill", 1, 23, 172323]
+      ],
+      "results": {
+        "finish": [24, 26, 26, 3, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 46528, 0, -319864, 1453361, 0, 1453361, 1453361],
+        "swap": [26, 24, 26, 3, 1, 0, 0, 1, 1, 0.25, 0, 0, 0, 0, 0, 46528, 0, -344864, 1428361, 0, 1428361, 1428361],
+        "manual": [26, 24, 26, 3, 1, 0, 0, 1, 1, 0.25, 0, 0, 0, 0, 0, 46528, 0, -344864, 1428361, 0, 1428361, 1428361],
+        "watch": [23, 25, 25, 3, 1, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 46528, 0, -319864, 1453361, 0, 1453361, 1453361],
+        "select": [26, 24, 26, 3, 1, 0, 0, 0, 1, 0.1, 0, 0, 0, 0, 0, 46528, 0, -344864, 1428361, 0, 1428361, 1428361],
+        "both": [26, 24, 26, 3, 1, 0, 0, 0, 1, 0.1, 4, 0, 0, 0, 0, 46528, 0, -344864, 1428361, 0, 1428361, 1428361]
+      }
+    },
+    {
+      "market": 338,
+      "focus": "sintesi",
+      "difficulty": "standard",
+      "week": 13,
+      "rush": false,
+      "cash": 2336342,
+      "orders": [
+        ["o24", "lumen", 2, 23, 271435],
+        ["o25", "siena", 2, 22, 281852]
+      ],
+      "results": {
+        "finish": [16, 20, 20, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -143033, 2193309, 0, 2193309, 2193309],
+        "swap": [20, 18, 20, 4, 0, 0, 0, 1, 1, 0.25, 0, 0, 0, 0, 0, 0, 0, -183033, 2153309, 0, 2153309, 2153309],
+        "manual": [16, 20, 20, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -143033, 2193309, 0, 2193309, 2193309],
+        "watch": [16, 19, 19, 4, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, -183033, 2153309, 0, 2153309, 2153309],
+        "select": [16, 20, 20, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -143033, 2193309, 0, 2193309, 2193309],
+        "both": [16, 19, 19, 4, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, -183033, 2153309, 0, 2153309, 2153309]
+      }
+    },
+    {
+      "market": 338,
+      "focus": "sintesi",
+      "difficulty": "standard",
+      "week": 9,
+      "rush": true,
+      "cash": 2126805,
+      "orders": [
+        ["o21", "siena", 2, 18, 290377],
+        ["o22", "quill", 1, 11, 166760]
+      ],
+      "results": {
+        "finish": [12, 14, 14, 3, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 33352, 0, -268735, 1858070, 0, 1858070, 1858070],
+        "swap": [14, 12, 14, 3, 1, 0, 0, 1, 1, 0.25, 0, 0, 0, 0, 0, 33352, 0, -308735, 1818070, 0, 1818070, 1818070],
+        "manual": [14, 12, 14, 3, 1, 0, 0, 1, 1, 0.25, 0, 0, 0, 0, 0, 33352, 0, -308735, 1818070, 0, 1818070, 1818070],
+        "watch": [11, 13, 13, 3, 1, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 33352, 0, -268735, 2008070, 0, 2008070, 2008070],
+        "select": [14, 12, 14, 3, 1, 0, 0, 0, 1, 0.1, 0, 0, 0, 0, 0, 33352, 0, -308735, 1818070, 0, 1818070, 1818070],
+        "both": [14, 12, 14, 3, 1, 0, 0, 0, 1, 0.1, 4, 0, 0, 0, 0, 33352, 0, -308735, 1818070, 0, 1818070, 1818070]
+      }
+    },
+    {
+      "market": 375,
+      "focus": "biologici",
+      "difficulty": "sfida",
+      "week": 24,
+      "rush": false,
+      "cash": 1778146,
+      "orders": [
+        ["o32", "lumen", 2, 34, 270939],
+        ["o29", "nara", 2, 33, 262492]
+      ],
+      "results": {
+        "finish": [27, 31, 31, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -243680, 1684466, 0, 1684466, 1684466],
+        "swap": [31, 29, 31, 4, 0, 0, 0, 1, 1, 0.25, 0, 0, 0, 0, 0, 0, 0, -199620, 1728526, 0, 1728526, 1728526],
+        "manual": [27, 31, 31, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -243680, 1684466, 0, 1684466, 1684466],
+        "watch": [26, 29, 29, 4, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, -203680, 1724466, 0, 1724466, 1724466],
+        "select": [27, 31, 31, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -243680, 1684466, 0, 1684466, 1684466],
+        "both": [26, 29, 29, 4, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, -203680, 1724466, 0, 1724466, 1724466]
+      }
+    },
+    {
+      "market": 375,
+      "focus": "biologici",
+      "difficulty": "sfida",
+      "week": 9,
+      "rush": true,
+      "cash": 1487397,
+      "orders": [
+        ["o20", "siena", 2, 18, 287229],
+        ["o21", "lumen", 1, 11, 167656]
+      ],
+      "results": {
+        "finish": [12, 14, 14, 3, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 45267, 0, -282902, 1204495, 0, 1204495, 1204495],
+        "swap": [14, 12, 14, 3, 1, 0, 0, 1, 1, 0.25, 0, 0, 0, 0, 0, 45267, 0, -282902, 1204495, 0, 1204495, 1204495],
+        "manual": [14, 12, 14, 3, 1, 0, 0, 1, 1, 0.25, 0, 0, 0, 0, 0, 45267, 0, -282902, 1204495, 0, 1204495, 1204495],
+        "watch": [11, 13, 13, 3, 1, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 45267, 0, -282902, 1204495, 0, 1204495, 1204495],
+        "select": [14, 12, 14, 3, 1, 0, 0, 0, 1, 0.1, 0, 0, 0, 0, 0, 45267, 0, -282902, 1204495, 0, 1204495, 1204495],
+        "both": [14, 12, 14, 3, 1, 0, 0, 0, 1, 0.1, 4, 0, 0, 0, 0, 45267, 0, -282902, 1204495, 0, 1204495, 1204495]
+      }
+    },
+    {
+      "market": 412,
+      "focus": "biologici",
+      "difficulty": "standard",
+      "week": 22,
+      "rush": false,
+      "cash": 2379827,
+      "orders": [
+        ["o30", "lumen", 2, 32, 274728],
+        ["o32", "nara", 2, 31, 263446]
+      ],
+      "results": {
+        "finish": [25, 29, 29, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 80000, 0, -273835, 2105992, 0, 2105992, 2105992],
+        "swap": [29, 27, 29, 4, 0, 0, 0, 1, 1, 0.25, 0, 0, 0, 0, 0, 80000, 0, -273835, 2105992, 0, 2105992, 2105992],
+        "manual": [25, 29, 29, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 80000, 0, -273835, 2105992, 0, 2105992, 2105992],
+        "watch": [25, 28, 28, 4, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 80000, 0, -273835, 2105992, 0, 2105992, 2105992],
+        "select": [25, 29, 29, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 80000, 0, -273835, 2105992, 0, 2105992, 2105992],
+        "both": [25, 28, 28, 4, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 80000, 0, -273835, 2105992, 0, 2105992, 2105992]
+      }
+    },
+    {
+      "market": 412,
+      "focus": "biologici",
+      "difficulty": "standard",
+      "week": 17,
+      "rush": true,
+      "cash": 2419796,
+      "orders": [
+        ["o26", "quill", 2, 25, 267781],
+        ["o28", "oster", 1, 19, 168211]
+      ],
+      "results": {
+        "finish": [21, 23, 23, 3, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 113642, 0, -390933, 2028863, 0, 2028863, 2028863],
+        "swap": [24, 22, 24, 3, 1, 0, 1, 1, 1, 0.25, 0, 0, 0, 0, 0, 113642, 0, -390933, 2028863, 0, 2028863, 2028863],
+        "manual": [24, 22, 24, 3, 1, 0, 1, 1, 1, 0.25, 0, 0, 0, 0, 0, 113642, 0, -390933, 2028863, 0, 2028863, 2028863],
+        "watch": [21, 23, 23, 3, 1, 0, 1, 0, 0, 0, 4, 0, 0, 0, 0, 113642, 0, -390933, 2028863, 0, 2028863, 2028863],
+        "select": [24, 22, 24, 3, 1, 0, 1, 0, 1, 0.1, 0, 0, 0, 0, 0, 113642, 0, -390933, 2028863, 0, 2028863, 2028863],
+        "both": [24, 22, 24, 3, 1, 0, 1, 0, 1, 0.1, 5, 0, 0, 0, 0, 113642, 0, -390933, 2028863, 0, 2028863, 2028863]
+      }
+    },
+    {
+      "market": 449,
+      "focus": "sintesi",
+      "difficulty": "sfida",
+      "week": 13,
+      "rush": false,
+      "cash": 1528786,
+      "orders": [
+        ["o21", "lumen", 2, 23, 268250],
+        ["o23", "nara", 2, 22, 261067]
+      ],
+      "results": {
+        "finish": [16, 20, 20, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -192003, 1336783, 0, 1336783, 1336783],
+        "swap": [20, 18, 20, 4, 0, 0, 0, 1, 1, 0.25, 0, 0, 0, 0, 0, 0, 0, -167003, 1361783, 0, 1361783, 1361783],
+        "manual": [16, 20, 20, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -192003, 1336783, 0, 1336783, 1336783],
+        "watch": [16, 19, 19, 4, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, -192003, 1336783, 0, 1336783, 1336783],
+        "select": [16, 20, 20, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -192003, 1336783, 0, 1336783, 1336783],
+        "both": [16, 19, 19, 4, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, -192003, 1336783, 0, 1336783, 1336783]
+      }
+    },
+    {
+      "market": 449,
+      "focus": "sintesi",
+      "difficulty": "sfida",
+      "week": 9,
+      "rush": true,
+      "cash": 1472397,
+      "orders": [
+        ["o20", "siena", 2, 18, 287229],
+        ["o19", "quill", 1, 13, 164505]
+      ],
+      "results": {
+        "finish": [12, 14, 14, 3, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 44416, 0, -285202, 1187195, 0, 1187195, 1187195],
+        "swap": [14, 12, 14, 3, 0, 0, 0, 1, 1, 0.25, 0, 0, 0, 0, 0, 0, 0, -240786, 1231611, 0, 1231611, 1231611],
+        "manual": [14, 12, 14, 3, 0, 0, 0, 1, 1, 0.25, 0, 0, 0, 0, 0, 0, 0, -240786, 1231611, 0, 1231611, 1231611],
+        "watch": [11, 13, 13, 3, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, -240786, 1231611, 0, 1231611, 1231611],
+        "select": [14, 12, 14, 3, 0, 0, 0, 0, 1, 0.1, 0, 0, 0, 0, 0, 0, 0, -240786, 1231611, 0, 1231611, 1231611],
+        "both": [14, 12, 14, 3, 0, 0, 0, 0, 1, 0.1, 4, 0, 0, 0, 0, 0, 0, -240786, 1231611, 0, 1231611, 1231611]
+      }
+    },
+    {
+      "market": 486,
+      "focus": "sintesi",
+      "difficulty": "standard",
+      "week": 5,
+      "rush": false,
+      "cash": 2085543,
+      "orders": [
+        ["o16", "siena", 2, 13, 272102],
+        ["o9", "lumen", 2, 16, 269968]
+      ],
+      "results": {
+        "finish": [8, 12, 12, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -150450, 2085093, 0, 2085093, 2085093],
+        "swap": [12, 10, 12, 4, 0, 0, 0, 1, 1, 0.25, 0, 0, 0, 0, 0, 0, 0, -190450, 2045093, 0, 2045093, 2045093],
+        "manual": [8, 12, 12, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -150450, 2085093, 0, 2085093, 2085093],
+        "watch": [8, 11, 11, 4, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, -190450, 2045093, 0, 2045093, 2045093],
+        "select": [8, 12, 12, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -150450, 2085093, 0, 2085093, 2085093],
+        "both": [8, 11, 11, 4, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, -190450, 2045093, 0, 2045093, 2045093]
+      }
+    },
+    {
+      "market": 486,
+      "focus": "sintesi",
+      "difficulty": "standard",
+      "week": 13,
+      "rush": true,
+      "cash": 2378584,
+      "orders": [
+        ["o20", "siena", 2, 22, 290377],
+        ["o24", "lumen", 1, 17, 169648]
+      ],
+      "results": {
+        "finish": [16, 18, 18, 3, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 33930, 0, -306425, 2072159, 0, 2072159, 2072159],
+        "swap": [18, 16, 18, 3, 0, 0, 0, 1, 1, 0.25, 0, 0, 0, 0, 0, 0, 0, -272495, 2106089, 0, 2106089, 2106089],
+        "manual": [18, 16, 18, 3, 0, 0, 0, 1, 1, 0.25, 0, 0, 0, 0, 0, 0, 0, -272495, 2106089, 0, 2106089, 2106089],
+        "watch": [15, 17, 17, 3, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, -272495, 2206089, 0, 2206089, 2206089],
+        "select": [18, 16, 18, 3, 0, 0, 0, 0, 1, 0.1, 0, 0, 0, 0, 0, 0, 0, -272495, 2106089, 0, 2106089, 2106089],
+        "both": [18, 16, 18, 3, 0, 0, 0, 0, 1, 0.1, 4, 0, 0, 0, 0, 0, 0, -272495, 2106089, 0, 2106089, 2106089]
+      }
+    },
+    {
+      "market": 523,
+      "focus": "biologici",
+      "difficulty": "sfida",
+      "week": 38,
+      "rush": false,
+      "cash": 2198459,
+      "orders": [
+        ["o46", "nara", 3, 49, 407056],
+        ["o47", "quill", 2, 47, 278709]
+      ],
+      "results": {
+        "finish": [42, 48, 48, 5, 1, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 80000, 0, -148711, 2049748, 0, 2049748, 2049748],
+        "swap": [46, 43, 46, 5, 0, 0, 0, 1, 1, 0.25, 0, 0, 0, 0, 0, 0, 0, -69835, 2128624, 0, 2128624, 2128624],
+        "manual": [42, 48, 48, 5, 1, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 80000, 0, -148711, 2049748, 0, 2049748, 2049748],
+        "watch": [42, 47, 47, 5, 0, 0, 0, 0, 0, 0, 6, 2, 0, 0, 0, 80000, 0, -148711, 2049748, 0, 2049748, 2049748],
+        "select": [42, 48, 48, 5, 1, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 80000, 0, -148711, 2049748, 0, 2049748, 2049748],
+        "both": [42, 47, 47, 5, 0, 0, 0, 0, 0, 0, 6, 2, 0, 0, 0, 80000, 0, -148711, 2049748, 0, 2049748, 2049748]
+      }
+    },
+    {
+      "market": 523,
+      "focus": "biologici",
+      "difficulty": "sfida",
+      "week": 38,
+      "rush": true,
+      "cash": 2198459,
+      "orders": [
+        ["o46", "nara", 3, 49, 407056],
+        ["o49", "lumen", 1, 44, 174669]
+      ],
+      "results": {
+        "finish": [42, 46, 46, 4, 1, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 127161, 0, -288312, 1910147, 0, 1910147, 1910147],
+        "swap": [45, 41, 45, 4, 0, 0, 0, 1, 1, 0.25, 0, 0, 0, 0, 0, 0, 0, -162275, 2036184, 0, 2036184, 2036184],
+        "manual": [45, 41, 45, 4, 0, 0, 0, 1, 1, 0.25, 0, 0, 0, 0, 0, 0, 0, -162275, 2036184, 0, 2036184, 2036184],
+        "watch": [42, 46, 46, 4, 1, 0, 0, 0, 0, 0, 4, 2, 0, 0, 0, 127161, 0, -288312, 1910147, 0, 1910147, 1910147],
+        "select": [45, 41, 45, 4, 0, 0, 0, 0, 1, 0.1, 0, 0, 0, 0, 0, 0, 0, -162275, 2036184, 0, 2036184, 2036184],
+        "both": [44, 41, 44, 4, 0, 0, 0, 0, 1, 0.1, 6, 0, 0, 0, 0, 0, 0, -162275, 2036184, 0, 2036184, 2036184]
+      }
+    },
+    {
+      "market": 560,
+      "focus": "biologici",
+      "difficulty": "standard",
+      "week": 22,
+      "rush": false,
+      "cash": 2460427,
+      "orders": [
+        ["o34", "nara", 4, 30, 605147],
+        ["o36", "quill", 2, 34, 267689]
+      ],
+      "results": {
+        "finish": [28, 32, 32, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 117627, 2578054, 0, 2578054, 2460427],
+        "swap": [32, 27, 32, 6, 1, 0, 0, 1, 1, 0.25, 0, 0, 0, 0, 0, 64837, 0, 52790, 2513217, 0, 2513217, 2460427],
+        "manual": [28, 32, 32, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 117627, 2578054, 0, 2578054, 2460427],
+        "watch": [27, 32, 32, 6, 0, 0, 0, 0, 0, 0, 8, 2, 0, 0, 0, 80000, 0, 37627, 2498054, 0, 2498054, 2460427],
+        "select": [28, 32, 32, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 117627, 2578054, 0, 2578054, 2460427],
+        "both": [27, 32, 32, 6, 0, 0, 0, 0, 0, 0, 8, 2, 0, 0, 0, 80000, 0, 37627, 2498054, 0, 2498054, 2460427]
+      }
+    },
+    {
+      "market": 560,
+      "focus": "biologici",
+      "difficulty": "standard",
+      "week": 22,
+      "rush": true,
+      "cash": 2460427,
+      "orders": [
+        ["o34", "nara", 4, 30, 605147],
+        ["o31", "monte", 2, 28, 332206]
+      ],
+      "results": {
+        "finish": [28, 32, 32, 6, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 66441, 0, 115703, 2576130, 0, 2576130, 2460427],
+        "swap": [32, 27, 32, 6, 1, 0, 0, 1, 1, 0.25, 0, 0, 0, 0, 0, 64837, 0, 117307, 2577734, 0, 2577734, 2460427],
+        "manual": [32, 27, 32, 6, 1, 0, 0, 1, 1, 0.25, 0, 0, 0, 0, 0, 64837, 0, 117307, 2577734, 0, 2577734, 2460427],
+        "watch": [27, 30, 30, 6, 1, 0, 0, 0, 0, 0, 8, 0, 0, 0, 0, 66441, 0, 115703, 2676130, 0, 2676130, 2460427],
+        "select": [32, 27, 32, 6, 1, 0, 0, 0, 1, 0.1, 0, 0, 0, 0, 0, 64837, 0, 117307, 2577734, 0, 2577734, 2460427],
+        "both": [32, 27, 32, 6, 1, 0, 0, 0, 1, 0.1, 8, 0, 0, 0, 0, 64837, 0, 117307, 2577734, 0, 2577734, 2460427]
+      }
+    },
+    {
+      "market": 597,
+      "focus": "sintesi",
+      "difficulty": "sfida",
+      "week": 31,
+      "rush": false,
+      "cash": 1550446,
+      "orders": [
+        ["o38", "nara", 4, 38, 603518],
+        ["o36", "monte", 2, 40, 265048]
+      ],
+      "results": {
+        "finish": [36, 40, 40, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 82678, 1783124, 0, 1783124, 1550446],
+        "swap": [41, 36, 41, 6, 1, 0, 0, 1, 1, 0.25, 0, 0, 0, 0, 0, 87295, 0, 20383, 1720829, 0, 1720829, 1550446],
+        "manual": [36, 40, 40, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 82678, 1783124, 0, 1783124, 1550446],
+        "watch": [36, 39, 39, 6, 0, 0, 0, 0, 0, 0, 8, 0, 0, 0, 0, 0, 0, 107678, 1808124, 0, 1808124, 1550446],
+        "select": [36, 40, 40, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 82678, 1783124, 0, 1783124, 1550446],
+        "both": [36, 39, 39, 6, 0, 0, 0, 0, 0, 0, 8, 0, 0, 0, 0, 0, 0, 107678, 1808124, 0, 1808124, 1550446]
+      }
+    },
+    {
+      "market": 597,
+      "focus": "sintesi",
+      "difficulty": "sfida",
+      "week": 31,
+      "rush": true,
+      "cash": 1550446,
+      "orders": [
+        ["o38", "nara", 4, 38, 603518],
+        ["o40", "quill", 1, 33, 170305]
+      ],
+      "results": {
+        "finish": [36, 38, 38, 5, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 45982, 0, -46447, 1653999, 0, 1653999, 1550446],
+        "swap": [39, 34, 39, 5, 2, 0, 0, 1, 1, 0.25, 0, 0, 0, 0, 0, 133277, 0, -108742, 1591704, 0, 1591704, 1550446],
+        "manual": [39, 34, 39, 5, 2, 0, 0, 1, 1, 0.25, 0, 0, 0, 0, 0, 133277, 0, -108742, 1591704, 0, 1591704, 1550446],
+        "watch": [36, 38, 38, 5, 1, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 45982, 0, -46447, 1653999, 0, 1653999, 1550446],
+        "select": [39, 34, 39, 5, 2, 0, 0, 0, 1, 0.1, 0, 0, 0, 0, 0, 133277, 0, -108742, 1591704, 0, 1591704, 1550446],
+        "both": [39, 34, 39, 5, 2, 0, 0, 0, 1, 0.1, 6, 0, 0, 0, 0, 133277, 0, -108742, 1591704, 0, 1591704, 1550446]
+      }
+    },
+    {
+      "market": 634,
+      "focus": "sintesi",
+      "difficulty": "standard",
+      "week": 40,
+      "rush": false,
+      "cash": 2413731,
+      "orders": [
+        ["o49", "nara", 4, 49, 606236],
+        ["o46", "lumen", 2, 51, 277221]
+      ],
+      "results": {
+        "finish": [46, 49, 49, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 91299, 2505030, 0, 2505030, 2413731],
+        "swap": [50, 45, 50, 6, 1, 0, 0, 1, 1, 0.25, 0, 0, 0, 0, 0, 64954, 0, 19965, 2433696, 0, 2433696, 2413731],
+        "manual": [46, 49, 49, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 91299, 2505030, 0, 2505030, 2413731],
+        "watch": [45, 48, 48, 6, 0, 0, 0, 0, 0, 0, 8, 0, 0, 0, 0, 0, 0, 91299, 2505030, 0, 2505030, 2413731],
+        "select": [46, 49, 49, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 91299, 2505030, 0, 2505030, 2413731],
+        "both": [45, 48, 48, 6, 0, 0, 0, 0, 0, 0, 8, 0, 0, 0, 0, 0, 0, 91299, 2505030, 0, 2505030, 2413731]
+      }
+    },
+    {
+      "market": 634,
+      "focus": "sintesi",
+      "difficulty": "standard",
+      "week": 40,
+      "rush": true,
+      "cash": 2413731,
+      "orders": [
+        ["o49", "nara", 4, 49, 606236],
+        ["o47", "quill", 1, 45, 173101]
+      ],
+      "results": {
+        "finish": [46, 48, 48, 5, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 34620, 0, -29461, 2384270, 0, 2384270, 2384270],
+        "swap": [48, 43, 48, 5, 0, 0, 0, 1, 1, 0.25, 0, 0, 0, 0, 0, 0, 0, -1221, 2412510, 0, 2412510, 2412510],
+        "manual": [48, 43, 48, 5, 0, 0, 0, 1, 1, 0.25, 0, 0, 0, 0, 0, 0, 0, -1221, 2412510, 0, 2412510, 2412510],
+        "watch": [45, 47, 47, 5, 1, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 34620, 0, -29461, 2384270, 0, 2384270, 2384270],
+        "select": [48, 43, 48, 5, 0, 0, 0, 0, 1, 0.1, 0, 0, 0, 0, 0, 0, 0, -1221, 2412510, 0, 2412510, 2412510],
+        "both": [48, 43, 48, 5, 0, 0, 0, 0, 1, 0.1, 6, 0, 0, 0, 0, 0, 0, -1221, 2412510, 0, 2412510, 2412510]
+      }
+    },
+    {
+      "market": 671,
+      "focus": "biologici",
+      "difficulty": "sfida",
+      "week": 13,
+      "rush": false,
+      "cash": 1543786,
+      "orders": [
+        ["o23", "lumen", 2, 23, 268495],
+        ["o21", "nara", 2, 22, 260829]
+      ],
+      "results": {
+        "finish": [16, 20, 20, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -166996, 1376790, 0, 1376790, 1376790],
+        "swap": [20, 18, 20, 4, 0, 0, 0, 1, 1, 0.25, 0, 0, 0, 0, 0, 0, 0, -166996, 1376790, 0, 1376790, 1376790],
+        "manual": [16, 20, 20, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -166996, 1376790, 0, 1376790, 1376790],
+        "watch": [16, 19, 19, 4, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, -166996, 1376790, 0, 1376790, 1376790],
+        "select": [16, 20, 20, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -166996, 1376790, 0, 1376790, 1376790],
+        "both": [16, 19, 19, 4, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, -166996, 1376790, 0, 1376790, 1376790]
+      }
+    },
+    {
+      "market": 671,
+      "focus": "biologici",
+      "difficulty": "sfida",
+      "week": 9,
+      "rush": true,
+      "cash": 1487397,
+      "orders": [
+        ["o20", "siena", 2, 18, 287229],
+        ["o19", "quill", 1, 13, 164505]
+      ],
+      "results": {
+        "finish": [12, 14, 14, 3, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 44416, 0, -285202, 1202195, 0, 1202195, 1202195],
+        "swap": [14, 12, 14, 3, 0, 0, 0, 1, 1, 0.25, 0, 0, 0, 0, 0, 0, 0, -240786, 1246611, 0, 1246611, 1246611],
+        "manual": [14, 12, 14, 3, 0, 0, 0, 1, 1, 0.25, 0, 0, 0, 0, 0, 0, 0, -240786, 1246611, 0, 1246611, 1246611],
+        "watch": [11, 13, 13, 3, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, -240786, 1246611, 0, 1246611, 1246611],
+        "select": [14, 12, 14, 3, 0, 0, 0, 0, 1, 0.1, 0, 0, 0, 0, 0, 0, 0, -240786, 1246611, 0, 1246611, 1246611],
+        "both": [14, 12, 14, 3, 0, 0, 0, 0, 1, 0.1, 4, 0, 0, 0, 0, 0, 0, -240786, 1246611, 0, 1246611, 1246611]
+      }
+    },
+    {
+      "market": 708,
+      "focus": "biologici",
+      "difficulty": "standard",
+      "week": 17,
+      "rush": false,
+      "cash": 2410111,
+      "orders": [
+        ["o28", "nara", 4, 26, 598086],
+        ["o24", "marrow", 2, 26, 267867]
+      ],
+      "results": {
+        "finish": [24, 28, 28, 6, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 80000, 0, 37349, 2447460, 0, 2447460, 2378902],
+        "swap": [29, 24, 29, 6, 1, 0, 1, 1, 1, 0.25, 0, 0, 0, 0, 0, 144081, 0, -26211, 2383900, 0, 2383900, 2292918],
+        "manual": [24, 28, 28, 6, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 80000, 0, 37349, 2447460, 0, 2447460, 2378902],
+        "watch": [24, 27, 27, 6, 1, 0, 1, 0, 0, 0, 9, 0, 0, 0, 0, 0, 0, 117349, 2527460, 0, 2527460, 2378902],
+        "select": [24, 28, 28, 6, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 80000, 0, 37349, 2447460, 0, 2447460, 2378902],
+        "both": [24, 27, 27, 6, 1, 0, 1, 0, 0, 0, 9, 0, 0, 0, 0, 0, 0, 117349, 2527460, 0, 2527460, 2378902]
+      }
+    },
+    {
+      "market": 708,
+      "focus": "biologici",
+      "difficulty": "standard",
+      "week": 17,
+      "rush": true,
+      "cash": 2410111,
+      "orders": [
+        ["o28", "nara", 4, 26, 598086],
+        ["o26", "quill", 2, 24, 334726]
+      ],
+      "results": {
+        "finish": [24, 28, 28, 6, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 66945, 0, 117263, 2527374, 0, 2527374, 2378902],
+        "swap": [29, 24, 29, 6, 1, 0, 1, 1, 1, 0.25, 0, 0, 0, 0, 0, 64081, 0, 120648, 2530759, 0, 2530759, 2321192],
+        "manual": [29, 24, 29, 6, 1, 0, 1, 1, 1, 0.25, 0, 0, 0, 0, 0, 64081, 0, 120648, 2530759, 0, 2530759, 2321192],
+        "watch": [24, 27, 27, 6, 1, 0, 1, 0, 0, 0, 9, 0, 0, 0, 0, 146945, 0, 37263, 2447374, 0, 2447374, 2378902],
+        "select": [28, 23, 28, 6, 1, 0, 1, 0, 1, 0.1, 0, 0, 0, 0, 0, 64081, 0, 120127, 2530238, 0, 2530238, 2321192],
+        "both": [28, 23, 28, 6, 1, 0, 1, 0, 1, 0.1, 9, 0, 0, 0, 0, 64081, 0, 120127, 2530238, 0, 2530238, 2378902]
+      }
+    },
+    {
+      "market": 745,
+      "focus": "sintesi",
+      "difficulty": "sfida",
+      "week": 13,
+      "rush": false,
+      "cash": 1528786,
+      "orders": [
+        ["o21", "lumen", 2, 23, 268250],
+        ["o23", "nara", 2, 22, 261067]
+      ],
+      "results": {
+        "finish": [16, 20, 20, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -167003, 1361783, 0, 1361783, 1361783],
+        "swap": [20, 18, 20, 4, 0, 0, 0, 1, 1, 0.25, 0, 0, 0, 0, 0, 0, 0, -167003, 1361783, 0, 1361783, 1361783],
+        "manual": [16, 20, 20, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -167003, 1361783, 0, 1361783, 1361783],
+        "watch": [16, 19, 19, 4, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, -167003, 1361783, 0, 1361783, 1361783],
+        "select": [16, 20, 20, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -167003, 1361783, 0, 1361783, 1361783],
+        "both": [16, 19, 19, 4, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, -167003, 1361783, 0, 1361783, 1361783]
+      }
+    },
+    {
+      "market": 745,
+      "focus": "sintesi",
+      "difficulty": "sfida",
+      "week": 9,
+      "rush": true,
+      "cash": 1472397,
+      "orders": [
+        ["o20", "siena", 2, 18, 287229],
+        ["o19", "quill", 1, 13, 164505]
+      ],
+      "results": {
+        "finish": [12, 14, 14, 3, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 44416, 0, -285202, 1187195, 0, 1187195, 1187195],
+        "swap": [14, 12, 14, 3, 0, 0, 0, 1, 1, 0.25, 0, 0, 0, 0, 0, 0, 0, -240786, 1231611, 0, 1231611, 1231611],
+        "manual": [14, 12, 14, 3, 0, 0, 0, 1, 1, 0.25, 0, 0, 0, 0, 0, 0, 0, -240786, 1231611, 0, 1231611, 1231611],
+        "watch": [11, 13, 13, 3, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, -240786, 1231611, 0, 1231611, 1231611],
+        "select": [14, 12, 14, 3, 0, 0, 0, 0, 1, 0.1, 0, 0, 0, 0, 0, 0, 0, -240786, 1231611, 0, 1231611, 1231611],
+        "both": [14, 12, 14, 3, 0, 0, 0, 0, 1, 0.1, 4, 0, 0, 0, 0, 0, 0, -240786, 1231611, 0, 1231611, 1231611]
+      }
+    }
+  ]
+}

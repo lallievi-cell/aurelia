@@ -360,6 +360,9 @@ export type Job = Offer & {
   step: Step;
   payment?: ContractPayment;
   materialsReserved?: boolean;
+  /** A single change on the next successful delivery. Never replaces a player pin. */
+  handoff?: { jobId: string };
+  switchSetup?: true;
 };
 export type Program = {
   workWeek?:number;
@@ -1179,6 +1182,7 @@ export function normalize(input: unknown): Game | null {
   }
   const productIds=new Set(g.products.map(p=>p.id));
   g.jobs=g.jobs.filter(j=>!j.ownProductId||productIds.has(j.ownProductId));
+  restoreLineSwitches(g);
   if(g.partnership&&(!g.rooms.some(r=>r.id===g.partnership!.roomId&&r.type==="meeting")||!["active","completed","failed"].includes(g.partnership.status))){
     g.partnership=null;
   }
@@ -3873,6 +3877,7 @@ function prepareRenewal(next:Game,id:string):RenewalQuote|string{
   const job=next.jobs.find(j=>j.id===id);
   if(!job||job.status!=="active"||!job.roomId)return "Scegli un ordine già in produzione.";
   if(job.renewed||next.jobs.some(j=>j.renewalOf===id))return "Rinnovo già firmato.";
+  if(job.handoff)return "Annulla il cambio dopo il lotto prima di riservare la linea.";
   if(!sellerOn(next)||!operationalLevel(next,"agenda"))return "Attiva Sala contratti e Agenda rinnovi con un commerciale in Direzione.";
   if(!next.staff.some(s=>s.role==="commercial"&&s.roomId==="hq"&&next.staffMotion?.[s.id]?.state==="arrived"))return "Attendi il commerciale in Direzione.";
   const client=next.clients.find(c=>c.id===job.clientId);
@@ -4226,9 +4231,88 @@ export function pinJob(g: Game, id: string, roomId: string | null) {
   const job = next.jobs.find((j) => j.id === id);
   if (!job || job.status !== "queued") return g;
   if(reservedRenewal(job))return "La linea è riservata al rinnovo.";
+  if(lineSwitchSource(next,id))return "Annulla prima il cambio dopo il lotto.";
   if (roomId && !deskLines(next, job.tier).some((line) => line.id === roomId && line.fit)) return "Quella linea non regge questo contratto.";
   job.prefer = roomId;
   return next;
+}
+
+/** A single queued job can be held for exactly one working line. */
+export function lineSwitchSource(g: Game, targetId: string) {
+  return g.jobs.find(j => j.status === "active" && j.handoff?.jobId === targetId);
+}
+
+function switchPairBlock(g: Game, active: Job, next: Job, delivered = false) {
+  const room = g.rooms.find(r => r.id === active.roomId);
+  if (g.layoutVersion !== 2 || !room || (room.type !== "pilot" && room.type !== "plant"))
+    return "Scegli un Locale pilota o un Impianto GMP.";
+  if (active.status !== "active" || active.batches - active.done < (delivered ? 1 : 2))
+    return "Resta solo l’ultimo lotto.";
+  if (active.intro || next.intro || active.ownProductId || next.ownProductId)
+    return "Servono due ordini dei clienti dopo la guida.";
+  if (next.status !== "queued" || next.roomId || next.materialsReserved || next.progress ||
+      next.step !== "reazione" || next.done >= next.batches || next.id === active.id)
+    return "Scegli un ordine in attesa.";
+  if (active.reservedLine || reservedRenewal(next) ||
+      g.jobs.some(j => reservedRenewal(j) && j.prefer === room.id))
+    return "La linea è riservata a un rinnovo.";
+  if (next.prefer && next.prefer !== room.id) return "Hai scelto un’altra linea per questo ordine.";
+  // A sold or temporarily unavailable machine can be replaced. Only an
+  // impossible room/tier combination invalidates the booking on import.
+  if (!fitsTier(next.tier, room.type, 3)) return "Questa linea non è adatta all’ordine.";
+  return null;
+}
+
+function restoreLineSwitches(g: Game) {
+  const taken = new Set<string>();
+  for (const job of g.jobs) {
+    if (job.switchSetup !== undefined && (job.switchSetup !== true || g.layoutVersion !== 2 ||
+        job.status !== "active" || job.step !== "reazione" || job.progress || job.materialsReserved ||
+        job.intro || job.ownProductId || !g.rooms.some(r => r.id === job.roomId && (r.type === "pilot" || r.type === "plant"))))
+      delete job.switchSetup;
+    if (job.handoff === undefined) continue;
+    const target = g.jobs.find(j => j.id === job.handoff?.jobId);
+    if (!target || taken.has(target.id) || switchPairBlock(g, job, target)) delete job.handoff;
+    else {
+      taken.add(target.id);
+      job.handoff = { jobId: target.id };
+    }
+  }
+}
+
+export function switchReadiness(g: Game, active: Job, next: Job) {
+  const room = g.rooms.find(r => r.id === active.roomId);
+  const line = room && lineOf(g, room);
+  if (!room || !line) return "Ripristina prima la linea e il suo operatore.";
+  if (!fitsTier(next.tier,line.kind,line.m)) return "Questa linea non è adatta all’ordine.";
+  if (!availableQcRoutes(g, room.id, next).length) return "Serve un controllo adatto a questo ordine.";
+  const materials = materialReadiness(g, next);
+  return materials.ready ? null : materials.detail;
+}
+
+export function lineSwitchBlock(g: Game, active: Job, next: Job) {
+  if (g.distress?.bankrupt) return "Il campus è chiuso.";
+  if (active.handoff || lineSwitchSource(g, next.id)) return "Annulla prima il cambio già previsto.";
+  return switchPairBlock(g,active,next) ?? switchReadiness(g,active,next);
+}
+
+export function planLineSwitch(g: Game, activeId: string, nextId: string | null): Game | string {
+  const active = g.jobs.find(j => j.id === activeId && j.status === "active");
+  if (!active) return "La linea ha già cambiato ordine.";
+  if (nextId === null) {
+    if (!active.handoff) return g;
+    return { ...g, jobs: g.jobs.map(j => {
+      if (j !== active) return j;
+      const copy = { ...j };
+      delete copy.handoff;
+      return copy;
+    }) };
+  }
+  const target = g.jobs.find(j => j.id === nextId);
+  if (!target) return "L’ordine non è più in coda.";
+  const block = lineSwitchBlock(g,active,target);
+  if (block) return block;
+  return { ...g, jobs: g.jobs.map(j => j === active ? { ...j, handoff: { jobId: target.id } } : j) };
 }
 
 export type ContractForecast = {
@@ -4408,7 +4492,8 @@ function remainingLineWeeks(g:Game,job:Job,line:ProductionLine,afterQueue=false)
     }
   }
   const credit=times[0]!*(1-progress)*changeoverShare(g,line.room,job,afterQueue);
-  return Math.max(0,total*lots/(1-riskForLine(g,job,line))-spent-prepared-credit);
+  const setup = job.switchSetup ? BALANCE.production.manualSwitchShare : 0;
+  return setup+Math.max(0,total*lots/(1-riskForLine(g,job,line))-spent-prepared-credit);
 }
  
 // Keep the initial order of simultaneous restocks even when IDs cross own99 → own100.
@@ -4436,6 +4521,7 @@ export function dispatchQueue(g:Game){
   const queue=orderedQueue(g);
   const starts=new Map<string,string>();
   for(const job of queue){
+    if(lineSwitchSource(g,job.id))continue;
     const free=lines.filter(l=>!occupied.has(l.room.id));
     const line=selectLine(g,job,free,new Map(),job.prefer);
     if(!line)continue;
@@ -4451,14 +4537,66 @@ export function productionQueuePlan(g:Game){
   const finish:Record<string,number>={};
   const activeFinish:Record<string,number>={};
   if(!releaseReady(g))return {lines,loads,assignments,finish,activeFinish};
+  const resumes = new Map<string,{job:Job,ready:number}>();
   for(const job of g.jobs.filter(j=>j.status==="active")){
     const line=lines.find(l=>l.room.id===job.roomId);
     if(line){
-      activeFinish[job.id]=(loads.get(line.room.id)??0)+Math.ceil(remainingLineWeeks(g,job,line));
+      if(job.switchSetup&&!fitsTier(job.tier,line.kind,line.m)){
+        loads.set(line.room.id,Infinity);
+        continue;
+      }
+      const target=job.handoff && g.jobs.find(j=>j.id===job.handoff!.jobId);
+      if(target && !switchReadiness(g,job,target)){
+        const first = Math.max(1, Math.ceil(remainingLineWeeks(g,{...job,batches:job.done+1},line)));
+        const following = Math.ceil(remainingLineWeeks(g,{...target,switchSetup:true},line));
+        assignments[target.id]=line.room.id;
+        finish[target.id]=first+following;
+        loads.set(line.room.id,first+following);
+        resumes.set(job.id,{ready:first,job:{...job,status:"queued",roomId:null,done:job.done+1,
+          progress:0,step:"reazione",materialsReserved:false,switchSetup:undefined,handoff:undefined}});
+        continue;
+      }else activeFinish[job.id]=(loads.get(line.room.id)??0)+Math.ceil(remainingLineWeeks(g,job,line));
       loads.set(line.room.id,activeFinish[job.id]!);
     }
   }
+  if(resumes.size){
+    // The interrupted order returns to the real priority queue only after
+    // delivery. Earlier free lines can already have taken other orders.
+    const waiting = orderedQueue({...g,jobs:g.jobs.map(j=>resumes.get(j.id)?.job??j)})
+      .filter(j=>!lineSwitchSource(g,j.id));
+    while(waiting.length){
+      let earliest=Infinity;
+      for(const job of waiting){
+        const ready=resumes.get(job.id)?.ready??0;
+        for(const l of lines){
+          if((!job.prefer||job.prefer===l.room.id)&&fitsTier(job.tier,l.kind,l.m))
+            earliest=Math.min(earliest,Math.max(ready,loads.get(l.room.id)??0));
+        }
+      }
+      if(!Number.isFinite(earliest))break;
+      const free=lines.filter(l=>(loads.get(l.room.id)??0)<=earliest);
+      let assigned=false;
+      for(const [index,job] of waiting.entries()){
+        if((resumes.get(job.id)?.ready??0)>earliest)continue;
+        const l=selectLine(g,job,free,new Map(),job.prefer);
+        if(!l)continue;
+        const end=earliest+Math.ceil(remainingLineWeeks(g,job,l,earliest>0));
+        loads.set(l.room.id,end);
+        if(resumes.has(job.id))activeFinish[job.id]=end;
+        else{
+          assignments[job.id]=l.room.id;
+          finish[job.id]=end;
+        }
+        waiting.splice(index,1);
+        assigned=true;
+        break;
+      }
+      if(!assigned)break;
+    }
+    return {lines,loads,assignments,finish,activeFinish};
+  }
   for(const job of orderedQueue(g)){
+    if(lineSwitchSource(g,job.id))continue;
     const line=selectLine(g,job,lines,loads,job.prefer);
     if(!line)continue;
     assignments[job.id]=line.room.id;
@@ -4521,6 +4659,15 @@ export function jobPace(g:Game,job:Job){
   if(!releaseReady(g))return "Serve il controllo qualità per completare il lotto.";
   const room=g.rooms.find(r=>r.id===job.roomId),line=room?lineOf(g,room):null;
   if(!line)return status.detail;
+  if(job.handoff){
+    const target=g.jobs.find(j=>j.id===job.handoff!.jobId);
+    if(!target)return status.detail;
+    const issue=switchReadiness(g,job,target);
+    if(issue)return "Cambio a rischio. "+issue;
+    const weeks=productionQueuePlan(g).activeFinish[job.id];
+    if(weeks===undefined||!Number.isFinite(weeks))return status.detail;
+    return "Dopo questo lotto passa "+target.client+". Fine stimata per "+job.client+" a S"+(g.week+weeks)+".";
+  }
   const weeks=Math.max(1,Math.ceil(remainingLineWeeks(g,job,line)));
   return `${status.detail} Circa ${weeks} sett. di lavoro sulla linea, oltre a eventuali attese del controllo.`;
 }
@@ -4608,6 +4755,8 @@ export type ProductionReport = {
   selfChecks?:Record<string,{staffId:string;stationIndex:number;weeks:number}>;
   qcTravelByLine?:Record<string,number>;
   changeoverSavings?:Record<string,number>;
+  switchTime?:Record<string,number>;
+  lineChanges?:{roomId:string;from:string;to:string}[];
   rackSavings?:Record<string,number>;
   supplies?:{lotId:string;fromRoomId:string;toRoomId:string;materials:MatKey[];steps:number}[];
   work?:ProductionWork[];
@@ -4764,6 +4913,12 @@ export function productionStatus(g:Game,job:Job,turn?:LineTurn):{label:string;de
   const result=(label:string,detail:string,blocked=false,roomId:string|null=room?.id??null,issue:ProductionIssue=null)=>({label,detail,blocked,roomId,progress,issue});
   const material=()=>{const p=turn?.materials.get(job.id)??materialReadiness(g,job);if(p.ready)return null;const target=p.reason==="storage"?g.rooms.find(r=>r.type===(p.missing?.key==="vials"?"cold":"warehouse"))?.id:null;return result(p.reason==="cash"?"Cassa insufficiente":p.reason==="storage"?(p.missing?.key==="vials"?"Cella frigo insufficiente":"Magazzino insufficiente"):"Mancano materiali",p.detail,true,target??null,p.reason);};
   if(job.status!=="active"){
+    const source=lineSwitchSource(g,job.id);
+    if(source){
+      const issue=switchReadiness(g,source,job);
+      if(issue)return material()??result("Cambio a rischio",issue,true,source.roomId,"line");
+      return result("Cambio programmato","Dopo la consegna del lotto di "+source.client+".",false,source.roomId,"queue");
+    }
     const lines=deskLines(g,job.tier).filter(l=>!job.prefer||l.id===job.prefer);
     const live=lines.filter(l=>l.operational);
     if(!live.length){const target=lines.find(l=>l.fit)??lines[0];return result("In attesa di una linea",target?.why??"Costruisci e prepara una linea adatta.",true,target?.id??null,"line");}
@@ -4772,7 +4927,8 @@ export function productionStatus(g:Game,job:Job,turn?:LineTurn):{label:string;de
     const target=live.find(l=>l.id===projected)??live.find(l=>l.ready)??live[0]!;
     return result("In coda",target.ready?"Attende il prossimo turno di produzione.":"La linea è occupata. Parte quando si libera.",false,target.id,"queue");
   }
-  if(!room||!lineOf(g,room)){
+  const running=room&&lineOf(g,room);
+  if(!room||!running||(job.switchSetup&&!fitsTier(job.tier,running.kind,running.m))){
     const line=deskLines(g,job.tier).find(l=>l.id===room?.id);
     return result("Produzione ferma",line?.why??"Controlla personale, macchinari e collegamenti.",true,room?.id??null,"line");
   }
@@ -4781,6 +4937,7 @@ export function productionStatus(g:Game,job:Job,turn?:LineTurn):{label:string;de
   if(job.step!=="rilascio"&&operators.every(s=>g.staffMotion?.[s.id]?.access?.phase==="queue"))return result("Coda allo spogliatoio","Il monitoraggio accessi alimentato permette due ingressi a settimana.",false,g.rooms.find(r=>r.type==="gown")?.id??room.id,"queue");
   if(job.step!=="rilascio"&&operators.every(s=>["walking","blocked"].includes(g.staffMotion?.[s.id]?.state??"")))return result("Operatore in arrivo","La linea parte quando l'operatore raggiunge la stanza.",false,room.id,"queue");
   if(job.step==="reazione"&&!job.materialsReserved){const block=material();if(block)return block;}
+  if(job.switchSetup)return result("Cambio ordine","La squadra dedica un quarto del turno al cambio, poi avvia il lotto.");
   if(job.step==="rilascio"){
     const qc=availableQcRoutes(g,room.id,job)[0]?.lab;
     if(!qc){
@@ -4924,11 +5081,14 @@ function produce(g: Game, preview?:LineTurn) {
     for(let k=pos;k>0;k--)ordered[slots[k]!]=ordered[slots[k-1]!]!;
     ordered[slots[0]!]=chosen;
   }
+  const switches: {active:Job;next:Job;roomId:string}[]=[];
   for (const job of ordered) {
     if (job.status !== "active" || !job.roomId) continue;
     const room = g.rooms.find((r) => r.id === job.roomId);
     const line = room ? lineOf(g, room) : null;
     if (!room || !line) continue;
+    // A replacement between delivery and starting the new lot can be weaker.
+    if (job.switchSetup && !fitsTier(job.tier,line.kind,line.m)) continue;
     const proc = g.processes.find((item) => item.id === job.processId);
     const practiced = 1 + ((proc?.known ?? 0) / 100) * BALANCE.production.learningSpeed;
     // Each phase consumes actual time and rechecks its own prerequisites.
@@ -4964,6 +5124,17 @@ function produce(g: Game, preview?:LineTurn) {
           pushLog(g, `Lotto per ${job.client} in quarantena.${gain ? " Un rivale prende quota." : ""}`, "bad");
         }
         break;
+      }
+      if(job.switchSetup){
+        // Only the first productive shift pays, after travel and supplies.
+        const spent=remaining*BALANCE.production.manualSwitchShare;
+        for(const entry of arrived){
+          const time=arrivedWorkTime(remaining,spent,entry.fraction);
+          if(time>0)staffWorkTime[entry.member.id]=(staffWorkTime[entry.member.id]??0)+time;
+        }
+        (report.switchTime??={})[room.id]=spent;
+        remaining-=spent;
+        delete job.switchSetup;
       }
       const reduction=changeoverShare(g,room,job);
       const setup=job.step==="reazione"?(1-supply.saving)*(1-reduction):1;
@@ -5182,7 +5353,29 @@ function produce(g: Game, preview?:LineTurn) {
           }
         }
       }
+      // A failed control stays on this order until a successful delivery.
+      if (job.handoff && report.deliveries.at(-1)?.lotId === completedLotId) {
+        const target = g.jobs.find(j => j.id === job.handoff!.jobId);
+        delete job.handoff;
+        const block = target ? switchPairBlock(g,job,target,true) ?? switchReadiness(g,job,target) : "Ordine assente.";
+        if (target && !block) {
+          switches.push({active:job,next:target,roomId:room.id});
+          break;
+        }
+        pushLog(g,"Cambio annullato. "+block,"bad");
+      }
     }
+  }
+  // Commit after all work. Even a later entry in 'ordered' cannot get a
+  // second shift or draw supplies from this week's remaining capacity.
+  for(const {active,next,roomId} of switches){
+    active.status="queued";
+    active.roomId=null;
+    next.status="active";
+    next.roomId=roomId;
+    next.switchSetup=true;
+    (report.lineChanges??=[]).push({roomId,from:active.id,to:next.id});
+    pushLog(g,"Consegnato il lotto di "+active.client+". Ora tocca a "+next.client+".","info");
   }
   g.jobs = g.jobs.filter((j) => j.done < j.batches);
   for(const {item} of sorters){

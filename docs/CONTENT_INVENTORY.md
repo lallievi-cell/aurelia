@@ -1,5 +1,9 @@
 # Content inventory — source audit, 2026-12-15
 
+## M5b.2a · Precedenza a fine lotto
+
+[Una decisione manuale in Contratti → Linee](implementation/M5b.2a.md). Le stanze `pilot` e `plant` riusano gli ordini esistenti. Campi facoltativi `Job.handoff.jobId`, `Job.switchSetup`, `ProductionReport.lineChanges` e `ProductionReport.switchTime`. Nessun nuovo ID di catalogo, 51 tecnologie e 31 stanze. Le ipotesi P3 e P4 esistono solo nelle prove.
+
 ## ECO.1c · Ordini completi e migliorie
 
 [Prova di Crescita](implementation/ECO.1c.md) con i clienti e i premi esistenti. Due percorsi nello stesso obiettivo. Avviso di riserva in Fabbrica. Fra i 51 nodi, 26 intermedie condividono due attivazioni immediate per settimana. Gli altri 25 conservano i tempi precedenti. Riutilizzati stemmi, illustrazioni e schede. Nessun nuovo asset o evento.
