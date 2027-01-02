@@ -366,6 +366,41 @@ test("M5b.1 · paired state marks stay legible and every moving part stays in th
   }
 });
 
+test("M5b.2b · the selected link reports only work delivered this week and still connected",()=>{
+  const {game,center,pilot,plant}=networkCampus();
+  const room=game.rooms.find(r=>r.id===center);
+  room.type="automation";
+  room.automationTarget=pilot;
+  const entry={centerId:center,lineId:pilot,time:1,bonus:.12};
+  game.productionReport={week:game.week,supervision:entry};
+  let active=true;
+  const view=(id,layer="normal")=>networkSignals(game,{},layer,id,null,()=>null,()=>active);
+  const blank={paths:[],badges:[]};
+  const link=view(center);
+  assert.deepEqual(link,view(pilot));
+  assert.equal(link.paths.length,1);
+  const [{kind,cells}]=link.paths;
+  assert.equal(kind,"automation");
+  assert.equal(game.tiles[cells[0].r][cells[0].c].roomId,center);
+  assert.equal(game.tiles[cells.at(-1).r][cells.at(-1).c].roomId,pilot);
+  assert.ok(cells.slice(1,-1).every(p=>game.tiles[p.r][p.c].corridor));
+  assert.deepEqual(link.badges.map(s=>s.label),["Ritmo +12%"]);
+  assert.deepEqual(view(plant),blank);
+  assert.deepEqual(view(null),blank);
+  assert.deepEqual(view(center,"quality"),blank);
+  active=false;
+  assert.deepEqual(view(center),blank);
+  active=true;
+  room.automationTarget=plant;
+  assert.deepEqual(view(pilot),blank);
+  room.automationTarget=pilot;
+  entry.time=0;
+  assert.deepEqual(view(center),blank);
+  entry.time=1;
+  game.week++;
+  assert.deepEqual(view(center),blank);
+});
+
 test("I4 · energy layer follows the bank's real connected doors and distinguishes forecast from settlement",()=>{
   const {game,bank,center,shop,qc}=networkCampus();
   const local=networkModel.removeGear(game,bank,0);

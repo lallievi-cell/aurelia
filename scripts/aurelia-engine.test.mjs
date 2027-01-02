@@ -14,6 +14,7 @@ import "./eco1b-priority.test.mjs";
 import "./eco1c.test.mjs";
 import "./m5b2a.test.mjs";
 import "./m5b2a-limiti.test.mjs";
+import "./m5b2b.test.mjs";
 import "./ux8-research.test.mjs";
 import "./ux8-reserve.test.mjs";
 import "./ux81-save.test.mjs";
@@ -620,9 +621,9 @@ test("M1.2 new quotes distinguish routine, urgent and specialist terms and prese
 
 const catalog=load("src/tycoon/engine/catalog.ts");
 test("C1.1 all existing catalog definitions pass reference and graph validation",()=>{
-  assert.equal(model.ROOMS.length,31);
-  assert.equal(model.GEAR.length,102);
-  assert.equal(model.TECH.length,51);
+  assert.equal(model.ROOMS.length,32);
+  assert.equal(model.GEAR.length,105);
+  assert.equal(model.TECH.length,52);
   assert.deepEqual(catalog.catalogErrors(),[]);
   const broken=structuredClone(model.TECH);
   broken[0].need=[broken[0].id];
@@ -3452,7 +3453,8 @@ test("M3.4a seven areas cover the existing graph once and search reveals all res
   assert.equal(TECHNOLOGY_AREAS.length,7);
   assert.deepEqual(new Set(Object.values(technologyArea)),new Set(TECHNOLOGY_AREAS));
   const crossArea=graph.edges.filter(e=>technologyArea[e.from]!==technologyArea[e.to]);
-  assert.equal(crossArea.length,15);
+  assert.equal(crossArea.length,16);
+  assert.deepEqual(crossArea.filter(e=>e.to==="automazione").map(e=>e.from),["monitoraggio"]);
   assert.deepEqual(crossArea.filter(e=>e.to==="interventi-coordinati").map(e=>e.from),["movimentazione"]);
   assert.ok(!crossArea.some(e=>e.to==="rete-campus"));
   for(const item of model.DECOR_CATALOG.filter(d=>d.tech)){
@@ -5147,7 +5149,7 @@ test("M4b.3.2 · Chiarezza testi, potenziamenti, padronanze e dossier arredi",()
     }
   }
   // Room level notes are accurate and never claim +1 staff slot where slotsFor does not increase staff capacity
-  const noExtraStaffRooms=["energycenter","workshop","hr","cafe","warehouse","cold","power","canteen","lounge","wellness","arcade","gown","quarantine","shipping","water"];
+  const noExtraStaffRooms=["automation","energycenter","workshop","hr","cafe","warehouse","cold","power","canteen","lounge","wellness","arcade","gown","quarantine","shipping","water"];
   for(const room of model.ROOMS){
     const n1=model.roomLevelNote(room.type,1);
     const n2=model.roomLevelNote(room.type,2);

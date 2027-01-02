@@ -15,6 +15,7 @@ const stations={
   accettazione:{x:.092,z:.943,workZ:.725},
   "filtro-pilota":{x:-.016,z:.898,workZ:.675},
   portacampioni:{x:0,z:.927,workZ:.727},
+  "console-automatica":{x:0,z:.958,workZ:.762},
   "console-rete":{x:0,z:.958,workZ:.762},
   ripartitore:{x:-.24,z:.958,workZ:.652},
   "terminale-manutenzioni":{x:.119,z:1.101,workZ:.911},
@@ -285,7 +286,8 @@ export function poseWorkContact(rig:StaffRig,group:T.Group,currentPos:T.Vector3,
   const turn=yaw-group.rotation.y;
   group.rotation.y+=Math.atan2(Math.sin(turn),Math.cos(turn))*align;
   poseStaffRig(rig,"working",t,0);
-  const c=sample(rig,id,machine,t,weight);
+  // Both controls share the same calibrated slider and wrist position.
+  const c=sample(rig,id==="console-automatica"?"console-rete":id,machine,t,weight);
   if(desk)deskContact(c,machine,desk);
   if(cue&&!reduced){
     const side=T.MathUtils.clamp(cue,-1,1);

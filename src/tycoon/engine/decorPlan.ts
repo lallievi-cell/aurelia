@@ -7,7 +7,7 @@ export type DecorFootprint = { x: number; z: number; width: number; depth: numbe
 export type WallDecorPose = { side: RoomSide; x: number };
 export type DecorPose = FloorPose | WallDecorPose;
 export type FloorDecorKind = "abstractModel" | "checkerLamp" | "ficus" | "arc" | "waves" | "plant" | "cooler" | "bins" | "lamp" | "bookshelf" | "jukebox" | "prism";
-export type WallDecorKind = "networkMap" | "serviceKeys" | "modelDrawer" | "profileBoard" | "layeredPrint" | "iridescentPanel" | "discClock" | "mosaicStrip" | "dossierRack" | "reserveGauge" | "privacyScreen" | "scoreboard" | "neonDice" | "arcadePoster" | "pennants" | "pixelArt" | "rapidShelf" | "checkCalendar" | "windows" | "renewals" | "vacancy" | "cups" | "shiftClock" | "register" | "badges" | "handouts" | "gridPanel" | "toolWall" | "cog" | "enamel" | "patent" | "factoryClock" | "cageLight" |  "magazines" | "moon" | "bookends" | "cards" | "insight" | "orbit" | "mobile" | "geometry" | "hourglass" |  "clock" | "board" | "poster" | "botanical" | "sop" | "map";
+export type WallDecorKind = "signalMap" | "networkMap" | "serviceKeys" | "modelDrawer" | "profileBoard" | "layeredPrint" | "iridescentPanel" | "discClock" | "mosaicStrip" | "dossierRack" | "reserveGauge" | "privacyScreen" | "scoreboard" | "neonDice" | "arcadePoster" | "pennants" | "pixelArt" | "rapidShelf" | "checkCalendar" | "windows" | "renewals" | "vacancy" | "cups" | "shiftClock" | "register" | "badges" | "handouts" | "gridPanel" | "toolWall" | "cog" | "enamel" | "patent" | "factoryClock" | "cageLight" |  "magazines" | "moon" | "bookends" | "cards" | "insight" | "orbit" | "mobile" | "geometry" | "hourglass" |  "clock" | "board" | "poster" | "botanical" | "sop" | "map";
 
 export function isFloorDecorPose(p: unknown): p is FloorPose {
   if (!p || typeof p !== "object" || "side" in p) return false;
@@ -67,6 +67,7 @@ export type RoomDecorOptions = {
   renewalDue?:number;
   recruiting?:boolean; missedCoffee?:number;
   booked?:boolean;
+  automationSignal?:number;
   networkKw?:number;
   serviceStops?:number;
   toolsOut?:boolean;
@@ -115,6 +116,7 @@ const DECOR_TO_WALL: Partial<Record<RoomDecorId, WallDecorKind>> = {
   "orologio-dischi": "discClock",
   "fascia-mosaico": "mosaicStrip",
   "portafascicoli-clienti": "dossierRack",
+  "mappa-segnali": "signalMap",
   "planimetria-elettrica": "networkMap",
   "portachiavi-interventi": "serviceKeys",
   "indicatore-riserva": "reserveGauge",
@@ -179,6 +181,7 @@ const ROOM_FLOOR_PROPS: Partial<Record<string, readonly FloorDecorKind[]>> = {
   shipping: ["bins"],
   cold: ["bins"],
   quarantine: ["bins"],
+  automation: ["bins"],
   energycenter: ["bins"],
   workshop: ["bins"],
   power: ["bins"],
@@ -215,6 +218,7 @@ const ROOM_WALL_PROPS: Partial<Record<string, readonly WallDecorKind[]>> = {
   cold: ["poster"],
   quarantine: ["poster"],
   gown: ["poster"],
+  automation: ["clock"],
   energycenter: ["clock"],
   workshop: ["clock"],
   power: ["poster"],

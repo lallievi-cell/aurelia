@@ -41,6 +41,7 @@ export const TECHNOLOGY_PORTRAITS:Record<TechId,PortraitSpec>={
  packaging:{props:[p("blister")],accent:"#dfc18d",motif:"Linea blister"},
  monitoraggio:{props:[p("quadro-consumi")],accent:"#edbb6a",motif:"Priorità della rete"},
  riserva:{props:[p("accumulatore")],accent:"#5dc49a",motif:"Accumulo di picco"},
+ automazione:{props:pair("console-automatica","ripetitore-linea"),accent:"#62d9ff",motif:"Segnale dal Centro alla linea"},
  "rete-campus":{props:pair("console-rete","ripartitore"),accent:"#5adaca",motif:"Rete di distribuzione"},
  "interventi-coordinati":{props:[p("terminale-manutenzioni")],accent:"#ffb54d",motif:"Due interventi in un giro"},
  manutenzione:{props:pair("banco-riparazioni","carrello-diagnostico"),accent:"#de9364",motif:"Banco di lavoro"},

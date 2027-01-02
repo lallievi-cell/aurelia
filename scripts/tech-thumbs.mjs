@@ -53,7 +53,7 @@ try {
       await image.decode();
       return image;
     };
-    // Queue the 51 requests together so the studio only needs one WebGL context.
+    // Queue the portrait requests together so the studio only needs one WebGL context.
     const sources = await Promise.all(ids.map(id => technologyPortrait(id)));
     const tiles = [];
     for (const [i, id] of ids.entries()) {

@@ -128,7 +128,7 @@ import {
   euro,
   hasTech,
   parcelAt,
-  powerReport, workshopPlan,
+  powerReport, workshopPlan, automationStatus,
   roomDef,
   roomOnline, roomDecorLayout, decorDef,
   roomTiles,
@@ -198,6 +198,7 @@ const ROOM_THEMES: Record<
   wellness: {floor:0xe5efea,wall:0x4f8b7e,accent:0x7cc4b5,trim:0x2a5e58,name:"Centro benessere",grade:"AREA PERSONALE",motif:"office"},
   meeting: {floor:0xebe1cf,wall:0x2d5b54,accent:0xc89a3b,trim:0x6d4a2f,name:"Sala incontri",grade:"PARTNERSHIP",motif:"office"},
   arcade: {floor:0xf2e4ce,wall:0x3b7a8c,accent:0xe69c5d,trim:0x2d4b5e,name:"Sala giochi",grade:"AREA PERSONALE",motif:"office"},
+  automation: { floor: 0xc6c4e7, wall: 0x402d67, accent: 0x8df4d4, trim: 0x634492, name: "Centro di automazione", grade: "AUTOMAZIONE", motif: "power" },
   energycenter: { floor: 0xb1d7df, wall: 0x203d64, accent: 0xffc14a, trim: 0x147c94, name: "Centro gestione energetica", grade: "RETE CAMPUS", motif: "power" },
   workshop: { floor: 0x909795, wall: 0x245359, accent: 0xe7a446, trim: 0xe57938, name: "Officina manutenzione", grade: "SERVIZI", motif: "hazard" },
   power: { floor: 0x334155, wall: 0x1f3035, accent: 0xf59e0b, trim: 0xef4444, name: "Centrale Elettrica & UPS", grade: "UTILITIES 400V", motif: "power" },
@@ -2382,7 +2383,7 @@ export class ThreeCampus {
     this.clearGroup(this.networkGroup);
     this.signalRooms.clear();
     if(this.lineRoute)return;
-    const {paths,badges}=networkSignals(game,power,this.overlayMode,this.selectedRoomId,this.staffTrace,shop=>workshopPlan(game,shop).trip);
+    const {paths,badges}=networkSignals(game,power,this.overlayMode,this.selectedRoomId,this.staffTrace,shop=>workshopPlan(game,shop).trip,()=>automationStatus(game).active);
     for(const path of paths)this.networkGroup.add(lineRouteMarkers(path,this.cols,this.rows));
     for(const {room,label,color} of badges){
       const sprite=this.activityLabel(label,color,51);

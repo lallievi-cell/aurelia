@@ -2,7 +2,7 @@
 
 **[UX8.8 · Impatto degli eventi](implementation/UX8.8.md)** · Le 60 carriere di controllo ottengono tutte le nove stelle. La consegna ospedaliera esige un lotto già in magazzino e resta separata dagli obiettivi. In Fabbrica confrontare anche il percorso che considera gli ordini urgenti fattibili prima dell’espansione. Su [10 semi Sintesi Standard](implementation/ux8/ux88-urgenze.csv) la mediana dell’ultima stella passa da S100,5 a S52,5. Il consiglio è facoltativo. M5b.2 deve confrontare le stesse politiche di accettazione ordini.
 
-## Ordine attivo v3.2 · 1 gennaio 2027
+## Ordine attivo v3.2 · 2 gennaio 2027
 
 [Decisioni, interfaccia e prove per fase](ROADMAP_GAMEPLAY_V32.md). WORLD riusa le tecnologie esistenti o previste. I 24–30 clienti sono una proposta di varietà progressiva dopo la prova dei primi dieci. Il numero di clienti non aumenta quello dei nodi.
 
@@ -16,7 +16,7 @@
 | WORLD.1 e WORLD.2 | Promesse, memoria, [portafoglio e riconquista](implementation/WORLD.2b.md), [crescita e pausa di Nara](implementation/WORLD.2c.md) facoltative. Futuri costi di esclusiva. Riutilizzare C1 e C2 | 51 / 31 |
 | [ECO.1](ROADMAP_GAMEPLAY_V32.md#eco1--il-costo-di-cambiare-strada) | [Dieci progetti](implementation/ECO.1a.md), [tre priorità](implementation/ECO.1b.md), [ordini e migliorie](implementation/ECO.1c.md). 40 carriere a nove stelle. Verificare la convenienza di P3 e P4 prima di estendere l’albero | 51 / 31 |
 | [M5b.2a](implementation/M5b.2a.md) | Consegna in corso, poi precedenza facoltativa a un altro ordine. [Prove economiche](implementation/m5b2a/economia.json) | 51 / 31 |
-| M5b.2b · P3 | Scegliere una linea da supervisionare e coprirne i costi | 52 / 32 |
+| [M5b.2b · P3](implementation/M5b.2b.md) | Scegli una linea e verifichi se l’anticipo ripaga squadra e strumenti | 52 / 32 |
 | M5b.2c · P4 | Affidare al selettore una regola persistente per i cambi | 53 / 32 |
 | WORLD.3 | Distinguere tendenza e vendite prima di prevedere | 53 / 32 |
 | M5b.3 · Q3, R7 | Affidare le verifiche specialistiche e stimare la domanda nello Studio | 55 / 33 |
@@ -112,7 +112,7 @@ Per ogni stanza verificare che esista una coda, un servizio o una decisione indi
 
 ### Costi iniziali da collaudare
 
-Ogni prezzo di ricerca è in migliaia di euro e punti conoscenza. Per gli acquisti la coppia indica euro iniziali e costo settimanale. Ogni strumento ha una singola postazione di lavoro, salvo arredi condivisi. Il primo elemento della riga abilita l'attività, gli altri aggiungono funzioni locali. Il ripetitore P3 è richiesto sulla linea controllata. I passivi non assorbono energia. I valori sono ipotesi per il primo test.
+Ogni prezzo di ricerca è in migliaia di euro e punti conoscenza. Per gli acquisti la coppia indica euro iniziali e costo settimanale. Ogni strumento ha una singola postazione di lavoro, salvo arredi condivisi. Il primo elemento della riga abilita l'attività, gli altri aggiungono funzioni locali. Il Ripetitore di linea P3 si installa nel Centro. I passivi non assorbono energia. I valori sono ipotesi per il primo test. Per P3 vale il [consuntivo](implementation/M5b.2b.md) con 1.500 € settimanali per la stanza.
 
 | Fase | Nuova stanza | Primo strumento | Ogni accessorio tecnico | Potenza di una postazione attiva |
 |---|---:|---:|---:|---:|
@@ -222,13 +222,13 @@ Il responsabile riserva una squadra per il turno seguente. Gli operatori riserva
 
 M5b · Richiede P1 + I1 · 125 / 13 (k€ / punti)
 
-La [prova M5b.2a](implementation/m5b2a/prova.json) isola un possibile guadagno di ritmo. Verificare il costo totale di ricerca, stanza, strumenti, addetto, energia ed eventuale prestito su più ordini prima di fissare il valore.
+[P3 implementata](implementation/M5b.2b.md). Progetto dopo Postazioni modulari e Monitoraggio. La stanza 3×2 costa 120.000 € più 1.500 € a settimana. Console e ripetitore portano il totale a 193.000 € e 2.950 € a settimana. Con ricerca e banco facoltativo si arriva a 336.000 € e 3.300 € a settimana, oltre a stipendio, collegamenti ed eventuale espansione.
 
-Un operatore supervisiona una sola linea collegata al ripetitore. Libera parte di un turno alla linea, consuma energia e torna alla gestione manuale in caso di fermo.
+Un operatore supervisiona una sola linea pilota o GMP. Ritmo di produzione +20% o +28% con il banco. Consumo della console 2 kW, 1 kW con padronanza. Un guasto interrompe l’aiuto. Il collegamento si conserva fino alla vendita o alla disconnessione. Il controllo finale conserva la sua durata.
 
 - **Nuova** · Centro di automazione · Console automatica, Banco supervisione, Ripetitore di linea.
-- Mappa segnali · mostra la linea supervisionata.
-- In scena · Segnale fra console e linea, consumi prima e dopo.
+- Mappa segnali · arredo a parete del Centro. La supervisione funziona anche senza arredo.
+- In scena · segnale durante il lavoro effettivo. Nella scheda, potenza richiesta, cliente e data prevista prima e dopo la scelta.
 
 #### P4 · Linee flessibili
 

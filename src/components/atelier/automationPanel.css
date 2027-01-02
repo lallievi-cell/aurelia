@@ -1,0 +1,156 @@
+.campus-hud.aurelia-shell .aurelia-room-panel {
+  & .signal-link,
+  & .signal-station {
+    border-radius: 18px;
+    color: #143e5a;
+    border: 2px solid #136482;
+    background: linear-gradient(150deg, #f9ffff, #d8edf5);
+    box-shadow: 0 3px 0 #10517136;
+    overflow-wrap: anywhere;
+    font: 800 14px/1.22 var(--game-type);
+    text-align: left;
+    min-width: 0;
+  }
+  & .signal-link,
+  & .signal-more,
+  & .signal-room,
+  & .signal-action {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 46px;
+    width: 100%;
+    padding: 6px 10px;
+    font: 900 15px/1.2 var(--game-type);
+  }
+  & .signal-link strong {
+    display: block;
+    color: #006856;
+  }
+  & .signal-link span {
+    flex: 1;
+  }
+  & .signal-station {
+    display: grid;
+    gap: 8px;
+    padding: 0 9px 10px;
+    & svg {
+      flex-shrink: 0;
+    }
+    & header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: white;
+      padding: 10px 12px;
+      background: linear-gradient(120deg, #154367, #077999);
+      border-radius: 15px 15px 0 0;
+      margin: 0 -9px;
+    }
+    & header svg {
+      color: #ffdb7b;
+    }
+    & header strong {
+      display: block;
+      font: 900 18px/1.15 var(--game-type);
+    }
+    & small {
+      display: block;
+      font: 800 13px/1.25 var(--game-type);
+    }
+    & header small {
+      color: #ccf6ff;
+    }
+    &[data-active="true"] header {
+      background: linear-gradient(120deg, #105772, #037762);
+    }
+    & .signal-info {
+      display: grid;
+      gap: 6px;
+      padding: 0 4px;
+    }
+    & .signal-log,
+    & .signal-info small {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      color: #0c5468;
+    }
+    & .signal-log {
+      color: #006955;
+    }
+    & .signal-choice {
+      display: grid;
+      gap: 5px;
+      padding: 0 8px 8px;
+      background: white;
+      border: 1px solid #9ac5da;
+      border-radius: 14px;
+    }
+    & .signal-choice[data-linked="true"] {
+      background: #f5fffc;
+      border-color: #41ab9c;
+    }
+    & .signal-room {
+      justify-content: space-between;
+      text-align: left;
+      color: #114461;
+      padding: 6px 2px;
+      font-size: 16px;
+    }
+    & .signal-room small {
+      margin-top: 2px;
+      color: #315a68;
+    }
+    & .signal-estimate {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+      background: #deeff7;
+      border-radius: 9px;
+      padding: 6px 9px;
+    }
+    & .signal-estimate b {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      color: #056656;
+      font-size: 18px;
+      white-space: nowrap;
+    }
+    & .signal-estimate[data-late="true"] b {
+      color: #963814;
+    }
+    & s {
+      color: #506a7a;
+      font-size: 14px;
+    }
+    & p {
+      margin: 0;
+      padding: 3px;
+      font-size: 13px;
+    }
+    & .signal-more {
+      justify-content: center;
+      color: #085974;
+      font-size: 13px;
+    }
+    & .signal-action {
+      justify-content: center;
+      background: linear-gradient(#ffedac, #ffbd3d);
+      border-radius: 13px;
+      color: #502b00;
+      border: 1px solid #c47c00;
+      box-shadow:
+        0 2px #a96a00,
+        inset 0 2px #fff9;
+    }
+    & .signal-action[aria-pressed="true"] {
+      background: linear-gradient(white, #d9ecfc);
+      border-color: #72acc4;
+      color: #103f5e;
+      box-shadow: 0 2px #6392a8;
+    }
+  }
+}

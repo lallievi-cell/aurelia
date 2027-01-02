@@ -176,6 +176,14 @@ export const EQUIPMENT_FOOTPRINTS = {
       "rotors": 0
     }
   ],
+  "banco-supervisione": [
+    {
+      "width": 1.41,
+      "depth": 0.99,
+      "height": 1.32,
+      "rotors": 0
+    }
+  ],
   "bancone-mensa": [
     {
       "width": 1.46,
@@ -348,6 +356,14 @@ export const EQUIPMENT_FOOTPRINTS = {
       "depth": 0.94,
       "height": 1.15,
       "rotors": 1
+    }
+  ],
+  "console-automatica": [
+    {
+      "width": 1.41,
+      "depth": 0.99,
+      "height": 1.52,
+      "rotors": 0
     }
   ],
   "console-rete": [
@@ -787,6 +803,14 @@ export const EQUIPMENT_FOOTPRINTS = {
       "width": 1.41,
       "depth": 0.99,
       "height": 1.44,
+      "rotors": 0
+    }
+  ],
+  "ripetitore-linea": [
+    {
+      "width": 1.41,
+      "depth": 0.99,
+      "height": 1.56,
       "rotors": 0
     }
   ],

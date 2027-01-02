@@ -3,7 +3,7 @@ import type { Game, PowerReport, Room } from "../model";
 import type { MaintenanceTrip } from "../engine/coordinatedMaintenance";
 import type { StaffTrace } from "../engine/staffJourney";
 
-export type NetworkPath = {kind:"power"|"service"; cells: Cell[]};
+export type NetworkPath = {kind:"power"|"service"|"automation"; cells: Cell[]};
 type Overlay = "normal"|"power"|"quality"|"staff";
 type Signal = {room:Room; label:string; color:string};
 
@@ -12,10 +12,26 @@ type Signal = {room:Room; label:string; color:string};
 export function networkSignals(
   game:Game, power:PowerReport, overlay:Overlay, selectedId:string|null,
   trace:StaffTrace|null, preview:(shop:Room)=>MaintenanceTrip|null,
+  isSupervising:()=>boolean=()=>false,
 ) {
   const paths:NetworkPath[]=[], badges:Signal[]=[];
   const selected=game.rooms.find(r=>r.id===selectedId);
-  if(!trace && (overlay==="power" || (overlay==="normal" && selected?.type==="energycenter"))){
+  const work=game.productionReport?.week===game.week ? game.productionReport.supervision : undefined;
+  // Show the last shift's bonus only while that same link remains operational.
+  // The staff and power overlays keep their own routes.
+  if(!trace && overlay==="normal" && work && work.time>0 && work.bonus>0 &&
+     (selectedId===work.centerId || selectedId===work.lineId)){
+    const center=game.rooms.find(r=>r.type==="automation" && r.id===work.centerId);
+    const line=game.rooms.find(r=>r.id===work.lineId && (r.type==="pilot" || r.type==="plant"));
+    if(!center || !line || center.automationTarget!==line.id || !isSupervising())return {paths,badges};
+    const nav=campusNavigation(game);
+    const start=nav.doors.get(center.id)?.inside, end=nav.doors.get(line.id)?.inside;
+    const cells=doorRoute(nav,center.id,line.id);
+    if(start && end && cells.length){
+      paths.push({kind:"automation",cells:[start,...cells,end]});
+      badges.push({room:line,label:"Ritmo +"+Math.round(100*work.bonus)+"%",color:"#624597"});
+    }
+  }else if(!trace && (overlay==="power" || (overlay==="normal" && selected?.type==="energycenter"))){
     // The energy layer is always prospective. In the control room the last
     // actual delivery is still visible even when the battery just emptied.
     const logged=overlay==="normal" && selected?.networkLog?.week===game.week ? selected.networkLog : null;

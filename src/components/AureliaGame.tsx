@@ -127,6 +127,7 @@ import {
   gearOn,
   magazine, cycleMagazine, loungeSeats,
   hasGear,
+  automationStatus,
   hasMastery,
   hasTech,
   headroom,
@@ -369,7 +370,7 @@ export function AureliaGame() {
   const [company, setCompany] = useState(DEFAULT_COMPANY_NAME);
   const [focus, setFocus] = useState<Focus>("sintesi");
   const [difficulty, setDifficulty] = useState<Difficulty>("standard");
-  const [cell, setCell] = useState<{ c: number; r: number; proposal?:"pilot"|"qc"; corridorPath?: Cell[] } | null>(null);
+  const [cell, setCell] = useState<{ c: number; r: number; proposal?:"pilot"|"qc"|"automation"; corridorPath?: Cell[] } | null>(null);
   const [setupRoom,setSetupRoom]=useState<string|null>(null);
   const [roomVisit, setRoomVisit] = useState(0);
   const [roomId, setRoomId] = useState<string | null>(null);
@@ -1247,7 +1248,7 @@ export function AureliaGame() {
               openFromWorkspace(id);
             }} game={game} apply={apply} onGlossary={openGlossary} onRoom={openFromWorkspace} /> : null}
             {tab === "research" ? <Research key={studyVisit} postpone={postponeStudy} returnStudy={returnStudy} market={id=>{setMarketTarget(id);setTab("world");}} onInspectOrder={id=>{setOrderEntry({kind:"job",id});setTab("deals");}} seenOutcome={seenOutcome} markSeen={setSeenOutcome} trip={studyTrip} visit={trip=>{setStudyTrip(trip);setTab("tech")}} game={game} apply={apply} outcomes={outcomes} indication={indication} setIndication={setIndication} onRoom={id=>{setStaffId(null);setMovingRoomId(null);setCell(null);setRoomId(id);setTab("map");}} /> : null}
-            {tab === "tech" ? <TechTree openPlan={()=>setPlanning("tech")} session={techSession} setSession={setTechSession} trip={studyTrip} resume={()=>setTab("research")} game={game} apply={apply} onGlossary={openGlossary} onRoom={id=>{setStaffId(null);setMovingRoomId(null);setCell(null);setRoomId(id);setTab("map");}} /> : null}
+            {tab === "tech" ? <TechTree onBuildSite={site=>{setPlaying(false);setStaffId(null);setMovingRoomId(null);setRoomId(null);setCell({...site,proposal:"automation"});setTab("map");}} openPlan={()=>setPlanning("tech")} session={techSession} setSession={setTechSession} trip={studyTrip} resume={()=>setTab("research")} game={game} apply={apply} onGlossary={openGlossary} onRoom={id=>{setStaffId(null);setMovingRoomId(null);setCell(null);setRoomId(id);setTab("map");}} /> : null}
             {tab === "team" ? <Team entry={recruitEntry} squad={squad.current} key={staffRoomId??"team"} staffRoomId={staffRoomId} game={game} apply={apply} onStaff={inspectStaff} onBuildSite={site=>{setMovingRoomId(null);setRoomId(null);setCell(site);setTab("map");}} onRoom={openFromWorkspace} /> : null}
             {tab === "world" ? (
               <FinanceView
@@ -1414,7 +1415,7 @@ export function AureliaGame() {
           ) : (
             <Sheet
               key={room.id+"-"+roomVisit}
-              expanded={returnOrder?.roomId===room.id||serviceEntry===room.id||roomReturnTab==="info"}
+              expanded={room.type==="automation"||returnOrder?.roomId===room.id||serviceEntry===room.id||roomReturnTab==="info"}
               title={campusRoomName(game,room)}
               subtitle={`${room.w}×${room.h} · Livello ${room.level} · ${roomOnline(game, room) ? "Collegata" : "Scollegata"}`}
               onClose={() => setRoomId(null)}
@@ -1656,7 +1657,7 @@ function bindNavigationTap(button: HTMLButtonElement | null) {
   return () => controller.abort();
 }
 
-function BuildSheet({ currentGame,proposal,corridorPath,projecting,game, c, r, apply, close, built, bought, suggestedRoom,onPreview,furnished,onFurnished,target,onTarget,size,onSize,onParcelSelect }: { currentGame:()=>Game|null; proposal?:"pilot"|"qc"; corridorPath?:Cell[]; projecting:boolean;game: Game; c: number; r: number; suggestedRoom?: RoomType; onPreview:(type:RoomType|null)=>void; furnished:boolean; onFurnished:(value:boolean)=>void; size?:RoomSize; onSize:(size:RoomSize|null)=>void; onParcelSelect:(id:ParcelId)=>void; target:{c:number;r:number};onTarget:(cell:{c:number;r:number})=>void; apply: (g: Game | string) => void; close: () => void; built:(id:string,guided:boolean)=>void; bought: () => void }) {
+function BuildSheet({ currentGame,proposal,corridorPath,projecting,game, c, r, apply, close, built, bought, suggestedRoom,onPreview,furnished,onFurnished,target,onTarget,size,onSize,onParcelSelect }: { currentGame:()=>Game|null; proposal?:"pilot"|"qc"|"automation"; corridorPath?:Cell[]; projecting:boolean;game: Game; c: number; r: number; suggestedRoom?: RoomType; onPreview:(type:RoomType|null)=>void; furnished:boolean; onFurnished:(value:boolean)=>void; size?:RoomSize; onSize:(size:RoomSize|null)=>void; onParcelSelect:(id:ParcelId)=>void; target:{c:number;r:number};onTarget:(cell:{c:number;r:number})=>void; apply: (g: Game | string) => void; close: () => void; built:(id:string,guided:boolean)=>void; bought: () => void }) {
   const confirm=useCampusConfirm();
   const parcel = parcelAt(c, r,game);
   const tile = game.tiles[r]![c]!;
@@ -1736,7 +1737,7 @@ function BuildSheet({ currentGame,proposal,corridorPath,projecting,game, c, r, a
               apply(result);
               if(typeof result!=="string"){
                 const created=result.rooms.find(r=>!game.rooms.some(old=>r.id===old.id));
-                if(created)built(created.id,want==="suggestion"&&type===proposal);
+                if(created)built(created.id,want==="suggestion"&&type===proposal&&type!=="automation");
                 else close();
               }
             }}/>
@@ -1814,6 +1815,10 @@ function RoomServiceContext({game,room,apply}:{apply:(next:Game|string)=>void;ga
  case "discovery":{const arrival=researchArrival(game,room);if(arrival)return service(arrival.title,<p>{arrival.detail}</p>,"research-room-service");const lab=researchPlan(game).labs.find(l=>l.roomId===room.id),p=game.pipeline.find(p=>p.id===lab?.projectId);const idea=ideaBoard(room)?.idea;return service("Attività di ricerca",<>{idea&&<p className="text-sm"><strong>Lavagna · {idea.indication}</strong> · {idea.credit?"Pronta in Ricerca → Nuovo progetto":lab?"Ideazione in corso":"In attesa del laboratorio"}</p>}{lab?.ideating?<p>Un turno dedicato alla proposta.</p>:lab?<>{metrics([{label:p?"Progetto":"Conoscenza",value:p?p.code:fmt(lab.science),note:p?"programma in corso":"punti / sett."},...(p?[{label:"Lavoro di ricerca",value:fmt(lab.projectWork),note:"unità / sett."}]:[])])}</>:<p className="text-sm text-mist">Prepara il banco e assegna uno scienziato.</p>}</>,"research-room-service");}
  case "warehouse":case "cold":return service(room.type==="cold"?"Catena del freddo":"Scorte e logistica",<><p className="text-xs text-mist">Scorte complessive del campus</p>{metrics((room.type==="cold"?["vials"] as const:["api","solvent","eccipient"] as const).map(key=>({label:MAT_LABEL[key],value:game[key]+"/"+capOf(game,key),note:game[key]>capOf(game,key)?"Oltre capacità · riordino limitato":"Disponibili / capacità"})))}{metrics(room.type==="cold"?[asset("freezer"),asset("allarme")]:[asset("transpallet"),asset("accettazione")])}</>);
  case "power":{const power=powerReport(game);return service("Energia del campus",<>{metrics([{label:"Disponibile",value:power.supply+" kW"},{label:"Richiesta",value:power.demand+" kW"},{label:"Carichi spenti",value:power.off.length},...(power.reserveUsed?[{label:"Da riserva",value:power.reserveUsed+" kW"}]:[])])}{metrics([asset("trasformatore"),asset("generatore"),...(room.slots.some(s=>s.item?.defId==="accumulatore")?[asset("accumulatore")]:[])])}</>);}
+ case "automation":{
+  const state=automationStatus(game);
+  return service("Centro di automazione",<>{metrics([asset("console-automatica"),asset("ripetitore-linea"),...(state.bank?[asset("banco-supervisione")]:[])])}<p>{state.status}</p></>);
+ }
  case "energycenter":{
   const network=networkStatus(game);
   return service("Gestione della riserva",<>
@@ -2084,7 +2089,7 @@ function RoomPanel({
   ];
   return (
     <div ref={panelRef} data-testid="room-management" data-quick={quick} className="aurelia-room-panel aurelia-room-panel-v2 aurelia-room-panel-compact grid gap-2">
-      {activeTab==="ops"&&<section data-testid="room-status-summary" data-starter={!!(suggestion||placePerson||recruit)} aria-label="Stato della stanza" className="aurelia-room-status aurelia-room-overview" data-tone={attention?"warning":"ready"}>
+      {activeTab==="ops"&&(room.type!=="automation"||attention)&&<section data-testid="room-status-summary" data-starter={!!(suggestion||placePerson||recruit)} aria-label="Stato della stanza" className="aurelia-room-status aurelia-room-overview" data-tone={attention?"warning":"ready"}>
         <div className="aurelia-room-overview-top">
           <span className="aurelia-room-kicker">{attention?"Da completare":"Stato operativo"}</span>
           <span className="aurelia-room-level">Liv. {room.level} · {room.w}×{room.h}</span>
@@ -2184,7 +2189,7 @@ function RoomPanel({
           {onShowRoutes&&<AtelierCommand data-testid="show-line-routes" glyph="campus" className="min-h-11" onClick={()=>onShowRoutes("ops")}>Percorsi sulla mappa</AtelierCommand>}
           {room.type==="classroom"&&<Classroom key={id} game={game} room={room} apply={apply}/>}
           <RoomAccessPanel key={id+"-access"} game={game} room={room} apply={apply} visit={roomId=>onDiagnosticNavigate({kind:"room",roomId,label:"Apri stanza"})}/>
-          <RoomOperations game={game} room={room} apply={apply} initialStock={initialStock}
+          <RoomOperations jumpTo={jumpTo} game={game} room={room} apply={apply} initialStock={initialStock}
             visit={roomId=>onDiagnosticNavigate({kind:"room",roomId,label:"Apri stanza"})}
             navigate={tab=>onDiagnosticNavigate({kind:"workspace",tab,label:"Apri sezione"})}
             develop={()=>jumpTo("room-development-section")}/>
@@ -2279,7 +2284,7 @@ function RoomPanel({
               const selected=pick===index,upgradeBlock=canUpgradeGear(game,id,index);
               const reserve=!upgradeBlock&&game.stats.batches>0?upgradeReserve(game,item):null;
               const upgradeNote=item.level<spec.maxLevel?gearUpgradeNote(item,room):null;
-              const kwValue=spec.supply>0?`+${spec.supply*item.level*(spec.id==="trasformatore"?room.level:1)} kW`:spec.kw>0?`${spec.id==="reattore"?2+item.level:spec.kw} kW`:"0 kW";
+              const kwValue=spec.supply>0?`+${spec.supply*item.level*(spec.id==="trasformatore"?room.level:1)} kW`:spec.kw>0?`${spec.id==="reattore"?2+item.level:spec.id==="console-automatica"?(room.automationTarget?automationStatus(game).kw:0):spec.kw} kW`:"0 kW";
               const gearTitle=gearDisplayName(item.defId,item.level);
               return (
                 <div key={index} className="aurelia-gear-slot is-equipped" data-testid={`installed-gear-${index}`} data-selected={selected} data-state={gearState==="Operativa"?"ready":"waiting"}>
@@ -2359,7 +2364,7 @@ function RoomPanel({
 
       {activeTab==="dev" && (
         <section data-testid="room-development-section" aria-label="Sviluppo stanza" role="tabpanel" className="aurelia-tab-panel aurelia-inspector-section grid gap-3">
-          {room.type === "energycenter" ? (
+          {(room.type === "energycenter"||room.type==="automation") ? (
             <p className="aurelia-room-subcard text-sm">{roomLevelNote(room.type)}</p>
           ) : (
           <div className="aurelia-room-subcard grid gap-2.5">
@@ -2594,6 +2599,9 @@ function ContractDispatch({game,turn,apply,onRoom,onResolve,initialJob,onStock}:
   </div>
   {!desk.qc&&<p className="aurelia-dispatch-note" data-warning="true">Controlli fermi. I lotti aspettano prima della consegna.</p>}
   {desk.cards.some(c=>reservedRenewal(c.job))&&<p className="aurelia-dispatch-note">I rinnovi riservati hanno la precedenza e la linea è fissa.</p>}
+  {game.rooms.filter(r=>r.type==="automation").map(center=><button type="button" className="aurelia-dispatch-secondary min-h-11" key={center.id} data-testid="dispatch-automation" onClick={()=>onRoom(center.id)}>
+    Centro di automazione · {center.automationTarget?automationStatus(game).status:"Scegli una linea"} ›
+  </button>)}
   <LineChanges game={game} chosen={chosen} lines={desk.lines} apply={apply}/>
   {current?<div className="dispatch-pair">{compare(current,true)}{second&&compare(second,false)}</div>:
     first&&<button type="button" className="aurelia-dispatch-secondary" onClick={()=>{setChoice(editable[0]?.job.id??null);setPeer(null)}}>La commessa è uscita dalla coda. Scegli un altro ordine ›</button>}
@@ -3715,7 +3723,7 @@ const DEFAULT_TECH_SESSION: TechSession = {
   selected: null,
   goal: null,
 };
-function TechTree({ game, apply,onRoom,onGlossary,trip,resume,session,setSession,openPlan }: {openPlan:()=>void;session:TechSession;setSession:React.Dispatch<React.SetStateAction<TechSession>>;trip:StudyTrip|null;resume:()=>void; game: Game; apply: (g: Game | string) => void;onRoom:(id:string)=>void;onGlossary?:(term:GlossaryTermId)=>void }) {
+function TechTree({ game, apply,onRoom,onGlossary,trip,resume,session,setSession,openPlan,onBuildSite }: {onBuildSite:(site:Cell)=>void;openPlan:()=>void;session:TechSession;setSession:React.Dispatch<React.SetStateAction<TechSession>>;trip:StudyTrip|null;resume:()=>void; game: Game; apply: (g: Game | string) => void;onRoom:(id:string)=>void;onGlossary?:(term:GlossaryTermId)=>void }) {
   const { area, view, query, filter: techFilter, selected: selectedTech, goal } = session;
   const setView = (next: "atlas" | "catalogue") => setSession(s => ({ ...s, view: next }));
   const setQuery = (next: string) => setSession(s => ({ ...s, query: next, catalogueOrigin:undefined }));
@@ -3924,7 +3932,7 @@ function TechTree({ game, apply,onRoom,onGlossary,trip,resume,session,setSession
         return (
           <article key={tech.id} tabIndex={-1} data-testid={"tech-"+tech.id} data-tech-state={row.state} className={`aurelia-science-card aurelia-tech-card blueprint px-3 py-3 ${row.state==="mastered" ? "deep" : owned ? "in" : ""}`}>
             {view==="catalogue"&&session.catalogueOrigin&&tech.id===selectedTech&&<button type="button" className="atlas-locate min-h-11" data-testid="catalogue-return" onClick={restoreCatalogue}>‹ Torna a {resolveName(session.catalogueOrigin.id)}</button>}
-            <TechnologyHeading dossier={dossier} state={row.state}/>
+            <TechnologyHeading dossier={dossier} state={row.state} game={game} onRoom={onRoom} onBuildSite={onBuildSite}/>
             {!owned&&(scheduled||!gate)&&<ProjectQuote game={game} id={tech.id} open={openPlan}/>}
             {!owned && !scheduled && gate ? <p className="atlas-gate">{gate}</p> : null}
             {warning&&<div className="atlas-gate" data-testid="research-spend-warning">

@@ -105,3 +105,33 @@ test("TECH.6 · parcel quotes follow the current layout, adjacency and ownership
     assert.match(offer(game, "scoperta", "parcel-scienza").note, /confinare/);
   }
 });
+
+test("M5b.2b · il preventivo distingue ricerca, attrezzatura minima e opzioni del Centro", () => {
+  const { automationQuote } = load("src/tycoon/engine/technologyOffer.ts");
+  const { technologyArea } = load("src/tycoon/engine/technologyAreas.ts");
+  const { technologyRoute } = load("src/tycoon/engine/technologyRoute.ts");
+  const { projectWork } = load("src/tycoon/engine/adoption.ts");
+  const { BALANCE } = load("src/tycoon/balance.ts");
+  const game = m.newGame("Aurelia", "sintesi", 2, "standard", 634);
+  const initial = structuredClone(game);
+  const dossier = technologyDossier(game, "automazione");
+  assert.equal(technologyArea.automazione, "Produzione");
+  assert.deepEqual(dossier.tech.need, ["modulare", "monitoraggio"]);
+  assert.equal(dossier.tech.cash, 125_000);
+  assert.equal(dossier.tech.sci, 13);
+  assert.equal(projectWork(game, "automazione"), BALANCE.adoption.major);
+  const route = technologyRoute(game, "automazione");
+  for (const id of ["modulare", "monitoraggio", "automazione"]) {
+    assert.equal(route.steps.filter(t => t.id === id).length, 1);
+  }
+  const quote = automationQuote(game);
+  assert.deepEqual(quote, { cost: 193_000, upkeep: 2_950, kw: 2, bonus: BALANCE.automation.base });
+  assert.equal(quote.cost, ["room-automation", "gear-console-automatica", "gear-ripetitore-linea"]
+    .reduce((sum, id) => sum + offer(game, "automazione", id).cost, 0));
+  assert.equal(offer(game, "automazione", "gear-banco-supervisione").cost, 18_000);
+  const map = offer(game, "automazione", "decor-mappa-segnali");
+  assert.equal(map.location, "Centro di automazione");
+  assert.equal(map.priceLabel, "A parete");
+  assert.equal(automationQuote({ ...game, tech:["automazione"], mastered:["automazione"] }).kw, 1);
+  assert.deepEqual(game, initial);
+});

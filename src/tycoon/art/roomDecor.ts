@@ -1,3 +1,4 @@
+import { signalMap } from "./automation.generated.ts";
 import { networkMap, serviceKeys } from "./campusNetwork.generated.ts";
 import { cards, windows } from "./depot.generated.ts";
 import { floorInlays } from "./floorInlays.generated.ts";
@@ -38,6 +39,7 @@ const ROOM_MAT_COLOR: Partial<Record<string, { base: string; stripe: string; tac
   gown: { base: "#146863", stripe: "#ffce62", tacky: true },
   proto: { base: "#164A55", stripe: "#FFCA55", tacky: true },
   devstudio: { base: "#213B64", stripe: "#FFD4A0", tacky: true },
+  automation: { base: "#402D67", stripe: "#8DF4D4", tacky: true },
   energycenter: { base: "#164461", stripe: "#73F0D8", tacky: true },
   power: { base: "#20314E", stripe: "#FFBD3C", tacky: true },
   water: { base: "#155768", stripe: "#76F3DB", tacky: true },
@@ -53,7 +55,7 @@ const CLEANROOM_TYPES = new Set([
   "pilot", "plant", "sterile", "qc", "discovery", "stability", "preclinical", "gown",
 ]);
 
-const wallParts={...wallInlays,...hospitalityInlays,...operationsInlays,networkMap,serviceKeys,cards,windows};
+const wallParts={...wallInlays,...hospitalityInlays,...operationsInlays,signalMap,networkMap,serviceKeys,cards,windows};
 
 // Keep the inlay in its local group for selection, wall cutaway and move ghosts.
 function addInlay(group: THREE.Group, kind: string, bank: Record<string, PaintedMesh>) {
@@ -1058,6 +1060,19 @@ function wallModelFactory(o: RoomDecorOptions) {
         break;
       }
 
+      case "signalMap": {
+        const target = o.automationSignal === 2 ? 2 : o.automationSignal === 1 ? 1 : 0;
+        g.userData.signal = target;
+        // The one-pin pilot socket and two-pin plant socket differ in relief.
+        for (const [n,x] of [[1,-.11],[2,.11]] as const){
+          for (let i=0;i<n;i++) {
+            const live = n===target;
+            box(.038, live ? .065 : .034, live ? .056 : .017,
+              x + (i-(n-1)/2)*.053, -.08, .096, live ? M.ledMint : M.slate);
+          }
+        }
+        break;
+      }
       case "networkMap": {
         // A bank either side of the brass hub. Each delivered kW raises
         // one vane from its dark stop, preserving the count without colour.

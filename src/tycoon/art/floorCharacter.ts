@@ -16,7 +16,7 @@ const ROOM_FINISH:Record<RoomType|"lounge",FloorFamily>={
   warehouse:"industrial",shipping:"industrial",pack:"industrial",quarantine:"industrial",
   pilot:"resin",plant:"resin",sterile:"resin",cold:"resin",
   qc:"terrazzo",discovery:"terrazzo",proto:"terrazzo",devstudio:"terrazzo",preclinical:"terrazzo",stability:"terrazzo",
-  phase1:"vinyl",phase23:"vinyl",gown:"vinyl",hr:"timber",cafe:"terrazzo",wellness:"timber",arcade:"terrazzo",meeting:"timber",energycenter:"rubber",workshop:"rubber",power:"rubber",water:"rubber"
+  phase1:"vinyl",phase23:"vinyl",gown:"vinyl",hr:"timber",cafe:"terrazzo",wellness:"timber",arcade:"terrazzo",meeting:"timber",automation:"rubber",energycenter:"rubber",workshop:"rubber",power:"rubber",water:"rubber"
 };
 /** For diagnostic overlays, return a plain, untinted base texture. */
 export function roomFloorFinish(room:string,normal:boolean):FinishSpec{

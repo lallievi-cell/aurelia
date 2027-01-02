@@ -12,6 +12,7 @@ test("G2.7 · installed levels are independent of size and the control room stay
   assert.equal(ROOMS.filter(r=>roomFinishLevel(r.type,3)===3).length,30);
   for(const n of [undefined,0,1.8,NaN,Infinity,-2])assert.equal(roomFinishLevel("pilot",n),1);
   assert.equal(roomFinishLevel("energycenter",3),1);
+  assert.equal(roomFinishLevel("automation",3),1);
   assert.equal(roomFinishLevel("pilot",7),3);
   assert.equal(roomFinishLevel("pilot",2),2);
 });
@@ -19,7 +20,7 @@ test("G2.7 · installed levels are independent of size and the control room stay
 test("G2.7 · floor trim follows all legal footprints and leaves every real door clear",t=>{
   let count=0;
   for(const {type} of ROOMS){
-    if(type==="energycenter")continue;
+    if(type==="energycenter"||type==="automation")continue;
     for(let w=1;w<=10;w++)for(let h=1;h<=10;h++){
       if(!roomSizeAllowed(type,{w,h}))continue;
       for(const level of [2,3]){

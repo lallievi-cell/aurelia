@@ -4,10 +4,11 @@ import {
   Armchair, ArrowUpCircle, Building2, ChevronDown, ChevronLeft, ChevronRight,
   Coins, FlaskConical, Images, LandPlot, MapPin, Maximize2, Settings2, X,
 } from "lucide-react";
-import { campusDimensions, campusParcels, ERA_LABEL, euro, gearDef, roomDef, type Game } from "@/tycoon/model";
+import { automationStatus, campusDimensions, campusParcels, ERA_LABEL, euro, gearDef, roomBuildGate, roomDef, type Game } from "@/tycoon/model";
 import type { technologyDossier, TechnologyUnlock } from "@/tycoon/engine/technologyDossier";
 import { technologyArea } from "@/tycoon/engine/technologyAreas";
-import { technologyOffer, type TechnologyOffer } from "@/tycoon/engine/technologyOffer";
+import { loungeBuildCell } from "@/tycoon/engine/guidance";
+import { automationQuote, technologyOffer, type TechnologyOffer } from "@/tycoon/engine/technologyOffer";
 import { technologySamples } from "@/tycoon/art/technologyPortraits";
 import { AtelierIcon } from "./Atelier";
 import { DecorPortrait } from "./DecorPortrait";
@@ -26,7 +27,37 @@ const sections = [
   { id: "decor", name: "Ambiente e decoro", label: "Arredo", icon: Armchair },
 ] as const;
 
-export function TechnologyHeading({ dossier, state }: { dossier: Dossier; state: keyof typeof technologyStates }) {
+type RoomNavigation = {
+  game: Game;
+  onBuildSite: (site: { c: number; r: number }) => void;
+  onRoom: (id: string) => void;
+};
+
+function AutomationInvestment({ game, owned, researchDue, onBuildSite, onRoom }: RoomNavigation & { owned: boolean; researchDue: number }) {
+  const center = game.rooms.find(room => room.type === "automation");
+  const quote = automationQuote(game);
+  const gate = owned && !center ? roomBuildGate(game, "automation") : null;
+  const site = owned && !center && !gate ? loungeBuildCell(game, "automation") : null;
+  return (
+    <div className="tech-automation" data-testid="tech-automation">
+      <strong>{center ? automationStatus(game).status : "Produzione +" + Math.round(100 * quote.bonus) + "% su una linea"}</strong>
+      {!center && <>
+        <span>Centro 3 × 2, console e ripetitore · {euro(quote.cost)}</span>
+        {researchDue > 0 && <span>Con questa ricerca · {euro(quote.cost + researchDue)}</span>}
+        <span>{euro(quote.upkeep)}/sett. + stipendio · {quote.kw} kW</span>
+      </>}
+      {owned && (center || site
+        ? <button type="button" data-testid="tech-automation-open" className="atlas-locate min-h-11"
+            onClick={() => center ? onRoom(center.id) : site && onBuildSite(site)}>
+            <MapPin size={18} aria-hidden="true"/>
+            {center ? "Vai al Centro" : "Scegli dove costruire"}
+          </button>
+        : <span>{gate ?? "Libera spazio vicino a un corridoio."}</span>)}
+    </div>
+  );
+}
+
+export function TechnologyHeading({ dossier, state, ...navigation }: RoomNavigation & { dossier: Dossier; state: keyof typeof technologyStates }) {
   const { tech, cash, science } = dossier;
   const { label, icon: Seal } = technologyStates[state];
   const owned = state === "owned" || state === "mastered";
@@ -44,6 +75,8 @@ export function TechnologyHeading({ dossier, state }: { dossier: Dossier; state:
       <div><Coins aria-hidden="true"/><small>{owned ? "Ricerca acquisita" : state === "planned" ? "Già pagato" : "Costo ricerca"}</small><strong>{euro(cash)}</strong></div>
       <div><FlaskConical aria-hidden="true"/><small>Conoscenza</small><strong>{science}</strong></div>
     </div>
+    {tech.id === "automazione" && navigation.game.layoutVersion === 2 &&
+      <AutomationInvestment {...navigation} owned={owned} researchDue={owned || state === "planned" ? 0 : cash}/>}
   </>;
 }
 

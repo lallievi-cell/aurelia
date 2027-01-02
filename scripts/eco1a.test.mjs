@@ -67,7 +67,8 @@ test("ECO.1a · attivazione limitata ai nuovi mercati, acquisti storici e Sandbo
     assert.equal(x.adoption, undefined);
     assert.equal(m.buyTech(x, "stabilita").tech.includes("stabilita"), true);
   }
-  assert.equal(m.TECH.filter((t) => projectWork(g, t.id) > 0).length, 10);
+  assert.equal(m.TECH.filter((t) => projectWork(g, t.id) > 0).length, 11);
+  assert.equal(projectWork(g, "automazione"), 4);
   for (const t of m.TECH.filter((t) => ["early", "mid"].includes(t.era)))
     assert.equal(projectWork(g, t.id), 0);
   for (const id of [

@@ -84,6 +84,7 @@ export type RoomType =
   | "regulatory"
   | "hr"
   | "cafe"
+  | "automation"
   | "energycenter"
   | "workshop"
   | "power"
@@ -102,6 +103,7 @@ export type TechId =
   | "monitoraggio"
   | "riserva"
   | "manutenzione"
+  | "automazione"
   | "rete-campus"
   | "interventi-coordinati"
   | "benessere"
@@ -238,6 +240,7 @@ export type Room = {
   receipt?:(ReceiptSlot&{week:number;issue:string|null});
   reserveCharge?:number;
   reserveTarget?:string|null;
+  automationTarget?:string;
   networkEnabled?:boolean;
   networkLog?:{week:number; allocations:{roomId:string;kw:number}[]};
   coordinated?:boolean;
@@ -422,6 +425,7 @@ export type Game = {
   partnership?:PartnershipAgreement|null;
   partnershipsCompleted?:number;
   reserveSustained?:boolean;
+  supervised?:boolean;
   networkShared?:boolean;
   pairedRepairs?:boolean;
   rapidAnalyzed?:boolean;
@@ -658,6 +662,7 @@ export const TECH: TechDef[] = [
   { id: "monitoraggio", era: "mid", branch: "impianto", name: "Monitoraggio", blurb: "Scegli quali stanze tenere accese quando la corrente non basta. Installa il Quadro consumi in Centralina.", deep: "Con il Quadro consumi attivo recuperi 1 kW di capacità.", cash: 40_000, sci: 5, need: ["utilities"] },
   { id: "riserva", era: "mid", branch: "impianto", name: "Riserva", blurb: "Conserva l’energia in eccesso nell’Accumulatore della Centralina. Ti aiuta nei momenti di maggiore consumo.", deep: "La capacità dell’Accumulatore sale da 12 a 18 kW·sett., la ricarica da 3 a 4 kW/sett. e l’erogazione da 6 a 9 kW.", cash: 100_000, sci: 11, need: ["monitoraggio"] },
   { id: "manutenzione", era: "mid", branch: "impianto", name: "Manutenzione", blurb: "Apri l’Officina manutenzione per riparare le linee guaste o intervenire dopo 20 turni di lavoro per prevenire i guasti.", deep: "La prevenzione scatta già dopo 16 turni di lavoro anziché 20.", cash: 70_000, sci: 8, need: ["monitoraggio"] },
+  { id: "automazione", era: "late", branch: "impianto", name: "Automazione", blurb: "Assegna un operatore al Centro di automazione e scegli quale linea aiutare. Servono una Console automatica e un Ripetitore di linea. I controlli mantengono il loro ritmo.", deep: "La console attiva richiede 1 kW invece di 2. Il tempo dei controlli resta invariato.", cash: 125_000, sci: 13, need: ["modulare", "monitoraggio"] },
   { id: "rete-campus", era: "late", branch: "impianto", name: "Rete campus", blurb: "Distribuisci l’energia di riserva fra più reparti quando la corrente non basta. Serve un tecnico nel Centro gestione energetica.", deep: "Con la rete attiva ricarichi fino a 1 kW in più a settimana, solo dalla potenza libera.", cash: 185_000, sci: 20, need: ["manutenzione", "riserva"] },
   { id: "interventi-coordinati", era: "late", branch: "impianto", name: "Interventi coordinati", blurb: "Il tecnico può riparare due guasti nello stesso turno se distano al massimo 6 passi e ha tempo per entrambi.", deep: "Il tecnico abbina guasti fino a 7 passi di distanza invece di 6, se il turno basta.", cash: 95_000, sci: 10, need: ["manutenzione", "movimentazione"] },
   { id: "utilities", era: "early", branch: "impianto", name: "Energia del campus", blurb: "Costruisci una Centralina e installa un Trasformatore per alimentare più stanze. Il Gruppo elettrogeno aiuta nelle emergenze.", deep: "Con la Centralina collegata ottieni +2 kW extra senza costi di gestione.", cash: 70_000, sci: 0, need: [] },
@@ -709,6 +714,7 @@ export const ROOMS: RoomDef[] = [
   { type: "wellness", name: "Centro benessere", blurb: "Chi è stanco può riposare una o due settimane. Installa Postazione recupero e Console appuntamenti, poi organizza la sostituzione.", w: 3, h: 2, anchors: 2, anchorsExpanded: 2, shell: 55_000, upkeep: 1_000, parcels: ["fondazione","logistica","produzione","scienza","clinica"], tech: "recupero", max: 2, role: null, roleLabel: "", need: {} },
   { type: "arcade", name: "Sala giochi", blurb: "Due colleghi in pausa nello stesso momento possono giocare insieme e recuperare morale.", w: 3, h: 2, anchors: 2, anchorsExpanded: 2, shell: 50_000, upkeep: 900, parcels: ["fondazione","logistica","produzione","scienza","clinica"], tech: "socialita", max: 2, role: null, roleLabel: "", need: {} },
   { type: "meeting", name: "Sala incontri", blurb: "Un commerciale incontra i clienti per concordare obiettivi e premi. Installa il Tavolo negoziale e il Terminale accordi.", w: 3, h: 2, anchors: 2, anchorsExpanded: 2, shell: 55_000, upkeep: 1_000, parcels: ["fondazione","logistica","produzione","scienza","clinica"], tech: "partnership", max: 1, role: "commercial", roleLabel: "Commerciale", need: {} },
+  { type: "automation", name: "Centro di automazione", blurb: "Un operatore alla console accelera una linea a tua scelta. Servono la Console automatica e il Ripetitore di linea.", w: 3, h: 2, anchors: 3, anchorsExpanded: 3, shell: 120_000, upkeep: 1_500, parcels: ["fondazione","logistica","produzione"], tech: "automazione", max: 1, role: "operator", roleLabel: "Operatore", need: {} },
   { type: "energycenter", name: "Centro gestione energetica", blurb: "Un tecnico può distribuire la riserva di corrente tra più stanze. Collega anche la Centralina.", w: 3, h: 2, anchors: 3, anchorsExpanded: 3, shell: 45_000, upkeep: 750, parcels: ["fondazione","logistica","produzione"], tech: "rete-campus", max: 1, role: "operator", roleLabel: "Operatore tecnico", need: {} },
   { type: "workshop", name: "Officina manutenzione", blurb: "Assegna un operatore al Banco riparazioni per prevenire guasti o rimettere in funzione una linea.", w: 3, h: 2, anchors: 3, anchorsExpanded: 3, shell: 55_000, upkeep: 1_200, parcels: ["fondazione","logistica","produzione"], tech: "manutenzione", max: 1, role: "operator", roleLabel: "Operatore tecnico", need: {} },
   { type: "power", name: "Centralina", blurb: "Aumenta la corrente disponibile con il Trasformatore. Puoi anche decidere dove inviarla e conservarne una parte per le emergenze.", w: 2, h: 2, anchors: 2, anchorsExpanded: 2, shell: 70_000, upkeep: 3_000, parcels: ["fondazione","logistica","produzione"], tech: "utilities", max: 1, role: null, roleLabel: "", need: {} },
@@ -808,6 +814,9 @@ export const GEAR: GearDef[] = [
   { id: "brevetti-desk", name: "Banco brevetti", kind: "furn", room: "regulatory", tech: "brevetti", cost: 40_000, upkeep: 1_000, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
   { id: "quadro-consumi", name: "Quadro consumi", kind: "util", room: "power", tech: "monitoraggio", cost: 18_000, upkeep: 300, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
   { id: "accumulatore", name: "Accumulatore", kind: "util", room: "power", tech: "riserva", cost: 28_000, upkeep: 450, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
+  { id: "console-automatica", name: "Console automatica", kind: "machine", room: "automation", tech: "automazione", cost: 55_000, upkeep: 1_100, kw: 2, supply: 0, maxLevel: 1, limit: 1 },
+  { id: "ripetitore-linea", name: "Ripetitore di linea", kind: "util", room: "automation", tech: "automazione", cost: 18_000, upkeep: 350, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
+  { id: "banco-supervisione", name: "Banco supervisione", kind: "machine", room: "automation", tech: "automazione", cost: 18_000, upkeep: 350, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
   { id: "console-rete", name: "Console di rete", kind: "machine", room: "energycenter", tech: "rete-campus", cost: 22_000, upkeep: 400, kw: 1, supply: 0, maxLevel: 1, limit: 1 },
   { id: "ripartitore", name: "Ripartitore", kind: "util", room: "energycenter", tech: "rete-campus", cost: 12_000, upkeep: 150, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
   { id: "terminale-manutenzioni", name: "Terminale manutenzioni", kind: "util", room: "workshop", tech: "interventi-coordinati", cost: 18_000, upkeep: 350, kw: 0, supply: 0, maxLevel: 1, limit: 1 },
@@ -1112,6 +1121,8 @@ export function normalize(input: unknown): Game | null {
       else delete room.decorPoses;
       sanitizeDecorPoses(room);
     }
+    if (room.type !== "automation" || !hasTech(g,"automazione") || typeof room.automationTarget !== "string" ||
+        !g.rooms.some(r=>r.id===room.automationTarget && isAutomationLine(r))) delete room.automationTarget;
     if (room.type !== "energycenter" || room.networkEnabled !== true || !hasTech(g,"rete-campus")) delete room.networkEnabled;
     if (room.type !== "workshop" || room.coordinated !== true || !hasTech(g,"interventi-coordinati")) delete room.coordinated;
     const networkLog = room.networkLog;
@@ -1182,6 +1193,14 @@ export function normalize(input: unknown): Game | null {
   }
   const productIds=new Set(g.products.map(p=>p.id));
   g.jobs=g.jobs.filter(j=>!j.ownProductId||productIds.has(j.ownProductId));
+  if(g.supervised!==true||!hasTech(g,"automazione"))delete g.supervised;
+  const signal=g.productionReport?.supervision;
+  if(signal!==undefined&&(!signal||!g.supervised||g.productionReport?.week!==g.week||
+    typeof signal.jobId!=="string"||!Number.isFinite(signal.time)||signal.time<=0||signal.time>1+1e-9||
+    (signal.bonus!==BALANCE.automation.base&&signal.bonus!==BALANCE.automation.withBench)||
+    !g.rooms.some(r=>r.id===signal.centerId&&r.type==="automation")||
+    !g.rooms.some(r=>r.id===signal.lineId&&isAutomationLine(r))||
+    !g.staff.some(s=>s.id===signal.staffId&&s.role==="operator")))delete g.productionReport!.supervision;
   restoreLineSwitches(g);
   if(g.partnership&&(!g.rooms.some(r=>r.id===g.partnership!.roomId&&r.type==="meeting")||!["active","completed","failed"].includes(g.partnership.status))){
     g.partnership=null;
@@ -1264,7 +1283,7 @@ export function staffIn(g: Game, roomId: string, role?: Role) {
   return g.staff.filter((s) => s.roomId === roomId && (!role || s.role === role));
 }
 export function slotsFor(room: Room) {
-  if(["workshop","hr","cafe","energycenter"].includes(room.type))return 1;
+  if(["workshop","hr","cafe","energycenter","automation"].includes(room.type))return 1;
   const tiles = roomTiles(room).length;
   let n = tiles >= 8 ? 2 : 1;
   if (room.type === "hq") n = Math.max(n, 2);
@@ -1388,7 +1407,8 @@ export function prioritizeRoom(g:Game,id:string|null):Game|string{
   const priorities=id===null?undefined:[id,...ids.filter(i=>i!==id)];
   return {...g,rooms:g.rooms.map(r=>r===panel?{...r,priorities}:r)};
 }
-function loadKw(item:{defId:string;level:number}){
+function loadKw(item:{defId:string;level:number},g:Game){
+  if(item.defId==="console-automatica" && hasMastery(g,"automazione"))return 1;
   return item.defId==="reattore"?2+item.level:gearDef(item.defId).kw;
 }
 
@@ -1396,7 +1416,7 @@ function loadKw(item:{defId:string;level:number}){
 export function gridCoverage(g:Game,report:PowerReport){
   const missing=report.off.reduce((sum,hit)=>{
     const item=g.rooms.find(r=>r.id===hit.roomId)?.slots[hit.index]?.item;
-    return sum+(item?loadKw(item):0);
+    return sum+(item?loadKw(item,g):0);
   },0);
   const reserve=report.reserveUsed??0;
   const served=report.demand-missing;
@@ -1404,6 +1424,47 @@ export function gridCoverage(g:Game,report:PowerReport){
 }
 // These policies survive a temporary loss of staff, equipment or power.
 // The actual allocation and route are always recomputed from the campus.
+export function isAutomationLine(room:Room){return room.type==="pilot"||room.type==="plant";}
+
+export function setAutomationLine(g:Game,centerId:string,lineId:string|null):Game|string {
+  if(g.layoutVersion!==2||!hasTech(g,"automazione"))return "Sblocca Automazione.";
+  const room=g.rooms.find(r=>r.type==="automation");
+  if(!room || room.id!==centerId)return "Costruisci il Centro di automazione.";
+  if(lineId!==null&&!g.rooms.some(r=>r.id===lineId&&isAutomationLine(r)))return "Scegli un Locale pilota o un Impianto GMP.";
+  if((room.automationTarget??null)===lineId)return g;
+  const updated={...room};
+  if(lineId===null)delete updated.automationTarget;
+  else updated.automationTarget=lineId;
+  return {...g,rooms:g.rooms.map(r=>r===room?updated:r)};
+}
+
+// Only the choice is persisted. Losing staff, the signal or power does not
+// delete it. All operational requirements are read from the current turn.
+export function automationStatus(g:Game){
+  const room=g.rooms.find(r=>r.type==="automation")??null;
+  const line=room?.automationTarget ? g.rooms.find(r=>r.id===room.automationTarget&&isAutomationLine(r))??null:null;
+  const station=(id:string)=>room?.slots.findIndex(s=>s.item?.defId===id)??-1;
+  const consoleIndex=station("console-automatica");
+  const operator=room?networkTechnician(g,room):undefined;
+  const bank=station("banco-supervisione")>=0;
+  const kw=hasMastery(g,"automazione")?1:2;
+  const issue=g.layoutVersion!==2||!hasTech(g,"automazione")?"Sblocca Automazione."
+    :!room?"Costruisci il Centro di automazione."
+    :!roomOnline(g,room)?"Collega il Centro ai corridoi."
+    :room.fault||room.halt?"Il Centro è fermo."
+    :consoleIndex<0?"Installa la Console automatica."
+    :station("ripetitore-linea")<0?"Installa il Ripetitore di linea."
+    :!staffIn(g,room.id,"operator").length?"Assegna un operatore al Centro."
+    :!operator?"Attendi l’operatore alla console."
+    :!line?"Scegli una linea da aiutare."
+    :!gearOn(g,room.id,consoleIndex)?"Manca corrente alla console. Servono "+kw+" kW."
+    :!lineOf(g,line)?"La linea è ferma. Controlla accesso, squadra e macchinari.":null;
+  const active=!issue;
+  const bonus=active ? (bank?BALANCE.automation.withBench:BALANCE.automation.base) : 0;
+  const status=issue??("Supervisione · "+campusRoomName(g,line!)+" · +"+Math.round(100*bonus)+"%");
+  return {room,line,operator,active,bonus,status,kw,bank,consoleIndex};
+}
+
 export function toggleNetwork(g:Game, id:string):Game|string {
   if(!hasTech(g,"rete-campus"))return "Sblocca Rete campus.";
   const center=g.rooms.find(r=>r.id===id&&r.type==="energycenter");
@@ -1440,8 +1501,9 @@ export function powerReport(g: Game): PowerReport {
       const def = gearDef(slot.item.defId);
       if (def.supply > 0) supply += def.supply * slot.item.level * (def.id === "trasformatore" ? room.level : 1);
       else if (def.kw > 0) {
-        const kw = loadKw(slot.item);
-        loads.push({ roomId: room.id, index, kw, supply: 0, optional:def.id==="simulatore" });
+        if(def.id==="console-automatica" && !room.automationTarget)return;
+        const kw = loadKw(slot.item,g);
+        loads.push({ roomId: room.id, index, kw, supply: 0, optional:def.id==="simulatore"||def.id==="console-automatica" });
       }
     });
   }
@@ -1497,7 +1559,7 @@ export function reserveStatus(g:Game){
   const targetDeficitKw=targetId?report.off.filter(h=>h.roomId===targetId).reduce((sum,h)=>{
     const item=targetRoom?.slots[h.index]?.item;
     if(!item)return sum;
-    return sum+loadKw(item);
+    return sum+loadKw(item,g);
   },0):0;
   const weeksAutonomy=coveringKw>0?Math.floor((charge/coveringKw)*10)/10:null;
   return {
@@ -1553,6 +1615,7 @@ export function gearOperational(g:Game,roomId:string,index:number){
   if(!room||!gearOn(g,roomId,index))return false;
   const item=room.slots[index]?.item;
   if(!item)return false;
+  if(room.type==="automation")return automationStatus(g).active;
   if(room.type==="energycenter")return !!networkTechnician(g,room);
   if(item.defId==="terminale-manutenzioni"||item.defId==="serial")return staffIn(g,room.id,"operator").some(s=>!s.course&&!s.recovery&&g.staffMotion?.[s.id]?.state==="arrived");
   if(item.defId==="scrivania"||item.defId==="tabellone-turni")return true;
@@ -1721,6 +1784,7 @@ export function roomBaseUpkeep(room:Pick<Room,"type"|"w"|"h"|"customArea">){retu
 /** The catalog checks ownership limits, budget and unlocks. A blocked origin can still be moved. */
 export function roomBuildGate(g:Game,type:RoomType,size?:RoomSize){
   const def = roomDef(type);
+  if(type==="automation"&&g.layoutVersion!==2)return "Il Centro richiede il campus esteso.";
   if (type === "hq") return "La direzione c'è già.";
   if((type==="lounge"||type==="canteen"||type==="classroom")&&g.stats.batches===0)return "Disponibile dopo il primo lotto consegnato.";
   if (def.tech && !hasTech(g, def.tech)) return `Prima la tecnica «${techDef(def.tech).name}».`;
@@ -1829,6 +1893,7 @@ export function removeRoom(g: Game, id: string) {
   }
   for (const job of next.jobs) if (job.prefer === id) {job.prefer = null;delete job.reservedLine;}
   for (const t of roomTiles(room)) next.tiles[t.r]![t.c]!.roomId = null;
+  for(const center of next.rooms)if(center.automationTarget===id)delete center.automationTarget;
   next.rooms = next.rooms.filter((r) => r.id !== id);
   postCash(next, "assetSale", Math.round(roomShellCost(room) * 0.5) + roomDecorRefund(room));
   refreshStaffMotion(next);
@@ -1891,6 +1956,7 @@ export function roomDecorLayout(g: Game, room: Room) {
     renewalDue:room.type==="hq"?g.jobs.filter(j=>j.renewalOf).sort((a,b)=>a.due-b.due)[0]?.due:undefined,
     recruiting:!!room.vacancy, missedCoffee:room.type==="cafe"?g.productionReport?.loungeMisses?.[room.id]??0:0,
     booked:room.type==="pilot"&&g.staff.some(s=>s.booking===room.id),
+    automationSignal:room.type==="automation"&&g.productionReport?.week===g.week&&g.productionReport.supervision?.centerId===room.id&&g.productionReport.supervision.lineId===room.automationTarget&&automationStatus(g).active?(g.rooms.find(r=>r.id===room.automationTarget)?.type==="plant"?2:1):0,
     networkKw:room.networkLog?.week===g.week?room.networkLog.allocations.reduce((sum,a)=>sum+a.kw,0):0,
     serviceStops:room.serviceLog?.week===g.week?room.serviceLog.secondTargetId?2:1:0,
     toolsOut:room.type==="workshop"&&room.serviceLog?.week===g.week,
@@ -1920,7 +1986,7 @@ export function canBuyRoomDecor(g: Game, roomId: string, decorId: RoomDecorId, p
   const zoneIssue = decorZoneBlock(room.type, def);
   if (zoneIssue) return zoneIssue;
   if (def.tech && !hasTech(g, def.tech)) return `Richiede: ${techDef(def.tech).name}`;
-  if((def.tech==="rete-campus"||def.tech==="interventi-coordinati"||decorId==="cassettiera-modelli"||decorId==="pannello-profili"||def.tech==="partnership"||def.tech==="riserva"||def.tech==="ideazione"||def.tech==="benessere"||def.tech==="recupero"||def.tech==="socialita"||def.tech==="monitoraggio"||def.tech==="manutenzione"||def.tech==="tutoraggio"||def.tech==="didattica"||def.tech==="turni"||def.tech==="specializzazione"||def.tech==="ricevimento"||def.tech==="rapida"||def.tech==="affidabilita"||def.tech==="rinnovi"||def.tech==="selezione"||def.tech==="pause")&&room.decor?.includes(decorId))return "Già presente nella stanza.";
+  if((def.tech==="automazione"||def.tech==="rete-campus"||def.tech==="interventi-coordinati"||decorId==="cassettiera-modelli"||decorId==="pannello-profili"||def.tech==="partnership"||def.tech==="riserva"||def.tech==="ideazione"||def.tech==="benessere"||def.tech==="recupero"||def.tech==="socialita"||def.tech==="monitoraggio"||def.tech==="manutenzione"||def.tech==="tutoraggio"||def.tech==="didattica"||def.tech==="turni"||def.tech==="specializzazione"||def.tech==="ricevimento"||def.tech==="rapida"||def.tech==="affidabilita"||def.tech==="rinnovi"||def.tech==="selezione"||def.tech==="pause")&&room.decor?.includes(decorId))return "Già presente nella stanza.";
   if ((room.decor?.length ?? 0) >= MAX_ROOM_DECOR) return `Spazio decori pieno (${MAX_ROOM_DECOR}/${MAX_ROOM_DECOR}).`;
   if (g.cash < def.cost) return `Liquidità insufficiente (serve ${euro(def.cost)}).`;
   if (pose !== undefined) {
@@ -2225,7 +2291,7 @@ export function upgradeRoom(g: Game, id: string) {
   const next = structuredClone(g) as Game;
   const room = next.rooms.find((r) => r.id === id);
   if (!room || room.level >= 3) return g;
-  if (room.type === "energycenter") return roomLevelNote(room.type);
+  if (room.type === "energycenter" || room.type === "automation") return roomLevelNote(room.type);
   const need = roomDef(room.type).need[room.level + 1];
   if (need === "wfi-ready") {
     if (!itemOn(next, "wfi")) return "Prima il loop WFI nelle acque.";
@@ -2497,6 +2563,7 @@ function passed(g: Game, stages: Stage[]) {
 function proofOf(g: Game, id: TechId) {
   const batches = g.stats.batches;
   switch (id) {
+    case "automazione":return g.layoutVersion===2?null:"Il Centro richiede il campus esteso.";
     case "movimentazione":
       return g.layoutVersion===2 ? null : "Le tratte del carrello richiedono il campus esteso.";
     case "acquisti":
@@ -2605,6 +2672,8 @@ function technologyUseGate(g: Game, id: TechId) {
       return g.renewalDelivered?null:"Consegna tutti i lotti di un rinnovo.";
     case "partnership":
       return (g.partnershipsCompleted??0)>0?null:"Completa un accordo a obiettivi in Sala incontri.";
+    case "automazione":
+      return g.supervised?null:"Aiuta una linea durante la produzione con il Centro di automazione.";
     case "rete-campus":
       return g.networkShared?null:"Sostieni due reparti nello stesso turno con la riserva condivisa.";
     case "interventi-coordinati":
@@ -3268,6 +3337,7 @@ export function dutyOf(g: Game, member: Staff) {
   const visit=g.productionReport?.week===g.week?g.productionReport.staffLoungeVisits?.[member.id]:undefined;
   if(room.type==="hr")return room.vacancy?"Selezione · "+ROLE_LABEL[room.vacancy]:"Ufficio personale · colloqui";
   if(room.type==="cafe")return "Caffetteria · servizio rapido";
+  if(room.type==="automation")return automationStatus(g).status;
   if(room.type==="energycenter")return "Rete campus · "+networkStatus(g).status;
   if(room.type==="workshop")return room.serviceLog?.week===g.week&&room.serviceLog.worker===member.id?"Intervento completato · "+[room.serviceLog.target,room.serviceLog.secondTarget].filter(Boolean).join(" e "):"Tecnico in Officina · "+workshopPlan(g,room).status;
   if(visit?.reading)return `Lettura · ${visit.reading} · ${Math.round(rest*100)}% del turno. Recupero lordo ${Math.round(visit.recovery*rest)} energia e +${visit.readingBonus} morale (massimo 100).`;
@@ -4419,7 +4489,8 @@ function phaseTimes(g:Game,offer:Offer,line:ProductionLine){
   const rate=line.vel*BALANCE.production.workRate*(1+knowledge/100*BALANCE.production.learningSpeed);
   const travel=usesQcRouting(g,offer)?qcTransferPreview(g,line.room,offer)?.weeks??0:0;
   const supply=supplyPlan(g,line.room,offer);
-  const focus=priorityRate(g,offer);
+  const support=g.rooms.some(r=>r.automationTarget===line.room.id)?automationStatus(g).bonus:0;
+  const focus=priorityRate(g,offer)*(1+support);
   return STEPS.map(step=>(step==="reazione"?1-supply.saving:1)/(rate*stepMul(g,line.room,line.kind,step)*(step==="rilascio"?1:focus))+(step==="rilascio"?travel:0));
 }
 /** Read-only layout contribution; shares the production phase rule. */
@@ -4755,6 +4826,7 @@ export type ProductionReport = {
   selfChecks?:Record<string,{staffId:string;stationIndex:number;weeks:number}>;
   qcTravelByLine?:Record<string,number>;
   changeoverSavings?:Record<string,number>;
+  supervision?:{centerId:string;lineId:string;jobId:string;staffId:string;time:number;bonus:number};
   switchTime?:Record<string,number>;
   lineChanges?:{roomId:string;from:string;to:string}[];
   rackSavings?:Record<string,number>;
@@ -5081,6 +5153,7 @@ function produce(g: Game, preview?:LineTurn) {
     for(let k=pos;k>0;k--)ordered[slots[k]!]=ordered[slots[k-1]!]!;
     ordered[slots[0]!]=chosen;
   }
+  const watch=g.rooms.some(r=>r.automationTarget)?automationStatus(g):null;
   const switches: {active:Job;next:Job;roomId:string}[]=[];
   for (const job of ordered) {
     if (job.status !== "active" || !job.roomId) continue;
@@ -5138,7 +5211,12 @@ function produce(g: Game, preview?:LineTurn) {
       }
       const reduction=changeoverShare(g,room,job);
       const setup=job.step==="reazione"?(1-supply.saving)*(1-reduction):1;
-      const baseRate=effectiveVelocity*BALANCE.production.workRate*mul*practiced/setup*(job.step==="rilascio"?1:priorityRate(g,job));
+      // Supervision can begin part way through a shift. Split at the
+      // operator's arrival instead of crediting their time spent walking.
+      const support=watch?.active&&watch.line===room&&job.step!=="rilascio" ? watch : null;
+      const beforeArrival=support?.operator ? Math.max(0,remaining-staffWorkFraction(g,support.operator.id)):0;
+      const bonus=beforeArrival>1e-9?0:(support?.bonus??0);
+      const baseRate=effectiveVelocity*BALANCE.production.workRate*mul*practiced/setup*(job.step==="rilascio"?1:priorityRate(g,job)*(1+bonus));
       const checking=job.step==="rilascio";
       const eligible=rapidEligible(job);
       // Charge only the part of the lot actually handled by this lab. When it
@@ -5165,7 +5243,7 @@ function produce(g: Game, preview?:LineTurn) {
       const saving=credit>0?credit/(1-job.progress):0;
       const rate=travel||saving?1/(1/baseRate+travel-saving):baseRate;
       const labLeft=route?budgetCapacity(route.lab.stations,route.lab.analysts,route.lab.preferRapid,eligible):0;
-      const available=route?Math.min(remaining,labLeft/rate):remaining;
+      const available=route?Math.min(remaining,labLeft/rate):beforeArrival>1e-9?beforeArrival:remaining;
       if(available<=1e-9)break;
       const before=job.progress;
       const work=spendPhaseTime(before,rate,available);
@@ -5193,6 +5271,13 @@ function produce(g: Game, preview?:LineTurn) {
         }
       }else if(work.progress>before&&crew[0]){
         const spent=available-work.remaining;
+        if(bonus>0&&support?.operator&&support.room&&spent>0){
+          const staffId=support.operator.id;
+          staffWorkTime[staffId]=(staffWorkTime[staffId]??0)+spent;
+          const log=report.supervision??={centerId:support.room.id,lineId:room.id,jobId:job.id,staffId,time:0,bonus};
+          log.time+=spent;
+          g.supervised=true;
+        }
         if(reduction>0){
           const saved=report.changeoverSavings??={};
           saved[room.id]=(saved[room.id]??0)+spent*reduction/(1-reduction);
@@ -5207,7 +5292,7 @@ function produce(g: Game, preview?:LineTurn) {
       job.progress=work.progress;
       remaining=Math.max(0,remaining-(available-work.remaining));
       if (!work.completed) {
-        if(route&&remaining>1e-9)continue;
+        if((route||beforeArrival>1e-9)&&remaining>1e-9)continue;
         break;
       }
       if (job.step === "reazione") {
@@ -7238,6 +7323,9 @@ export function gearNote(id: string) {
     cabinato:"Postazione cooperativa di Officine Riviera (1 kW) per due colleghi in pausa simultanea: +8 morale (+12 con padronanza), 100 energia (115 con padronanza).",
     "tavolo-negoziale":"Postazione per gli incontri con clienti partner in Sala incontri (0 kW). Richiede il Terminale accordi alimentato e un commerciale.",
     "terminale-accordi":"Attiva la negoziazione di accordi a obiettivi con clausole selezionabili in Sala incontri (1 kW). Richiede il Tavolo negoziale.",
+    "console-automatica":"Un operatore accelera una linea alla volta. Servono il Ripetitore di linea e 2 kW, ridotti a 1 con la padronanza.",
+    "ripetitore-linea":"Collega la console al Locale pilota o all’Impianto GMP che scegli. Puoi cambiare linea in qualsiasi momento.",
+    "banco-supervisione":"Facoltativo. Migliora la velocità di produzione della linea collegata. I controlli richiedono lo stesso tempo.",
     "console-rete":"Con un tecnico al lavoro e il Ripartitore, abilita la condivisione. Richiede 1 kW dalla rete ordinaria.",
     "ripartitore":"Ripartisce la carica dell’Accumulatore secondo le priorità della Centralina. Non genera corrente.",
     "terminale-manutenzioni":"Un giro per due guasti vicini. Richiede tempo e ricambi per entrambi. Il Carrello accorcia l’intervento.",
@@ -7387,6 +7475,7 @@ export function roomLevelNote(type: RoomType, currentLevel?: number) {
   if (type === "cold") {
     return `Moltiplica la capienza di tutti i Freezer (×2 al liv. 2, ×3 al liv. 3).${reqText}${upkeep}`;
   }
+  if (type === "automation") return "Un solo operatore aiuta una linea alla volta. Aggiungi il Banco supervisione per aumentare il ritmo.";
   if (type === "energycenter") {
     return "Il Centro richiede un solo tecnico. Per aumentare la potenza intervieni sulla Centralina.";
   }

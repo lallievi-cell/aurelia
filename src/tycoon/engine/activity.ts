@@ -1,5 +1,5 @@
 import { campusNavigation, doorRoute, type Cell } from "@/tycoon/engine/navigation";
-import { researchArrival, networkStatus, wellnessService, meetingService, prototypeService, devStudioService, serviceBlock, lessonDesk, classroomService, gearOn, gearOperational, qcRack, productionStatus, qcRoomCapacity, roomOnline, researchPlan, staffIn, labPace, type Game, type Room, type Staff } from "@/tycoon/model";
+import { researchArrival, automationStatus, networkStatus, wellnessService, meetingService, prototypeService, devStudioService, serviceBlock, lessonDesk, classroomService, gearOn, gearOperational, qcRack, productionStatus, qcRoomCapacity, roomOnline, researchPlan, staffIn, labPace, type Game, type Room, type Staff } from "@/tycoon/model";
 import { welfareCapacity, type LoungeVisit } from "@/tycoon/engine/staffNeeds";
 import { roomIssue } from "@/tycoon/engine/guidance";
 export type Activity = {kind:"idle"|"making"|"checking"|"waiting"|"blocked";label:string;machineIds:string[];crewWorking:boolean};
@@ -143,6 +143,13 @@ export function roomActivity(g:Game,room:Room):Activity|null{
     if(block)return {...idle,kind:"blocked",label:block};
     const active=room.type==="hr"?room.vacancy||room.interviewWeek===g.week:Object.entries(g.productionReport?.staffLoungeVisits??{}).some(([id,v])=>presentVisit(g,room,id,v));
     return active?{kind:"making",label:room.type==="hr"?"Colloqui":"Espresso",machineIds:room.type==="hr"?["colloqui","candidature"]:["espresso","banco-rapido"],crewWorking:true}:idle;
+  }
+  if(room.type==="automation"){
+    const state=automationStatus(g);
+    if(!state.active)return {...idle,kind:room.automationTarget?"blocked":"idle",label:state.status};
+    const work=g.productionReport?.week===g.week?g.productionReport.supervision:undefined;
+    if(work?.centerId!==room.id||work.lineId!==state.line?.id||work.staffId!==state.operator?.id)return {...idle,label:"In attesa della linea"};
+    return {kind:"making",label:"Supervisione · +"+Math.round(100*work.bonus)+"%",machineIds:["console-automatica","ripetitore-linea",...(state.bank?["banco-supervisione"]:[])],crewWorking:true};
   }
   if(room.type==="energycenter"){
     const state=networkStatus(g);

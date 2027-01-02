@@ -143,7 +143,7 @@ for (const profile of profiles) {
       };
     }, coldT0);
     assert.equal(coldStats.techNodes, model.TECH.length);
-    assert.equal(coldStats.edges, 60);
+    assert.equal(coldStats.edges, model.TECH.reduce((sum,t)=>sum+t.need.length,0));
     report.checks.cold = coldStats;
     await page.screenshot({ path: `${out}/${profile.key}-entry.png`, animations: "disabled" });
 
@@ -357,7 +357,7 @@ for (const profile of profiles) {
       await mp.waitForTimeout(250);
       await meter.locator("#start").tap();
       const text = await meter.locator("output").textContent();
-      for (const expected of ["FPS", "Mediana", "p95", "Ingresso", "Nodi 51"]) {
+      for (const expected of ["FPS", "Mediana", "p95", "Ingresso", "Nodi " + model.TECH.length]) {
         assert.ok(text?.includes(expected), `atlas meter missing '${expected}': ${text}`);
       }
       await mp.screenshot({ path: `${out}/390-meter.png`, animations: "disabled" });

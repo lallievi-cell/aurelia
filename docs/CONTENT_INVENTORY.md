@@ -1,5 +1,9 @@
 # Content inventory — source audit, 2026-12-15
 
+## M5b.2b · Centro di automazione
+
+[52 tecnologie, 32 stanze, 105 strumenti e 57 arredi](implementation/M5b.2b.md). Tecnologia `automazione`, stanza `automation`, strumenti `console-automatica`, `ripetitore-linea` e `banco-supervisione`. Arredo a parete `mappa-segnali`. Conservare `Room.automationTarget`, `Game.supervised` e `ProductionReport.supervision` come campi facoltativi. L’attività e la potenza si ricavano dal campus. Il segnale usa il lavoro effettivo del turno. [Modelli](implementation/m5b2b/strumenti.webp).
+
 ## M5b.2a · Precedenza a fine lotto
 
 [Una decisione manuale in Contratti → Linee](implementation/M5b.2a.md). Le stanze `pilot` e `plant` riusano gli ordini esistenti. Campi facoltativi `Job.handoff.jobId`, `Job.switchSetup`, `ProductionReport.lineChanges` e `ProductionReport.switchTime`. Nessun nuovo ID di catalogo, 51 tecnologie e 31 stanze. Le ipotesi P3 e P4 esistono solo nelle prove.

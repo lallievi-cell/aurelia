@@ -56,15 +56,15 @@ test("M3.2c.2 roomComfort enforces strict GMP/lab decor zones, diminishing retur
  const cMod={exports:{}};
  new Function("module","exports",ts.transpileModule(comfortSrc,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(cMod,cMod.exports);
  const {DECOR_CATALOG,MAX_ROOM_DECOR,decorZoneBlock,roomComfort,decorQualityBonus,roomDecorRefund}=cMod.exports;
- assert.equal(DECOR_CATALOG.length,56);
+ assert.equal(DECOR_CATALOG.length,57);
  const supports=DECOR_CATALOG.filter(d=>d.weight===0&&d.category==="ordine");
- assert.equal(supports.length,22);
+ assert.equal(supports.length,23);
  assert.equal(DECOR_CATALOG.length-supports.length,34);
- for(const [id,tech,zone] of [["planimetria-elettrica","rete-campus","energycenter"],["portachiavi-interventi","interventi-coordinati","workshop"]]){
+ for(const [id,tech,zone] of [["mappa-segnali","automazione","automation"],["planimetria-elettrica","rete-campus","energycenter"],["portachiavi-interventi","interventi-coordinati","workshop"]]){
   const item=supports.find(d=>d.id===id);
   assert.ok(item,id);
   assert.deepEqual([item.tech,item.zone,item.placement],[tech,zone,"wall"]);
-  for(const type of ["energycenter","workshop","power","pilot","water"]){
+  for(const type of ["automation","energycenter","workshop","power","pilot","water"]){
    assert.equal(decorZoneBlock(type,item)===null,type===zone,`${id} in ${type}`);
   }
  }
@@ -80,12 +80,12 @@ test("M3.2c.2 roomComfort enforces strict GMP/lab decor zones, diminishing retur
  const gmpSafe=DECOR_CATALOG.filter(d=>d.zone==="all");
  assert.equal(officeOnly.length,19);
  assert.equal(gmpSafe.length,10);
- for(const rt of ["pilot","plant","sterile","qc","discovery","stability","preclinical","gown","warehouse","power","water","energycenter","workshop"]){
+ for(const rt of ["pilot","plant","sterile","qc","discovery","stability","preclinical","gown","warehouse","power","water","automation","energycenter","workshop"]){
   for(const d of officeOnly)assert.ok(decorZoneBlock(rt,d),`${d.id} must be blocked in ${rt}`);
   for(const d of gmpSafe)assert.equal(decorZoneBlock(rt,d),null,`${d.id} must be allowed in ${rt}`);
  }
  for(const rt of ["hq","lounge","canteen","regulatory"]){
-  for(const d of DECOR_CATALOG)assert.equal(decorZoneBlock(rt,d),d.zone==="proto"?"Solo nel Laboratorio di prototipazione":d.zone==="devstudio"?"Solo nello Studio sviluppo prodotti":d.zone==="meeting"?"Solo in Sala incontri":d.zone==="wellness"?"Solo nel Centro benessere":d.zone==="arcade"?"Solo in Sala giochi":d.zone==="qc"?"Solo in Laboratorio QC":d.zone==="warehouse"?"Solo in Magazzino":d.zone==="hq"?(rt==="hq"?null:"Solo in Direzione"):d.zone==="hr"?"Solo in Ufficio personale":d.zone==="cafe"?"Solo in Caffetteria":d.zone==="pilot"?"Solo nel Locale pilota":d.zone==="classroom"?"Solo in Aula di formazione":d.zone==="power"?"Solo in Centralina":d.zone==="workshop"?"Solo in Officina":d.zone==="energycenter"?"Solo nel Centro gestione energetica":d.zone==="utility"?"Solo nelle sale tecniche":d.zone==="lounge"&&rt!=="lounge"?"Solo in Sala relax":d.zone==="discovery"?"Solo nel Laboratorio di ricerca":null,`${d.id} must be allowed in ${rt}`);
+  for(const d of DECOR_CATALOG)assert.equal(decorZoneBlock(rt,d),d.zone==="proto"?"Solo nel Laboratorio di prototipazione":d.zone==="devstudio"?"Solo nello Studio sviluppo prodotti":d.zone==="meeting"?"Solo in Sala incontri":d.zone==="wellness"?"Solo nel Centro benessere":d.zone==="arcade"?"Solo in Sala giochi":d.zone==="qc"?"Solo in Laboratorio QC":d.zone==="warehouse"?"Solo in Magazzino":d.zone==="hq"?(rt==="hq"?null:"Solo in Direzione"):d.zone==="hr"?"Solo in Ufficio personale":d.zone==="cafe"?"Solo in Caffetteria":d.zone==="pilot"?"Solo nel Locale pilota":d.zone==="classroom"?"Solo in Aula di formazione":d.zone==="power"?"Solo in Centralina":d.zone==="workshop"?"Solo in Officina":d.zone==="automation"?"Solo nel Centro di automazione":d.zone==="energycenter"?"Solo nel Centro gestione energetica":d.zone==="utility"?"Solo nelle sale tecniche":d.zone==="lounge"&&rt!=="lounge"?"Solo in Sala relax":d.zone==="discovery"?"Solo nel Laboratorio di ricerca":null,`${d.id} must be allowed in ${rt}`);
  }
  // Diminishing returns: 4 distinct categories beat 4 identical plants, and 4th repeat adds 0 weight.
  const same4=roomComfort({type:"lounge",decor:["pianta-ulivo","pianta-ulivo","pianta-ulivo","pianta-ulivo"]});

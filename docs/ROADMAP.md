@@ -2,7 +2,7 @@
 
 **[Piano operativo v3.2](ROADMAP_GAMEPLAY_V32.md)** · Clienti e relazioni, produzione, tendenze, crisi, logistica, concorrenti, Gazzetta e campagna. La prima verifica è [WORLD.0](implementation/WORLD.0.md). [UX8.8](https://github.com/lallievi-cell/aurelia/actions/runs/53143572987) e [ANIM.4](https://github.com/lallievi-cell/aurelia/actions/runs/53178253380) pubblicate. WORLD riguarda la simulazione economica. La [Riviera](ROADMAP_MONDO.md) ha un percorso grafico separato.
 
-## Stato del gioco · 1 gennaio 2027
+## Stato del gioco · 2 gennaio 2027
 
 **[UX8.5 · Progressione](https://github.com/lallievi-cell/aurelia/pull/344)** · Integrata in `970af75` dopo sei controlli. [Stato della pubblicazione](https://github.com/lallievi-cell/aurelia/actions/runs/53123430421). In Classica bastano 16 tocchi per firmare il secondo ordine con il primo strumento incluso. [UX8.4](https://github.com/lallievi-cell/aurelia/actions/runs/53121190864) pubblicata.
 
@@ -32,9 +32,11 @@
 
 **[M5b.2a · Chi passa dopo questo lotto?](implementation/M5b.2a.md)** · Contratti → Linee. Due date stimate, una precedenza facoltativa e un quarto del primo turno per cambiare ordine. Su venti urgenze le coppie di ordini entrambe puntuali salgono da 1 a 11. Anticipare tutti gli ordini ordinari fa peggio.
 
-**Prossimo passaggio · M5b.2b, P3.** Il [vantaggio del laboratorio](implementation/m5b2a/economia.json) a S260 dipende soprattutto da quanto anticipa i potenziamenti. Provare una sola linea supervisionata con i costi completi e con il medesimo calendario degli acquisti. Verificare anche un percorso competitivo senza laboratorio anticipato. Il selettore P4 deve giustificarsi su cambi ripetuti. [Criteri e casi aperti](ROADMAP_GAMEPLAY_V32.md#eco1--il-costo-di-cambiare-strada).
+**[M5b.2b · Centro di automazione](implementation/M5b.2b.md)** · Scegli una linea dal Centro o da Contratti → Linee. Prima di collegarla vedi di quante settimane si sposta la consegna. La produzione accelera mentre un operatore lavora alla console. I controlli conservano la loro durata.
 
-**Catalogo attivo** · [51 tecnologie, 31 stanze, 102 attrezzature](CONTENT_INVENTORY.md), tre scenari da tre stelle e Sandbox. Il test tecnico a 75 nodi misura la capacità dell’albero. I 24 sblocchi e le 7 stanze restanti sono ancora da sviluppare.
+**Prossimo passaggio · M5b.2c, P4.** Provare prima il cambio manuale ripetuto su due linee, con e senza Centro. Nei [20 mercati di P3](implementation/m5b2b/economia.json) investire in una seconda linea con laboratorio batte il solo laboratorio per cassa finale in tutti i mercati. Con [una firma ogni quattro settimane da S52](implementation/m5b2b/firme.jsonl), 11 partite su 20 con due linee finiscono in bancarotta. Prima di toccare i costi, misurare quanto spesso il mercato permette di tenere entrambe le linee occupate e controllare il calendario dei candidati.
+
+**Catalogo con P3** · [52 tecnologie, 32 stanze, 105 attrezzature](CONTENT_INVENTORY.md), tre scenari da tre stelle e Sandbox. Per la campagna a 75 nodi e 38 stanze rimangono 23 tecnologie e 6 stanze.
 
 ### Grafica e albero tecnologico
 

@@ -1,3 +1,4 @@
+import {AutomationPanel,AutomationLink} from "./AutomationPanel";
 import {lotRequirements,type StockRequest} from "@/tycoon/engine/lineSupplies";
 import {useState} from "react";
 import {Boxes, Droplets, FlaskConical, Snowflake, ChevronRight, Minus, Plus, ArrowUp, Users, ScrollText} from "lucide-react";
@@ -13,6 +14,7 @@ import {PowerReservePanel} from "./PartnershipReservePanel";
 import {useCampusConfirm} from "./CampusConfirm";
 
 type Props={
+ jumpTo:(section:string)=>void;
  initialStock?:StockRequest;
  game:Game;room:Room;apply:(v:Game|string)=>void;
  visit:(roomId:string)=>void;navigate:(tab:"team"|"deals"|"research")=>void;develop:()=>void;
@@ -190,7 +192,8 @@ export function RoomOperations(props:Props){
  case "warehouse":case "cold":return <Stock {...props}/>;
  case "power":return <GridSupply {...props}/>;
  case "discovery":return <Discovery {...props}/>;
- case "pilot":case "plant":case "sterile":return <LineCare {...props}/>;
+ case "pilot":case "plant":case "sterile":return <><AutomationLink {...props}/><LineCare {...props}/></>;
+ case "automation":return <AutomationPanel {...props}/>;
  case "energycenter":return <EnergyCenterPanel {...props}/>;
  case "workshop":return <WorkshopPanel {...props}/>;
  default:return null;

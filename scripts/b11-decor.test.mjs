@@ -11,11 +11,12 @@ import {createStarterInterior, isStarterInterior, planInterior, interiorReservat
 import {serviceCounter} from "../src/tycoon/art/serviceCounter.ts";
 import {fitCabinetBehindDecor} from "../src/tycoon/art/roomDecor.ts";
 import {hospitalityInlays} from "../src/tycoon/art/hospitalityInlays.generated.ts";
+import {signalMap} from "../src/tycoon/art/automation.generated.ts";
 import {networkMap,serviceKeys} from "../src/tycoon/art/campusNetwork.generated.ts";
 import {operationsInlays} from "../src/tycoon/art/operationsInlays.generated.ts";
 
 const view=turn=>Math.PI/4+turn*Math.PI/2;
-const rooms=["hq","pilot","qc","discovery","warehouse","energycenter","power","workshop","classroom","hr","meeting","cafe","arcade","wellness","lounge","proto","devstudio"];
+const rooms=["hq","pilot","qc","discovery","warehouse","automation","energycenter","power","workshop","classroom","hr","meeting","cafe","arcade","wellness","lounge","proto","devstudio"];
 function options(item,turn){
   const roomType=rooms.find(r=>!decorZoneBlock(r,item));
   assert.ok(roomType,item.id);
@@ -47,9 +48,9 @@ function checkGhost(ghost,mounted,kind){
   assert.equal(parent.children.length,0);
   assert.equal(releases,2);
 }
-test("B11 · 21 unique reliefs have valid colours, triangles and Blender budgets",()=>{
-  const models=Object.entries({...operationsInlays,...hospitalityInlays,networkMap,serviceKeys});
-  assert.equal(models.length,21);
+test("B11 · 22 unique reliefs have valid colours, triangles and Blender budgets",()=>{
+  const models=Object.entries({...operationsInlays,...hospitalityInlays,signalMap,networkMap,serviceKeys});
+  assert.equal(models.length,22);
   const kinds=new Set(DECOR_CATALOG.map(d=>decorWallKind(d.id)));
   for(const [kind,m] of models){
     assert.ok(kinds.has(kind),kind);
@@ -65,9 +66,9 @@ test("B11 · 21 unique reliefs have valid colours, triangles and Blender budgets
     }
   }
 });
-test("B11 · 45 wall models follow their actual bay, door, glazing, move cursor and cutaway",()=>{
+test("B11 · 46 wall models follow their actual bay, door, glazing, move cursor and cutaway",()=>{
   const items=DECOR_CATALOG.filter(d=>d.placement==="wall");
-  assert.equal(items.length,45);
+  assert.equal(items.length,46);
   for(const item of items)for(let turn=0;turn<4;turn++){
     const o=options(item,turn);
     const kind=decorWallKind(item.id);
