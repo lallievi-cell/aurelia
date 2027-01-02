@@ -862,7 +862,7 @@ try{
    assert.equal(await technologyMap.locator("[data-portrait=scaleup]").count(),1);
 
    assert.equal(await technologyMap.locator("path[data-edge]").count(),TECH.reduce((n,t)=>n+t.need.length,0));
-   for(const id of ["rete-campus","interventi-coordinati","automazione","flessibili","specialistiche"]){
+   for(const id of ["rete-campus","interventi-coordinati","automazione","flessibili","specialistiche","scenari-mercato"]){
     assert.equal(await technologyMap.getByTestId("tech-node-"+id).count(),1);
     assert.equal(await technologyMap.locator(`[data-portrait="${id}"]`).count(),1);
     for(const need of TECH.find(t=>t.id===id).need)
@@ -999,6 +999,7 @@ try{
    assert.ok(await unlock.locator(".decor-portrait").isVisible());
    for(const [term,id,items] of [
      ["Ripetitore di linea","automazione",["room-automation","gear-console-automatica","gear-ripetitore-linea","gear-banco-supervisione","decor-mappa-segnali"]],
+     ["Proiettore comparativo","scenari-mercato",["gear-proiettore-comparativo","decor-archivio-ipotesi"]],
      ["Stazione specialistica","specialistiche",["room-verification","gear-stazione-specialistica","gear-banco-esiti","decor-vassoio-documenti"]],
      ["Selettore di linea","flessibili",["gear-selettore-linea","decor-portaordini"]],
      ["Ripartitore","rete-campus",["room-energycenter","gear-console-rete","gear-ripartitore","decor-planimetria-elettrica"]],
@@ -1008,6 +1009,13 @@ try{
     const card=technologies.getByTestId("tech-"+id);
     assert.ok(await card.isVisible());
     for(const item of items)assert.ok(await card.getByTestId("tech-unlock-"+item).isVisible(),item);
+    if(id==="scenari-mercato"){
+      const cost=await card.getByTestId("tech-market-study").innerText();
+      assert.match(cost,/42 mila/);
+      assert.match(cost,/298 mila/);
+      assert.match(cost,/3 kW/);
+      assert.equal(await card.getByTestId("tech-market-study-open").count(),0);
+    }
     if(id==="specialistiche"){
       const cost=await card.getByTestId("tech-verification").innerText();
       assert.match(cost,/160 mila/);

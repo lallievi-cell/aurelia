@@ -1,3 +1,4 @@
+import { MarketStudyPanel } from "./MarketStudyPanel";
 import {
   TARGET_STOCK_PRESETS,
   FORMULATION,
@@ -172,6 +173,7 @@ export function ProductSupplyCard({
           ) : (
             <p>{game.portfolioVersion ? "Sotto il 90% attiri clienti se riesci a servirli. Le richieste scoperte ti fanno perdere quota." : pulse ? "Sotto il 90% puoi attirare clienti. Se la domanda è debole, un rincaro pesa di più." : "Il 100% è il prezzo base. Le unità indicano la domanda prevista per S"+(game.week+1)+"."}</p>
           )}
+          <MarketStudyPanel game={game} product={product} apply={apply} />
           <details key={product.patentLeft + "-" + product.price} className="rd-license">
             <summary>Prolunga il brevetto di {FORMULATION.weeks} sett.</summary>
             <p>

@@ -38,6 +38,12 @@ export function archiveDemandEvent(g: Game) {
   else delete g.respiratoryHistory;
 }
 
+/** The announced event lasts eight turns, including its closing week. */
+export function respiratoryLift(week: number, end?: number) {
+  if (end === undefined || week > end || week <= end - 8) return 0;
+  return Math.min(week - end + 8, end - week + 1) * rules.healthStep;
+}
+
 export function areaReading(g: Market, name: string, pull: number, week: number) {
   if (g.demandVersion !== 1 || g.marketSeed === undefined) return null;
   const group = groups.findIndex((pair) => pair.some((n) => n === name));
@@ -63,7 +69,7 @@ export function areaReading(g: Market, name: string, pull: number, week: number)
           (n) => n !== undefined && week <= n && week > n - 8,
         )
       : undefined;
-  const surge = end === undefined ? 0 : Math.min(week - end + 8, end - week + 1) * rules.healthStep;
+  const surge = respiratoryLift(week, end);
   const delta = Math.min(rules.maxRise, local + surge);
   const base = g.market.demand * (1 + (pull - rules.pullCenter) * rules.pullWeight);
   const peak = surge > 0 && surge >= Math.abs(local);

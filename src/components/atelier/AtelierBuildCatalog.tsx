@@ -1,11 +1,11 @@
-import {automationQuote,verificationQuote} from "@/tycoon/engine/technologyOffer";
+import {automationQuote,verificationQuote,marketStudyQuote} from "@/tycoon/engine/technologyOffer";
 import {FirstRoomQuote} from "./FirstRoomQuote";
 import {ArrowDown,ArrowLeft,ArrowRight,ArrowUp,RotateCw,Undo2,Info,X,Check,Minus,Plus,ChevronDown,ChevronUp} from "lucide-react";
 import "./buildDock.css";
 import { ROOM_EXAMPLES } from "@/tycoon/art/roomExamples";
 import { ownedRoomView } from "@/tycoon/art/ownedRoomPreview";
 import { useState,useRef,useEffect,useLayoutEffect,useMemo } from "react";
-import { type Game,type Room,roomDef,euro,gearDef,techDef,roomSizeAllowed,roomSizeLimits,type RoomDef,type RoomType,type RoomBuildQuote,type RoomSize } from "@/tycoon/model";
+import { type Game,type Room,roomDef,roomInitialPlaces,euro,gearDef,techDef,hasTech,roomSizeAllowed,roomSizeLimits,type RoomDef,type RoomType,type RoomBuildQuote,type RoomSize } from "@/tycoon/model";
 import { RoomFootprint } from "../AureliaCatalog";
 import { AtelierCommand,AtelierIcon,AtelierEmpty,type AtelierGlyph } from "./Atelier";
 
@@ -92,6 +92,7 @@ export function AtelierBuildCatalog({game,onSite,onExit,entries,suggested,initia
  const example=entry?ROOM_EXAMPLES[entry.def.type].map(id=>gearDef(id)):[];
  const quote=entry?getQuote(entry.def.type):null;
  const verification=entry?.def.type==="verification"&&quote?verificationQuote(game,quote):null;
+ const study=entry?.def.type==="devstudio"&&quote&&hasTech(game,"scenari-mercato")?marketStudyQuote(game,quote):null;
  const block=quote?.block??null;
  const [adjust,setAdjust]=useState(false);
  const guided=!!initialRoom&&initialRoom===selected;
@@ -123,7 +124,7 @@ export function AtelierBuildCatalog({game,onSite,onExit,entries,suggested,initia
    {!mini&&<>
     {info&&<div className="build-notes">
      <strong>{entry.def.blurb}</strong>
-     <p>{entry.def.anchors} postazioni · {entry.def.roleLabel||"Nessun addetto"} · {entry.def.tech?techDef(entry.def.tech).name:"Nessuna tecnologia richiesta"}</p>
+     <p>{roomInitialPlaces(game,entry.def)} postazioni · {entry.def.roleLabel||"Nessun addetto"} · {entry.def.tech?techDef(entry.def.tech).name:"Nessuna tecnologia richiesta"}</p>
      {quote.flexible&&<p>Da {roomSizeLimits(entry.def.type).minArea} a {roomSizeLimits(entry.def.type).maxArea} caselle. Trascina i bordi gialli per ridimensionare. Ruota scambia larghezza e profondità. Il numero di postazioni resta fisso.</p>}
      <p data-testid="room-example-legend">Acquisti solo la struttura. {furnished&&example.length>0&&"Esempio escluso · "+example.map(d=>d.name).join(", ")+" ("+euro(example.reduce((sum,d)=>sum+d.cost,0))+")"}</p>
     </div>}
@@ -161,6 +162,9 @@ export function AtelierBuildCatalog({game,onSite,onExit,entries,suggested,initia
     {entry.def.type==="plant"&&<small data-testid="plant-build-cost" className="block text-xs text-white font-bold px-1">
      Con reattore {euro(quote.cost+gearDef("reattore-gmp").cost)} · {euro(quote.upkeep+gearDef("reattore-gmp").upkeep)}/sett. anche senza ordini. Servono anche operatore e spogliatoio.
     </small>}
+    {study&&!study.studio&&<small data-testid="market-study-build-cost" className="block text-xs text-white font-bold px-1">
+     Con i tre strumenti e il proiettore {euro(study.cost)} · {euro(study.upkeep)}/sett. più un ricercatore · {study.kw} kW
+    </small>}
     {verification&&<small data-testid="verification-build-cost" className="block text-xs text-white font-bold px-1">
      Con stazione {euro(verification.cost)} · {euro(verification.upkeep)}/sett. più un analista · {verification.kw} kW
     </small>}
@@ -184,7 +188,7 @@ export function AtelierBuildCatalog({game,onSite,onExit,entries,suggested,initia
       return <article key={def.type}>
         <RoomThumbnail def={def}/>
         <strong>{def.name}</strong>
-        <dl>{[["Struttura",euro(q.cost)],["A settimana",euro(q.upkeep)],["Ingombro",q.w+" × "+q.h],["Postazioni",String(def.anchors)],["Personale",def.roleLabel||"Non richiesto"]].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+        <dl>{[["Struttura",euro(q.cost)],["A settimana",euro(q.upkeep)],["Ingombro",q.w+" × "+q.h],["Postazioni",String(roomInitialPlaces(game,def))],["Personale",def.roleLabel||"Non richiesto"]].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
         <p>{block||def.blurb}</p>
         <AtelierCommand variant="primary" disabled={!!block} data-testid={"choose-"+def.type} onClick={()=>choose(def.type)}>Anteprima</AtelierCommand>
       </article>
@@ -205,7 +209,7 @@ export function AtelierBuildCatalog({game,onSite,onExit,entries,suggested,initia
    <div className="atelier-build-list">
     {filtered.map(({def,block})=><article key={def.type} className="room-choice"><button type="button" className="aurelia-catalog-card atelier-build-card" data-testid={"build-room-"+def.type} data-availability={block?"blocked":"available"} data-recommended={String(def.type===suggested)} disabled={!!block} onClick={()=>choose(def.type)}>
       <div className="atelier-build-card-art"><RoomThumbnail def={def}/></div>
-      <div className="atelier-build-card-info"><strong>{def.name}</strong>{def.type===suggested&&<span className="atelier-build-recommended">Obiettivo attuale</span>}<small>{def.anchors} postazioni · {families[roomFamily[def.type]].label}</small><div className="atelier-card-price"><b>{euro(def.shell)}<small>Struttura</small></b><div className="atelier-room-size"><RoomFootprint def={def}/></div></div>{block?<span className="aurelia-catalog-block">{block}</span>:<span className="aurelia-catalog-ready">Posiziona in mappa</span>}</div>
+      <div className="atelier-build-card-info"><strong>{def.name}</strong>{def.type===suggested&&<span className="atelier-build-recommended">Obiettivo attuale</span>}<small>{roomInitialPlaces(game,def)} postazioni · {families[roomFamily[def.type]].label}</small><div className="atelier-card-price"><b>{euro(def.shell)}<small>Struttura</small></b><div className="atelier-room-size"><RoomFootprint def={{...def,anchors:roomInitialPlaces(game,def)}}/></div></div>{block?<span className="aurelia-catalog-block">{block}</span>:<span className="aurelia-catalog-ready">Posiziona in mappa</span>}</div>
     </button>
     <button type="button" className="compare-room" data-testid={"compare-"+def.type} aria-pressed={pinned.includes(def.type)} aria-label={"Confronta "+def.name} onClick={()=>pin(def.type)}>
       {pinned.includes(def.type)?"Selezionata":"Confronta"}

@@ -20,6 +20,7 @@ import "./m5b2b.test.mjs";
 import "./m5b2c-candidati.test.mjs";
 import "./m5b2c.test.mjs";
 import "./m5b3a.test.mjs";
+import "./m5b3b.test.mjs";
 import "./ux8-research.test.mjs";
 import "./ux8-reserve.test.mjs";
 import "./ux81-save.test.mjs";
@@ -627,8 +628,8 @@ test("M1.2 new quotes distinguish routine, urgent and specialist terms and prese
 const catalog=load("src/tycoon/engine/catalog.ts");
 test("C1.1 all existing catalog definitions pass reference and graph validation",()=>{
   assert.equal(model.ROOMS.length,33);
-  assert.equal(model.GEAR.length,108);
-  assert.equal(model.TECH.length,54);
+  assert.equal(model.GEAR.length,109);
+  assert.equal(model.TECH.length,55);
   assert.deepEqual(catalog.catalogErrors(),[]);
   const broken=structuredClone(model.TECH);
   broken[0].need=[broken[0].id];
@@ -3458,7 +3459,8 @@ test("M3.4a seven areas cover the existing graph once and search reveals all res
   assert.equal(TECHNOLOGY_AREAS.length,7);
   assert.deepEqual(new Set(Object.values(technologyArea)),new Set(TECHNOLOGY_AREAS));
   const crossArea=graph.edges.filter(e=>technologyArea[e.from]!==technologyArea[e.to]);
-  assert.equal(crossArea.length,16);
+  assert.equal(crossArea.length,17);
+  assert.deepEqual(crossArea.filter(e=>e.to==="scenari-mercato").map(e=>e.from),["monitoraggio"]);
   assert.deepEqual(crossArea.filter(e=>e.to==="automazione").map(e=>e.from),["monitoraggio"]);
   assert.deepEqual(crossArea.filter(e=>e.to==="interventi-coordinati").map(e=>e.from),["movimentazione"]);
   assert.ok(!crossArea.some(e=>e.to==="rete-campus"));

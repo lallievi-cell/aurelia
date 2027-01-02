@@ -32,8 +32,8 @@ try{
  }
  await page.goto("http://127.0.0.1:8081/?family=analytical",{waitUntil:"domcontentloaded"});
  await page.locator('body[data-ready="true"]').waitFor({timeout:60000});
- assert.equal(await page.locator(".asset canvas").count(),16);
- for(const id of ["stazione-specialistica","banco-esiti","lavagna-idee","smistatore","analizzatore-rapido","autoverifica","archivio-ricerca","lcms","micro","climatica","saggi","banco-prototipi","comparatore","banco-prove","simulatore-mercato","armadio-campioni"])assert.equal(await page.locator('[data-asset="'+id+'"] canvas').count(),1);
+ assert.equal(await page.locator(".asset canvas").count(),17);
+ for(const id of ["proiettore-comparativo","stazione-specialistica","banco-esiti","lavagna-idee","smistatore","analizzatore-rapido","autoverifica","archivio-ricerca","lcms","micro","climatica","saggi","banco-prototipi","comparatore","banco-prove","simulatore-mercato","armadio-campioni"])assert.equal(await page.locator('[data-asset="'+id+'"] canvas').count(),1);
  for(const [label,action] of [["idle",null],["working","Al lavoro"],["offline","Non operativo"],["reverse","Ruota vista"]]){
    if(action)await page.getByRole("button",{name:action,exact:true}).click();
    await page.waitForTimeout(500);

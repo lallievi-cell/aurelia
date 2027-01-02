@@ -31,6 +31,8 @@ export function technologyOffer(game: Game, item: TechnologyUnlock): TechnologyO
       note: assetId === "banco-supervisione"
         ? "Il ritmo passa da +" + Math.round(BALANCE.automation.base * 100) + "% a +" +
           Math.round(BALANCE.automation.withBench * 100) + "% sulla linea scelta."
+        : assetId === "proiettore-comparativo"
+        ? "La ricerca aggiunge una quarta postazione. Servono anche Banco prove, Simulatore di mercato e Armadio campioni."
         : gearDef(assetId).needExpand ? "Richiede la stanza ampliata." : undefined,
     };
   }
@@ -100,6 +102,23 @@ export function verificationQuote(game: Game, shell?: { cost: number; upkeep: nu
     speed: BALANCE.verification.speed,
     withDesk: BALANCE.verification.withDesk,
   };
+}
+
+/** Only the extra purchases needed for a forecast. A studio in use for
+ * product development already has the three basic tools. */
+export function marketStudyQuote(game: Game, shell?: { cost: number; upkeep: number }) {
+  const room = roomDef("devstudio");
+  const studio = game.rooms.find(r => r.type === room.type);
+  const device = gearDef("proiettore-comparativo");
+  const tools = ["banco-prove", "simulatore-mercato", "armadio-campioni"].map(gearDef);
+  const missing = [...tools, device].filter(t => !studio?.slots.some(s => s.item?.defId === t.id));
+  const paid = hasTech(game, "scenari-mercato") || game.adoption?.queue.some(p => p.id === "scenari-mercato");
+  const researchDue = paid ? 0 : techDef("scenari-mercato").cash;
+  const cost = missing.reduce((n, t) => n + t.cost, studio ? 0 : shell?.cost ?? room.shell);
+  const upkeep = missing.reduce((n, t) => n + t.upkeep, studio ? 0 : shell?.upkeep ?? room.upkeep);
+  const mastered = hasMastery(game, "scenari-mercato");
+  const kw = missing.reduce((n, t) => n + (t.id === device.id && mastered ? 0 : t.kw), 0);
+  return { room, studio, device, missing, researchDue, cost, total: cost + researchDue, upkeep, kw };
 }
 
 /** Cost for a single line. An additional selector needs no further research.

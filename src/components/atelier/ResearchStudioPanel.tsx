@@ -1,3 +1,4 @@
+import { StudioMarket } from "./MarketStudyPanel";
 import { useMemo, useState } from "react";
 import { BALANCE } from "@/tycoon/balance";
 import {
@@ -276,6 +277,7 @@ export function ProductDevStudioPanel({
       className="grid gap-3 rounded-xl border border-line bg-card/80 p-3 text-sm"
       data-testid="devstudio-panel"
     >
+      <StudioMarket game={game} apply={apply} />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <strong className="text-base">A chi vendere il farmaco</strong>
         <span
@@ -292,7 +294,7 @@ export function ProductDevStudioPanel({
         >
           {study?.done
             ? "Profilo pronto"
-            : study
+            : game.marketStudy ? "Studio occupato" : study
               ? "Valutazione (1 sett.)"
               : svc.ready
                 ? "Pronto"
@@ -420,7 +422,7 @@ export function ProductDevStudioPanel({
               <button
                 type="button"
                 data-testid="start-product-dev"
-                disabled={!svc.ready || game.cash < BALANCE.productDev.studyCost}
+                disabled={!!game.marketStudy || !svc.ready || game.cash < BALANCE.productDev.studyCost}
                 onClick={() => apply(startProductDev(game, room.id, selectedId))}
                 className="min-h-11 rounded-lg bg-[#24597c] px-3 py-2 text-sm font-bold text-white disabled:cursor-not-allowed disabled:bg-[#a9b9b3]"
               >

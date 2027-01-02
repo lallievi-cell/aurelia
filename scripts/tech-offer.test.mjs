@@ -218,3 +218,73 @@ test("M5b.3a · il preventivo della Sala verifiche esclude banco e vassoio e ris
   assert.deepEqual(verificationQuote(game, { cost: 99_000, upkeep: 1_700 }), { ...quote, cost: 164_000, upkeep: 2_850 });
   assert.deepEqual(game, initial);
 });
+
+test("M5b.3b · dal preventivo degli scenari si scalano ricerca, Studio e strumenti già pagati", () => {
+  const { marketStudyQuote } = load("src/tycoon/engine/technologyOffer.ts");
+  const { technologyArea } = load("src/tycoon/engine/technologyAreas.ts");
+  const { technologyRoute } = load("src/tycoon/engine/technologyRoute.ts");
+  const { projectWork } = load("src/tycoon/engine/adoption.ts");
+  const { BALANCE } = load("src/tycoon/balance.ts");
+  const game = m.newGame("Aurelia", "sintesi", 2, "standard", 635);
+  const initial = structuredClone(game);
+  const id = "scenari-mercato";
+  const { tech, unlocks } = technologyDossier(game, id);
+  assert.equal(technologyArea[id], "Ricerca e sviluppo");
+  assert.deepEqual(tech.need, ["sviluppo-prodotto", "monitoraggio"]);
+  assert.deepEqual([tech.era, tech.branch, tech.cash, tech.sci], ["late", "molecole", 115_000, 13]);
+  assert.equal(projectWork(game, id), BALANCE.adoption.major);
+  const route = technologyRoute(game, id);
+  for (const step of [...tech.need, id]) assert.equal(route.steps.filter(t => t.id === step).length, 1);
+  assert.deepEqual(unlocks.map(u => u.id), ["gear-proiettore-comparativo", "decor-archivio-ipotesi"]);
+  const device = offer(game, id, "gear-proiettore-comparativo");
+  const archive = offer(game, id, "decor-archivio-ipotesi");
+  assert.equal(device.cost, 42_000);
+  assert.match(device.note, /quarta postazione/);
+  assert.equal(device.location, "Studio sviluppo prodotti");
+  assert.equal(archive.location, device.location);
+  assert.equal(archive.priceLabel, "A parete");
+  const bill = g => {
+    const q = marketStudyQuote(g);
+    return [q.researchDue, q.cost, q.total, q.upkeep, q.kw];
+  };
+  assert.deepEqual(bill(game), [115_000, 183_000, 298_000, 3_300, 3]);
+  const unlocked = { ...game, tech: [...tech.need, id] };
+  const size = { w: 4, h: 2 };
+  const shell = m.roomBuildQuote(unlocked, "devstudio", 4, 0, size);
+  assert.equal(shell.block, null);
+  const custom = marketStudyQuote(unlocked, shell);
+  assert.deepEqual([custom.cost, custom.upkeep], [208_000, 3_767]);
+  let next = m.placeRoom(unlocked, "devstudio", 4, 0, size);
+  assert.notEqual(typeof next, "string");
+  const room = next.rooms.find(r => r.type === "devstudio");
+  assert.equal(room.slots.length, 4);
+  assert.equal(custom.cost - marketStudyQuote(next).cost, m.roomShellCost(room));
+  for (const [index, item] of custom.missing.entries()) {
+    const installed = m.installGear(next, room.id, index, item.id);
+    assert.notEqual(typeof installed, "string");
+    assert.equal(marketStudyQuote(next).cost - marketStudyQuote(installed).cost, next.cash - installed.cash);
+    next = installed;
+  }
+  assert.deepEqual(bill(next), [0, 0, 0, 0, 0]);
+  const withTools = (...items) => ({
+    ...game, tech: [...tech.need],
+    rooms: [{ type: "devstudio", id: "studio", slots: items.map(defId => ({ item: defId ? { defId, level: 1 } : null })) }],
+  });
+  const partial = withTools("banco-prove", null, "armadio-campioni");
+  assert.deepEqual(bill(partial), [115_000, 66_000, 181_000, 1_150, 2]);
+  const built = withTools("simulatore-mercato", "armadio-campioni", "banco-prove");
+  assert.deepEqual(bill(built), [115_000, 42_000, 157_000, 700, 1]);
+  assert.deepEqual(bill({ ...built, adoption: { queue: [{ id }] } }), [0, 42_000, 42_000, 700, 1]);
+  const owned = { ...built, tech: [...built.tech, id] };
+  assert.deepEqual(bill(owned), [0, 42_000, 42_000, 700, 1]);
+  assert.deepEqual(bill({ ...owned, mastered: [id] }), [0, 42_000, 42_000, 700, 0]);
+  const places = g => offer(g, "sviluppo-prodotto", "room-devstudio").location;
+  assert.match(places(built), /3 postazioni/);
+  assert.match(places(owned), /4 postazioni/);
+  const power = g => offer(g, "utilities", "room-power").location;
+  assert.match(power(game), /2 postazioni/);
+  assert.match(power({ ...game, tech: ["riserva"] }), /3 postazioni/);
+  const ready = withTools("simulatore-mercato", "armadio-campioni", "proiettore-comparativo", "banco-prove");
+  assert.deepEqual(bill({ ...ready, tech: owned.tech }), [0, 0, 0, 0, 0]);
+  assert.deepEqual(game, initial);
+});

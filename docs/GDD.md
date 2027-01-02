@@ -10,6 +10,14 @@ La [roadmap v3.2](ROADMAP_GAMEPLAY_V32.md) governa l’ordine. Le seguenti sono 
 4. I concorrenti attivi seguono intenti riconoscibili e capacità limitate. Il ritiro di un rivale interrompe le pressioni future. Il Diario conserva i fatti passati. La Gazzetta e la Radio derivano dai risultati e non fanno avanzare il gioco.
 5. Le persone e gli spazi mostrano l’effetto delle scelte. Un giocatore può arrivare alla prima stella senza aprire un profilo, leggere il giornale, microgestire le relazioni o conoscere il settore. Gli approfondimenti offrono scelte ulteriori. La storia nasce da una decisione, da un vincolo e dalla possibilità di reagire.
 
+## M5b.3b · Quante confezioni preparare?
+
+[Scenari di mercato](implementation/M5b.3b.md) riusa lo Studio sviluppo prodotti del campus esteso. Con un prodotto già in vendita, il giocatore può dedicare una settimana di uno scienziato al confronto fra tre prezzi. Il Proiettore costa 42.000 €, richiede 1 kW e 700 € a settimana. L’Archivio ipotesi è facoltativo. Lo Studio può occuparsi di una sola analisi alla volta. Una pausa, la mancanza di corrente o l’assenza del ricercatore rinviano l’esito.
+
+Bilancio → Mercato mostra quante richieste attendersi a scorte sufficienti. Toccare una stima cambia il confronto. Il prezzo cambia solo con la conferma. Se lo Studio lavora tra S174 e S175, le stime emesse a S175 usano ciò che era noto a S174 e coprono S176–181. Stime e scorte restano distinte. Prezzi, nuovi lanci, scadenze, quota e imprevisti possono modificare il risultato.
+
+Ogni turno aggiunge un punto al grafico. Con lo stesso listino simulato per tutto il periodo, confrontare la stima con le richieste a quel prezzo. Per un listino variabile ricostruire la domanda al prezzo iniziale con la quota effettiva del turno. Mostrare sempre le vendite e le richieste ai prezzi praticati. Il grafico può restare in archivio anche se lo Studio è chiuso. La prima serie completa abilita la padronanza, che toglie il consumo del Proiettore.
+
 ## M5b.3a · Due lotti al controllo
 
 [Controlli specialistici](implementation/M5b.3a.md) sblocca una Sala verifiche 3×2 su campus esteso dopo Gestione campioni e Stabilità. Chi gestisce pochi lotti può continuare con Bilancia o HPLC nel Laboratorio QC, allargare il laboratorio o aprirne un altro. Il controllo rapido rimane riservato ai lotti compatibili. La sala serve solo gli specialistici, mai gli ordini ordinari o le scorte di un prodotto proprio.

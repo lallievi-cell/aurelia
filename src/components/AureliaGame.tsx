@@ -1421,7 +1421,7 @@ export function AureliaGame() {
           ) : (
             <Sheet
               key={room.id+"-"+roomVisit}
-              expanded={room.type==="verification"||room.type==="automation"||returnOrder?.roomId===room.id||serviceEntry===room.id||roomReturnTab==="info"}
+              expanded={room.type==="verification"||(room.type==="devstudio"&&game.tech.includes("scenari-mercato"))||room.type==="automation"||returnOrder?.roomId===room.id||serviceEntry===room.id||roomReturnTab==="info"}
               title={campusRoomName(game,room)}
               subtitle={`${room.w}×${room.h} · Livello ${room.level} · ${roomOnline(game, room) ? "Collegata" : "Scollegata"}`}
               onClose={() => setRoomId(null)}
@@ -2294,7 +2294,7 @@ function RoomPanel({
               const selected=pick===index,upgradeBlock=canUpgradeGear(game,id,index);
               const reserve=!upgradeBlock&&game.stats.batches>0?upgradeReserve(game,item):null;
               const upgradeNote=item.level<spec.maxLevel?gearUpgradeNote(item,room):null;
-              const kwValue=spec.supply>0?`+${spec.supply*item.level*(spec.id==="trasformatore"?room.level:1)} kW`:spec.kw>0?`${spec.id==="reattore"?2+item.level:room.verificationPaused?0:spec.id==="stazione-specialistica"&&hasMastery(game,"specialistiche")?1:spec.id==="console-automatica"?(room.automationTarget?automationStatus(game).kw:0):spec.kw} kW`:"0 kW";
+              const kwValue=spec.supply>0?`+${spec.supply*item.level*(spec.id==="trasformatore"?room.level:1)} kW`:spec.kw>0?`${spec.id==="reattore"?2+item.level:room.verificationPaused?0:spec.id==="proiettore-comparativo"&&hasMastery(game,"scenari-mercato")?0:spec.id==="stazione-specialistica"&&hasMastery(game,"specialistiche")?1:spec.id==="console-automatica"?(room.automationTarget?automationStatus(game).kw:0):spec.kw} kW`:"0 kW";
               const gearTitle=gearDisplayName(item.defId,item.level);
               return (
                 <div key={index} className="aurelia-gear-slot is-equipped" data-testid={`installed-gear-${index}`} data-selected={selected} data-state={gearState==="Operativa"?"ready":"waiting"}>

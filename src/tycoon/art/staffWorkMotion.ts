@@ -10,7 +10,7 @@ export const STATION_FAMILIES = {
   weighing: ["bilancia", "portacampioni"],
   analysis: ["hplc", "lcms", "saggi", "climatica", "banco-prove", "analizzatore-rapido", "autoverifica"],
   bench: ["stazione-specialistica", "banco-esiti", "banco-supervisione", "banco-prototipi", "banco-riparazioni", "banco", "ipc", "sintetizzatore", "toss", "pharmacy", "banco-qualifiche"],
-  console: ["console-automatica", "pianificatore", "agenda", "candidature", "serial", "comparatore", "simulatore-mercato",
+  console: ["console-automatica", "pianificatore", "agenda", "candidature", "serial", "comparatore", "simulatore-mercato", "proiettore-comparativo",
     "console-rete", "terminale-manutenzioni", "docente", "simulatore", "terminale-accordi",
     "scrivania", "sala", "registro", "dossier", "brevetti-desk", "monitor-1", "monitor-2",
     "biostat", "pv", "tmf", "accettazione", "console-appuntamenti"],

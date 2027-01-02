@@ -1,5 +1,5 @@
 import { campusNavigation, doorRoute, type Cell } from "@/tycoon/engine/navigation";
-import { verificationStatus, researchArrival, automationStatus, networkStatus, wellnessService, meetingService, prototypeService, devStudioService, serviceBlock, lessonDesk, classroomService, gearOn, gearOperational, qcRack, productionStatus, qcRoomCapacity, roomOnline, researchPlan, staffIn, labPace, type Game, type Room, type Staff } from "@/tycoon/model";
+import { verificationStatus, researchArrival, automationStatus, networkStatus, wellnessService, meetingService, prototypeService, devStudioService, marketStudyStatus, serviceBlock, lessonDesk, classroomService, gearOn, gearOperational, qcRack, productionStatus, qcRoomCapacity, roomOnline, researchPlan, staffIn, labPace, type Game, type Room, type Staff } from "@/tycoon/model";
 import { welfareCapacity, type LoungeVisit } from "@/tycoon/engine/staffNeeds";
 import { roomIssue } from "@/tycoon/engine/guidance";
 export type Activity = {kind:"idle"|"making"|"checking"|"waiting"|"blocked";label:string;machineIds:string[];crewWorking:boolean};
@@ -65,6 +65,11 @@ export function roomActivity(g:Game,room:Room):Activity|null{
   }
   if(room.type==="proto"||room.type==="devstudio"){
     const proto=room.type==="proto";
+    if(!proto&&g.marketStudy?.roomId===room.id){
+      const {block}=marketStudyStatus(g);
+      if(block)return {...idle,kind:"blocked",label:block};
+      return {kind:"making",label:"Confronto prezzi",machineIds:["proiettore-comparativo","simulatore-mercato"],crewWorking:true};
+    }
     const svc=proto?prototypeService(g,room):devStudioService(g,room);
     if(!svc.ready)return {...idle,kind:"blocked",label:svc.reason??(proto?"Laboratorio non pronto":"Studio non pronto")};
     const study=svc.study;

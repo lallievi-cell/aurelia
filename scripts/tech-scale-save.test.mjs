@@ -15,7 +15,7 @@ const { technologyOffer } = load("src/tycoon/engine/technologyOffer.ts");
 const { technologyCelebration } = load("src/tycoon/engine/technologyCelebration.ts");
 const { frameSample } = load("src/tycoon/art/campusMeter.ts");
 
-// Extend the real 54-tech catalogue with the 21 remaining campaign nodes
+// Extend the real 55-tech catalogue with the 20 remaining campaign nodes
 // from docs/CAMPAGNA_75.md and docs/PIANO_INTEGRAZIONE_V31.md.
 const CAMPAIGN_EXTENSIONS = [
   { id: "p5_spec", branch: "impianto", era: 3, need: ["flessibili", "specialistiche"], area: "Produzione" },
@@ -29,8 +29,7 @@ const CAMPAIGN_EXTENSIONS = [
   { id: "l6_dist", branch: "casa", era: 3, need: ["l5_cold2"], area: "Logistica" },
   { id: "r5_bio", branch: "molecole", era: 3, need: ["piattaforma", "sviluppo-prodotto"], area: "Ricerca e sviluppo" },
   { id: "r6_pmo", branch: "molecole", era: 3, need: ["r5_bio", "prototipi"], area: "Ricerca e sviluppo" },
-  { id: "r7_sim", branch: "molecole", era: 2, need: ["sviluppo-prodotto", "memoria"], area: "Ricerca e sviluppo" },
-  { id: "r8_pipe", branch: "molecole", era: 3, need: ["r6_pmo", "r7_sim"], area: "Ricerca e sviluppo" },
+  { id: "r8_pipe", branch: "molecole", era: 3, need: ["r6_pmo", "scenari-mercato"], area: "Ricerca e sviluppo" },
   { id: "i6_grid", branch: "impianto", era: 3, need: ["riserva", "rete-campus"], area: "Infrastrutture" },
   { id: "c3_visit", branch: "casa", era: 2, need: ["partnership"], area: "Commerciale" },
   { id: "c4_dir", branch: "casa", era: 2, need: ["lancio", "rinnovi"], area: "Commerciale" },
@@ -95,7 +94,7 @@ test("TECH.8 · cached default technologyGraph returns identical object", () => 
   const second = technologyGraph();
   assert.equal(first, second);
   assert.equal(first.nodes.length, TECH.length);
-  assert.equal(first.edges.length, 67);
+  assert.equal(first.edges.length, 69);
 });
 
 for (const [label, compact, landscape] of [

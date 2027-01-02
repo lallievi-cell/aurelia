@@ -1,0 +1,317 @@
+{
+  "trials": [
+    {
+      "seed": 42,
+      "start": 155,
+      "issue": 175,
+      "stock": 25,
+      "salary": 13690,
+      "weekly": {
+        "price": 100,
+        "requested": 24,
+        "sold": 24,
+        "revenue": 1998504,
+        "cash": 11934654,
+        "share": 10.75,
+        "stock": 1
+      },
+      "study": {
+        "price": 100,
+        "requested": 24,
+        "sold": 24,
+        "revenue": 1998504,
+        "cash": 11762254,
+        "share": 10.75,
+        "stock": 1
+      },
+      "cost": 172400,
+      "extra": 0,
+      "net": -172400,
+      "other": 0,
+      "staff": {
+        "lab": { "construction": 130000, "extraScience": 2.3, "cashDifference": 0 },
+        "analystSalary": 9259,
+        "blocked": {
+          "price": 85,
+          "requested": 28,
+          "sold": 25,
+          "revenue": 1769509,
+          "cash": 11705659,
+          "share": 11.24,
+          "stock": 0
+        },
+        "released": {
+          "price": 85,
+          "requested": 28,
+          "sold": 28,
+          "revenue": 1981850,
+          "cash": 11918000,
+          "share": 11.65,
+          "stock": 29
+        }
+      }
+    },
+    {
+      "seed": 79,
+      "start": 169,
+      "issue": 189,
+      "stock": 33,
+      "salary": 13690,
+      "weekly": {
+        "price": 100,
+        "requested": 19,
+        "sold": 19,
+        "revenue": 1582149,
+        "cash": 10747276,
+        "share": 10.34,
+        "stock": 14
+      },
+      "study": {
+        "price": 100,
+        "requested": 19,
+        "sold": 19,
+        "revenue": 1582149,
+        "cash": 10574876,
+        "share": 10.34,
+        "stock": 14
+      },
+      "cost": 172400,
+      "extra": 0,
+      "net": -172400,
+      "other": 0
+    },
+    {
+      "seed": 116,
+      "start": 159,
+      "issue": 179,
+      "stock": 33,
+      "salary": 13690,
+      "weekly": {
+        "price": 85,
+        "requested": 24,
+        "sold": 24,
+        "revenue": 1698726,
+        "cash": 11918773,
+        "share": 11.65,
+        "stock": 9
+      },
+      "study": {
+        "price": 100,
+        "requested": 22,
+        "sold": 22,
+        "revenue": 1831962,
+        "cash": 11879609,
+        "share": 10.75,
+        "stock": 11
+      },
+      "cost": 172400,
+      "extra": 133236,
+      "net": -39164,
+      "other": 0
+    },
+    {
+      "seed": 153,
+      "start": 168,
+      "issue": 188,
+      "stock": 42,
+      "salary": 13690,
+      "weekly": {
+        "price": 100,
+        "requested": 18,
+        "sold": 18,
+        "revenue": 1498878,
+        "cash": 11780647,
+        "share": 10.38,
+        "stock": 24
+      },
+      "study": {
+        "price": 100,
+        "requested": 18,
+        "sold": 18,
+        "revenue": 1498878,
+        "cash": 11608247,
+        "share": 10.38,
+        "stock": 24
+      },
+      "cost": 172400,
+      "extra": 0,
+      "net": -172400,
+      "other": 0
+    },
+    {
+      "seed": 190,
+      "start": 164,
+      "issue": 184,
+      "stock": 25,
+      "salary": 13690,
+      "weekly": {
+        "price": 85,
+        "requested": 19,
+        "sold": 19,
+        "revenue": 1344826,
+        "cash": 12477333,
+        "share": 11.65,
+        "stock": 6
+      },
+      "study": {
+        "price": 100,
+        "requested": 18,
+        "sold": 18,
+        "revenue": 1498878,
+        "cash": 12458985,
+        "share": 10.75,
+        "stock": 7
+      },
+      "cost": 172400,
+      "extra": 154052,
+      "net": -18348,
+      "other": 0
+    },
+    {
+      "seed": 227,
+      "start": 163,
+      "issue": 183,
+      "stock": 34,
+      "salary": 13690,
+      "weekly": {
+        "price": 100,
+        "requested": 26,
+        "sold": 26,
+        "revenue": 2165046,
+        "cash": 12001646,
+        "share": 10.75,
+        "stock": 8
+      },
+      "study": {
+        "price": 100,
+        "requested": 26,
+        "sold": 26,
+        "revenue": 2165046,
+        "cash": 11829246,
+        "share": 10.75,
+        "stock": 8
+      },
+      "cost": 172400,
+      "extra": 0,
+      "net": -172400,
+      "other": 0
+    },
+    {
+      "seed": 264,
+      "start": 160,
+      "issue": 180,
+      "stock": 39,
+      "salary": 13690,
+      "weekly": {
+        "price": 85,
+        "requested": 24,
+        "sold": 24,
+        "revenue": 1698726,
+        "cash": 10762827,
+        "share": 11.28,
+        "stock": 15
+      },
+      "study": {
+        "price": 100,
+        "requested": 20,
+        "sold": 20,
+        "revenue": 1665420,
+        "cash": 10557121,
+        "share": 10.38,
+        "stock": 19
+      },
+      "cost": 172400,
+      "extra": -33306,
+      "net": -205706,
+      "other": 0
+    },
+    {
+      "seed": 338,
+      "start": 182,
+      "issue": 202,
+      "stock": 34,
+      "salary": 13690,
+      "weekly": {
+        "price": 100,
+        "requested": 19,
+        "sold": 19,
+        "revenue": 1582149,
+        "cash": 11889081,
+        "share": 10.38,
+        "stock": 15
+      },
+      "study": {
+        "price": 100,
+        "requested": 19,
+        "sold": 19,
+        "revenue": 1582149,
+        "cash": 11716681,
+        "share": 10.38,
+        "stock": 15
+      },
+      "cost": 172400,
+      "extra": 0,
+      "net": -172400,
+      "other": 0
+    },
+    {
+      "seed": 375,
+      "start": 179,
+      "issue": 199,
+      "stock": 33,
+      "salary": 13690,
+      "weekly": {
+        "price": 85,
+        "requested": 30,
+        "sold": 30,
+        "revenue": 2123412,
+        "cash": 12880489,
+        "share": 11.65,
+        "stock": 3
+      },
+      "study": {
+        "price": 85,
+        "requested": 30,
+        "sold": 30,
+        "revenue": 2123412,
+        "cash": 12708089,
+        "share": 11.65,
+        "stock": 3
+      },
+      "cost": 172400,
+      "extra": 0,
+      "net": -172400,
+      "other": 0
+    },
+    {
+      "seed": 412,
+      "start": 169,
+      "issue": 189,
+      "stock": 0,
+      "salary": 13690,
+      "weekly": {
+        "price": 85,
+        "requested": 27,
+        "sold": 27,
+        "revenue": 1184862,
+        "cash": 10313763,
+        "share": 11.65,
+        "stock": 0
+      },
+      "study": {
+        "price": 100,
+        "requested": 24,
+        "sold": 24,
+        "revenue": 1239072,
+        "cash": 10195573,
+        "share": 10.75,
+        "stock": 0
+      },
+      "cost": 172400,
+      "extra": 54210,
+      "net": -118190,
+      "other": 0
+    }
+  ],
+  "excluded": [301]
+}

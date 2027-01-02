@@ -8,6 +8,7 @@ export type RoomDecorId =
   | "fascia-mosaico"
   | "portafascicoli-clienti"
   | "indicatore-riserva"
+  | "archivio-ipotesi"
   | "vassoio-documenti"
   | "portaordini"
   | "mappa-segnali"
@@ -61,7 +62,7 @@ export type RoomDecorId =
 export type DecorCategory = "flora" | "arte" | "luce" | "relax" | "ordine" | "igiene";
 export type DecorZone = "verification" | "plant" | "automation" | "energycenter" | "proto" | "devstudio" | "meeting" | "wellness" | "arcade" | "qc" | "warehouse" | "hq" | "hr" | "cafe" | "pilot" | "classroom" | "power" | "workshop" | "utility" | "lounge" | "discovery" | "office" | "all";
 export type DecorPlacement = "floor" | "wall";
-export type DecorTechId = "specialistiche" | "flessibili" | "automazione" | "rete-campus" | "interventi-coordinati" | "prototipi" | "sviluppo-prodotto" | "partnership" | "riserva" | "recupero" | "socialita" | "rapida" | "affidabilita" | "ricevimento" | "rinnovi" | "selezione" | "pause" | "turni" | "specializzazione" | "tutoraggio" | "didattica" | "monitoraggio" | "manutenzione" | "benessere" | "ideazione" | "gmp" | "commerciale" | "formazione" | "acquisti" | "scoperta";
+export type DecorTechId = "scenari-mercato" | "specialistiche" | "flessibili" | "automazione" | "rete-campus" | "interventi-coordinati" | "prototipi" | "sviluppo-prodotto" | "partnership" | "riserva" | "recupero" | "socialita" | "rapida" | "affidabilita" | "ricevimento" | "rinnovi" | "selezione" | "pause" | "turni" | "specializzazione" | "tutoraggio" | "didattica" | "monitoraggio" | "manutenzione" | "benessere" | "ideazione" | "gmp" | "commerciale" | "formazione" | "acquisti" | "scoperta";
 
 export type RoomDecorDef = {
   id: RoomDecorId;
@@ -263,6 +264,7 @@ export const DECOR_CATALOG: readonly RoomDecorDef[] = [
   { id: "portaordini", name: "Portaordini magnetico", category: "ordine", zone: "plant", placement: "wall", tech: "flessibili", cost: 1_500, weight: 0, blurb: "Indicatore · Una spia quando la linea è pronta per il cambio, due mentre passa al nuovo ordine." },
   { id: "portachiavi-interventi", name: "Portachiavi interventi", category: "ordine", zone: "workshop", placement: "wall", tech: "interventi-coordinati", cost: 1_500, weight: 0, blurb: "Indicatore · Mostra quante linee ha servito il tecnico in questo turno." },
   { id: "vassoio-documenti", name: "Vassoio documenti", category: "ordine", zone: "verification", placement: "wall", tech: "specialistiche", cost: 1_500, weight: 0, blurb: "Indicatore · Mostra un fascicolo per ogni ordine in attesa di una verifica specialistica, fino a tre." },
+  { id: "archivio-ipotesi", name: "Archivio ipotesi", category: "ordine", zone: "devstudio", placement: "wall", tech: "scenari-mercato", cost: 1_500, weight: 0, blurb: "Indicatore · Una scheda durante lo studio, due quando puoi confrontare le previsioni." },
 ];
 
 export function decorDef(id: string): RoomDecorDef | undefined {

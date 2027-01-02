@@ -11,7 +11,7 @@ const rooms = ["hq", "pilot", "plant", "verification", "qc", "discovery", "wareh
 function mount(item) {
   const roomType = rooms.find(room => !decorZoneBlock(room, item));
   const options = { roomType, width: 7.2, depth: 7.2, height: 2, windows: false, occupied: [],
-    verificationWaiting: 2, lineSelector: 2, networkKw: 5, serviceStops: 2, extraDecor: [item.id] };
+    marketArchived: true, verificationWaiting: 2, lineSelector: 2, networkKw: 5, serviceStops: 2, extraDecor: [item.id] };
   const owned = group => group.userData.ownedIndex === 0;
   if (item.placement === "floor") return createRoomDecor(options).floorProps.find(owned);
   const shell = new Group();
@@ -26,8 +26,8 @@ function mount(item) {
   return shell.getObjectsByProperty("type", "Group").find(owned);
 }
 
-test("G2.6 · all 59 mounted reliefs carry local satin coordinates while LEDs keep the stock shader", () => {
-  assert.equal(DECOR_CATALOG.length, 59);
+test("G2.6 · all 60 mounted reliefs carry local satin coordinates while LEDs keep the stock shader", () => {
+  assert.equal(DECOR_CATALOG.length, 60);
   let emitted = 0, frames = 0;
   for (const item of DECOR_CATALOG) {
     const model = mount(item);

@@ -23,19 +23,24 @@ export function equipmentPose(room:Room,index:number,door?:Door):FloorPose|null{
  // The first row contains possible entrance cells. Keep both automatic lounge
  // pads between the first two rows, clear of the door centre on all four sides.
  if(room.type==="lounge"&&room.h>=2)return {x:(index+.5)*ROOM_TILE_SIZE,z:ROOM_TILE_SIZE,turn:0};
+ // Unlocking the projector must not move a single pre-existing pad, including
+ // stations that were automatically shifted to the second row by a door.
+ const studio=room.type==="devstudio"&&room.slots.length===4;
+ const oldCount=studio?3:room.slots.length;
+ if(studio&&index===3)return fourthStudioPose(room,door);
  let tileIdx=index;
- if(door&&room.w*room.h>room.slots.length){
+ if(door&&room.w*room.h>oldCount){
   const dc=door.inside.c-room.c,dr=door.inside.r-room.r;
   const doorIdx=dr>=0&&dr<room.h&&dc>=0&&dc<room.w?dr*room.w+dc:-1;
   if(doorIdx===index){
    const manualObstacles=room.slots.flatMap((s,i)=>{
-    if(i===index||!s.item?.floorPose||!validEquipmentPose(s.item.floorPose))return [];
+    if(i>=oldCount||i===index||!s.item?.floorPose||!validEquipmentPose(s.item.floorPose))return [];
     const f=equipmentFootprint(s.item.defId,s.item.level);
     const b=f?rotatedFloorBounds(f,s.item.floorPose):null;
     return b?[b]:[];
    });
    const spares:number[]=[];
-   for(let t=room.slots.length;t<room.w*room.h;t++)if(t!==doorIdx)spares.push(t);
+   for(let t=oldCount;t<room.w*room.h;t++)if(t!==doorIdx)spares.push(t);
    if(spares.length){
     spares.sort((a,b)=>{
      const poseA={x:(a%room.w+.5)*ROOM_TILE_SIZE,z:(Math.floor(a/room.w)+.5)*ROOM_TILE_SIZE,turn:0 as const};
@@ -55,6 +60,31 @@ export function equipmentPose(room:Room,index:number,door?:Door):FloorPose|null{
   }
  }
  return {x:(tileIdx%room.w+.5)*ROOM_TILE_SIZE,z:(Math.floor(tileIdx/room.w)+.5)*ROOM_TILE_SIZE,turn:0};
+}
+// The fourth pad is chosen last. A player may already have moved equipment
+// or furniture onto that tile in a three-station save. Never overwrite it.
+function fourthStudioPose(room:Room,door?:Door):FloorPose|null{
+ const obstacles=manualFloorDecorObstacles(room).map(o=>o.bounds);
+ const entry=roomDoorReservation(room,door);
+ if(entry)obstacles.push(entry);
+ const pad={width:1.5,depth:1.5};
+ for(let i=0;i<3;i++){
+  const item=room.slots[i]?.item,pose=equipmentPose(room,i,door);
+  const size=item?equipmentFootprint(item.defId,item.level):pad;
+  const bounds=pose&&size&&rotatedFloorBounds(size,pose);
+  if(bounds)obstacles.push(bounds);
+ }
+ const gear=room.slots[3]?.item;
+ const size=gear?equipmentFootprint(gear.defId,gear.level):pad;
+ if(!size)return null;
+ for(let i=0;i<room.w*room.h;i++){
+  const tile=(i+3)%(room.w*room.h);
+  const pose={x:(tile%room.w+.5)*ROOM_TILE_SIZE,z:(Math.floor(tile/room.w)+.5)*ROOM_TILE_SIZE,turn:0 as const};
+  const bounds=rotatedFloorBounds(size,pose);
+  if(bounds&&obstacles.every(other=>!overlaps(bounds,other)))return pose;
+ }
+ // A crowded custom layout can still be edited without a fourth reservation.
+ return null;
 }
 export function roomDoorReservation(room:Room,door:Door|undefined):FloorBounds|null{
  if(!door)return null;

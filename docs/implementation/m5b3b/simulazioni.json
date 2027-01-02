@@ -1,0 +1,324 @@
+{
+  "inputs": {
+    "seeds": [
+      42, 79, 116, 153, 190, 227, 264, 301, 338, 375, 412, 449, 486, 523, 560, 597, 634, 671, 708, 745
+    ],
+    "areas": [
+      "Infezioni",
+      "Oncologia",
+      "Metabolico",
+      "Malattie rare",
+      "Immunologia",
+      "Cardiologia",
+      "Neurologia",
+      "Respiratorio"
+    ],
+    "first": 157,
+    "last": 208,
+    "prices": [90, 105, 120],
+    "stockByShare": { "12": 32, "24": 64 },
+    "patentLeft": 24,
+    "offsets": [2, 3, 4, 5, 6, 7]
+  },
+  "overall": {
+    "samples": 49920,
+    "free": { "mae": 4.373, "maxError": 14, "width": 22.625, "coveragePct": 100, "misses": 0 },
+    "study": { "mae": 1.618, "maxError": 14, "width": 4.501, "coveragePct": 100, "misses": 0 },
+    "weeklyMae": 2.769
+  },
+  "decisions": {
+    "cases": 16640,
+    "needSupply": 579,
+    "free": {
+      "correct": 621,
+      "correctPct": 3.73,
+      "unnecessarySupply": 12941,
+      "shortage": 0,
+      "unnecessaryMarkup": 3078,
+      "vsStudy": { "changed": 15230, "corrected": 12355, "worsened": 0 }
+    },
+    "study": {
+      "correct": 12976,
+      "correctPct": 77.98,
+      "unnecessarySupply": 680,
+      "shortage": 0,
+      "unnecessaryMarkup": 2984
+    },
+    "freeCenter": {
+      "correct": 9131,
+      "correctPct": 54.87,
+      "unnecessarySupply": 718,
+      "shortage": 3614,
+      "unnecessaryMarkup": 3177
+    },
+    "studyCenter": {
+      "correct": 13679,
+      "correctPct": 82.21,
+      "unnecessarySupply": 9,
+      "shortage": 1806,
+      "unnecessaryMarkup": 1146
+    },
+    "weekly": {
+      "correct": 11615,
+      "correctPct": 69.8,
+      "unnecessarySupply": 601,
+      "shortage": 2224,
+      "unnecessaryMarkup": 2200,
+      "vsStudy": { "changed": 6716, "corrected": 3657, "worsened": 2296 }
+    }
+  },
+  "currentCycle": {
+    "true": {
+      "samples": 23040,
+      "free": { "mae": 3.685, "maxError": 14, "width": 22.625, "coveragePct": 100, "misses": 0 },
+      "study": { "mae": 1.167, "maxError": 14, "width": 3.739, "coveragePct": 100, "misses": 0 },
+      "weeklyMae": 2.526
+    },
+    "false": {
+      "samples": 26880,
+      "free": { "mae": 4.963, "maxError": 14, "width": 22.625, "coveragePct": 100, "misses": 0 },
+      "study": { "mae": 2.004, "maxError": 12, "width": 5.154, "coveragePct": 100, "misses": 0 },
+      "weeklyMae": 2.979
+    }
+  },
+  "byPrice": {
+    "90": {
+      "samples": 16640,
+      "free": { "mae": 4.372, "maxError": 14, "width": 22.875, "coveragePct": 100, "misses": 0 },
+      "study": { "mae": 1.636, "maxError": 14, "width": 4.499, "coveragePct": 100, "misses": 0 },
+      "weeklyMae": 2.766
+    },
+    "105": {
+      "samples": 16640,
+      "free": { "mae": 4.361, "maxError": 14, "width": 21.75, "coveragePct": 100, "misses": 0 },
+      "study": { "mae": 1.55, "maxError": 12, "width": 4.453, "coveragePct": 100, "misses": 0 },
+      "weeklyMae": 2.76
+    },
+    "120": {
+      "samples": 16640,
+      "free": { "mae": 4.386, "maxError": 14, "width": 23.25, "coveragePct": 100, "misses": 0 },
+      "study": { "mae": 1.667, "maxError": 14, "width": 4.551, "coveragePct": 100, "misses": 0 },
+      "weeklyMae": 2.783
+    }
+  },
+  "byShare": {
+    "12": {
+      "samples": 24960,
+      "free": { "mae": 2.951, "maxError": 9, "width": 15, "coveragePct": 100, "misses": 0 },
+      "study": { "mae": 1.114, "maxError": 9, "width": 2.941, "coveragePct": 100, "misses": 0 },
+      "weeklyMae": 1.846
+    },
+    "24": {
+      "samples": 24960,
+      "free": { "mae": 5.795, "maxError": 14, "width": 30.25, "coveragePct": 100, "misses": 0 },
+      "study": { "mae": 2.121, "maxError": 14, "width": 6.061, "coveragePct": 100, "misses": 0 },
+      "weeklyMae": 3.693
+    }
+  },
+  "byArea": {
+    "Infezioni": {
+      "samples": 6240,
+      "free": { "mae": 4.372, "maxError": 14, "width": 22, "coveragePct": 100, "misses": 0 },
+      "study": { "mae": 1.58, "maxError": 12, "width": 4.429, "coveragePct": 100, "misses": 0 },
+      "weeklyMae": 2.804
+    },
+    "Oncologia": {
+      "samples": 6240,
+      "free": { "mae": 4.648, "maxError": 14, "width": 25, "coveragePct": 100, "misses": 0 },
+      "study": { "mae": 1.739, "maxError": 14, "width": 4.925, "coveragePct": 100, "misses": 0 },
+      "weeklyMae": 2.908
+    },
+    "Metabolico": {
+      "samples": 6240,
+      "free": { "mae": 4.172, "maxError": 13, "width": 23, "coveragePct": 100, "misses": 0 },
+      "study": { "mae": 1.62, "maxError": 11, "width": 4.572, "coveragePct": 100, "misses": 0 },
+      "weeklyMae": 2.665
+    },
+    "Malattie rare": {
+      "samples": 6240,
+      "free": { "mae": 3.99, "maxError": 13, "width": 19, "coveragePct": 100, "misses": 0 },
+      "study": { "mae": 1.411, "maxError": 11, "width": 3.855, "coveragePct": 100, "misses": 0 },
+      "weeklyMae": 2.488
+    },
+    "Immunologia": {
+      "samples": 6240,
+      "free": { "mae": 4.325, "maxError": 14, "width": 23, "coveragePct": 100, "misses": 0 },
+      "study": { "mae": 1.675, "maxError": 14, "width": 4.63, "coveragePct": 100, "misses": 0 },
+      "weeklyMae": 2.793
+    },
+    "Cardiologia": {
+      "samples": 6240,
+      "free": { "mae": 4.193, "maxError": 13, "width": 23, "coveragePct": 100, "misses": 0 },
+      "study": { "mae": 1.609, "maxError": 12, "width": 4.571, "coveragePct": 100, "misses": 0 },
+      "weeklyMae": 2.651
+    },
+    "Neurologia": {
+      "samples": 6240,
+      "free": { "mae": 4.985, "maxError": 14, "width": 25, "coveragePct": 100, "misses": 0 },
+      "study": { "mae": 1.771, "maxError": 12, "width": 4.805, "coveragePct": 100, "misses": 0 },
+      "weeklyMae": 3.124
+    },
+    "Respiratorio": {
+      "samples": 6240,
+      "free": { "mae": 4.297, "maxError": 13, "width": 21, "coveragePct": 100, "misses": 0 },
+      "study": { "mae": 1.538, "maxError": 12, "width": 4.223, "coveragePct": 100, "misses": 0 },
+      "weeklyMae": 2.722
+    }
+  },
+  "byMarket": {
+    "42": {
+      "samples": 2496,
+      "free": { "mae": 4.345, "maxError": 14, "width": 22.625, "coveragePct": 100, "misses": 0 },
+      "study": { "mae": 1.587, "maxError": 12, "width": 4.539, "coveragePct": 100, "misses": 0 },
+      "weeklyMae": 2.73
+    },
+    "79": {
+      "samples": 2496,
+      "free": { "mae": 4.048, "maxError": 14, "width": 22.625, "coveragePct": 100, "misses": 0 },
+      "study": { "mae": 1.456, "maxError": 11, "width": 4.542, "coveragePct": 100, "misses": 0 },
+      "weeklyMae": 2.538
+    },
+    "116": {
+      "samples": 2496,
+      "free": { "mae": 4.816, "maxError": 14, "width": 22.625, "coveragePct": 100, "misses": 0 },
+      "study": { "mae": 1.707, "maxError": 14, "width": 4.428, "coveragePct": 100, "misses": 0 },
+      "weeklyMae": 3.015
+    },
+    "153": {
+      "samples": 2496,
+      "free": { "mae": 4.23, "maxError": 13, "width": 22.625, "coveragePct": 100, "misses": 0 },
+      "study": { "mae": 1.613, "maxError": 12, "width": 4.51, "coveragePct": 100, "misses": 0 },
+      "weeklyMae": 2.689
+    },
+    "190": {
+      "samples": 2496,
+      "free": { "mae": 4.306, "maxError": 14, "width": 22.625, "coveragePct": 100, "misses": 0 },
+      "study": { "mae": 1.63, "maxError": 12, "width": 4.464, "coveragePct": 100, "misses": 0 },
+      "weeklyMae": 2.748
+    },
+    "227": {
+      "samples": 2496,
+      "free": { "mae": 4.585, "maxError": 14, "width": 22.625, "coveragePct": 100, "misses": 0 },
+      "study": { "mae": 1.758, "maxError": 14, "width": 4.495, "coveragePct": 100, "misses": 0 },
+      "weeklyMae": 2.91
+    },
+    "264": {
+      "samples": 2496,
+      "free": { "mae": 4.385, "maxError": 14, "width": 22.625, "coveragePct": 100, "misses": 0 },
+      "study": { "mae": 1.605, "maxError": 12, "width": 4.47, "coveragePct": 100, "misses": 0 },
+      "weeklyMae": 2.78
+    },
+    "301": {
+      "samples": 2496,
+      "free": { "mae": 4.352, "maxError": 14, "width": 22.625, "coveragePct": 100, "misses": 0 },
+      "study": { "mae": 1.563, "maxError": 12, "width": 4.506, "coveragePct": 100, "misses": 0 },
+      "weeklyMae": 2.714
+    },
+    "338": {
+      "samples": 2496,
+      "free": { "mae": 4.483, "maxError": 14, "width": 22.625, "coveragePct": 100, "misses": 0 },
+      "study": { "mae": 1.651, "maxError": 12, "width": 4.507, "coveragePct": 100, "misses": 0 },
+      "weeklyMae": 2.795
+    },
+    "375": {
+      "samples": 2496,
+      "free": { "mae": 4.348, "maxError": 14, "width": 22.625, "coveragePct": 100, "misses": 0 },
+      "study": { "mae": 1.602, "maxError": 12, "width": 4.517, "coveragePct": 100, "misses": 0 },
+      "weeklyMae": 2.774
+    },
+    "412": {
+      "samples": 2496,
+      "free": { "mae": 4.523, "maxError": 14, "width": 22.625, "coveragePct": 100, "misses": 0 },
+      "study": { "mae": 1.662, "maxError": 14, "width": 4.534, "coveragePct": 100, "misses": 0 },
+      "weeklyMae": 2.858
+    },
+    "449": {
+      "samples": 2496,
+      "free": { "mae": 4.272, "maxError": 14, "width": 22.625, "coveragePct": 100, "misses": 0 },
+      "study": { "mae": 1.563, "maxError": 12, "width": 4.504, "coveragePct": 100, "misses": 0 },
+      "weeklyMae": 2.696
+    },
+    "486": {
+      "samples": 2496,
+      "free": { "mae": 4.129, "maxError": 14, "width": 22.625, "coveragePct": 100, "misses": 0 },
+      "study": { "mae": 1.567, "maxError": 12, "width": 4.496, "coveragePct": 100, "misses": 0 },
+      "weeklyMae": 2.666
+    },
+    "523": {
+      "samples": 2496,
+      "free": { "mae": 4.45, "maxError": 13, "width": 22.625, "coveragePct": 100, "misses": 0 },
+      "study": { "mae": 1.608, "maxError": 11, "width": 4.511, "coveragePct": 100, "misses": 0 },
+      "weeklyMae": 2.811
+    },
+    "560": {
+      "samples": 2496,
+      "free": { "mae": 4.235, "maxError": 14, "width": 22.625, "coveragePct": 100, "misses": 0 },
+      "study": { "mae": 1.598, "maxError": 12, "width": 4.527, "coveragePct": 100, "misses": 0 },
+      "weeklyMae": 2.706
+    },
+    "597": {
+      "samples": 2496,
+      "free": { "mae": 4.511, "maxError": 14, "width": 22.625, "coveragePct": 100, "misses": 0 },
+      "study": { "mae": 1.634, "maxError": 14, "width": 4.499, "coveragePct": 100, "misses": 0 },
+      "weeklyMae": 2.848
+    },
+    "634": {
+      "samples": 2496,
+      "free": { "mae": 4.449, "maxError": 14, "width": 22.625, "coveragePct": 100, "misses": 0 },
+      "study": { "mae": 1.66, "maxError": 12, "width": 4.477, "coveragePct": 100, "misses": 0 },
+      "weeklyMae": 2.829
+    },
+    "671": {
+      "samples": 2496,
+      "free": { "mae": 4.598, "maxError": 14, "width": 22.625, "coveragePct": 100, "misses": 0 },
+      "study": { "mae": 1.663, "maxError": 14, "width": 4.49, "coveragePct": 100, "misses": 0 },
+      "weeklyMae": 2.883
+    },
+    "708": {
+      "samples": 2496,
+      "free": { "mae": 4.358, "maxError": 14, "width": 22.625, "coveragePct": 100, "misses": 0 },
+      "study": { "mae": 1.665, "maxError": 12, "width": 4.506, "coveragePct": 100, "misses": 0 },
+      "weeklyMae": 2.811
+    },
+    "745": {
+      "samples": 2496,
+      "free": { "mae": 4.034, "maxError": 13, "width": 22.625, "coveragePct": 100, "misses": 0 },
+      "study": { "mae": 1.562, "maxError": 12, "width": 4.504, "coveragePct": 100, "misses": 0 },
+      "weeklyMae": 2.589
+    }
+  },
+  "announced": {
+    "headline": {
+      "samples": 17178,
+      "free": { "mae": 5.353, "maxError": 12, "width": 27.522, "coveragePct": 100, "misses": 0 },
+      "study": { "mae": 2.746, "maxError": 12, "width": 7.357, "coveragePct": 100, "misses": 0 },
+      "weeklyMae": 4.877
+    },
+    "local": {
+      "samples": 10902,
+      "free": { "mae": 5.539, "maxError": 13, "width": 26.75, "coveragePct": 100, "misses": 0 },
+      "study": { "mae": 0.95, "maxError": 11, "width": 3.007, "coveragePct": 100, "misses": 0 },
+      "weeklyMae": 4.294
+    },
+    "overall": {
+      "samples": 28080,
+      "free": { "mae": 5.425, "maxError": 13, "width": 27.222, "coveragePct": 100, "misses": 0 },
+      "study": { "mae": 2.048, "maxError": 12, "width": 5.668, "coveragePct": 100, "misses": 0 },
+      "weeklyMae": 4.65
+    }
+  },
+  "replay": {
+    "stable": {
+      "samples": 60,
+      "free": { "mae": 6.183, "maxError": 12, "width": 30.1, "coveragePct": 100, "misses": 0 },
+      "study": { "mae": 2.617, "maxError": 12, "width": 6.933, "coveragePct": 100, "misses": 0 },
+      "weeklyMae": 3.717
+    },
+    "expiring": {
+      "samples": 60,
+      "free": { "mae": 6, "maxError": 10, "width": 28.333, "coveragePct": 100, "misses": 0 },
+      "study": { "mae": 2.617, "maxError": 10, "width": 6.467, "coveragePct": 100, "misses": 0 },
+      "weeklyMae": 5.15
+    }
+  }
+}
