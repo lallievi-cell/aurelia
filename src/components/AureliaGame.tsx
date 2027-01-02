@@ -3498,11 +3498,14 @@ function StudyPage({ game, program, apply,postpone,openTech,onRoom }: { postpone
                 {launchInfo.mode === "inhouse" && " Sotto "+launchInfo.targetStock+" unità la fabbrica cerca di produrre un nuovo lotto."}
               </span>
               {game.products.length > 0 && <span data-testid="launch-market-share">
-                Quota di mercato · {game.playerShare.toLocaleString("it-IT")}% → {launchInfo.shareAfterLaunch.toLocaleString("it-IT")}%. Influisce sulle vendite di tutti i tuoi farmaci.
+                Quota di mercato · {game.playerShare.toLocaleString("it-IT")}% → {launchInfo.shareAfterLaunch.toLocaleString("it-IT")}%.
+                {launchInfo.eachShare !== undefined
+                  ? " La dividi tra tutti i tuoi farmaci, circa il "+launchInfo.eachShare.toLocaleString("it-IT")+"% ciascuno."
+                  : " Influisce sulle vendite di tutti i tuoi farmaci."}
               </span>}
               {launchInfo.mode === "inhouse" && launchInfo.competingJobs > 0 && (
                 <span className="text-amber">
-                  Le linee servono anche gli ordini dei clienti ({launchInfo.competingJobs}). Le scorte potrebbero arrivare in ritardo.
+                  Lavori in linea o in coda · {launchInfo.competingJobs}. Le scorte potrebbero arrivare in ritardo.
                 </span>
               )}
             </div>

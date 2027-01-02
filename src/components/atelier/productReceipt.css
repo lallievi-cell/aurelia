@@ -1,0 +1,94 @@
+.campus-hud.aurelia-shell .product-receipt {
+  --stock: #13725b;
+  --partner: #236798;
+  --lost: #b24422;
+  --accent: #105949;
+  --paper: #ddf4e9;
+  --edge: #91d4bc;
+  &[data-loss="true"] {
+    --accent: #813812;
+    --paper: #fff0d4;
+    --edge: #eab47d;
+  }
+  min-width: 0;
+  color: #214765;
+  border: 1px solid var(--edge);
+  background: #fffefa;
+  border-radius: 12px;
+  font: 750 13px/1.26 var(--game-type);
+  & summary {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    min-height: 44px;
+    padding: 7px 9px;
+    gap: 4px;
+    color: var(--accent);
+    border-radius: 11px;
+    background: var(--paper);
+    cursor: pointer;
+    list-style: none;
+    font-weight: 900;
+  }
+  & summary::-webkit-details-marker {
+    display: none;
+  }
+  & summary span {
+    flex: 1 1 76px;
+  }
+  & summary strong {
+    margin-left: auto;
+    white-space: nowrap;
+  }
+  &[open] summary {
+    border-radius: 11px 11px 0 0;
+  }
+  &[open] summary svg:last-child {
+    transform: rotate(180deg);
+  }
+  & .receipt-body {
+    padding: 8px 10px;
+    display: grid;
+    gap: 6px;
+  }
+  & dl > div,
+  & .receipt-counts {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px;
+  }
+  & dd,
+  & b {
+    font-weight: 950;
+  }
+  & .receipt-strip {
+    display: flex;
+    height: 8px;
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  & [data-part="stock"] {
+    --tone: var(--stock);
+  }
+  & [data-part="partner"] {
+    --tone: var(--partner);
+  }
+  & [data-part="lost"] {
+    --tone: var(--lost);
+  }
+  & i {
+    background: var(--tone);
+  }
+  & .receipt-counts {
+    flex-wrap: wrap;
+    font-size: 12px;
+    color: #24445b;
+  }
+  & .receipt-counts span {
+    color: var(--tone);
+  }
+  & p {
+    font: inherit;
+  }
+}

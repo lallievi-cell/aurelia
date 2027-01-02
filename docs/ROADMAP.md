@@ -38,7 +38,9 @@
 
 **[WORLD.3a · Dove cresce la domanda?](implementation/WORLD.3a.md)** · Confronta le otto aree in Ricerca e i tre prezzi vicini in Bilancio → Mercato. Domanda, incasso stimato e vendita conclusa si leggono separatamente. L’evento respiratorio resta locale per le vendite e comune per i costi. [Dieci percorsi dalla stessa partita](implementation/world3a/campus.json).
 
-**Prossimo passaggio · [WORLD.3b](ROADMAP_GAMEPLAY_V32.md#world3--tendenze-leggibili).** Spiegare quante richieste restano scoperte e perché. Misurare il rendimento di prodotti multipli sullo stesso mercato e quello di una seconda linea a domanda variabile. Provare il recupero prima di modificare i costi fissi. Restano le verifiche economiche di P4, compreso il caso di [una firma ogni quattro settimane](implementation/m5b2b/firme.jsonl).
+**[WORLD.3b · Chi è rimasto senza prodotto?](implementation/WORLD.3b.md)** · Apri la riga della settimana in Bilancio → Mercato. Nella partita 42 la stessa scorta iniziale porta a [una vendita su tre](implementation/world3b/perdita.webp), [tre con il terzista](implementation/world3b/terzista.webp) oppure [tre da magazzino](implementation/world3b/recupero.webp). La clientela si divide tra prodotti nelle nuove campagne con mercato. [Quando si ripaga un secondo lancio](implementation/world3b/campus.md).
+
+**Prossimo passaggio · M5b.3, Q3.** Separare la coda dei controlli ordinari da quelli che richiedono una postazione specialistica. Verificare il collo di bottiglia con due linee e un solo analista. Segue R7 con WORLD.3c, confronto tra previsioni e richieste osservate.
 
 **Catalogo con P4** · [53 tecnologie, 32 stanze, 106 attrezzature](CONTENT_INVENTORY.md), tre scenari da tre stelle e Sandbox. Per la campagna a 75 nodi e 38 stanze rimangono 22 tecnologie e 6 stanze.
 

@@ -88,7 +88,10 @@ export function calculateEnterpriseValuation(g: Game): {
   }
 
   // Commercial in-market drugs valuation: 3.5 times estimated annual revenue
-  const annualDrugRev = g.products.length * Math.max(50_000, g.playerShare * 65_000 * 52);
+  // A second launch can win share but cannot value the same audience again.
+  // Older games retain the original valuation, including the per-product floor.
+  const audiences = g.portfolioVersion && g.demandVersion ? Math.min(1, g.products.length) : g.products.length;
+  const annualDrugRev = audiences * Math.max(50_000, g.playerShare * 65_000 * 52);
   const commercialVal = Math.round(annualDrugRev * 3.5);
 
   const reputationMultiplier = 0.8 + (g.reputation / 100) * 0.4; // 0.8 to 1.2

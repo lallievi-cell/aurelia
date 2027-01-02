@@ -56,6 +56,7 @@ Per orientarsi nel codice a questa revisione, consultare [modello](../src/tycoon
 | [M5b.2b](implementation/M5b.2b.md) | Una sola linea supervisionata a scelta. Resta disponibile il cambio manuale | 52 tecnologie, 32 stanze e 105 strumenti. Prossima prova sui cambi ripetuti in Impianto GMP |
 | [M5b.2c](implementation/M5b.2c.md) | Cambi delegabili sull’Impianto e disponibilità dei candidati per ruolo | 53 tecnologie, 32 stanze, 106 strumenti. [Misura del costo del personale](implementation/m5b2c/assunzioni.md) |
 | [WORLD.3a](implementation/WORLD.3a.md) | Domanda e incasso in otto aree. Il prezzo e il rifornimento possono cambiare insieme | Nessun nodo nuovo. Precede il confronto avanzato di R7 |
+| [WORLD.3b](implementation/WORLD.3b.md) | Leggi l’esito e intervieni sul collo di bottiglia | Stesso catalogo. Prima di Q3 e R7 |
 | M5b.2–4 e M5c | Automazione, verifiche, logistica, portafoglio e distribuzione | [65 tecnologie e 37 stanze](CAMPAGNA_75.md), confrontando costi e lavoro risparmiato |
 | M6–M8, con M7 continuo | Primo scenario completo, poi nuove mappe e specializzazioni. Grafica e interfaccia accompagnano ogni consegna | Prima partita leggibile, obiettivi e ripresa del salvataggio verificati. Ogni nuova mappa introduce una scelta diversa |
 
@@ -158,7 +159,9 @@ Prima di creare un nuovo ID, indicare in una scheda di implementazione la scelta
 
 ## 8. Registro delle decisioni
 
-**[WORLD.3a · 2 gennaio 2027](implementation/WORLD.3a.md)** · Causa e durata in Ricerca, lancio e prodotto. Corretto il ricavo dei rincari nelle nuove partite con mercato. [Confronti a scorte diverse](implementation/world3a/economia.md). Il prossimo passo separa domanda, copertura effettiva e costo dell’espansione in WORLD.3b.
+**[WORLD.3b · 2 gennaio 2027](implementation/WORLD.3b.md)** · Lo stesso analista può cambiare l’incasso della settimana. [Percorsi con una o due linee](implementation/world3b/capacita.md). Prossimo intervento sulla compatibilità dei controlli con Q3. R7 riusa domanda e resoconto senza nascondere le indicazioni gratuite.
+
+**[WORLD.3a · 2 gennaio 2027](implementation/WORLD.3a.md)** · Causa e durata in Ricerca, lancio e prodotto. Corretto il ricavo dei rincari nelle nuove partite con mercato. [Confronti a scorte diverse](implementation/world3a/economia.md).
 
 **[M5b.2c · 2 gennaio 2027](implementation/M5b.2c.md)** · P4 completa la coppia di produzione. Prima di Q3/R7 segue WORLD.3 con tendenze di mercato, domanda insoddisfatta e confronto fra capacità e lavoro disponibile. Restano 22 tecnologie e sei stanze verso 75/38.
 

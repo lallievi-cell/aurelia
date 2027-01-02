@@ -6,6 +6,7 @@ export const TARGET_STOCK_PRESETS = [32, 64, 96] as const;
 
 export type ProductDemandInput = {
   playerShare: number;
+  products?: number;
   marketDemand: number;
   price: number;
   profile?: "broad" | "niche";
@@ -47,6 +48,7 @@ function demandAtPrice(price: number, areaDelta?: number) {
 
 export function quoteVolume({
   playerShare,
+  products = 1,
   marketDemand,
   price,
   profile,
@@ -55,7 +57,8 @@ export function quoteVolume({
 }: ProductDemandInput) {
   if (!Number.isFinite(playerShare) || playerShare < 0.005)
     return { weeklyDemand: 0, revenueVolume: 1 };
-  const safeShare = Math.max(1, playerShare);
+  // The zero threshold belongs to the company, even for a 0.01% share split three ways.
+  const safeShare = Math.max(1, playerShare / Math.max(1, products));
   const safeMarket = Math.max(20, Number.isFinite(marketDemand) ? marketDemand : 20);
   const profileVolMul = profile === "broad" ? 1.15 : profile === "niche" ? 0.85 : 1;
   const priceFactor = demandAtPrice(price, areaDelta);

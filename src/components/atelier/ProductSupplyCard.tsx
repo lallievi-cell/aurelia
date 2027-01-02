@@ -6,6 +6,7 @@ import {
   listPrice,
   marketPulse,
   productSaleAt,
+  productShare,
   productPriceLimit,
   euro,
   productSupplyOverview,
@@ -16,6 +17,7 @@ import {
   type Product,
 } from "@/tycoon/model";
 import { soundCash, soundClick } from "@/tycoon/audio";
+import { ProductReceipt } from "./ProductReceipt";
 import { AreaPulse } from "./AreaPulse";
 import { BALANCE } from "@/tycoon/balance";
 
@@ -97,6 +99,11 @@ export function ProductSupplyCard({
             )}
           </div>
           {market}
+          {game.portfolioVersion && game.products.length > 1 && (
+            <small className="area-estimate">
+              Quota divisa tra {game.products.length} prodotti · {productShare(game).toLocaleString("it-IT", {maximumFractionDigits: 3})}% ciascuno.
+            </small>
+          )}
           <div className="rd-prices">
             {([-5, 0, 5] as const).map((delta) => {
               const price = delta ? listPrice(product.price + delta) : product.price;
@@ -163,7 +170,7 @@ export function ProductSupplyCard({
               Sopra il {priceLimit}% rischi di perdere clienti{game.products.length > 1 ? " anche per gli altri farmaci" : ""}.
             </p>
           ) : (
-            <p>{pulse ? "Sotto il 90% puoi attirare clienti. Se la domanda è debole, un rincaro pesa di più." : "Il 100% è il prezzo base. Le unità indicano la domanda prevista per S"+(game.week+1)+"."}</p>
+            <p>{game.portfolioVersion ? "Sotto il 90% attiri clienti se riesci a servirli. Le richieste scoperte ti fanno perdere quota." : pulse ? "Sotto il 90% puoi attirare clienti. Se la domanda è debole, un rincaro pesa di più." : "Il 100% è il prezzo base. Le unità indicano la domanda prevista per S"+(game.week+1)+"."}</p>
           )}
           <details key={product.patentLeft + "-" + product.price} className="rd-license">
             <summary>Prolunga il brevetto di {FORMULATION.weeks} sett.</summary>
@@ -264,7 +271,7 @@ export function ProductSupplyCard({
         </div>
       </div>
 
-      {info.lastSold>0 && game.products.length===1 && game.lastWeekSummary?.week===game.week && (
+      {product.lastSale ? <ProductReceipt sale={product.lastSale} /> : info.lastSold>0 && game.products.length===1 && game.lastWeekSummary?.week===game.week && (
         <p data-testid="last-product-revenue" className="text-xs font-bold text-ink">
           Incasso del turno · {game.lastWeekSummary.revenue.commerce.toLocaleString("it-IT")} €
         </p>

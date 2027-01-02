@@ -1,4 +1,4 @@
-import {gearDef,gearOn,hasGear,hasTech,labPace,launchProduct,ROLE_LABEL,roomDef,roomOnline,staffIn,techDef,techGate,type Game,type Program,type RoomType,type Stage,type TechId} from "@/tycoon/model";
+import {gearDef,gearOn,hasGear,hasTech,labPace,launchProduct,productShare,ROLE_LABEL,roomDef,roomOnline,staffIn,techDef,techGate,type Game,type Program,type RoomType,type Stage,type TechId} from "@/tycoon/model";
 import {withoutFloating} from "@/tycoon/floating";
 import {researchDossier} from "@/tycoon/engine/researchDossier";
 
@@ -113,6 +113,7 @@ export function launchSupplyPreview(g:Game,programId:string){
  return {
   mode:product.productionMode==="outsource"?"outsource" as const:"inhouse" as const,
   shareAfterLaunch:launched.playerShare,
+  ...(g.portfolioVersion && g.products.length ? {eachShare:productShare(launched)} : {}),
   initialStock:product.stock??0,
   targetStock:product.targetStock??0,
   weeklyDemand:product.weeklyDemand??0,

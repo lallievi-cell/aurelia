@@ -1,0 +1,1498 @@
+{
+  "market": 42,
+  "start": 171,
+  "cash": 12010538,
+  "share": 7,
+  "end": 312,
+  "trials": [
+    {
+      "firstPrice": 100,
+      "paths": [
+        {
+          "route": "one",
+          "firstExpense": null,
+          "initialCost": 0,
+          "patent": null,
+          "launch": null,
+          "balances": [
+            {
+              "week": 260,
+              "cash": 28482459,
+              "low": 11893527,
+              "share": 4,
+              "batches": 72,
+              "products": [
+                {
+                  "code": "AUR-140",
+                  "sold": 189,
+                  "lost": 0,
+                  "revenue": 12531890
+                }
+              ],
+              "ledger": {
+                "payroll": -5376579,
+                "upkeep": -5037400,
+                "batches": 15897980,
+                "commerce": 12531890,
+                "materials": -1543970
+              }
+            },
+            {
+              "week": 312,
+              "cash": 36115282,
+              "low": 11893527,
+              "share": 4,
+              "batches": 110,
+              "products": [
+                {
+                  "code": "AUR-140",
+                  "sold": 293,
+                  "lost": 0,
+                  "revenue": 18894070
+                }
+              ],
+              "ledger": {
+                "payroll": -8517951,
+                "upkeep": -7980600,
+                "batches": 24173555,
+                "commerce": 18894070,
+                "materials": -2464330
+              }
+            }
+          ],
+          "comparisons": []
+        },
+        {
+          "route": "license",
+          "firstExpense": 171,
+          "initialCost": 200000,
+          "patent": 192,
+          "launch": null,
+          "balances": [
+            {
+              "week": 260,
+              "cash": 28188862,
+              "low": 11685527,
+              "share": 4,
+              "batches": 73,
+              "products": [
+                {
+                  "code": "AUR-140",
+                  "sold": 189,
+                  "lost": 0,
+                  "revenue": 12531890
+                }
+              ],
+              "ledger": {
+                "capex": -848000,
+                "research": -600000,
+                "payroll": -5376579,
+                "upkeep": -5368400,
+                "batches": 16498283,
+                "commerce": 12531890,
+                "materials": -1602370,
+                "assetSale": 381000,
+                "licenses": 562500
+              }
+            },
+            {
+              "week": 312,
+              "cash": 36710201,
+              "low": 11685527,
+              "share": 4,
+              "batches": 111,
+              "products": [
+                {
+                  "code": "AUR-140",
+                  "sold": 293,
+                  "lost": 0,
+                  "revenue": 18894070
+                }
+              ],
+              "ledger": {
+                "capex": -848000,
+                "research": -600000,
+                "payroll": -8517951,
+                "upkeep": -8332400,
+                "batches": 25696754,
+                "commerce": 18894070,
+                "materials": -2536310,
+                "assetSale": 381000,
+                "licenses": 562500
+              }
+            }
+          ],
+          "comparisons": [
+            {
+              "vs": "one",
+              "recovery": {
+                "project": {
+                  "first": null,
+                  "sustained": null,
+                  "weeksFromInvestment": null
+                },
+                "business": {
+                  "first": 276,
+                  "sustained": 283,
+                  "weeksFromInvestment": 112
+                },
+                "cash": {
+                  "first": 276,
+                  "sustained": 283,
+                  "weeksFromInvestment": 112
+                }
+              },
+              "changes": [
+                {
+                  "week": 192,
+                  "project": -1251800,
+                  "business": -1373213,
+                  "cash": -1373213
+                },
+                {
+                  "week": 222,
+                  "project": -820300,
+                  "business": -840538,
+                  "cash": -840538
+                },
+                {
+                  "week": 244,
+                  "project": -829100,
+                  "business": -537020,
+                  "cash": -537020
+                },
+                {
+                  "week": 260,
+                  "project": -835500,
+                  "business": -293597,
+                  "cash": -293597
+                },
+                {
+                  "week": 270,
+                  "project": -839500,
+                  "business": -385796,
+                  "cash": -385796
+                },
+                {
+                  "week": 312,
+                  "project": -856300,
+                  "business": 594919,
+                  "cash": 594919
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "route": "launch",
+          "firstExpense": 171,
+          "initialCost": 200000,
+          "patent": 192,
+          "launch": 222,
+          "balances": [
+            {
+              "week": 260,
+              "cash": 31237380,
+              "low": 11685527,
+              "share": 11,
+              "batches": 68,
+              "products": [
+                {
+                  "code": "AUR-140",
+                  "sold": 189,
+                  "lost": 0,
+                  "revenue": 14037021
+                },
+                {
+                  "code": "AUR-141",
+                  "sold": 76,
+                  "lost": 0,
+                  "revenue": 5518798
+                }
+              ],
+              "ledger": {
+                "capex": -1638000,
+                "research": -2180000,
+                "payroll": -5376579,
+                "upkeep": -6057400,
+                "batches": 15809982,
+                "commerce": 19555819,
+                "materials": -1609980,
+                "assetSale": 723000
+              }
+            },
+            {
+              "week": 312,
+              "cash": 46059313,
+              "low": 11685527,
+              "share": 8,
+              "batches": 103,
+              "products": [
+                {
+                  "code": "AUR-140",
+                  "sold": 293,
+                  "lost": 0,
+                  "revenue": 20750302
+                },
+                {
+                  "code": "AUR-141",
+                  "sold": 180,
+                  "lost": 0,
+                  "revenue": 12232079
+                }
+              ],
+              "ledger": {
+                "capex": -1638000,
+                "research": -2180000,
+                "payroll": -8517951,
+                "upkeep": -9021400,
+                "batches": 24324075,
+                "commerce": 32982381,
+                "materials": -2623330,
+                "assetSale": 723000
+              }
+            }
+          ],
+          "comparisons": [
+            {
+              "vs": "one",
+              "recovery": {
+                "project": {
+                  "first": 245,
+                  "sustained": 245,
+                  "weeksFromInvestment": 74
+                },
+                "business": {
+                  "first": 247,
+                  "sustained": 247,
+                  "weeksFromInvestment": 76
+                },
+                "cash": {
+                  "first": 247,
+                  "sustained": 247,
+                  "weeksFromInvestment": 76
+                }
+              },
+              "changes": [
+                {
+                  "week": 192,
+                  "project": -1251800,
+                  "business": -1373213,
+                  "cash": -1373213
+                },
+                {
+                  "week": 222,
+                  "project": -4099800,
+                  "business": -3871761,
+                  "cash": -3871761
+                },
+                {
+                  "week": 244,
+                  "project": -91468,
+                  "business": -442118,
+                  "cash": -442118
+                },
+                {
+                  "week": 260,
+                  "project": 2908929,
+                  "business": 2754921,
+                  "cash": 2754921
+                },
+                {
+                  "week": 270,
+                  "project": 4911602,
+                  "business": 4335776,
+                  "cash": 4335776
+                },
+                {
+                  "week": 312,
+                  "project": 9952511,
+                  "business": 9944031,
+                  "cash": 9944031
+                }
+              ]
+            },
+            {
+              "vs": "license",
+              "recovery": {
+                "project": {
+                  "first": 240,
+                  "sustained": 240,
+                  "weeksFromInvestment": 69
+                },
+                "business": {
+                  "first": 244,
+                  "sustained": 244,
+                  "weeksFromInvestment": 73
+                },
+                "cash": {
+                  "first": 244,
+                  "sustained": 244,
+                  "weeksFromInvestment": 73
+                }
+              },
+              "changes": [
+                {
+                  "week": 192,
+                  "project": 0,
+                  "business": 0,
+                  "cash": 0
+                },
+                {
+                  "week": 222,
+                  "project": -3279500,
+                  "business": -3031223,
+                  "cash": -3031223
+                },
+                {
+                  "week": 244,
+                  "project": 737632,
+                  "business": 94902,
+                  "cash": 94902
+                },
+                {
+                  "week": 260,
+                  "project": 3744429,
+                  "business": 3048518,
+                  "cash": 3048518
+                },
+                {
+                  "week": 270,
+                  "project": 5751102,
+                  "business": 4721572,
+                  "cash": 4721572
+                },
+                {
+                  "week": 312,
+                  "project": 10808811,
+                  "business": 9349112,
+                  "cash": 9349112
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "firstPrice": 85,
+      "paths": [
+        {
+          "route": "one",
+          "firstExpense": null,
+          "initialCost": 0,
+          "patent": null,
+          "launch": null,
+          "balances": [
+            {
+              "week": 260,
+              "cash": 41340128,
+              "low": 11893527,
+              "share": 17.35,
+              "batches": 65,
+              "products": [
+                {
+                  "code": "AUR-140",
+                  "sold": 370,
+                  "lost": 0,
+                  "revenue": 26188720
+                }
+              ],
+              "ledger": {
+                "payroll": -5376579,
+                "upkeep": -5037400,
+                "batches": 15206529,
+                "commerce": 26188720,
+                "materials": -1651680
+              }
+            },
+            {
+              "week": 312,
+              "cash": 73176677,
+              "low": 11893527,
+              "share": 24.76,
+              "batches": 96,
+              "products": [
+                {
+                  "code": "AUR-140",
+                  "sold": 787,
+                  "lost": 5,
+                  "revenue": 55704135
+                }
+              ],
+              "ledger": {
+                "payroll": -8517951,
+                "upkeep": -7980600,
+                "batches": 22714005,
+                "commerce": 55704135,
+                "materials": -2753450,
+                "goals": 2000000
+              }
+            }
+          ],
+          "comparisons": []
+        },
+        {
+          "route": "license",
+          "firstExpense": 171,
+          "initialCost": 200000,
+          "patent": 192,
+          "launch": null,
+          "balances": [
+            {
+              "week": 260,
+              "cash": 40718392,
+              "low": 11685527,
+              "share": 17.35,
+              "batches": 65,
+              "products": [
+                {
+                  "code": "AUR-140",
+                  "sold": 370,
+                  "lost": 0,
+                  "revenue": 26188720
+                }
+              ],
+              "ledger": {
+                "capex": -848000,
+                "research": -600000,
+                "payroll": -5376579,
+                "upkeep": -5368400,
+                "batches": 15456953,
+                "commerce": 26188720,
+                "materials": -1688340,
+                "assetSale": 381000,
+                "licenses": 562500
+              }
+            },
+            {
+              "week": 312,
+              "cash": 70193567,
+              "low": 11685527,
+              "share": 22.78,
+              "batches": 96,
+              "products": [
+                {
+                  "code": "AUR-140",
+                  "sold": 755,
+                  "lost": 33,
+                  "revenue": 53439164
+                }
+              ],
+              "ledger": {
+                "capex": -848000,
+                "research": -600000,
+                "payroll": -8517951,
+                "upkeep": -8332400,
+                "batches": 22903006,
+                "commerce": 53439164,
+                "materials": -2804290,
+                "assetSale": 381000,
+                "licenses": 562500,
+                "goals": 2000000
+              }
+            }
+          ],
+          "comparisons": [
+            {
+              "vs": "one",
+              "recovery": {
+                "project": {
+                  "first": null,
+                  "sustained": null,
+                  "weeksFromInvestment": null
+                },
+                "business": {
+                  "first": null,
+                  "sustained": null,
+                  "weeksFromInvestment": null
+                },
+                "cash": {
+                  "first": null,
+                  "sustained": null,
+                  "weeksFromInvestment": null
+                }
+              },
+              "changes": [
+                {
+                  "week": 192,
+                  "project": -1251800,
+                  "business": -1373213,
+                  "cash": -1373213
+                },
+                {
+                  "week": 222,
+                  "project": -820300,
+                  "business": -728224,
+                  "cash": -728224
+                },
+                {
+                  "week": 244,
+                  "project": -829100,
+                  "business": -624637,
+                  "cash": -624637
+                },
+                {
+                  "week": 260,
+                  "project": -835500,
+                  "business": -621736,
+                  "cash": -621736
+                },
+                {
+                  "week": 270,
+                  "project": -839500,
+                  "business": -607092,
+                  "cash": -607092
+                },
+                {
+                  "week": 312,
+                  "project": -3121271,
+                  "business": -2983110,
+                  "cash": -2983110
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "route": "launch",
+          "firstExpense": 171,
+          "initialCost": 200000,
+          "patent": 192,
+          "launch": 222,
+          "balances": [
+            {
+              "week": 260,
+              "cash": 44387836,
+              "low": 11685527,
+              "share": 21.54,
+              "batches": 64,
+              "products": [
+                {
+                  "code": "AUR-140",
+                  "sold": 310,
+                  "lost": 0,
+                  "revenue": 21941893
+                },
+                {
+                  "code": "AUR-141",
+                  "sold": 118,
+                  "lost": 0,
+                  "revenue": 9825978
+                }
+              ],
+              "ledger": {
+                "capex": -1638000,
+                "research": -2180000,
+                "payroll": -5376579,
+                "upkeep": -6057400,
+                "batches": 14834966,
+                "commerce": 31767871,
+                "materials": -1696560,
+                "assetSale": 723000,
+                "goals": 2000000
+              }
+            },
+            {
+              "week": 312,
+              "cash": 75681681,
+              "low": 11685527,
+              "share": 22.62,
+              "batches": 93,
+              "products": [
+                {
+                  "code": "AUR-140",
+                  "sold": 525,
+                  "lost": 0,
+                  "revenue": 37159655
+                },
+                {
+                  "code": "AUR-141",
+                  "sold": 320,
+                  "lost": 0,
+                  "revenue": 26646720
+                }
+              ],
+              "ledger": {
+                "capex": -1638000,
+                "research": -2180000,
+                "payroll": -8517951,
+                "upkeep": -9021400,
+                "batches": 21260489,
+                "commerce": 63806375,
+                "materials": -2761370,
+                "assetSale": 723000,
+                "goals": 2000000
+              }
+            }
+          ],
+          "comparisons": [
+            {
+              "vs": "one",
+              "recovery": {
+                "project": {
+                  "first": 249,
+                  "sustained": 249,
+                  "weeksFromInvestment": 78
+                },
+                "business": {
+                  "first": 251,
+                  "sustained": 251,
+                  "weeksFromInvestment": 80
+                },
+                "cash": {
+                  "first": 236,
+                  "sustained": 236,
+                  "weeksFromInvestment": 65
+                }
+              },
+              "changes": [
+                {
+                  "week": 192,
+                  "project": -1251800,
+                  "business": -1373213,
+                  "cash": -1373213
+                },
+                {
+                  "week": 222,
+                  "project": -4099800,
+                  "business": -4269138,
+                  "cash": -2269138
+                },
+                {
+                  "week": 244,
+                  "project": -806905,
+                  "business": -1112924,
+                  "cash": 887076
+                },
+                {
+                  "week": 260,
+                  "project": 1464151,
+                  "business": 1047708,
+                  "cash": 3047708
+                },
+                {
+                  "week": 270,
+                  "project": 2988171,
+                  "business": 2236321,
+                  "cash": 4236321
+                },
+                {
+                  "week": 312,
+                  "project": 3966440,
+                  "business": 2505004,
+                  "cash": 2505004
+                }
+              ]
+            },
+            {
+              "vs": "license",
+              "recovery": {
+                "project": {
+                  "first": 244,
+                  "sustained": 244,
+                  "weeksFromInvestment": 73
+                },
+                "business": {
+                  "first": 248,
+                  "sustained": 248,
+                  "weeksFromInvestment": 77
+                },
+                "cash": {
+                  "first": 234,
+                  "sustained": 234,
+                  "weeksFromInvestment": 63
+                }
+              },
+              "changes": [
+                {
+                  "week": 192,
+                  "project": 0,
+                  "business": 0,
+                  "cash": 0
+                },
+                {
+                  "week": 222,
+                  "project": -3279500,
+                  "business": -3540914,
+                  "cash": -1540914
+                },
+                {
+                  "week": 244,
+                  "project": 22195,
+                  "business": -488287,
+                  "cash": 1511713
+                },
+                {
+                  "week": 260,
+                  "project": 2299651,
+                  "business": 1669444,
+                  "cash": 3669444
+                },
+                {
+                  "week": 270,
+                  "project": 3827671,
+                  "business": 2843413,
+                  "cash": 4843413
+                },
+                {
+                  "week": 312,
+                  "project": 7087711,
+                  "business": 5488114,
+                  "cash": 5488114
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "previous": [
+    {
+      "firstPrice": 100,
+      "paths": [
+        {
+          "route": "one",
+          "firstExpense": null,
+          "initialCost": 0,
+          "patent": null,
+          "launch": null,
+          "balances": [
+            {
+              "week": 260,
+              "cash": 28482459,
+              "low": 11893527,
+              "share": 4,
+              "batches": 72,
+              "products": [
+                {
+                  "code": "AUR-140",
+                  "sold": 189,
+                  "lost": 0,
+                  "revenue": 12531890
+                }
+              ],
+              "ledger": {
+                "payroll": -5376579,
+                "upkeep": -5037400,
+                "batches": 15897980,
+                "commerce": 12531890,
+                "materials": -1543970
+              }
+            },
+            {
+              "week": 312,
+              "cash": 36115282,
+              "low": 11893527,
+              "share": 4,
+              "batches": 110,
+              "products": [
+                {
+                  "code": "AUR-140",
+                  "sold": 293,
+                  "lost": 0,
+                  "revenue": 18894070
+                }
+              ],
+              "ledger": {
+                "payroll": -8517951,
+                "upkeep": -7980600,
+                "batches": 24173555,
+                "commerce": 18894070,
+                "materials": -2464330
+              }
+            }
+          ],
+          "comparisons": []
+        },
+        {
+          "route": "license",
+          "firstExpense": 171,
+          "initialCost": 200000,
+          "patent": 192,
+          "launch": null,
+          "balances": [
+            {
+              "week": 260,
+              "cash": 28188862,
+              "low": 11685527,
+              "share": 4,
+              "batches": 73,
+              "products": [
+                {
+                  "code": "AUR-140",
+                  "sold": 189,
+                  "lost": 0,
+                  "revenue": 12531890
+                }
+              ],
+              "ledger": {
+                "capex": -848000,
+                "research": -600000,
+                "payroll": -5376579,
+                "upkeep": -5368400,
+                "batches": 16498283,
+                "commerce": 12531890,
+                "materials": -1602370,
+                "assetSale": 381000,
+                "licenses": 562500
+              }
+            },
+            {
+              "week": 312,
+              "cash": 36710201,
+              "low": 11685527,
+              "share": 4,
+              "batches": 111,
+              "products": [
+                {
+                  "code": "AUR-140",
+                  "sold": 293,
+                  "lost": 0,
+                  "revenue": 18894070
+                }
+              ],
+              "ledger": {
+                "capex": -848000,
+                "research": -600000,
+                "payroll": -8517951,
+                "upkeep": -8332400,
+                "batches": 25696754,
+                "commerce": 18894070,
+                "materials": -2536310,
+                "assetSale": 381000,
+                "licenses": 562500
+              }
+            }
+          ],
+          "comparisons": [
+            {
+              "vs": "one",
+              "recovery": {
+                "project": {
+                  "first": null,
+                  "sustained": null,
+                  "weeksFromInvestment": null
+                },
+                "business": {
+                  "first": 276,
+                  "sustained": 283,
+                  "weeksFromInvestment": 112
+                },
+                "cash": {
+                  "first": 276,
+                  "sustained": 283,
+                  "weeksFromInvestment": 112
+                }
+              },
+              "changes": [
+                {
+                  "week": 192,
+                  "project": -1251800,
+                  "business": -1373213,
+                  "cash": -1373213
+                },
+                {
+                  "week": 222,
+                  "project": -820300,
+                  "business": -840538,
+                  "cash": -840538
+                },
+                {
+                  "week": 244,
+                  "project": -829100,
+                  "business": -537020,
+                  "cash": -537020
+                },
+                {
+                  "week": 260,
+                  "project": -835500,
+                  "business": -293597,
+                  "cash": -293597
+                },
+                {
+                  "week": 270,
+                  "project": -839500,
+                  "business": -385796,
+                  "cash": -385796
+                },
+                {
+                  "week": 312,
+                  "project": -856300,
+                  "business": 594919,
+                  "cash": 594919
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "route": "launch",
+          "firstExpense": 171,
+          "initialCost": 200000,
+          "patent": 192,
+          "launch": 222,
+          "balances": [
+            {
+              "week": 260,
+              "cash": 43294858,
+              "low": 11685527,
+              "share": 11,
+              "batches": 64,
+              "products": [
+                {
+                  "code": "AUR-140",
+                  "sold": 248,
+                  "lost": 0,
+                  "revenue": 19759808
+                },
+                {
+                  "code": "AUR-141",
+                  "sold": 135,
+                  "lost": 0,
+                  "revenue": 11241585
+                }
+              ],
+              "ledger": {
+                "capex": -1638000,
+                "research": -2180000,
+                "payroll": -5376579,
+                "upkeep": -6057400,
+                "batches": 14480886,
+                "commerce": 31001393,
+                "materials": -1668980,
+                "assetSale": 723000,
+                "goals": 2000000
+              }
+            },
+            {
+              "week": 312,
+              "cash": 70827257,
+              "low": 11685527,
+              "share": 8,
+              "batches": 96,
+              "products": [
+                {
+                  "code": "AUR-140",
+                  "sold": 412,
+                  "lost": 0,
+                  "revenue": 33416252
+                },
+                {
+                  "code": "AUR-141",
+                  "sold": 299,
+                  "lost": 0,
+                  "revenue": 24898029
+                }
+              ],
+              "ledger": {
+                "capex": -1638000,
+                "research": -2180000,
+                "payroll": -8517951,
+                "upkeep": -9021400,
+                "batches": 21835005,
+                "commerce": 58314281,
+                "materials": -2648740,
+                "assetSale": 723000,
+                "goals": 2000000,
+                "penalties": -49476
+              }
+            }
+          ],
+          "comparisons": [
+            {
+              "vs": "one",
+              "recovery": {
+                "project": {
+                  "first": 232,
+                  "sustained": 232,
+                  "weeksFromInvestment": 61
+                },
+                "business": {
+                  "first": 232,
+                  "sustained": 232,
+                  "weeksFromInvestment": 61
+                },
+                "cash": {
+                  "first": 232,
+                  "sustained": 232,
+                  "weeksFromInvestment": 61
+                }
+              },
+              "changes": [
+                {
+                  "week": 192,
+                  "project": -1251800,
+                  "business": -1373213,
+                  "cash": -1373213
+                },
+                {
+                  "week": 222,
+                  "project": -4099800,
+                  "business": -3871761,
+                  "cash": -3871761
+                },
+                {
+                  "week": 244,
+                  "project": 6253094,
+                  "business": 5224031,
+                  "cash": 5224031
+                },
+                {
+                  "week": 260,
+                  "project": 14354503,
+                  "business": 12812399,
+                  "cash": 14812399
+                },
+                {
+                  "week": 270,
+                  "project": 20207338,
+                  "business": 18583124,
+                  "cash": 20583124
+                },
+                {
+                  "week": 312,
+                  "project": 35284411,
+                  "business": 32711975,
+                  "cash": 34711975
+                }
+              ]
+            },
+            {
+              "vs": "license",
+              "recovery": {
+                "project": {
+                  "first": 230,
+                  "sustained": 230,
+                  "weeksFromInvestment": 59
+                },
+                "business": {
+                  "first": 231,
+                  "sustained": 231,
+                  "weeksFromInvestment": 60
+                },
+                "cash": {
+                  "first": 231,
+                  "sustained": 231,
+                  "weeksFromInvestment": 60
+                }
+              },
+              "changes": [
+                {
+                  "week": 192,
+                  "project": 0,
+                  "business": 0,
+                  "cash": 0
+                },
+                {
+                  "week": 222,
+                  "project": -3279500,
+                  "business": -3031223,
+                  "cash": -3031223
+                },
+                {
+                  "week": 244,
+                  "project": 7082194,
+                  "business": 5761051,
+                  "cash": 5761051
+                },
+                {
+                  "week": 260,
+                  "project": 15190003,
+                  "business": 13105996,
+                  "cash": 15105996
+                },
+                {
+                  "week": 270,
+                  "project": 21046838,
+                  "business": 18968920,
+                  "cash": 20968920
+                },
+                {
+                  "week": 312,
+                  "project": 36140711,
+                  "business": 32117056,
+                  "cash": 34117056
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "firstPrice": 85,
+      "paths": [
+        {
+          "route": "one",
+          "firstExpense": null,
+          "initialCost": 0,
+          "patent": null,
+          "launch": null,
+          "balances": [
+            {
+              "week": 260,
+              "cash": 41340128,
+              "low": 11893527,
+              "share": 17.35,
+              "batches": 65,
+              "products": [
+                {
+                  "code": "AUR-140",
+                  "sold": 370,
+                  "lost": 0,
+                  "revenue": 26188720
+                }
+              ],
+              "ledger": {
+                "payroll": -5376579,
+                "upkeep": -5037400,
+                "batches": 15206529,
+                "commerce": 26188720,
+                "materials": -1651680
+              }
+            },
+            {
+              "week": 312,
+              "cash": 73247457,
+              "low": 11893527,
+              "share": 25.15,
+              "batches": 96,
+              "products": [
+                {
+                  "code": "AUR-140",
+                  "sold": 788,
+                  "lost": 5,
+                  "revenue": 55774915
+                }
+              ],
+              "ledger": {
+                "payroll": -8517951,
+                "upkeep": -7980600,
+                "batches": 22714005,
+                "commerce": 55774915,
+                "materials": -2753450,
+                "goals": 2000000
+              }
+            }
+          ],
+          "comparisons": []
+        },
+        {
+          "route": "license",
+          "firstExpense": 171,
+          "initialCost": 200000,
+          "patent": 192,
+          "launch": null,
+          "balances": [
+            {
+              "week": 260,
+              "cash": 40718392,
+              "low": 11685527,
+              "share": 17.35,
+              "batches": 65,
+              "products": [
+                {
+                  "code": "AUR-140",
+                  "sold": 370,
+                  "lost": 0,
+                  "revenue": 26188720
+                }
+              ],
+              "ledger": {
+                "capex": -848000,
+                "research": -600000,
+                "payroll": -5376579,
+                "upkeep": -5368400,
+                "batches": 15456953,
+                "commerce": 26188720,
+                "materials": -1688340,
+                "assetSale": 381000,
+                "licenses": 562500
+              }
+            },
+            {
+              "week": 312,
+              "cash": 70264347,
+              "low": 11685527,
+              "share": 23.95,
+              "batches": 96,
+              "products": [
+                {
+                  "code": "AUR-140",
+                  "sold": 756,
+                  "lost": 35,
+                  "revenue": 53509944
+                }
+              ],
+              "ledger": {
+                "capex": -848000,
+                "research": -600000,
+                "payroll": -8517951,
+                "upkeep": -8332400,
+                "batches": 22903006,
+                "commerce": 53509944,
+                "materials": -2804290,
+                "assetSale": 381000,
+                "licenses": 562500,
+                "goals": 2000000
+              }
+            }
+          ],
+          "comparisons": [
+            {
+              "vs": "one",
+              "recovery": {
+                "project": {
+                  "first": null,
+                  "sustained": null,
+                  "weeksFromInvestment": null
+                },
+                "business": {
+                  "first": null,
+                  "sustained": null,
+                  "weeksFromInvestment": null
+                },
+                "cash": {
+                  "first": null,
+                  "sustained": null,
+                  "weeksFromInvestment": null
+                }
+              },
+              "changes": [
+                {
+                  "week": 192,
+                  "project": -1251800,
+                  "business": -1373213,
+                  "cash": -1373213
+                },
+                {
+                  "week": 222,
+                  "project": -820300,
+                  "business": -728224,
+                  "cash": -728224
+                },
+                {
+                  "week": 244,
+                  "project": -829100,
+                  "business": -624637,
+                  "cash": -624637
+                },
+                {
+                  "week": 260,
+                  "project": -835500,
+                  "business": -621736,
+                  "cash": -621736
+                },
+                {
+                  "week": 270,
+                  "project": -839500,
+                  "business": -607092,
+                  "cash": -607092
+                },
+                {
+                  "week": 312,
+                  "project": -3121271,
+                  "business": -2983110,
+                  "cash": -2983110
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "route": "launch",
+          "firstExpense": 171,
+          "initialCost": 200000,
+          "patent": 192,
+          "launch": 222,
+          "balances": [
+            {
+              "week": 260,
+              "cash": 61606099,
+              "low": 11685527,
+              "share": 23.55,
+              "batches": 57,
+              "products": [
+                {
+                  "code": "AUR-140",
+                  "sold": 438,
+                  "lost": 13,
+                  "revenue": 31001795
+                },
+                {
+                  "code": "AUR-141",
+                  "sold": 238,
+                  "lost": 15,
+                  "revenue": 19818498
+                }
+              ],
+              "ledger": {
+                "capex": -1638000,
+                "research": -2180000,
+                "payroll": -5376579,
+                "upkeep": -6057400,
+                "batches": 13081807,
+                "commerce": 50820293,
+                "materials": -1777560,
+                "assetSale": 723000,
+                "goals": 2000000
+              }
+            },
+            {
+              "week": 312,
+              "cash": 112659245,
+              "low": 11685527,
+              "share": 21.95,
+              "batches": 77,
+              "products": [
+                {
+                  "code": "AUR-140",
+                  "sold": 786,
+                  "lost": 92,
+                  "revenue": 55633365
+                },
+                {
+                  "code": "AUR-141",
+                  "sold": 587,
+                  "lost": 71,
+                  "revenue": 48880077
+                }
+              ],
+              "ledger": {
+                "capex": -1638000,
+                "research": -2180000,
+                "payroll": -8517951,
+                "upkeep": -9021400,
+                "batches": 17763786,
+                "commerce": 104513442,
+                "materials": -2994170,
+                "assetSale": 723000,
+                "goals": 2000000
+              }
+            }
+          ],
+          "comparisons": [
+            {
+              "vs": "one",
+              "recovery": {
+                "project": {
+                  "first": 230,
+                  "sustained": 230,
+                  "weeksFromInvestment": 59
+                },
+                "business": {
+                  "first": 232,
+                  "sustained": 232,
+                  "weeksFromInvestment": 61
+                },
+                "cash": {
+                  "first": 227,
+                  "sustained": 227,
+                  "weeksFromInvestment": 56
+                }
+              },
+              "changes": [
+                {
+                  "week": 192,
+                  "project": -1251800,
+                  "business": -1373213,
+                  "cash": -1373213
+                },
+                {
+                  "week": 222,
+                  "project": -4099800,
+                  "business": -4269138,
+                  "cash": -2269138
+                },
+                {
+                  "week": 244,
+                  "project": 9889263,
+                  "business": 8945119,
+                  "cash": 10945119
+                },
+                {
+                  "week": 260,
+                  "project": 20516573,
+                  "business": 18265971,
+                  "cash": 20265971
+                },
+                {
+                  "week": 270,
+                  "project": 27832092,
+                  "business": 25506084,
+                  "cash": 27506084
+                },
+                {
+                  "week": 312,
+                  "project": 44602727,
+                  "business": 39411788,
+                  "cash": 39411788
+                }
+              ]
+            },
+            {
+              "vs": "license",
+              "recovery": {
+                "project": {
+                  "first": 229,
+                  "sustained": 229,
+                  "weeksFromInvestment": 58
+                },
+                "business": {
+                  "first": 231,
+                  "sustained": 231,
+                  "weeksFromInvestment": 60
+                },
+                "cash": {
+                  "first": 225,
+                  "sustained": 225,
+                  "weeksFromInvestment": 54
+                }
+              },
+              "changes": [
+                {
+                  "week": 192,
+                  "project": 0,
+                  "business": 0,
+                  "cash": 0
+                },
+                {
+                  "week": 222,
+                  "project": -3279500,
+                  "business": -3540914,
+                  "cash": -1540914
+                },
+                {
+                  "week": 244,
+                  "project": 10718363,
+                  "business": 9569756,
+                  "cash": 11569756
+                },
+                {
+                  "week": 260,
+                  "project": 21352073,
+                  "business": 18887707,
+                  "cash": 20887707
+                },
+                {
+                  "week": 270,
+                  "project": 28671592,
+                  "business": 26113176,
+                  "cash": 28113176
+                },
+                {
+                  "week": 312,
+                  "project": 47723998,
+                  "business": 42394898,
+                  "cash": 42394898
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

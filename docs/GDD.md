@@ -10,6 +10,12 @@ La [roadmap v3.2](ROADMAP_GAMEPLAY_V32.md) governa l’ordine. Le seguenti sono 
 4. I concorrenti attivi seguono intenti riconoscibili e capacità limitate. Il ritiro di un rivale interrompe le pressioni future. Il Diario conserva i fatti passati. La Gazzetta e la Radio derivano dai risultati e non fanno avanzare il gioco.
 5. Le persone e gli spazi mostrano l’effetto delle scelte. Un giocatore può arrivare alla prima stella senza aprire un profilo, leggere il giornale, microgestire le relazioni o conoscere il settore. Gli approfondimenti offrono scelte ulteriori. La storia nasce da una decisione, da un vincolo e dalla possibilità di reagire.
 
+## WORLD.3b · Scorta, vendite e clientela
+
+Ogni prodotto conserva l'ultima vendita conclusa. L'interesse indica le unità richieste al prezzo base, le richieste quelle al prezzo applicato. Prima si vende da magazzino. Solo il terzista può coprire il resto, al 62% del ricavo. Sono perse soltanto le richieste rimaste scoperte. Il resoconto mostra gratuitamente la causa osservata al momento della vendita. La stima della prossima settimana può cambiare indipendentemente dal resoconto.
+
+Nelle nuove Classiche e Sfide V2 con mercato la quota aziendale dopo i nuovi lanci si divide equamente fra i prodotti in commercio. La stima del valore commerciale conta il pubblico una volta sola. Prezzi e carenze contribuiscono in proporzione alla quota di ciascun prodotto. Lo sconto sotto il 90% porta fino a 0,15 punti per la frazione servita, ogni frazione scoperta costa fino a 0,40 punti. Sopra la tolleranza si perdono 0,30 punti. A quota zero resta possibile ritrovare clienti tramite lo sconto. Ogni brevetto scaduto toglie fino a tre punti dopo la vendita. I salvataggi precedenti mantengono le regole con cui sono iniziati. [Dettagli, esempi e prove](implementation/WORLD.3b.md).
+
 ## WORLD.3a · Mercato dei prodotti propri
 
 Nelle nuove campagne V2 Classica e Sfida con seme di mercato, ogni area ha un livello di riferimento. La freccia mostra il movimento nell’ultimo turno. La percentuale indica la distanza dal livello abituale. Le cause hanno una scadenza e possono riguardare due aree. Le tendenze attuali possono terminare prima del lancio. Lo stesso segnale alimenta la quantità richiesta, la preparazione delle scorte e i prezzi vicini mostrati al giocatore. Una domanda alta non garantisce un incasso se manca la merce. Il modello non cambia i contratti già firmati o il tipo di linea.

@@ -2,6 +2,8 @@
 
 ## WORLD · Varietà prima del volume
 
+**[WORLD.3b](implementation/WORLD.3b.md).** Una richiesta persa deve avere una causa osservabile. La differenza tra interesse e richieste dipende dal prezzo. La differenza tra richieste e vendite riguarda la disponibilità. Il resoconto cita solo il rifornimento di quello specifico prodotto. Le decisioni si prendono con i comandi esistenti.
+
 **[WORLD.3a](implementation/WORLD.3a.md).** Ogni segnale indica il mercato coinvolto, la durata, la causa e la direzione. La percentuale si riferisce alla norma della singola area. La freccia confronta due settimane. Un mercato in ripresa può rimanere sotto la norma. Il prezzo cambia le unità richieste, mentre le scorte e il fornitore stabiliscono quante ne vengono servite. Non attribuire a un rivale identificato una scelta generata dal calendario generale.
 
 Per ogni cliente documentare identificativo stabile, referente, frase breve, requisito inderogabile, preferenza, offerta iniziale, alternativa, costo, limite, conseguenza visibile, possibile ritorno e motivo di esclusione. Una percentuale diversa non basta a distinguere due profili. [Dieci prove narrative](LORE.md) prima di moltiplicare il catalogo. Non ampliare il gruppo iniziale finché non è verificato il primo campus.
