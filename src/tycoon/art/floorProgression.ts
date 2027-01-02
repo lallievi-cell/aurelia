@@ -5,7 +5,7 @@ import { ROOM_ART } from "./direction.ts";
 import { roomCharacter } from "./roomProfile.ts";
 
 export function roomFinishLevel(type:RoomType, requested=1):1|2|3 {
-  if(type==="energycenter"||!Number.isFinite(requested)||requested<2)return 1;
+  if(type==="automation"||type==="energycenter"||!Number.isFinite(requested)||requested<2)return 1;
   return requested>=3?3:2;
 }
 

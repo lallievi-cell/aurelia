@@ -5,7 +5,7 @@ import { DECOR_CATALOG, decorZoneBlock } from "../src/tycoon/engine/roomComfort.
 import { attachWallDecor, createRoomDecor, decorFloorKind, decorWallKind } from "../src/tycoon/art/roomDecor.ts";
 import { moulding } from "../src/tycoon/art/decorFinish.ts";
 
-const rooms = ["hq", "pilot", "qc", "discovery", "warehouse", "energycenter", "power", "workshop",
+const rooms = ["hq", "pilot", "qc", "discovery", "warehouse", "automation", "energycenter", "power", "workshop",
   "classroom", "hr", "meeting", "cafe", "arcade", "wellness", "lounge", "proto", "devstudio"];
 
 function mount(item) {
@@ -26,8 +26,8 @@ function mount(item) {
   return shell.getObjectsByProperty("type", "Group").find(owned);
 }
 
-test("G2.6 · all 56 mounted reliefs carry local satin coordinates while LEDs keep the stock shader", () => {
-  assert.equal(DECOR_CATALOG.length, 56);
+test("G2.6 · all 57 mounted reliefs carry local satin coordinates while LEDs keep the stock shader", () => {
+  assert.equal(DECOR_CATALOG.length, 57);
   let emitted = 0, frames = 0;
   for (const item of DECOR_CATALOG) {
     const model = mount(item);

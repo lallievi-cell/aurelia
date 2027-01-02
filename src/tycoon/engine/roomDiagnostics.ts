@@ -1,6 +1,6 @@
 import {bookedRoomNotice} from "@/tycoon/engine/staffVacancies";
 import {stockDestination,type StockRequest} from "@/tycoon/engine/lineSupplies";
-import { networkStatus, lessonDesk, gearDef,gearOn,roomOnline,roomDef,staffIn,powerReport,productionStatus,materialReadiness,qcServiceBudget,rapidEligible,loungeSeats,roomProductionCapacity,roomTransferPerformance,type Game,type Room } from "@/tycoon/model";
+import { automationStatus, networkStatus, lessonDesk, gearDef,gearOn,roomOnline,roomDef,staffIn,powerReport,productionStatus,materialReadiness,qcServiceBudget,rapidEligible,loungeSeats,roomProductionCapacity,roomTransferPerformance,type Game,type Room } from "@/tycoon/model";
 export type RoomDiagnosticAction={kind:"section";section:"room-connection"|"room-equipment-section"|"room-crew-section";label:string}|{kind:"room";roomId:string;label:string;stock?:StockRequest}|{kind:"workspace";tab:"team"|"deals"|"world"|"tech";label:string};
 export type RoomDiagnostic={code:string;severity:"blocked"|"warning"|"advice";title:string;detail:string;action?:RoomDiagnosticAction};
 const equipment=(label="Controlla le attrezzature"):RoomDiagnosticAction=>({kind:"section",section:"room-equipment-section",label});
@@ -19,7 +19,7 @@ export function roomDiagnostics(g:Game,room:Room):RoomDiagnostic[]{
  if(room.halt>0){add("halt","blocked","Stanza in pausa","Riparte tra "+room.halt+" settimane.");return issues;}
  const on=(id:string)=>room.slots.some((s,i)=>s.item?.defId===id&&gearOn(g,room.id,i));
  const campusOn=(id:string)=>g.rooms.some(r=>r.slots.some((s,i)=>s.item?.defId===id&&gearOn(g,r.id,i)));
- const required:Partial<Record<Room["type"],string[]>>={energycenter:["console-rete","ripartitore"],proto:["banco-prototipi","comparatore"],devstudio:["banco-prove","simulatore-mercato","armadio-campioni"],meeting:["tavolo-negoziale","terminale-accordi"],wellness:["postazione-recupero","console-appuntamenti"],arcade:["tavolo-gioco","cabinato"],cafe:["espresso","banco-rapido"],hr:["colloqui","candidature"],workshop:["banco-riparazioni"],pilot:["reattore"],plant:["reattore-gmp"],sterile:["bioreattore"],qc:["bilancia","hplc","analizzatore-rapido"],discovery:["banco"],canteen:["bancone-mensa"],lounge:["angolo-lettura","poltrona","divano"]};
+ const required:Partial<Record<Room["type"],string[]>>={automation:["console-automatica","ripetitore-linea"],energycenter:["console-rete","ripartitore"],proto:["banco-prototipi","comparatore"],devstudio:["banco-prove","simulatore-mercato","armadio-campioni"],meeting:["tavolo-negoziale","terminale-accordi"],wellness:["postazione-recupero","console-appuntamenti"],arcade:["tavolo-gioco","cabinato"],cafe:["espresso","banco-rapido"],hr:["colloqui","candidature"],workshop:["banco-riparazioni"],pilot:["reattore"],plant:["reattore-gmp"],sterile:["bioreattore"],qc:["bilancia","hplc","analizzatore-rapido"],discovery:["banco"],canteen:["bancone-mensa"],lounge:["angolo-lettura","poltrona","divano"]};
  if(room.type==="classroom"){
   const missing=["docente","lavagna-aula"].filter(id=>!room.slots.some(s=>s.item?.defId===id));
   const mode=g.staff.find(s=>s.roomId===room.id&&s.course&&!s.course.returning)?.course?.mode;
@@ -28,7 +28,7 @@ export function roomDiagnostics(g:Game,room:Room):RoomDiagnostic[]{
   if(missing.length)add("classroom-gear","blocked","Completa l’aula",missing.map(id=>gearDef(id).name).join(" e ")+".",equipment());
  }
  const needed=required[room.type];
- if(needed&&(room.type==="energycenter"||room.type==="hr"||room.type==="cafe"||room.type==="wellness"||room.type==="meeting")){
+ if(needed&&(room.type==="automation"||room.type==="energycenter"||room.type==="hr"||room.type==="cafe"||room.type==="wellness"||room.type==="meeting")){
    const missing=needed.filter(id=>!room.slots.some(s=>s.item?.defId===id));
    if(missing.length)add("missing-equipment","blocked","Completa il servizio",missing.map(id=>gearDef(id).name).join(" e ")+".",equipment());
  }else if(needed&&!room.slots.some(s=>s.item&&needed.includes(s.item.defId)))add("missing-equipment","blocked","Attrezzatura necessaria mancante",needed.map(id=>gearDef(id).name).join(" oppure ")+".",equipment());
@@ -42,6 +42,10 @@ export function roomDiagnostics(g:Game,room:Room):RoomDiagnostic[]{
  if(role&&crew.length&&crew.every(s=>g.staffMotion?.[s.id]?.state==="blocked"))add("staff-route","blocked","Personale bloccato","Il percorso verso la stanza non è percorribile.",crewAction);
  else if(room.controlledAccess&&crew.some(s=>g.staffMotion?.[s.id]?.access?.phase==="queue"))add("changing-queue","advice","Coda allo spogliatoio","Il limite di ingressi è condiviso fra i reparti. Controlla la capacità dello spogliatoio.",roomAction(g,"gown","Apri spogliatoio",crewAction));
  else if(role&&crew.length&&crew.every(s=>["walking","blocked"].includes(g.staffMotion?.[s.id]?.state??"")))add("staff-arrival","advice","Personale in arrivo","Attendi il completamento degli spostamenti.",crewAction);
+ if(room.type==="automation"&&room.automationTarget&&!issues.length){
+   const state=automationStatus(g);
+   if(!state.active&&state.line)add("automation-suspended","warning","Supervisione sospesa",state.status,{kind:"room",roomId:state.line.id,label:"Apri linea"});
+ }
  if(room.type==="energycenter"&&room.networkEnabled&&!issues.length){
    const network=networkStatus(g);
    if(!network.sharing)add("network-suspended","warning","Condivisione sospesa",network.status,roomAction(g,"power","Apri Centralina",{kind:"workspace",tab:"tech",label:"Vedi la riserva"}));

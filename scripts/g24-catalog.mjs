@@ -19,7 +19,7 @@ const tech=levels?TECH:TECH.filter(t=>TECHNOLOGY_PORTRAITS[t.id].props.some(p=>f
 const rooms=levels?ROOMS:ROOMS.filter(r=>ROOM_EXAMPLES[r.type].some(id=>focus.has(id)));
 assert.equal(gear.length,focus.size);
 const pilot=ROOMS.find(r=>r.type==="pilot");
-const shellCount=type=>type==="energycenter"?1:3;
+const shellCount=type=>type==="energycenter"||type==="automation"?1:3;
 const shells=levels?[
   ...ROOMS.flatMap(r=>Array.from({length:shellCount(r.type)},(_,i)=>["shell-"+r.type+"-"+(i+1),"roomCatalogPreview",r,false,{level:i+1}])),
   ...[null,{side:"N",offset:0},{side:"S",offset:0},{side:"E",offset:1.2},{side:"E",offset:-1.2}].map((door,i)=>

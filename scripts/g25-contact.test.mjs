@@ -31,10 +31,11 @@ function station(id,turn){
 const local=(root,node,offset=new Vector3())=>root.worldToLocal(node.localToWorld(offset));
 
 // Sample the installed models after batching. Contact checks use the physical
-// dimensions of the controls in first_benches.py and campus_network.py.
+// dimensions of the controls in first_benches.py, campus_network.py and automation.py.
 const fixtures={
   "filtro-pilota":["starter-manifold",Math.PI*2/2.9,"x",.53],
   portacampioni:["starter-bin",Math.PI*2/2.9,"z",.151],
+  "console-automatica":["network-slider",3.8,"x",.65],
   "console-rete":["network-slider",3.8,"x",.65],
   ripartitore:["splitter-collars",2.8,"y",.488],
   "terminale-manutenzioni":["dispatch-ticket",2.8,"z",.191],
@@ -49,7 +50,7 @@ function checkFixture(id,p,left,right){
       assert.ok(Math.abs(tip.x-x)<.027&&Math.abs(tip.y-.685)<.025,"tray ear");
       assert.ok(Math.abs(tip.z-p.z-.334)<.039,"lost sliding tray");
     }
-  }else if(id==="console-rete"){
+  }else if(id==="console-rete"||id==="console-automatica"){
     const onSlide=tip=>Math.abs(tip.x-p.x)<.099&&Math.abs(tip.z-p.z)<.043&&Math.abs(tip.y-p.y-.07)<.025;
     assert.ok(onSlide(p.x<=0?left:right),"no hand on fader");
     if(Math.abs(p.x)<.001)assert.ok(onSlide(left)&&onSlide(right),"missed centre handoff");
@@ -68,7 +69,7 @@ function checkFixture(id,p,left,right){
   }
 }
 
-test("G2.5 · hands follow the five new mechanisms in all turns with planted feet and invariant arms",async t=>{
+test("G2.5 · hands follow the six mechanisms in all turns with planted feet and invariant arms",async t=>{
   const layer=new StaffGlbLayer(new Group());
   t.after(()=>layer.dispose());
   assert.ok(await layer.load());

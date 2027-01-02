@@ -25,8 +25,8 @@ function buildCell(g:Game,type:"pilot"|"qc"){
   });
 }
 /** Suggest a legal connected lounge site close to the current production crew. */
-export function loungeBuildCell(g:Game,type:"lounge"|"canteen"|"cafe"|"wellness"|"arcade"|"meeting"|"proto"|"devstudio"|"classroom"="lounge"){
-  if(g.stats.batches===0)return undefined;
+export function loungeBuildCell(g:Game,type:"lounge"|"canteen"|"cafe"|"wellness"|"arcade"|"meeting"|"proto"|"devstudio"|"classroom"|"automation"="lounge"){
+  if(g.stats.batches===0&&type!=="automation")return undefined;
   const connected=campusNavigation(g).reachable,def=roomDef(type);
   const crew=g.staff.filter(s=>s.roomId&&(s.role==="operator"||s.role==="qa"));
   const distance=(c:number,r:number)=>crew.reduce((sum,s)=>{

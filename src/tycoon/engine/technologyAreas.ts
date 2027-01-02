@@ -11,7 +11,7 @@ export const technologyArea: Record<TechId, TechnologyArea> = {
   "rete-campus":"Infrastrutture", "interventi-coordinati":"Infrastrutture",
   campioni:"Qualità", rapida:"Qualità", affidabilita:"Qualità", movimentazione:"Logistica",
   selezione:"Personale", pause:"Personale", turni:"Produzione", specializzazione:"Personale", modulare:"Produzione", reattore50:"Produzione", classeC:"Produzione", scaleup:"Produzione",
-  asettico:"Produzione", continuo:"Produzione",
+  automazione:"Produzione", asettico:"Produzione", continuo:"Produzione",
   gmp:"Qualità", analitica:"Qualità", stabilita:"Qualità",
   ideazione:"Ricerca e sviluppo", prototipi:"Ricerca e sviluppo", "sviluppo-prodotto":"Ricerca e sviluppo", memoria:"Ricerca e sviluppo", scoperta:"Ricerca e sviluppo", preclinica:"Ricerca e sviluppo", brevetti:"Ricerca e sviluppo",
   clinica1:"Ricerca e sviluppo", clinica2:"Ricerca e sviluppo", clinica3:"Ricerca e sviluppo",
@@ -24,6 +24,7 @@ type Row = ReturnType<typeof technologyOverview>["rows"][number];
 const normalize = (s:string) => s.normalize("NFD").replace(/\p{M}/gu,"").toLocaleLowerCase("it").trim();
 
 const TECH_KEYWORDS: Partial<Record<TechId, string[]>> = {
+  automazione: ["accelerare la produzione", "linea piu veloce", "produrre piu in fretta", "supervisione", "supervisionare", "segnale", "aiutare la linea"],
   commerciale: ["piu offerte", "piu ordini", "vendite", "piu clienti"],
   selezione: ["assumere", "assunzioni", "assumi", "nuove persone", "candidati"],
   classeC: ["grandi ordini", "produzione industriale", "scala industriale", "linea grande"],

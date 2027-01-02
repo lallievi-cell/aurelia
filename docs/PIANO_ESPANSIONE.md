@@ -53,6 +53,7 @@ Per orientarsi nel codice a questa revisione, consultare [modello](../src/tycoon
 | M5.4 · Implementato | Calibrazione 3 strategie, eventi contestuali M4–M5a con cooldown e audio procedurale | Confronto di volume, affidabilità e innovazione su 52/104/260 sett. |
 | M5b.1 e M6.0 · Pubblicati | Riserva condivisa, riparazioni abbinate, tre scenari e Sandbox | [Base di partenza](CONTENT_INVENTORY.md) di 51 tecnologie e 31 stanze |
 | UX8.3d–7 | Risolvere gli scarti fra previsione e turno, chiarire obiettivi e ritmo | [Prove con giocatori e su telefono](ROADMAP_INTERFACCIA.md) |
+| [M5b.2b](implementation/M5b.2b.md) | Una sola linea supervisionata a scelta. Resta disponibile il cambio manuale | 52 tecnologie, 32 stanze e 105 strumenti. Prossima prova sui cambi ripetuti in Impianto GMP |
 | M5b.2–4 e M5c | Automazione, verifiche, logistica, portafoglio e distribuzione | [65 tecnologie e 37 stanze](CAMPAGNA_75.md), confrontando costi e lavoro risparmiato |
 | M6–M8, con M7 continuo | Primo scenario completo, poi nuove mappe e specializzazioni. Grafica e interfaccia accompagnano ogni consegna | Prima partita leggibile, obiettivi e ripresa del salvataggio verificati. Ogni nuova mappa introduce una scelta diversa |
 
@@ -154,6 +155,8 @@ Prima di creare un nuovo ID, indicare in una scheda di implementazione la scelta
 - Registrare nel documento di stato il risultato della PR e della pubblicazione, con il prossimo passo. Se una verifica è già coperta dalla CI sul medesimo codice, concentrare le prove locali sui casi nuovi e sugli errori riproducibili.
 
 ## 8. Registro delle decisioni
+
+**[M5b.2b · 2 gennaio 2027](implementation/M5b.2b.md)** · P3 aggiunge il Centro, tre strumenti, l’arredo Mappa segnali e la supervisione di una singola linea. Canone della stanza ridotto a 1.500 € dopo [confronto di costo e rendimento](implementation/m5b2b/economia.json). P4 resta in prova sulla carta. Misurare prima i cambi in impianti con più clienti e la capacità inutilizzata se mancano ordini o personale.
 
 **[M5b.2a · 2 gennaio 2027](implementation/M5b.2a.md)** · Cambio manuale dopo un lotto consegnato. Restano 51 tecnologie e 31 stanze. [Confronto a ordini fissi](implementation/m5b2a/prova.json) e [nove strategie](implementation/m5b2a/economia.json). Il laboratorio rende molto quando anticipa gli acquisti. In M5b.2b verificare anche il costo del personale e del collegamento per P3. In M5b.2c confrontare P4 con la stessa linea gestita a mano per più cicli.
 

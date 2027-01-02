@@ -1,6 +1,6 @@
 # Pharma Campus Tycoon · Roadmap v3.1 e Piano di Integrazione Multi-AI
 
-## Integrazione della [v3.2](ROADMAP_GAMEPLAY_V32.md) · 1 gennaio 2027
+## Integrazione della [v3.2](ROADMAP_GAMEPLAY_V32.md) · 2 gennaio 2027
 
 **Ultima base grafica verificata.** [ANIM.4 #352](https://github.com/lallievi-cell/aurelia/pull/352) integrata in `a654d8a` e [pubblicata](https://github.com/lallievi-cell/aurelia/actions/runs/53178253380). Comprende [UX8.8](https://github.com/lallievi-cell/aurelia/actions/runs/53143572987). La v3.2 cambia la sequenza di lavoro e conserva politiche persistenti, consolidamento, file esclusivi e prove dei paragrafi 2, 4 e 5. Le consegne precedenti sotto sono storiche.
 
@@ -20,6 +20,9 @@
 - **Consegna a grafica.** [Nomi e monogrammi provvisori](LORE.md) per i dieci ID. Concordare referenti, ritratti, marchi e reazioni prima di creare asset. Il profilo resta utilizzabile anche in assenza delle immagini. Riusare i dieci ID, la memoria delle consegne e le condizioni firmate. Per Sofia distinguere attesa, fondi, rinvio e ritorno. Leggere i dati del progetto senza introdurre un secondo calendario.
 - **[ECO.1c #362](https://github.com/lallievi-cell/aurelia/pull/362)** integrata in `029d6bf` con sette controlli verdi. [Pages della base](https://github.com/lallievi-cell/aurelia/actions/runs/53220216174).
 - **[M5b.2a](implementation/M5b.2a.md)** su `feat/m5b2a-cambio-lotto` da `029d6bf`. Gameplay interviene in `model.ts`, `balance.ts`, `dispatchDesk.ts`, `AureliaGame.tsx` (Contratti), `RoomOperations.tsx`, `RoomSupplyPanel.tsx` e nel nuovo pannello isolato. Nessuna modifica a scena, animazioni o risorse. Per la grafica leggere `productionReport.lineChanges` alla consegna e `switchTime` solo quando inizia il lavoro. Non confondere con `handoffs` che descrive il tragitto ai controlli. Riallineare i file comuni prima di P3.
+- **[M5b.2a #363](https://github.com/lallievi-cell/aurelia/pull/363)** integrata in `a8562d2` dopo sei controlli superati. [Distribuzione della base](https://github.com/lallievi-cell/aurelia/actions/runs/53224013191).
+- **[M5b.2b](implementation/M5b.2b.md)** su `feat/m5b2b-centro-automazione` riallineato ad `a8562d2`. Finestra condivisa P3. Gameplay segue `model.ts`, `balance.ts`, attività, personale, salvataggi, diagnostica, operazioni e Contratti in `AureliaGame.tsx`. Integrazione con TECH su offerta, dossier, posa e atlanti, con grafica su `threeCampus.ts`, componenti di `art/`, ingombri, segnali e galleria. Sorgente dedicato in `tools/blender/automation.py`. Prima di rigenerare le tavole riallinearsi a questa revisione e includere i tre strumenti e Mappa segnali. Nessun intervento su clip o personaggi di ANIM.4.
+- **Prossima finestra condivisa.** Valutare P4 in Impianto GMP con Selettore e Portaordini solo dopo il confronto sui cambi ripetuti. Per la scena usare lo stesso ordine e la stessa fase del motore, conservando le pause e la possibilità di intervento manuale.
 - Per M5b.2 e ogni nuova stanza pianificare una finestra comune per modelli, ingombri e collegamento alla scena. Stesso contratto per stanza, alimentazione, operatore e stato. Le animazioni leggono l’esito del motore. Un gesto non accredita produzione, fiducia o denaro. Chi integra aggiorna lo stato una volta sola e verifica il diff rispetto al nuovo main.
 - WORLD.1–2 precedono P3/P4. WORLD.3 precede Q3/R7. WORLD.4 precede L3/L4. WORLD.5–6 precedono M5c. La matrice dei nodi resta in [CAMPAGNA_75](CAMPAGNA_75.md).
 
@@ -101,9 +104,9 @@ Applicando la regola di [CAMPAGNA_75.md](CAMPAGNA_75.md) (*«Se due proposte fin
 | **C7 · Eventi di settore** | Integrata in **Sala incontri** (`meeting`) | Espande `meeting` con `Podio multimediale` e `Regia eventi`, evitando una sala conferenze doppione |
 | **C8 · Dimostrazioni** | Integrata in **Centro visitatori & Showroom** (`visitors`) | Condivide la stanza con `C3 · Visite` aggiungendo `Isola dimostrativa` + `Teche prodotti` |
 
-Restano **8 nuove stanze** con attività o posizionamento su mappa davvero distinti (`30 + 8 = 38 stanze finali`):
+Il piano da 30 a 38 stanze prevede **8 aggiunte**. Le prime due sono implementate con M5b.1 e M5b.2b. Restano le altre sei.
 1. **Centro gestione energetica** (`I4` + `I6`)
-2. **Centro di automazione** (`P3` + `P6`)
+2. **Centro di automazione** ([P3](implementation/M5b.2b.md) implementata, P6 prevista)
 3. **Sala verifiche** (`Q3` + `Q5`)
 4. **Deposito intermedio** (`L3`, 2×2 posizionabile vicino alle linee lontane)
 5. **Ufficio gestione progetti** (`R6` + `R8`)

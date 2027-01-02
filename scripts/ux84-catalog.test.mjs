@@ -8,7 +8,7 @@ const { technologyOverview } = load("src/tycoon/engine/technologyOverview.ts");
 const { matchesTechnology } = load("src/tycoon/engine/technologyAreas.ts");
 
 test("UX8.4 · from a new game to late research, every room, technology and piece of equipment has a description", () => {
-  assert.ok(m.TECH.length >= 51 && m.ROOMS.length >= 31 && m.GEAR.length >= 102);
+  assert.ok(m.TECH.length >= 52 && m.ROOMS.length >= 32 && m.GEAR.length >= 105);
   for (const item of [...m.TECH, ...m.ROOMS, ...m.DECOR_CATALOG]) {
     assert.ok(item.blurb.trim(), item.name);
     assert.doesNotMatch(
@@ -38,6 +38,9 @@ test("UX8.4 · familiar and historic names both find the right technology", () =
     ["più offerte", "commerciale"],
     ["assumere", "selezione"],
     ["come fare ricerca", "scoperta"],
+    ["linea più veloce", "automazione"],
+    ["ripetitore di linea", "automazione"],
+    ["mappa segnali", "automazione"],
   ])
     assert.ok(
       rows.some((row) => row.tech.id === key && matchesTechnology(row, term)),

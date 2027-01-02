@@ -862,7 +862,7 @@ try{
    assert.equal(await technologyMap.locator("[data-portrait=scaleup]").count(),1);
 
    assert.equal(await technologyMap.locator("path[data-edge]").count(),TECH.reduce((n,t)=>n+t.need.length,0));
-   for(const id of ["rete-campus","interventi-coordinati"]){
+   for(const id of ["rete-campus","interventi-coordinati","automazione"]){
     assert.equal(await technologyMap.getByTestId("tech-node-"+id).count(),1);
     assert.equal(await technologyMap.locator(`[data-portrait="${id}"]`).count(),1);
     for(const need of TECH.find(t=>t.id===id).need)
@@ -998,6 +998,7 @@ try{
    assert.ok(await unlock.isVisible());
    assert.ok(await unlock.locator(".decor-portrait").isVisible());
    for(const [term,id,items] of [
+     ["Ripetitore di linea","automazione",["room-automation","gear-console-automatica","gear-ripetitore-linea","gear-banco-supervisione","decor-mappa-segnali"]],
      ["Ripartitore","rete-campus",["room-energycenter","gear-console-rete","gear-ripartitore","decor-planimetria-elettrica"]],
      ["Terminale manutenzioni","interventi-coordinati",["gear-terminale-manutenzioni","decor-portachiavi-interventi"]]
    ]){

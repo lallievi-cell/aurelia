@@ -64,7 +64,7 @@ test("G2.11 · all allowed room purchases keep example equipment on the floor, w
       }
     }finally{asset.dispose();}
   }
-  assert.equal(ROOMS.length,31);
+  assert.equal(ROOMS.length,32);
   t.diagnostic(count+" legal variants, "+sizes.size+" distinct footprints");
 });
 

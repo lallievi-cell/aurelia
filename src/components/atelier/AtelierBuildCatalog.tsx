@@ -1,3 +1,4 @@
+import {automationQuote} from "@/tycoon/engine/technologyOffer";
 import {FirstRoomQuote} from "./FirstRoomQuote";
 import {ArrowDown,ArrowLeft,ArrowRight,ArrowUp,RotateCw,Undo2,Info,X,Check,Minus,Plus,ChevronDown,ChevronUp} from "lucide-react";
 import "./buildDock.css";
@@ -18,7 +19,7 @@ const families={
  welfare:{label:"Benessere",glyph:"clinical"},
 } as const satisfies Record<string,{label:string;glyph:AtelierGlyph}>;
 type Family=keyof typeof families;
-const roomFamily:Record<RoomType,Family>={wellness:"welfare",arcade:"welfare",hr:"welfare",cafe:"welfare",lounge:"welfare",canteen:"welfare",classroom:"welfare",hq:"infrastructure",meeting:"infrastructure",gown:"infrastructure",warehouse:"logistics",quarantine:"logistics",cold:"logistics",shipping:"logistics",pilot:"production",plant:"production",pack:"production",sterile:"production",qc:"quality",stability:"quality",discovery:"science",proto:"science",devstudio:"science",preclinical:"science",phase1:"clinic",phase23:"clinic",regulatory:"science",workshop:"infrastructure",energycenter:"infrastructure",power:"infrastructure",water:"infrastructure"};
+const roomFamily:Record<RoomType,Family>={wellness:"welfare",arcade:"welfare",hr:"welfare",cafe:"welfare",lounge:"welfare",canteen:"welfare",classroom:"welfare",hq:"infrastructure",meeting:"infrastructure",gown:"infrastructure",warehouse:"logistics",quarantine:"logistics",cold:"logistics",shipping:"logistics",pilot:"production",plant:"production",pack:"production",sterile:"production",qc:"quality",stability:"quality",discovery:"science",proto:"science",devstudio:"science",preclinical:"science",phase1:"clinic",phase23:"clinic",regulatory:"science",workshop:"infrastructure",automation:"production",energycenter:"infrastructure",power:"infrastructure",water:"infrastructure"};
 type Entry={def:RoomDef;block:string|null};
 type ThumbnailProps={def:RoomDef;furnished?:boolean;size?:RoomSize};
 export function RoomThumbnail(props:ThumbnailProps){
@@ -156,6 +157,9 @@ export function AtelierBuildCatalog({game,onSite,onExit,entries,suggested,initia
      {!compact&&<small data-testid="build-editability-note" className="text-xs font-medium text-[#e4f6f4] block px-1">{game.layoutVersion===2&&(entry.def.type==="pilot"||entry.def.type==="qc")?"Dimensioni e perimetro modificabili anche dopo la costruzione.":quote.flexible&&entry.def.expand?"Ridimensionabile ora; dopo la costruzione ampliabile di 1 fascia dalla scheda stanza.":quote.flexible?"Scegli ora le dimensioni: dopo la costruzione potrai spostarla o cambiare ingresso, non ridimensionarla.":entry.def.expand?"Misura fissa in costruzione; ampliabile di 1 fascia dalla scheda stanza.":"Misura fissa: dopo la costruzione potrai spostarla o cambiare ingresso, non ridimensionarla."}</small>}
      <div role="status" data-testid="build-connection" data-state={block?"blocked":quote.connected?"ready":"warning"}>{block||(quote.connected?"Collegata al corridoio":"Senza accesso · Servirà un corridoio")}</div>
     </div>
+    {entry.def.type==="automation"&&<small data-testid="automation-build-cost" className="block text-xs text-white font-bold px-1">
+     Con console e ripetitore {euro(quote.cost+automationQuote(game).cost-entry.def.shell)} · {euro(quote.upkeep+automationQuote(game).upkeep-entry.def.upkeep)}/sett. più un operatore · {automationQuote(game).kw} kW
+    </small>}
     {guided&&(block||!quote.connected)&&<button data-testid="reset-site" onClick={()=>{onSize(null);onTarget(origin);}}>Ripristina proposta</button>}
     {first?<FirstRoomQuote game={game} quote={quote} furnished={furnished}
       onBuild={compact&&!furnished?equipped=>onBuild(entry.def.type,equipped):undefined}>

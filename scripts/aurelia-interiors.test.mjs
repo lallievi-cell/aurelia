@@ -47,7 +47,7 @@ test("live starter footprints reserve all allocated stations and cardinal walkin
 
 import { finishDetail, floorMarks, roomFloorFinish } from "../src/tycoon/art/floorCharacter.ts";
 test("functional floor finish families cover existing rooms and future lounge",()=>{
-  const families={timber:["hq","regulatory","lounge","classroom"],industrial:["warehouse","shipping","pack","quarantine"],resin:["pilot","plant","sterile","cold"],terrazzo:["qc","discovery","preclinical","stability"],vinyl:["phase1","phase23","gown"],rubber:["power","water","energycenter"]};
+  const families={timber:["hq","regulatory","lounge","classroom"],industrial:["warehouse","shipping","pack","quarantine"],resin:["pilot","plant","sterile","cold"],terrazzo:["qc","discovery","preclinical","stability"],vinyl:["phase1","phase23","gown"],rubber:["power","water","energycenter","automation"]};
   for(const [finish,types] of Object.entries(families))for(const type of types){
     const p=roomFloorFinish(type,true);
     assert.equal(p.finish,finish);assert.ok(p.roughness>=.6&&p.roughness<=1);
@@ -74,8 +74,8 @@ test("floor patterns are deterministic, bounded and never use world geometry",()
 
 import { ROOM_SIGN_CODES,roomSignPlan,roomSignCode } from "../src/tycoon/art/roomSignage.ts";
 test("room signage covers all existing types including welfare rooms, with opposite non-door walls",()=>{
-  assert.equal(Object.keys(ROOM_SIGN_CODES).length,31);
-  assert.equal(new Set(Object.values(ROOM_SIGN_CODES).map(x=>x[0])).size,31);
+  assert.equal(Object.keys(ROOM_SIGN_CODES).length,32);
+  assert.equal(new Set(Object.values(ROOM_SIGN_CODES).map(x=>x[0])).size,32);
   for(const type of Object.keys(ROOM_SIGN_CODES))assert.ok(roomSignCode(type).every(Boolean));
   assert.deepEqual(roomSignCode("canteen"),["MEN","MENSA"]);
   assert.deepEqual(roomSignCode("unknown"),["",""]);
@@ -175,9 +175,9 @@ test("M3.4d catalog vignettes fit the shell with compatible level-one equipment"
 });
 
 import { DECOR_CATALOG } from "../src/tycoon/engine/roomComfort.ts";
-test("all 56 catalog decor items fit room bounds, have real 3D relief, and never fall back to the generic poster",()=>{
-  assert.equal(DECOR_CATALOG.length,56);
-  const roomFor=zone=>zone==="energycenter"?"energycenter":zone==="proto"?"proto":zone==="devstudio"?"devstudio":zone==="meeting"?"meeting":zone==="wellness"?"wellness":zone==="arcade"?"arcade":zone==="qc"?"qc":zone==="warehouse"?"warehouse":zone==="hq"?"hq":zone==="hr"||zone==="cafe"?zone:zone==="pilot"?"pilot":zone==="classroom"?"classroom":zone==="power"?"power":["workshop","utility"].includes(zone)?"workshop":zone==="lounge"?"lounge":zone==="discovery"?"discovery":"hq";
+test("all 57 catalog decor items fit room bounds, have real 3D relief, and never fall back to the generic poster",()=>{
+  assert.equal(DECOR_CATALOG.length,57);
+  const roomFor=zone=>zone==="automation"?"automation":zone==="energycenter"?"energycenter":zone==="proto"?"proto":zone==="devstudio"?"devstudio":zone==="meeting"?"meeting":zone==="wellness"?"wellness":zone==="arcade"?"arcade":zone==="qc"?"qc":zone==="warehouse"?"warehouse":zone==="hq"?"hq":zone==="hr"||zone==="cafe"?zone:zone==="pilot"?"pilot":zone==="classroom"?"classroom":zone==="power"?"power":["workshop","utility"].includes(zone)?"workshop":zone==="lounge"?"lounge":zone==="discovery"?"discovery":"hq";
   const sig=obj=>{
     let count=0;
     obj.traverse(m=>{if(m.isInstancedMesh)count+=m.count;else if(m.isMesh)count+=1;});
@@ -810,8 +810,9 @@ test("only detailed floors use larger maps and polished finishes stay smooth",()
   assert.equal(new Set(joints.map(m=>m.x)).size,8);
 });
 
-test("M5b.1 · real reserve flow lights the wall meter and each visit takes one key",()=>{
+test("M5b · real supervision, reserve flows and visits drive the wall indicators",()=>{
  for(const [roomType,id,kind,field,states] of [
+  ["automation","mappa-segnali","signalMap","automationSignal",[0,1,2]],
   ["energycenter","planimetria-elettrica","networkMap","networkKw",[0,3,5,9]],
   ["workshop","portachiavi-interventi","serviceKeys","serviceStops",[0,1,2]],
  ]){

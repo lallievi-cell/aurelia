@@ -17,7 +17,7 @@ assert.ok(Number.isInteger(frames) && frames >= 2);
 const { ROOMS } = load("src/tycoon/model.ts");
 const first = ["pilot", "qc", "hq", "warehouse", "lounge", "cafe"];
 const rooms = (all ? ROOMS : first.map(type => ROOMS.find(def => def.type === type)))
-  .filter(room => room.type!=="energycenter"&&(!process.env.ROOM || process.env.ROOM.split(",").includes(room.type)));
+  .filter(room => room.type!=="energycenter"&&room.type!=="automation"&&(!process.env.ROOM || process.env.ROOM.split(",").includes(room.type)));
 assert.ok(rooms.length, "No matching rooms");
 const entry = resolve("scripts/g27-studio-virtual.mjs");
 const source = `

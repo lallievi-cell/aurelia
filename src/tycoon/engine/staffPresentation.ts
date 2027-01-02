@@ -107,8 +107,8 @@ export function staffPresentation(g:Game):StaffPresentation[]{
       }
       return row;
     }
-    if(room?.type==="energycenter"){
-      const station=room.slots.findIndex(slot=>slot.item?.defId==="console-rete");
+    if(room?.type==="energycenter"||room?.type==="automation"){
+      const station=room.slots.findIndex(slot=>slot.item?.defId===(room.type==="automation"?"console-automatica":"console-rete"));
       if(station>=0&&roomActivity(g,room)?.crewWorking){
         row.pose="working";
         row.stationIndex=station;

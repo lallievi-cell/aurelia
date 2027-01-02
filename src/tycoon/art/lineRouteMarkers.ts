@@ -9,7 +9,7 @@ import { ROOM_TILE_SIZE as size } from "@/tycoon/engine/interiorGeometry";
 export function lineRouteMarkers(route: LineRoute|StaffTrace|NetworkPath, cols: number, rows: number) {
   const vertices: number[] = [], colors: number[] = [];
   const border = new THREE.Color("#153746");
-  const accent = new THREE.Color(({qc:"#4cf3df",supply:"#ffbc48",course:"#ffad59",break:"#9cef88",trip:"#60dfed",power:"#ffbf33",service:"#62f4d0"})[route.kind]);
+  const accent = new THREE.Color(({qc:"#4cf3df",supply:"#ffbc48",course:"#ffad59",break:"#9cef88",trip:"#60dfed",power:"#ffbf33",service:"#62f4d0",automation:"#d7afff"})[route.kind]);
   const white = new THREE.Color("#fffef1");
   const points = route.cells.map(p => ({x: p.c + .5 - cols/2, z: p.r + .5 - rows/2}));
   function point(x: number, z: number, color: THREE.Color) {

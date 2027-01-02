@@ -4,7 +4,7 @@ import type {DecorZone} from "@/tycoon/engine/roomComfort";
 const DECOR_ZONE_LABEL: Record<DecorZone, string> = {
  all: "Idoneo GMP e laboratori",
  office: "Uffici e aree comuni",
- utility: "Locali tecnici (Centralina, Centro gestione energetica, Officina, Acque)",
+ utility: "Locali tecnici (Centralina, Centro gestione energetica, Centro di automazione, Officina, Acque)",
  qc: "Laboratorio QC",
  wellness: "Centro benessere",
  arcade: "Sala giochi",
@@ -16,6 +16,7 @@ const DECOR_ZONE_LABEL: Record<DecorZone, string> = {
  pilot: "Locale pilota",
  classroom: "Aula di formazione",
  energycenter: "Centro gestione energetica",
+ automation: "Centro di automazione",
  power: "Centralina",
  workshop: "Officina manutenzione",
  lounge: "Sala relax",

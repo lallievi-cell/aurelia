@@ -14,6 +14,7 @@ export const ROOM_EXAMPLES:Record<RoomType,readonly string[]>={
   preclinical:["saggi","freezer-campioni","toss"],phase1:["letti","monitor-1","pharmacy"],
   phase23:["monitor-2","pv","unitdose","biostat","imp","tmf"],
   regulatory:["dossier","brevetti-desk"],hr:["colloqui","candidature"],cafe:["espresso","banco-rapido"],wellness:["postazione-recupero","console-appuntamenti"],arcade:["tavolo-gioco","cabinato"],meeting:["tavolo-negoziale","terminale-accordi"],energycenter:["console-rete","ripartitore"],workshop:["armadio-ricambi","banco-riparazioni","carrello-diagnostico"],power:["generatore","trasformatore"],water:["pw","wfi"],
+  automation:["console-automatica","ripetitore-linea","banco-supervisione"],
   canteen:["tavolo-mensa","bancone-mensa","tavolo-mensa"],
   lounge:["divano","caffe"],classroom:["docente","lavagna-aula","simulatore"],
 };

@@ -74,7 +74,17 @@ In **Contratti → Linee** puoi far passare un altro cliente alla consegna del l
 - Il nuovo ordine usa per il cambio il 25% del primo turno di lavoro disponibile. La scelta non accantona materiali. Due linee possono contendersi le stesse scorte. Chi deve attendere conserva il cambio e paga il tempo una volta sola quando riparte.
 - Il primo cliente mantiene lotti consegnati, incassi, termine e preferenza di linea. Torna nella coda normale, quindi un terzo ordine può precederlo. Le date sono stime che tengono conto di questa coda. Uno scarto, un guasto o una nuova firma possono cambiarle.
 
-[Regole, partita di esempio e misure](implementation/M5b.2a.md). La futura automazione P3 e la politica persistente P4 restano da realizzare.
+[Regole, partita di esempio e misure del cambio manuale](implementation/M5b.2a.md). P4 aggiungerà una politica persistente.
+
+## M5b.2b · A quale cliente dedico un operatore?
+
+Dopo Postazioni modulari e Monitoraggio, Automazione apre un Centro di tre caselle per due. Il progetto costa 125.000 € e 13 punti conoscenza. Chi dispone già del terreno, dei collegamenti e di un operatore può partire con 193.000 € di allestimento e 2.950 € a settimana, oltre allo stipendio. Il Banco supervisione è facoltativo.
+
+In Contratti → Linee o direttamente nel Centro, scegli un Locale pilota o un Impianto GMP. Vedi il cliente, il lotto, la scadenza e le due stime di completamento. Se accelerare lascia la stessa data, la scheda lo dice. Cambiare destinazione è gratuito. La scelta resta attiva per gli ordini successivi fino alla disconnessione o alla vendita della linea. La precedenza del prossimo cliente rimane una decisione separata.
+
+La console ha bisogno di un ripetitore nel Centro e di 2 kW. Quando l’operatore è al posto di lavoro, la linea scelta produce il 20% in più per unità di tempo, oppure il 28% in totale con il banco. Viaggio, passaggio fra ordini e controlli conservano i loro tempi. Se manca corrente si spegne prima la console, lasciando la linea al ritmo ordinario quando ha i mezzi per lavorare. La padronanza richiede uso effettivo e riduce il consumo a 1 kW.
+
+[Confronto tra investimenti e limiti delle stime](implementation/M5b.2b.md).
 
 ## ECO.1c · La terza stella
 

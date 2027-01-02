@@ -59,7 +59,7 @@ test("G2.5 · station access rotates with the controls, including upgrades and s
       }
     }
   }
-  assert.equal(total, 139*4);
+  assert.equal(total, 142*4);
   t.diagnostic(total+" approaches, "+exact+" exact access points across levels and rotations");
 });
 
@@ -168,7 +168,7 @@ test("G2.5 · face, grip, acknowledge a colleague, interrupt and leave on all fo
       }
     } finally {asset.dispose();}
   }
-  assert.equal(count,44);
+  assert.equal(count,48);
   t.diagnostic(count+" complete approach and release sequences");
 });
 

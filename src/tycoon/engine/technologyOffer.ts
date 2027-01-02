@@ -1,7 +1,8 @@
 import {
-  campusParcels, decorDef, flexibleRoomShell, gearDef, gearList, gearNote,
+  automationStatus, campusParcels, decorDef, flexibleRoomShell, gearDef, gearList, gearNote,
   gearUpgradeNote, parcelPurchaseQuote, roomDef, upgradeGearCost, type Game,
 } from "@/tycoon/model";
+import { BALANCE } from "@/tycoon/balance";
 import type { TechnologyUnlock } from "@/tycoon/engine/technologyDossier";
 
 export type TechnologyOffer = {
@@ -27,7 +28,10 @@ export function technologyOffer(game: Game, item: TechnologyUnlock): TechnologyO
   if (kind === "equipment" && assetId) {
     return {
       cost, location, priceLabel: "Acquisto", benefit: gearNote(assetId),
-      note: gearDef(assetId).needExpand ? "Richiede la stanza ampliata." : undefined,
+      note: assetId === "banco-supervisione"
+        ? "Il ritmo passa da +" + Math.round(BALANCE.automation.base * 100) + "% a +" +
+          Math.round(BALANCE.automation.withBench * 100) + "% sulla linea scelta."
+        : gearDef(assetId).needExpand ? "Richiede la stanza ampliata." : undefined,
     };
   }
   if (kind === "upgrade" && assetId && level && level > 1) {
@@ -68,4 +72,18 @@ export function technologyOffer(game: Game, item: TechnologyUnlock): TechnologyO
     };
   }
   return { cost, location, priceLabel: "Acquisto", benefit: item.name };
+}
+
+/** Minimum fit-out at the reference size. Staff can be reassigned and the
+ * optional bench is a separate purchase. Neither is charged here. */
+export function automationQuote(game: Game) {
+  const room = roomDef("automation");
+  const console = gearDef("console-automatica");
+  const signal = gearDef("ripetitore-linea");
+  return {
+    cost: room.shell + console.cost + signal.cost,
+    upkeep: room.upkeep + console.upkeep + signal.upkeep,
+    kw: automationStatus(game).kw,
+    bonus: BALANCE.automation.base,
+  };
 }
