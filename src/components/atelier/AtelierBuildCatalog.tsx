@@ -157,6 +157,9 @@ export function AtelierBuildCatalog({game,onSite,onExit,entries,suggested,initia
      {!compact&&<small data-testid="build-editability-note" className="text-xs font-medium text-[#e4f6f4] block px-1">{game.layoutVersion===2&&(entry.def.type==="pilot"||entry.def.type==="qc")?"Dimensioni e perimetro modificabili anche dopo la costruzione.":quote.flexible&&entry.def.expand?"Ridimensionabile ora; dopo la costruzione ampliabile di 1 fascia dalla scheda stanza.":quote.flexible?"Scegli ora le dimensioni: dopo la costruzione potrai spostarla o cambiare ingresso, non ridimensionarla.":entry.def.expand?"Misura fissa in costruzione; ampliabile di 1 fascia dalla scheda stanza.":"Misura fissa: dopo la costruzione potrai spostarla o cambiare ingresso, non ridimensionarla."}</small>}
      <div role="status" data-testid="build-connection" data-state={block?"blocked":quote.connected?"ready":"warning"}>{block||(quote.connected?"Collegata al corridoio":"Senza accesso · Servirà un corridoio")}</div>
     </div>
+    {entry.def.type==="plant"&&<small data-testid="plant-build-cost" className="block text-xs text-white font-bold px-1">
+     Con reattore {euro(quote.cost+gearDef("reattore-gmp").cost)} · {euro(quote.upkeep+gearDef("reattore-gmp").upkeep)}/sett. anche senza ordini. Servono anche operatore e spogliatoio.
+    </small>}
     {entry.def.type==="automation"&&<small data-testid="automation-build-cost" className="block text-xs text-white font-bold px-1">
      Con console e ripetitore {euro(quote.cost+automationQuote(game).cost-entry.def.shell)} · {euro(quote.upkeep+automationQuote(game).upkeep-entry.def.upkeep)}/sett. più un operatore · {automationQuote(game).kw} kW
     </small>}

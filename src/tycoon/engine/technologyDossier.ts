@@ -14,6 +14,7 @@ const DECOR_ZONE_LABEL: Record<DecorZone, string> = {
  hr: "Ufficio personale",
  cafe: "Caffetteria",
  pilot: "Locale pilota",
+ plant: "Impianto GMP",
  classroom: "Aula di formazione",
  energycenter: "Centro gestione energetica",
  automation: "Centro di automazione",

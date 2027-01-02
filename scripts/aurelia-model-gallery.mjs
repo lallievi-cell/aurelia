@@ -23,8 +23,8 @@ try{
  }
  await page.goto("http://127.0.0.1:8081/?family=production",{waitUntil:"domcontentloaded"});
  await page.locator('body[data-ready="true"]').waitFor({timeout:60000});
- assert.equal(await page.locator(".asset canvas").count(),9);
- for(const id of ["tabellone-turni","carrello-modulare","reattore-gmp","bioreattore","isolatore","filtro","cip","riempimento","fill-sterile"])assert.equal(await page.locator('[data-asset="'+id+'"] canvas').count(),1);
+ assert.equal(await page.locator(".asset canvas").count(),10);
+ for(const id of ["tabellone-turni","carrello-modulare","selettore-linea","reattore-gmp","bioreattore","isolatore","filtro","cip","riempimento","fill-sterile"])assert.equal(await page.locator('[data-asset="'+id+'"] canvas').count(),1);
  for(const [label,action] of [["idle",null],["working","Al lavoro"],["offline","Non operativo"],["reverse","Ruota vista"]]){
    if(action)await page.getByRole("button",{name:action,exact:true}).click();
    await page.waitForTimeout(500);

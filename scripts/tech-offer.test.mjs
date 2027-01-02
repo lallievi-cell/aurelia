@@ -135,3 +135,49 @@ test("M5b.2b · il preventivo distingue ricerca, attrezzatura minima e opzioni d
   assert.equal(automationQuote({ ...game, tech:["automazione"], mastered:["automazione"] }).kw, 1);
   assert.deepEqual(game, initial);
 });
+
+test("M5b.2c · Linee flessibili distingue l’impianto mancante e non riaddebita la ricerca", () => {
+  const { flexibleLineQuote } = load("src/tycoon/engine/technologyOffer.ts");
+  const { technologyArea } = load("src/tycoon/engine/technologyAreas.ts");
+  const { technologyRoute } = load("src/tycoon/engine/technologyRoute.ts");
+  const { projectWork } = load("src/tycoon/engine/adoption.ts");
+  const { BALANCE } = load("src/tycoon/balance.ts");
+  const game = m.newGame("Aurelia", "sintesi", 2, "standard", 634);
+  const original = structuredClone(game);
+  const dossier = technologyDossier(game, "flessibili");
+  assert.equal(technologyArea.flessibili, "Produzione");
+  assert.equal(dossier.tech.branch, "impianto");
+  assert.equal(dossier.tech.era, "late");
+  assert.deepEqual(dossier.tech.need, ["turni", "scaleup", "classeC"]);
+  assert.equal(projectWork(game, "flessibili"), BALANCE.adoption.major);
+  const route = technologyRoute(game, "flessibili");
+  for (const id of ["reattore50", "turni", "scaleup", "classeC", "flessibili"])
+    assert.equal(route.steps.filter(t => t.id === id).length, 1);
+  const selector = offer(game, "flessibili", "gear-selettore-linea");
+  const sign = offer(game, "flessibili", "decor-portaordini");
+  assert.equal(selector.location, "Impianto GMP");
+  assert.equal(sign.location, selector.location);
+  assert.equal(sign.priceLabel, "A parete");
+  const empty = flexibleLineQuote(game);
+  assert.equal(empty.researchDue, dossier.cash);
+  assert.equal(empty.total, dossier.cash + selector.cost + offer(game, "classeC", "room-plant").cost);
+  assert.equal(empty.downtime, BALANCE.production.manualSwitchShare);
+  const plant = { id: "a", type: "plant", slots: [{ item: null }] };
+  const built = { ...game, rooms: [...game.rooms, plant] };
+  assert.equal(flexibleLineQuote(built).total, dossier.cash + selector.cost);
+  const pending = { ...built, adoption: { queue: [{ id: "flessibili" }] } };
+  assert.equal(flexibleLineQuote(pending).total, selector.cost);
+  const owned = { ...built, tech: ["flessibili"] };
+  assert.equal(flexibleLineQuote(owned).total, selector.cost);
+  const equipped = { ...plant, slots: [{ item: { defId: "selettore-linea", level: 1 } }] };
+  const first = { ...owned, rooms: [equipped], mastered: ["flessibili"] };
+  assert.equal(flexibleLineQuote(first).total, 0);
+  assert.equal(flexibleLineQuote(first).downtime, BALANCE.production.masteredSelectorShare);
+  const second = flexibleLineQuote({ ...first, rooms: [equipped, { ...plant, id: "b" }] });
+  assert.equal(second.total, selector.cost);
+  assert.deepEqual(second.plants, [
+    { id: "a", name: "Impianto GMP 1", installed: true },
+    { id: "b", name: "Impianto GMP 2", installed: false },
+  ]);
+  assert.deepEqual(game, original);
+});

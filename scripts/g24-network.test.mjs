@@ -10,6 +10,7 @@ import { EQUIPMENT_FOOTPRINTS } from "../src/tycoon/engine/equipmentFootprints.g
 import { EQUIPMENT_WORLD_SCALE } from "../src/tycoon/engine/interiorGeometry.ts";
 
 for (const [id, name, triangles, cycle, hold, fraction] of [
+  ["selettore-linea", "order-shuttle", 3952, 3.4, 1.7, 1],
   ["console-automatica", "network-slider", 4000, 3.8, 1.9, 1],
   ["ripetitore-linea", "relay-lift", 4176, 2.7, 1.35, 1],
   ["banco-supervisione", "plotter-carriage", 3260, 4.6, 2.3, 1],
@@ -66,6 +67,7 @@ camera.position.copy(cameraOffset(Math.PI / 4));
 camera.lookAt(0, 0, 0);
 camera.updateMatrixWorld();
 for (const [kind, roomType, key, samples, minWidth, minHeight] of [
+  ["orderBoard", "plant", "lineSelector", [0, 1, 2], 2.1, 1.5],
   ["signalMap", "automation", "automationSignal", [0, 1, 2], 1.3, 1.5],
   ["networkMap", "energycenter", "networkKw", [0, 3, 5, 9], .80, 2],
   ["serviceKeys", "workshop", "serviceStops", [0, 1, 2], 2.7, 2.5],

@@ -99,6 +99,7 @@ export const PRODUCTION_ASSETS={
  saggi:{room:"preclinical",name:"Piattaforma saggi",maxLevel:3},
  scaffale:{room:"warehouse",name:"Scaffale",maxLevel:3},
  freezer:{room:"cold",name:"Freezer",maxLevel:3},
+ "selettore-linea":{room:"plant",name:"Selettore di linea",maxLevel:1},
  "console-automatica":{room:"automation",name:"Console automatica",maxLevel:1},
  "ripetitore-linea":{room:"automation",name:"Ripetitore di linea",maxLevel:1},
  "banco-supervisione":{room:"automation",name:"Banco supervisione",maxLevel:1},
@@ -452,7 +453,7 @@ class ProductionKit{
   this.root.userData.assetId=id;
   // Upright signs receive less overhead light than the sloping consoles.
   const room=PRODUCTION_ASSETS[id].room;
-  const upright=room==="hq"||room==="pilot"||room==="qc"||room==="cafe"||room==="arcade"||room==="wellness"||room==="lounge"||room==="classroom"||room==="canteen"||room==="regulatory"||room==="hr"||room==="meeting"||room==="automation"||room==="energycenter"||room==="power"||room==="water"||room==="workshop"||room==="phase1"||room==="phase23"||room==="proto"||room==="devstudio"||room==="preclinical"||room==="pack"||room==="stability"||room==="gown"||room==="sterile"||room==="warehouse"||room==="shipping"||room==="quarantine"||id==="archivio-ricerca"||id==="riempimento"||id==="hvac"||id==="ipc";
+  const upright=id==="selettore-linea"||room==="hq"||room==="pilot"||room==="qc"||room==="cafe"||room==="arcade"||room==="wellness"||room==="lounge"||room==="classroom"||room==="canteen"||room==="regulatory"||room==="hr"||room==="meeting"||room==="automation"||room==="energycenter"||room==="power"||room==="water"||room==="workshop"||room==="phase1"||room==="phase23"||room==="proto"||room==="devstudio"||room==="preclinical"||room==="pack"||room==="stability"||room==="gown"||room==="sterile"||room==="warehouse"||room==="shipping"||room==="quarantine"||id==="archivio-ricerca"||id==="riempimento"||id==="hvac"||id==="ipc";
   const pose=(activity:AssetActivity,t:number)=>{
    if(this.disposed)return;
    this.motion?.(activity,Number.isFinite(t)?t:0);
@@ -765,6 +766,7 @@ export function createProductionAsset(id:ProductionAssetId,level=1,matKey?:MatKe
  case "unitdose":unitDose(k);break;
  case "imp":impStore(k);break;
  case "tmf":tmfArchive(k);break;
+ case "selettore-linea":
  case "console-automatica":
  case "ripetitore-linea":
  case "banco-supervisione":automationInstrument(k,id);break;

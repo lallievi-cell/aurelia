@@ -15,6 +15,8 @@ import "./eco1c.test.mjs";
 import "./m5b2a.test.mjs";
 import "./m5b2a-limiti.test.mjs";
 import "./m5b2b.test.mjs";
+import "./m5b2c-candidati.test.mjs";
+import "./m5b2c.test.mjs";
 import "./ux8-research.test.mjs";
 import "./ux8-reserve.test.mjs";
 import "./ux81-save.test.mjs";
@@ -622,8 +624,8 @@ test("M1.2 new quotes distinguish routine, urgent and specialist terms and prese
 const catalog=load("src/tycoon/engine/catalog.ts");
 test("C1.1 all existing catalog definitions pass reference and graph validation",()=>{
   assert.equal(model.ROOMS.length,32);
-  assert.equal(model.GEAR.length,105);
-  assert.equal(model.TECH.length,52);
+  assert.equal(model.GEAR.length,106);
+  assert.equal(model.TECH.length,53);
   assert.deepEqual(catalog.catalogErrors(),[]);
   const broken=structuredClone(model.TECH);
   broken[0].need=[broken[0].id];

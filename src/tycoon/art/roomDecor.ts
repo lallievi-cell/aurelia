@@ -1,4 +1,4 @@
-import { signalMap } from "./automation.generated.ts";
+import { orderBoard, signalMap } from "./automation.generated.ts";
 import { networkMap, serviceKeys } from "./campusNetwork.generated.ts";
 import { cards, windows } from "./depot.generated.ts";
 import { floorInlays } from "./floorInlays.generated.ts";
@@ -55,7 +55,7 @@ const CLEANROOM_TYPES = new Set([
   "pilot", "plant", "sterile", "qc", "discovery", "stability", "preclinical", "gown",
 ]);
 
-const wallParts={...wallInlays,...hospitalityInlays,...operationsInlays,signalMap,networkMap,serviceKeys,cards,windows};
+const wallParts={...wallInlays,...hospitalityInlays,...operationsInlays,orderBoard,signalMap,networkMap,serviceKeys,cards,windows};
 
 // Keep the inlay in its local group for selection, wall cutaway and move ghosts.
 function addInlay(group: THREE.Group, kind: string, bank: Record<string, PaintedMesh>) {
@@ -1060,6 +1060,17 @@ function wallModelFactory(o: RoomDecorOptions) {
         break;
       }
 
+      case "orderBoard": {
+        // One raised tab for a pending switch, both while the shuttle runs.
+        const phase = o.lineSelector ?? 0;
+        g.userData.signal = phase;
+        for (const i of [0, 1]) {
+          const live = phase > i;
+          box(.103, live ? .061 : .021, live ? .047 : .017,
+            i ? .098 : -.098, -.107, .097, live ? M.ledMint : M.slate);
+        }
+        break;
+      }
       case "signalMap": {
         const target = o.automationSignal === 2 ? 2 : o.automationSignal === 1 ? 1 : 0;
         g.userData.signal = target;

@@ -45,6 +45,8 @@ function simulate([seed, focus, difficulty], route, limited = false) {
   const policy = routes[route] ?? alternatives[route];
   const { game, errors } = setupPilot(m.newGame("Aurelia 42", focus, 2, difficulty, seed));
   assert.deepEqual(errors, []);
+  // Retain the spontaneous applicant calendar of the original P3 study.
+  delete game.candidateRotation;
   let g = game,
     first;
   const room = (type) => g.rooms.find((r) => r.type === type);

@@ -1,4 +1,4 @@
-import {lineSwitchSource,contractForecast,latePenaltyFor,renewalQuote,deskLines,orderedQueue,previewLineTurn,materialReadiness,productionQueuePlan,releaseReady,reservedRenewal,type Game,type Job} from "@/tycoon/model";
+import {selectorStatus,lineSwitchSource,contractForecast,latePenaltyFor,renewalQuote,deskLines,orderedQueue,previewLineTurn,materialReadiness,productionQueuePlan,releaseReady,reservedRenewal,type Game,type Job} from "@/tycoon/model";
 
 export function dispatchDesk(game:Game,turn=previewLineTurn(game)){
  const queue=orderedQueue(game);
@@ -20,6 +20,7 @@ export function dispatchDesk(game:Game,turn=previewLineTurn(game)){
    return {...(compatible[0]?.option??line),tiers:compatible.map(x=>x.tier),running,next,planned,
      load:qc&&load!==undefined&&Number.isFinite(load)?load:null};
  });
+ const selected=game.rooms.filter(r=>r.linePolicy).map(r=>selectorStatus(game,r.id)?.choice);
  const cards=queue.map(job=>{
    const assigned=starts.get(job.id);
    const source=lineSwitchSource(game,job.id);
@@ -29,8 +30,9 @@ export function dispatchDesk(game:Game,turn=previewLineTurn(game)){
    const ahead=!assigned&&line?.operational?(line.running??line.next):undefined;
    const material=turn.materials.get(job.id)??materialReadiness(game,job);
    const working=turn.working.has(job.id);
-   const priority=source?"Cambio programmato":reservedRenewal(job)?"Linea riservata al rinnovo":job.prefer?"Solo questa linea":"Scelta automatica";
-   const reason=source?"Dopo il lotto di "+source.client:assigned?(!material.ready?material.detail:working?"Parte questa settimana":"Linea assegnata, lavoro in attesa"):
+   const pick=selected.find(c=>c?.target.id===job.id);
+   const priority=pick?"Selettore di linea":source?"Cambio programmato":reservedRenewal(job)?"Linea riservata al rinnovo":job.prefer?"Solo questa linea":"Scelta automatica";
+   const reason=pick?"Dopo il lotto di "+pick.current.client:source?"Dopo il lotto di "+source.client:assigned?(!material.ready?material.detail:working?"Parte questa settimana":"Linea assegnata, lavoro in attesa"):
      !line?job.prefer?"La linea scelta non è adatta. Cambia linea.":"Prepara una linea adatta a questo ordine.":!line.operational?line.why:
      ahead?precedence(ahead,job):"Attende una linea libera";
    return {job,priority,assigned,line,reason,ahead,material,working};

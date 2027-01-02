@@ -17,7 +17,7 @@ const other = new Set(["seat","counter","passive","lesson"]);
 
 test("G2.5 · every model has a single documented family, never an implicit work assignment",async ()=>{
   const doc = await readFile(new URL("../docs/implementation/G2.5-famiglie.md",import.meta.url),"utf8");
-  assert.equal(models.length,105);
+  assert.equal(models.length,106);
   assert.deepEqual(groups.flatMap(([,ids])=>ids).sort(),models.slice().sort());
   assert.equal(families.length,13);
   for(const [family,ids] of groups){

@@ -870,6 +870,14 @@ export const EQUIPMENT_FOOTPRINTS = {
       "rotors": 0
     }
   ],
+  "selettore-linea": [
+    {
+      "width": 1.41,
+      "depth": 0.99,
+      "height": 1.54,
+      "rotors": 0
+    }
+  ],
   "serial": [
     {
       "width": 1.41,

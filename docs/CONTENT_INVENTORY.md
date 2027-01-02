@@ -1,5 +1,9 @@
 # Content inventory — source audit, 2026-12-15
 
+## M5b.2c · Linee flessibili
+
+[53 tecnologie, 32 stanze, 106 attrezzature e 58 arredi](implementation/M5b.2c.md). 65 collegamenti diretti, 12 progetti avanzati. Tecnologia `flessibili`, strumento `selettore-linea` e arredo `portaordini` in `plant`. Stato facoltativo di impianto `linePolicy`, cambio `delegatedSetup`, uso `autoSwitched` e calendario `candidateRotation`. I vecchi salvataggi conservano la sequenza precedente.
+
 ## M5b.2b · Centro di automazione
 
 [52 tecnologie, 32 stanze, 105 strumenti e 57 arredi](implementation/M5b.2b.md). Tecnologia `automazione`, stanza `automation`, strumenti `console-automatica`, `ripetitore-linea` e `banco-supervisione`. Arredo a parete `mappa-segnali`. Conservare `Room.automationTarget`, `Game.supervised` e `ProductionReport.supervision` come campi facoltativi. L’attività e la potenza si ricavano dal campus. Il segnale usa il lavoro effettivo del turno. [Modelli](implementation/m5b2b/strumenti.webp).

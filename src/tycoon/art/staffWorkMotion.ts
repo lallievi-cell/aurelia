@@ -18,7 +18,7 @@ export const STATION_FAMILIES = {
   storage: ["armadietti", "scaffale", "gabbia", "freezer", "archivio-stab", "armadio-campioni",
     "archivio-ricerca", "freezer-campioni", "imp", "armadio-ricambi"],
   transfer: ["carrello-compatto", "carrello-modulare", "transpallet", "baia", "carrello-diagnostico"],
-  monitor: ["ripetitore-linea", "badge", "allarme", "gdp", "quadro-consumi", "accumulatore", "trasformatore", "generatore", "hvac", "hvacb"],
+  monitor: ["selettore-linea", "ripetitore-linea", "badge", "allarme", "gdp", "quadro-consumi", "accumulatore", "trasformatore", "generatore", "hvac", "hvacb"],
   lesson: ["postazione-tutor", "banco-coppie"],
   seat: ["tavolo-mensa", "angolo-lettura", "poltrona", "divano", "tavolo-gioco", "postazione-recupero"],
   counter: ["espresso", "banco-rapido", "cabinato"],

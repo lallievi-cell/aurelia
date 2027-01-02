@@ -15,15 +15,14 @@ const { technologyOffer } = load("src/tycoon/engine/technologyOffer.ts");
 const { technologyCelebration } = load("src/tycoon/engine/technologyCelebration.ts");
 const { frameSample } = load("src/tycoon/art/campusMeter.ts");
 
-// Extend the real 52-tech catalogue with the 23 remaining campaign nodes
+// Extend the real 53-tech catalogue with the 22 remaining campaign nodes
 // from docs/CAMPAGNA_75.md and docs/PIANO_INTEGRAZIONE_V31.md.
 const CAMPAIGN_EXTENSIONS = [
-  { id: "p4_flex", branch: "impianto", era: 2, need: ["turni", "scaleup", "classeC"], area: "Produzione" },
-  { id: "p5_spec", branch: "impianto", era: 3, need: ["asettico", "p4_flex"], area: "Produzione" },
+  { id: "p5_spec", branch: "impianto", era: 3, need: ["flessibili", "q3_verif"], area: "Produzione" },
   { id: "p6_orch", branch: "impianto", era: 3, need: ["automazione", "rete-campus"], area: "Produzione" },
   { id: "p7_zero", branch: "impianto", era: 3, need: ["p5_spec", "p6_orch"], area: "Produzione" },
   { id: "q3_verif", branch: "qualita", era: 2, need: ["rapida", "affidabilita"], area: "Qualità" },
-  { id: "q5_audit", branch: "qualita", era: 3, need: ["q3_verif", "p4_flex"], area: "Qualità" },
+  { id: "q5_audit", branch: "qualita", era: 3, need: ["q3_verif", "l3_dep"], area: "Qualità" },
   { id: "q6_cert", branch: "qualita", era: 3, need: ["q5_audit"], area: "Qualità" },
   { id: "l3_dep", branch: "casa", era: 2, need: ["movimentazione", "ricevimento"], area: "Logistica" },
   { id: "l4_cross", branch: "casa", era: 2, need: ["l3_dep", "freddo"], area: "Logistica" },
@@ -97,7 +96,7 @@ test("TECH.8 · cached default technologyGraph returns identical object", () => 
   const second = technologyGraph();
   assert.equal(first, second);
   assert.equal(first.nodes.length, TECH.length);
-  assert.equal(first.edges.length, 62);
+  assert.equal(first.edges.length, 65);
 });
 
 for (const [label, compact, landscape] of [

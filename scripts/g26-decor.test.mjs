@@ -5,13 +5,13 @@ import { DECOR_CATALOG, decorZoneBlock } from "../src/tycoon/engine/roomComfort.
 import { attachWallDecor, createRoomDecor, decorFloorKind, decorWallKind } from "../src/tycoon/art/roomDecor.ts";
 import { moulding } from "../src/tycoon/art/decorFinish.ts";
 
-const rooms = ["hq", "pilot", "qc", "discovery", "warehouse", "automation", "energycenter", "power", "workshop",
+const rooms = ["hq", "pilot", "plant", "qc", "discovery", "warehouse", "automation", "energycenter", "power", "workshop",
   "classroom", "hr", "meeting", "cafe", "arcade", "wellness", "lounge", "proto", "devstudio"];
 
 function mount(item) {
   const roomType = rooms.find(room => !decorZoneBlock(room, item));
   const options = { roomType, width: 7.2, depth: 7.2, height: 2, windows: false, occupied: [],
-    networkKw: 5, serviceStops: 2, extraDecor: [item.id] };
+    lineSelector: 2, networkKw: 5, serviceStops: 2, extraDecor: [item.id] };
   const owned = group => group.userData.ownedIndex === 0;
   if (item.placement === "floor") return createRoomDecor(options).floorProps.find(owned);
   const shell = new Group();
@@ -26,8 +26,8 @@ function mount(item) {
   return shell.getObjectsByProperty("type", "Group").find(owned);
 }
 
-test("G2.6 · all 57 mounted reliefs carry local satin coordinates while LEDs keep the stock shader", () => {
-  assert.equal(DECOR_CATALOG.length, 57);
+test("G2.6 · all 58 mounted reliefs carry local satin coordinates while LEDs keep the stock shader", () => {
+  assert.equal(DECOR_CATALOG.length, 58);
   let emitted = 0, frames = 0;
   for (const item of DECOR_CATALOG) {
     const model = mount(item);

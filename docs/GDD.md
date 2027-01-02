@@ -74,7 +74,13 @@ In **Contratti → Linee** puoi far passare un altro cliente alla consegna del l
 - Il nuovo ordine usa per il cambio il 25% del primo turno di lavoro disponibile. La scelta non accantona materiali. Due linee possono contendersi le stesse scorte. Chi deve attendere conserva il cambio e paga il tempo una volta sola quando riparte.
 - Il primo cliente mantiene lotti consegnati, incassi, termine e preferenza di linea. Torna nella coda normale, quindi un terzo ordine può precederlo. Le date sono stime che tengono conto di questa coda. Uno scarto, un guasto o una nuova firma possono cambiarle.
 
-[Regole, partita di esempio e misure del cambio manuale](implementation/M5b.2a.md). P4 aggiungerà una politica persistente.
+[Regole, partita di esempio e misure del cambio manuale](implementation/M5b.2a.md). La precedenza esplicita resta prioritaria anche con P4.
+
+## M5b.2c · Quale ordine può aspettare?
+
+Su ogni Impianto GMP dotato di Selettore scegli Manuale, Scadenze o Solo urgenze. Prima di attivarlo vedi la data che guadagni e quando finirà il cliente interrotto. Una linea libera prende il lavoro prima che ne sia interrotta un’altra. Il cambio si esegue solo dopo una vera consegna. Incide sul turno successivo e può lasciare un cliente comunque in ritardo. Se manca corrente la produzione ha la precedenza. [Prezzi, limiti e prove](implementation/M5b.2c.md).
+
+In Staff, scegliendo un ruolo senza candidati vedi la settimana prevista a ruoli invariati. Da S50 le nuove campagne con mercato variano i ruoli in base alle ultime uscite. Ogni cinque settimane arriva una candidatura. Un evento può anticipare la soluzione. Colloqui a pagamento e calendario restano indipendenti. [Quando conviene investire nell’Ufficio](implementation/m5b2c/assunzioni.md).
 
 ## M5b.2b · A quale cliente dedico un operatore?
 
