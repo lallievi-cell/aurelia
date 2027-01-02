@@ -1,5 +1,5 @@
 import { campusNavigation, doorRoute, type Cell } from "@/tycoon/engine/navigation";
-import { researchArrival, automationStatus, networkStatus, wellnessService, meetingService, prototypeService, devStudioService, serviceBlock, lessonDesk, classroomService, gearOn, gearOperational, qcRack, productionStatus, qcRoomCapacity, roomOnline, researchPlan, staffIn, labPace, type Game, type Room, type Staff } from "@/tycoon/model";
+import { verificationStatus, researchArrival, automationStatus, networkStatus, wellnessService, meetingService, prototypeService, devStudioService, serviceBlock, lessonDesk, classroomService, gearOn, gearOperational, qcRack, productionStatus, qcRoomCapacity, roomOnline, researchPlan, staffIn, labPace, type Game, type Room, type Staff } from "@/tycoon/model";
 import { welfareCapacity, type LoungeVisit } from "@/tycoon/engine/staffNeeds";
 import { roomIssue } from "@/tycoon/engine/guidance";
 export type Activity = {kind:"idle"|"making"|"checking"|"waiting"|"blocked";label:string;machineIds:string[];crewWorking:boolean};
@@ -144,6 +144,13 @@ export function roomActivity(g:Game,room:Room):Activity|null{
     const active=room.type==="hr"?room.vacancy||room.interviewWeek===g.week:Object.entries(g.productionReport?.staffLoungeVisits??{}).some(([id,v])=>presentVisit(g,room,id,v));
     return active?{kind:"making",label:room.type==="hr"?"Colloqui":"Espresso",machineIds:room.type==="hr"?["colloqui","candidature"]:["espresso","banco-rapido"],crewWorking:true}:idle;
   }
+  if(room.type==="verification"){
+    const state=verificationStatus(g);
+    if(!state.active)return {...idle,kind:state.enabled?"blocked":"idle",label:state.block!};
+    const worked=state.used>0&&g.productionReport?.work?.some(w=>w.roomId===room.id&&w.staffId===state.analyst?.id&&w.stationIndex===state.station&&w.phase==="rilascio");
+    if(worked)return {kind:"checking",label:"Verifica specialistica",machineIds:["stazione-specialistica",...(state.desk?["banco-esiti"]:[])],crewWorking:true};
+    return state.waiting.length?{...idle,kind:"waiting",label:"Verifica in attesa"}:idle;
+  }
   if(room.type==="automation"){
     const state=automationStatus(g);
     if(!state.active)return {...idle,kind:room.automationTarget?"blocked":"idle",label:state.status};
@@ -202,7 +209,7 @@ export function roomActivity(g:Game,room:Room):Activity|null{
       const label=selfCheck&&!worked?"Autoverifica QC":staged?"Campione pronto":rapidOnly?"Corsia rapida":"Controlli in corso";
       if(machineIds.length)return {kind:"checking",label,machineIds,crewWorking:true};
     }
-    const waiting=g.jobs.some(j=>j.status==="active"&&j.step==="rilascio");
+    const waiting=g.jobs.some(j=>j.status==="active"&&j.step==="rilascio"&&productionStatus(g,j).roomId===room.id);
     return waiting?{...idle,kind:"waiting",label:"Lotti in attesa"}:idle;
   }
   const job=g.jobs.find(j=>j.status==="active"&&j.roomId===room.id);

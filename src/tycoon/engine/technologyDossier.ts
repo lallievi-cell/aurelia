@@ -6,6 +6,7 @@ const DECOR_ZONE_LABEL: Record<DecorZone, string> = {
  office: "Uffici e aree comuni",
  utility: "Locali tecnici (Centralina, Centro gestione energetica, Centro di automazione, Officina, Acque)",
  qc: "Laboratorio QC",
+ verification: "Sala verifiche",
  wellness: "Centro benessere",
  arcade: "Sala giochi",
  warehouse: "Magazzino",

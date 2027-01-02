@@ -40,9 +40,11 @@
 
 **[WORLD.3b · Chi è rimasto senza prodotto?](implementation/WORLD.3b.md)** · Apri la riga della settimana in Bilancio → Mercato. Nella partita 42 la stessa scorta iniziale porta a [una vendita su tre](implementation/world3b/perdita.webp), [tre con il terzista](implementation/world3b/terzista.webp) oppure [tre da magazzino](implementation/world3b/recupero.webp). La clientela si divide tra prodotti nelle nuove campagne con mercato. [Quando si ripaga un secondo lancio](implementation/world3b/campus.md).
 
-**Prossimo passaggio · M5b.3, Q3.** Separare la coda dei controlli ordinari da quelli che richiedono una postazione specialistica. Verificare il collo di bottiglia con due linee e un solo analista. Segue R7 con WORLD.3c, confronto tra previsioni e richieste osservate.
+**[M5b.3a · Sala verifiche](implementation/M5b.3a.md)** · In Contratti → Linee, confronta i controlli della prossima settimana con e senza delega. Nel mercato 42 a S89, Pietro segue Siena Labs e il Laboratorio QC consegna per Monteluce. Con il solo laboratorio, Siena resta al 92%. [Cinque investimenti alternativi](implementation/m5b3a/economia.md).
 
-**Catalogo con P4** · [53 tecnologie, 32 stanze, 106 attrezzature](CONTENT_INVENTORY.md), tre scenari da tre stelle e Sandbox. Per la campagna a 75 nodi e 38 stanze rimangono 22 tecnologie e 6 stanze.
+**Prossimo passaggio · M5b.3b con WORLD.3c.** [R7 · Scenari di mercato](CAMPAGNA_75.md#scenari-r7). Uno scienziato dedica una settimana alla previsione nello Studio. Confrontare le ipotesi registrate con tutte le richieste ricevute, incluse quelle perse. Verificare a parte quanto siano impegnative le scadenze quando si gestiscono due linee.
+
+**Catalogo con Q3** · [54 tecnologie, 33 stanze, 108 attrezzature e 59 arredi](CONTENT_INVENTORY.md), tre scenari da tre stelle e Sandbox. Per la campagna a 75 nodi e 38 stanze rimangono 21 tecnologie e 5 stanze.
 
 ### Grafica e albero tecnologico
 

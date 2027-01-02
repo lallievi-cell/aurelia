@@ -4,11 +4,11 @@ import {
   Armchair, ArrowUpCircle, Building2, ChevronDown, ChevronLeft, ChevronRight,
   Coins, FlaskConical, Images, LandPlot, MapPin, Maximize2, Settings2, X,
 } from "lucide-react";
-import { automationStatus, campusDimensions, campusParcels, ERA_LABEL, euro, gearDef, roomBuildGate, roomDef, type Game } from "@/tycoon/model";
+import { automationStatus, verificationStatus, campusDimensions, campusParcels, ERA_LABEL, euro, gearDef, roomBuildGate, roomDef, type Game } from "@/tycoon/model";
 import type { technologyDossier, TechnologyUnlock } from "@/tycoon/engine/technologyDossier";
 import { technologyArea } from "@/tycoon/engine/technologyAreas";
 import { loungeBuildCell } from "@/tycoon/engine/guidance";
-import { automationQuote, flexibleLineQuote, technologyOffer, type TechnologyOffer } from "@/tycoon/engine/technologyOffer";
+import { automationQuote, verificationQuote, flexibleLineQuote, technologyOffer, type TechnologyOffer } from "@/tycoon/engine/technologyOffer";
 import { technologySamples } from "@/tycoon/art/technologyPortraits";
 import { AtelierIcon } from "./Atelier";
 import { DecorPortrait } from "./DecorPortrait";
@@ -27,30 +27,41 @@ const sections = [
   { id: "decor", name: "Ambiente e decoro", label: "Arredo", icon: Armchair },
 ] as const;
 
+type InvestmentRoom = "automation" | "verification";
 type RoomNavigation = {
   game: Game;
-  onBuildSite: (site: { c: number; r: number }) => void;
+  onBuildSite: (site: { c: number; r: number }, room: InvestmentRoom) => void;
   onRoom: (id: string) => void;
 };
 
-function AutomationInvestment({ game, owned, researchDue, onBuildSite, onRoom }: RoomNavigation & { owned: boolean; researchDue: number }) {
-  const center = game.rooms.find(room => room.type === "automation");
-  const quote = automationQuote(game);
-  const gate = owned && !center ? roomBuildGate(game, "automation") : null;
-  const site = owned && !center && !gate ? loungeBuildCell(game, "automation") : null;
+function RoomInvestment({ game, type, owned, researchDue, onBuildSite, onRoom }: RoomNavigation & {
+  type: InvestmentRoom; owned: boolean; researchDue: number;
+}) {
+  const room = game.rooms.find(r => r.type === type);
+  const def = roomDef(type);
+  const quote = type === "automation" ? automationQuote(game) : verificationQuote(game);
+  const gate = owned && !room ? roomBuildGate(game, type) : null;
+  const site = owned && !room && !gate ? loungeBuildCell(game, type) : null;
+  const summary = "bonus" in quote
+    ? room ? automationStatus(game).status : "Produzione +" + Math.round(100 * quote.bonus) + "% su una linea"
+    : room ? verificationStatus(game).block ?? "Sala pronta per le verifiche"
+    : "Velocità del controllo finale +" + Math.round(100 * (quote.speed - 1)) + "% · +" +
+      Math.round(100 * (quote.withDesk - 1)) + "% con Banco esiti";
+  const fit = type === "automation" ? "console e ripetitore" : "stazione inclusa";
   return (
-    <div className="tech-automation" data-testid="tech-automation">
-      <strong>{center ? automationStatus(game).status : "Produzione +" + Math.round(100 * quote.bonus) + "% su una linea"}</strong>
-      {!center && <>
-        <span>Centro 3 × 2, console e ripetitore · {euro(quote.cost)}</span>
+    <div className={"tech-" + type} data-testid={"tech-" + type}>
+      <strong>{summary}</strong>
+      {!room && <>
+        <span>{type === "automation" ? "Centro" : "Sala"} {def.w} × {def.h}, {fit} · {euro(quote.cost)}</span>
         {researchDue > 0 && <span>Con questa ricerca · {euro(quote.cost + researchDue)}</span>}
         <span>{euro(quote.upkeep)}/sett. + stipendio · {quote.kw} kW</span>
+        {type==="verification"&&<span>Ordini specialistici in corso o in coda · {verificationStatus(game).orders.length}</span>}
       </>}
-      {owned && (center || site
-        ? <button type="button" data-testid="tech-automation-open" className="atlas-locate min-h-11"
-            onClick={() => center ? onRoom(center.id) : site && onBuildSite(site)}>
+      {owned && (room || site
+        ? <button type="button" data-testid={"tech-" + type + "-open"} className="atlas-locate min-h-11"
+            onClick={() => room ? onRoom(room.id) : site && onBuildSite(site, type)}>
             <MapPin size={18} aria-hidden="true"/>
-            {center ? "Vai al Centro" : "Scegli dove costruire"}
+            {!room ? "Scegli dove costruire" : type === "automation" ? "Vai al Centro" : "Vai alla Sala verifiche"}
           </button>
         : <span>{gate ?? "Libera spazio vicino a un corridoio."}</span>)}
     </div>
@@ -99,8 +110,9 @@ export function TechnologyHeading({ dossier, state, ...navigation }: RoomNavigat
       <div><Coins aria-hidden="true"/><small>{owned ? "Ricerca acquisita" : state === "planned" ? "Già pagato" : "Costo ricerca"}</small><strong>{euro(cash)}</strong></div>
       <div><FlaskConical aria-hidden="true"/><small>Conoscenza</small><strong>{science}</strong></div>
     </div>
-    {tech.id === "automazione" && navigation.game.layoutVersion === 2 &&
-      <AutomationInvestment {...navigation} owned={owned} researchDue={owned || state === "planned" ? 0 : cash}/>}
+    {(tech.id === "automazione" || tech.id === "specialistiche") && navigation.game.layoutVersion === 2 &&
+      <RoomInvestment {...navigation} type={tech.id === "automazione" ? "automation" : "verification"}
+        owned={owned} researchDue={owned || state === "planned" ? 0 : cash}/>}
     {tech.id === "flessibili" && navigation.game.layoutVersion === 2 &&
       <FlexibleLineInvestment game={navigation.game} onRoom={navigation.onRoom} owned={owned}/>}
   </>;

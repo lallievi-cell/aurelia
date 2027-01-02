@@ -9,7 +9,7 @@ export const STATION_FAMILIES = {
   filling: ["riempimento", "fill-sterile", "blister", "astuccio", "unitdose", "smistatore"],
   weighing: ["bilancia", "portacampioni"],
   analysis: ["hplc", "lcms", "saggi", "climatica", "banco-prove", "analizzatore-rapido", "autoverifica"],
-  bench: ["banco-supervisione", "banco-prototipi", "banco-riparazioni", "banco", "ipc", "sintetizzatore", "toss", "pharmacy", "banco-qualifiche"],
+  bench: ["stazione-specialistica", "banco-esiti", "banco-supervisione", "banco-prototipi", "banco-riparazioni", "banco", "ipc", "sintetizzatore", "toss", "pharmacy", "banco-qualifiche"],
   console: ["console-automatica", "pianificatore", "agenda", "candidature", "serial", "comparatore", "simulatore-mercato",
     "console-rete", "terminale-manutenzioni", "docente", "simulatore", "terminale-accordi",
     "scrivania", "sala", "registro", "dossier", "brevetti-desk", "monitor-1", "monitor-2",

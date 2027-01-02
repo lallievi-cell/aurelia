@@ -5,7 +5,7 @@ import { load } from "./aurelia-test-loader.mjs";
 const { withoutFloating } = load("src/tycoon/floating.ts");
 const url = process.env.AURELIA_TEST_URL || "http://127.0.0.1:8080/aurelia/";
 async function visit(browser, width, height, seed, check, backup, out) {
-  const mobile = width === 390;
+  const mobile = width < 768;
   const page = await browser.newPage({
     viewport: { width, height },
     isMobile: mobile,
@@ -114,7 +114,7 @@ async function visit(browser, width, height, seed, check, backup, out) {
   }
 }
 
-export async function runJourneys(prefix, journeys) {
+export async function runJourneys(prefix, journeys, extraSizes = []) {
   const out = process.argv[2] || "test-results/" + prefix;
   await mkdir(out, { recursive: true });
   const routes = Object.entries(journeys).filter(
@@ -132,6 +132,7 @@ export async function runJourneys(prefix, journeys) {
     process.exit(0);
   }
   const dimensions = [
+    ...extraSizes,
     [390, 844],
     [1280, 800],
   ].filter(([w]) => !process.argv[3] || w === Number(process.argv[3]));

@@ -60,6 +60,7 @@ export const TECHNOLOGY_PORTRAITS:Record<TechId,PortraitSpec>={
  clinica2:{props:[p("monitor-2")],accent:"#999bf1",motif:"Monitoraggio centralizzato"},
  clinica3:{props:[p("biostat")],accent:"#b6b0df",motif:"Biostatistica clinica"},
  affari:{props:[p("dossier")],accent:"#d7bb8a",motif:"Dossier regolatorio"},
+ specialistiche:{props:pair("stazione-specialistica","banco-esiti"),accent:"#67e0c0",motif:"Stazione e banco per le verifiche"},
  stabilita:{props:[p("climatica")],accent:"#b0c5d7",motif:"Camera di stabilità"},
  licenze:{props:pair("brevetti-desk","dossier"),accent:"#e1c18b",motif:"Trasferimento dei diritti e dossier"},
  lancio:{props:[p("serial")],accent:"#d6c6a2",motif:"Serializzazione e distribuzione"},

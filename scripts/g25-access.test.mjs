@@ -59,7 +59,7 @@ test("G2.5 · station access rotates with the controls, including upgrades and s
       }
     }
   }
-  assert.equal(total, 143*4);
+  assert.equal(total, 145*4);
   t.diagnostic(total+" approaches, "+exact+" exact access points across levels and rotations");
 });
 

@@ -877,7 +877,7 @@ test("working station choreography distinguishes equipment and never leaks into 
 import {staffAttire,defaultStaffAttire} from "../src/tycoon/art/staffAttire.ts";
 test("physical room wardrobe preserves identity, gait and role across GMP, lab and common areas",()=>{
  assert.equal(staffAttire("plant"),"gmp");assert.equal(staffAttire("sterile"),"gmp");
- for(const room of ["pilot","qc","discovery","gown"])assert.equal(staffAttire(room),"lab");
+ for(const room of ["pilot","qc","verification","discovery","gown"])assert.equal(staffAttire(room),"lab");
  for(const room of ["canteen","lounge","hq",null,undefined])assert.equal(staffAttire(room),"campus");
  assert.equal(defaultStaffAttire("operator"),"gmp");
  const rigs=["campus","lab","gmp"].map(attire=>createStaffRig("operator","same-worker",attire));

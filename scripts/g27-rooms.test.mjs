@@ -30,7 +30,7 @@ test("G2.7 · both door marks and wall caps show the actual upgrade after a cut,
     const side=SHELL_SIDES[index%4];
     const tiles=index%2?h:w;
     const offset=tiles%2?0:ROOM_TILE_SIZE/2;
-    const maxLevel=type==="automation"||type==="energycenter"?1:3;
+    const maxLevel=type==="verification"||type==="automation"||type==="energycenter"?1:3;
     const finishes=new Set(),counts=new Set();
     for(let level=1;level<=maxLevel;level++){
       const tag=type+" L"+level;

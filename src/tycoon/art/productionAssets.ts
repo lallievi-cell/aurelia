@@ -4,6 +4,7 @@ import { welfareTable, welfareCounter, welfareArmchair, welfareSofa, welfareCoff
 import { certificateDesk, sharedDesk, lectern, chalkboard, simulator } from "./classroomAssets.ts";
 import { interviewDesk, candidateTerminal, negotiationTable, agreementsTerminal } from "./conversationAssets.ts";
 import { dossierArchive, patentDesk } from "./regulatoryAssets.ts";
+import { verificationInstrument, type VerificationGear } from "./verificationAssets.ts";
 import { automationInstrument, type AutomationGear } from "./automationAssets.ts";
 import { campusInstrument, type NetworkEquipment } from "./campusNetwork.ts";
 import { transformer, generator, switchboard, batteryReserve, type ReserveDisplay } from "./powerAssets.ts";
@@ -100,6 +101,8 @@ export const PRODUCTION_ASSETS={
  scaffale:{room:"warehouse",name:"Scaffale",maxLevel:3},
  freezer:{room:"cold",name:"Freezer",maxLevel:3},
  "selettore-linea":{room:"plant",name:"Selettore di linea",maxLevel:1},
+ "stazione-specialistica":{room:"verification",name:"Stazione specialistica",maxLevel:1},
+ "banco-esiti":{room:"verification",name:"Banco esiti",maxLevel:1},
  "console-automatica":{room:"automation",name:"Console automatica",maxLevel:1},
  "ripetitore-linea":{room:"automation",name:"Ripetitore di linea",maxLevel:1},
  "banco-supervisione":{room:"automation",name:"Banco supervisione",maxLevel:1},
@@ -168,7 +171,7 @@ const finishes:Record<Finish,THREE.MeshStandardMaterialParameters>={
 };
 type SocialId="espresso"|"banco-rapido"|"postazione-recupero"|"console-appuntamenti"|"cabinato"|"caffe"|"bancone-mensa"|"banco-qualifiche"|"postazione-tutor"|"banco-coppie"|"docente"|"lavagna-aula"|"simulatore";
 type OfficeId="colloqui"|"candidature"|"tavolo-negoziale"|"terminale-accordi"|"dossier"|"brevetti-desk";
-type UtilityId=AutomationGear|NetworkEquipment|"trasformatore"|"generatore"|"quadro-consumi"|"accumulatore"|"pw"|"wfi"|"banco-riparazioni"|"armadio-ricambi"|"carrello-diagnostico";
+type UtilityId=VerificationGear|AutomationGear|NetworkEquipment|"trasformatore"|"generatore"|"quadro-consumi"|"accumulatore"|"pw"|"wfi"|"banco-riparazioni"|"armadio-ricambi"|"carrello-diagnostico";
 type ClinicalId="monitor-1"|"letti"|"pharmacy"|"monitor-2"|"unitdose"|"biostat"|"pv"|"imp"|"tmf";
 type DesignId="banco-prototipi"|"comparatore"|"banco-prove"|"simulatore-mercato"|"armadio-campioni"|"saggi"|"toss"|"freezer-campioni";
 type PackingId="blister"|"astuccio"|"serial"|"climatica"|"archivio-stab";
@@ -453,7 +456,7 @@ class ProductionKit{
   this.root.userData.assetId=id;
   // Upright signs receive less overhead light than the sloping consoles.
   const room=PRODUCTION_ASSETS[id].room;
-  const upright=id==="selettore-linea"||room==="hq"||room==="pilot"||room==="qc"||room==="cafe"||room==="arcade"||room==="wellness"||room==="lounge"||room==="classroom"||room==="canteen"||room==="regulatory"||room==="hr"||room==="meeting"||room==="automation"||room==="energycenter"||room==="power"||room==="water"||room==="workshop"||room==="phase1"||room==="phase23"||room==="proto"||room==="devstudio"||room==="preclinical"||room==="pack"||room==="stability"||room==="gown"||room==="sterile"||room==="warehouse"||room==="shipping"||room==="quarantine"||id==="archivio-ricerca"||id==="riempimento"||id==="hvac"||id==="ipc";
+  const upright=id==="selettore-linea"||room==="hq"||room==="pilot"||room==="qc"||room==="cafe"||room==="arcade"||room==="wellness"||room==="lounge"||room==="classroom"||room==="canteen"||room==="regulatory"||room==="hr"||room==="meeting"||room==="verification"||room==="automation"||room==="energycenter"||room==="power"||room==="water"||room==="workshop"||room==="phase1"||room==="phase23"||room==="proto"||room==="devstudio"||room==="preclinical"||room==="pack"||room==="stability"||room==="gown"||room==="sterile"||room==="warehouse"||room==="shipping"||room==="quarantine"||id==="archivio-ricerca"||id==="riempimento"||id==="hvac"||id==="ipc";
   const pose=(activity:AssetActivity,t:number)=>{
    if(this.disposed)return;
    this.motion?.(activity,Number.isFinite(t)?t:0);
@@ -766,6 +769,8 @@ export function createProductionAsset(id:ProductionAssetId,level=1,matKey?:MatKe
  case "unitdose":unitDose(k);break;
  case "imp":impStore(k);break;
  case "tmf":tmfArchive(k);break;
+ case "stazione-specialistica":
+ case "banco-esiti":verificationInstrument(k,id);break;
  case "selettore-linea":
  case "console-automatica":
  case "ripetitore-linea":

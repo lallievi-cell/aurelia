@@ -1,4 +1,4 @@
-import {automationQuote} from "@/tycoon/engine/technologyOffer";
+import {automationQuote,verificationQuote} from "@/tycoon/engine/technologyOffer";
 import {FirstRoomQuote} from "./FirstRoomQuote";
 import {ArrowDown,ArrowLeft,ArrowRight,ArrowUp,RotateCw,Undo2,Info,X,Check,Minus,Plus,ChevronDown,ChevronUp} from "lucide-react";
 import "./buildDock.css";
@@ -19,7 +19,7 @@ const families={
  welfare:{label:"Benessere",glyph:"clinical"},
 } as const satisfies Record<string,{label:string;glyph:AtelierGlyph}>;
 type Family=keyof typeof families;
-const roomFamily:Record<RoomType,Family>={wellness:"welfare",arcade:"welfare",hr:"welfare",cafe:"welfare",lounge:"welfare",canteen:"welfare",classroom:"welfare",hq:"infrastructure",meeting:"infrastructure",gown:"infrastructure",warehouse:"logistics",quarantine:"logistics",cold:"logistics",shipping:"logistics",pilot:"production",plant:"production",pack:"production",sterile:"production",qc:"quality",stability:"quality",discovery:"science",proto:"science",devstudio:"science",preclinical:"science",phase1:"clinic",phase23:"clinic",regulatory:"science",workshop:"infrastructure",automation:"production",energycenter:"infrastructure",power:"infrastructure",water:"infrastructure"};
+const roomFamily:Record<RoomType,Family>={wellness:"welfare",arcade:"welfare",hr:"welfare",cafe:"welfare",lounge:"welfare",canteen:"welfare",classroom:"welfare",hq:"infrastructure",meeting:"infrastructure",gown:"infrastructure",warehouse:"logistics",quarantine:"logistics",cold:"logistics",shipping:"logistics",pilot:"production",plant:"production",pack:"production",sterile:"production",qc:"quality",verification:"quality",stability:"quality",discovery:"science",proto:"science",devstudio:"science",preclinical:"science",phase1:"clinic",phase23:"clinic",regulatory:"science",workshop:"infrastructure",automation:"production",energycenter:"infrastructure",power:"infrastructure",water:"infrastructure"};
 type Entry={def:RoomDef;block:string|null};
 type ThumbnailProps={def:RoomDef;furnished?:boolean;size?:RoomSize};
 export function RoomThumbnail(props:ThumbnailProps){
@@ -91,6 +91,7 @@ export function AtelierBuildCatalog({game,onSite,onExit,entries,suggested,initia
  const entry=entries.find(e=>e.def.type===selected);
  const example=entry?ROOM_EXAMPLES[entry.def.type].map(id=>gearDef(id)):[];
  const quote=entry?getQuote(entry.def.type):null;
+ const verification=entry?.def.type==="verification"&&quote?verificationQuote(game,quote):null;
  const block=quote?.block??null;
  const [adjust,setAdjust]=useState(false);
  const guided=!!initialRoom&&initialRoom===selected;
@@ -159,6 +160,9 @@ export function AtelierBuildCatalog({game,onSite,onExit,entries,suggested,initia
     </div>
     {entry.def.type==="plant"&&<small data-testid="plant-build-cost" className="block text-xs text-white font-bold px-1">
      Con reattore {euro(quote.cost+gearDef("reattore-gmp").cost)} · {euro(quote.upkeep+gearDef("reattore-gmp").upkeep)}/sett. anche senza ordini. Servono anche operatore e spogliatoio.
+    </small>}
+    {verification&&<small data-testid="verification-build-cost" className="block text-xs text-white font-bold px-1">
+     Con stazione {euro(verification.cost)} · {euro(verification.upkeep)}/sett. più un analista · {verification.kw} kW
     </small>}
     {entry.def.type==="automation"&&<small data-testid="automation-build-cost" className="block text-xs text-white font-bold px-1">
      Con console e ripetitore {euro(quote.cost+automationQuote(game).cost-entry.def.shell)} · {euro(quote.upkeep+automationQuote(game).upkeep-entry.def.upkeep)}/sett. più un operatore · {automationQuote(game).kw} kW

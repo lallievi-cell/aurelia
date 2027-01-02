@@ -1,5 +1,5 @@
 import { campusNavigation, doorRoute, type Cell } from "@/tycoon/engine/navigation";
-import { compareJobDeadline, gearOn, productionStationIndex, productionStatus, qcRoomCapacity, rapidEligible, type Game, type Room, type Staff } from "@/tycoon/model";
+import { compareJobDeadline, gearOn, productionStationIndex, productionStatus, qcServiceBudget, rapidEligible, type Game, type Room, type Staff } from "@/tycoon/model";
 
 /**
  * M2.2a — deterministic task INTENT snapshot, not an additional work budget.
@@ -55,10 +55,11 @@ export function staffTaskPlan(g:Game): StaffTask[] {
   // One available analyst per physical powered QC station. Capacity is still
   // measured by the existing finite shared QC engine, not by this visual intent.
   const available:{room:Room;staff:Staff;index:number}[]=[];
-  for(const room of rooms.filter(r=>r.type==="qc"&&nav.rooms.has(r.id)&&r.halt<=0)){
+  for(const room of rooms.filter(r=>(r.type==="qc"||r.type==="verification")&&nav.rooms.has(r.id)&&r.halt<=0)){
     const crew=inRoom(room,"qa");
-    const stations=stationIndices(g,room,["bilancia","hplc","analizzatore-rapido"]);
-    if(qcRoomCapacity(g,room)<=0){for(const s of crew)set(s,"blocked","no-station");continue;}
+    const stations=stationIndices(g,room,room.type==="verification"?["stazione-specialistica"]:["bilancia","hplc","analizzatore-rapido"]);
+    if(room.verificationPaused){for(const s of crew)set(s,"idle","no-job");continue;}
+    if(qcServiceBudget(g,room).capacity<=0){for(const s of crew)set(s,"blocked","no-station");continue;}
     for(const s of crew)set(s,"wait","no-job");
     crew.slice(0,stations.length).forEach((staff,i)=>available.push({room,staff,index:stations[i]!}));
   }
@@ -68,8 +69,8 @@ export function staffTaskPlan(g:Game): StaffTask[] {
     if(reservedJobs.has(job.id))continue;
     const eligible=rapidEligible(job);
     const candidates=available.map((entry,i)=>({entry,i,route:doorRoute(nav,job.roomId!,entry.room.id)}))
-      .filter(c=>c.route.length>0&&(eligible||c.entry.room.slots[c.entry.index]?.item?.defId!=="analizzatore-rapido"))
-      .sort((a,b)=>a.route.length-b.route.length||byId(a.entry.room,b.entry.room)||a.entry.index-b.entry.index||byId(a.entry.staff,b.entry.staff));
+      .filter(c=>c.route.length>0&&(eligible?c.entry.room.type!=="verification":c.entry.room.slots[c.entry.index]?.item?.defId!=="analizzatore-rapido"))
+      .sort((a,b)=>Number(b.entry.room.type==="verification")-Number(a.entry.room.type==="verification")||a.route.length-b.route.length||byId(a.entry.room,b.entry.room)||a.entry.index-b.entry.index||byId(a.entry.staff,b.entry.staff));
     const selected=candidates[0];
     if(!selected)continue;
     const {entry,route,i}=selected;

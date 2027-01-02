@@ -136,6 +136,14 @@ export const EQUIPMENT_FOOTPRINTS = {
       "rotors": 0
     }
   ],
+  "banco-esiti": [
+    {
+      "width": 1.41,
+      "depth": 0.99,
+      "height": 1.42,
+      "rotors": 0
+    }
+  ],
   "banco-prototipi": [
     {
       "width": 1.42,
@@ -915,6 +923,14 @@ export const EQUIPMENT_FOOTPRINTS = {
       "width": 1.41,
       "depth": 0.99,
       "height": 1.41,
+      "rotors": 0
+    }
+  ],
+  "stazione-specialistica": [
+    {
+      "width": 1.41,
+      "depth": 0.99,
+      "height": 1.79,
       "rotors": 0
     }
   ],

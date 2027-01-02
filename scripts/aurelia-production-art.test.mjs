@@ -505,3 +505,43 @@ test("M5b.2c · a full plant keeps the selector accessible at all six slots in e
   assert.equal(checked,72);
   t.diagnostic(checked+" selector layouts with all stations installed");
 });
+
+test("M5b.3a · the two desks, tray and free slot keep an accessible aisle in every order and rotation", t=>{
+  const {game}=networkCampus();
+  const {equipmentPose,manualLayoutBlock,equipmentCirculationQuote}=load("src/tycoon/engine/equipmentPlacement.ts");
+  const {campusNavigation}=load("src/tycoon/engine/navigation.ts");
+  function applied(g){
+    assert.equal(typeof g,"object",String(g));
+    return g;
+  }
+  let built=game;
+  for(const key of ["campioni","stabilita","specialistiche"])
+    built=applied(networkModel.buyTech(built,key));
+  built=applied(networkModel.placeRoom(built,"verification",1,9));
+  const id=built.rooms.at(-1).id;
+  const door=campusNavigation(built).doors.get(id);
+  assert.ok(door);
+  built=applied(networkModel.buyRoomDecor(built,id,"vassoio-documenti"));
+  let checked=0;
+  for(let stamp=0;stamp<3;stamp++)for(let desk=0;desk<3;desk++){
+    if(stamp===desk)continue;
+    const first=applied(networkModel.installGear(built,id,stamp,"stazione-specialistica"));
+    const full=applied(networkModel.installGear(first,id,desk,"banco-esiti"));
+    const lab=full.rooms.find(r=>r.id===id);
+    const a=equipmentPose(lab,stamp,door),b=equipmentPose(lab,desk,door);
+    for(let i=0;i<4;i++){
+      const rotated=applied(networkModel.moveEquipment(full,id,stamp,{...a,turn:i}));
+      for(let j=0;j<4;j++){
+        const moved=applied(networkModel.moveEquipment(rotated,id,desk,{...b,turn:j}));
+        assert.equal(manualLayoutBlock(moved,id),null);
+        assert.equal(equipmentCirculationQuote(moved,id)?.clear,true);
+        const room=moved.rooms.find(r=>r.id===id);
+        assert.equal(room.slots.filter(s=>!s.item).length,1);
+        assert.deepEqual(networkModel.roomDecorState(moved,room).decor,["vassoio-documenti"]);
+        checked++;
+      }
+    }
+  }
+  assert.equal(checked,96);
+  t.diagnostic(checked+" verification layouts with one free station");
+});

@@ -11,6 +11,7 @@ const stripes={
   regulatory:["#193C5C","#C94231","#FFEFAB"],
   hr:["#144B50","#EF5A44","#FFF4DE"],
   meeting:["#572545","#A8537D","#FFDF9F"],
+  verification:["#11485C","#1B8987","#FFB63D"],
   automation:["#402D67","#7A51AE","#8DF4D4"],
   energycenter:["#183D67","#179785","#FFC14A"],
   power:["#233550","#FFB826","#FFF1BB"],
@@ -138,6 +139,16 @@ export function finishingBorder(room:PrintedRoom,width:number,depth:number,door?
             stripe(u-.061,u+.061,y+.038,y+.064,edge);
           }
         }
+      }
+    }else if(room==="verification"){
+      // Repeated ticks between the file markers, kept clear of the doorway.
+      const n=Math.max(1,Math.floor(2*end/.86)),pitch=2*end/n;
+      for(let j=0;j<n;j++){
+        const mid=-end+(j+.5)*pitch;
+        stripe(mid-.046,mid+.036,.533,.586,ink);
+        stripe(mid-.047,mid+.036,.448,.533,ink,-.09);
+        stripe(mid+.036,mid+.125,.356,.533,accent,-.089);
+        stripe(mid+.219,mid+.346,.399,.535,edge);
       }
     }else if(room==="automation"){
       const n=Math.max(1,Math.floor(2*end/.81)),pitch=2*end/n;

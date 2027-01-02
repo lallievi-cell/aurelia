@@ -181,3 +181,40 @@ test("M5b.2c · Linee flessibili distingue l’impianto mancante e non riaddebit
   ]);
   assert.deepEqual(game, original);
 });
+
+test("M5b.3a · il preventivo della Sala verifiche esclude banco e vassoio e rispetta la padronanza", () => {
+  const { verificationQuote } = load("src/tycoon/engine/technologyOffer.ts");
+  const { technologyArea } = load("src/tycoon/engine/technologyAreas.ts");
+  const { technologyRoute } = load("src/tycoon/engine/technologyRoute.ts");
+  const { projectWork } = load("src/tycoon/engine/adoption.ts");
+  const { BALANCE } = load("src/tycoon/balance.ts");
+  const game = m.newGame("Aurelia", "sintesi", 2, "standard", 634);
+  const initial = structuredClone(game);
+  const id = "specialistiche";
+  const { tech, unlocks } = technologyDossier(game, id);
+  assert.equal(technologyArea[id], "Qualità");
+  assert.deepEqual(tech.need, ["campioni", "stabilita"]);
+  assert.equal(tech.era, "late");
+  assert.equal(tech.cash, 130_000);
+  assert.equal(tech.sci, 14);
+  assert.equal(projectWork(game, id), BALANCE.adoption.major);
+  const route = technologyRoute(game, id);
+  for (const step of [...tech.need, id]) {
+    assert.equal(route.steps.filter(t => t.id === step).length, 1);
+  }
+  assert.deepEqual(unlocks.map(u => u.id), [
+    "room-verification", "gear-stazione-specialistica", "gear-banco-esiti", "decor-vassoio-documenti",
+  ]);
+  const quote = verificationQuote(game);
+  assert.deepEqual(quote, {
+    cost: 160_000, upkeep: 2_750, kw: 2, speed: BALANCE.verification.speed, withDesk: BALANCE.verification.withDesk,
+  });
+  assert.equal(quote.cost, offer(game, id, "room-verification").cost + offer(game, id, "gear-stazione-specialistica").cost);
+  assert.equal(offer(game, id, "gear-banco-esiti").cost, 28_000);
+  const tray = offer(game, id, "decor-vassoio-documenti");
+  assert.equal(tray.location, "Sala verifiche");
+  assert.equal(tray.priceLabel, "A parete");
+  assert.equal(verificationQuote({ ...game, tech: [id], mastered: [id] }).kw, 1);
+  assert.deepEqual(verificationQuote(game, { cost: 99_000, upkeep: 1_700 }), { ...quote, cost: 164_000, upkeep: 2_850 });
+  assert.deepEqual(game, initial);
+});

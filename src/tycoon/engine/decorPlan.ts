@@ -7,7 +7,7 @@ export type DecorFootprint = { x: number; z: number; width: number; depth: numbe
 export type WallDecorPose = { side: RoomSide; x: number };
 export type DecorPose = FloorPose | WallDecorPose;
 export type FloorDecorKind = "abstractModel" | "checkerLamp" | "ficus" | "arc" | "waves" | "plant" | "cooler" | "bins" | "lamp" | "bookshelf" | "jukebox" | "prism";
-export type WallDecorKind = "orderBoard" | "signalMap" | "networkMap" | "serviceKeys" | "modelDrawer" | "profileBoard" | "layeredPrint" | "iridescentPanel" | "discClock" | "mosaicStrip" | "dossierRack" | "reserveGauge" | "privacyScreen" | "scoreboard" | "neonDice" | "arcadePoster" | "pennants" | "pixelArt" | "rapidShelf" | "checkCalendar" | "windows" | "renewals" | "vacancy" | "cups" | "shiftClock" | "register" | "badges" | "handouts" | "gridPanel" | "toolWall" | "cog" | "enamel" | "patent" | "factoryClock" | "cageLight" |  "magazines" | "moon" | "bookends" | "cards" | "insight" | "orbit" | "mobile" | "geometry" | "hourglass" |  "clock" | "board" | "poster" | "botanical" | "sop" | "map";
+export type WallDecorKind = "documentTray" | "orderBoard" | "signalMap" | "networkMap" | "serviceKeys" | "modelDrawer" | "profileBoard" | "layeredPrint" | "iridescentPanel" | "discClock" | "mosaicStrip" | "dossierRack" | "reserveGauge" | "privacyScreen" | "scoreboard" | "neonDice" | "arcadePoster" | "pennants" | "pixelArt" | "rapidShelf" | "checkCalendar" | "windows" | "renewals" | "vacancy" | "cups" | "shiftClock" | "register" | "badges" | "handouts" | "gridPanel" | "toolWall" | "cog" | "enamel" | "patent" | "factoryClock" | "cageLight" |  "magazines" | "moon" | "bookends" | "cards" | "insight" | "orbit" | "mobile" | "geometry" | "hourglass" |  "clock" | "board" | "poster" | "botanical" | "sop" | "map";
 
 export function isFloorDecorPose(p: unknown): p is FloorPose {
   if (!p || typeof p !== "object" || "side" in p) return false;
@@ -69,6 +69,7 @@ export type RoomDecorOptions = {
   booked?:boolean;
   /** 1 for a planned switch, 2 while the line changes order. */
   lineSelector?:0|1|2;
+  verificationWaiting?:number;
   automationSignal?:number;
   networkKw?:number;
   serviceStops?:number;
@@ -118,6 +119,7 @@ const DECOR_TO_WALL: Partial<Record<RoomDecorId, WallDecorKind>> = {
   "orologio-dischi": "discClock",
   "fascia-mosaico": "mosaicStrip",
   "portafascicoli-clienti": "dossierRack",
+  "vassoio-documenti": "documentTray",
   "portaordini": "orderBoard",
   "mappa-segnali": "signalMap",
   "planimetria-elettrica": "networkMap",
@@ -170,6 +172,7 @@ const ROOM_FLOOR_PROPS: Partial<Record<string, readonly FloorDecorKind[]>> = {
   // Labs, GMP production, sterile suites, gowning & utilities: strictly NO soil plants
   // and NO open drinks/water coolers (GMP Annex 1 contamination control).
   pilot: ["bins"],
+  verification: ["bins"],
   qc: ["bins"],
   discovery: ["bins"],
   proto: ["bins"],
@@ -207,6 +210,7 @@ const ROOM_WALL_PROPS: Partial<Record<string, readonly WallDecorKind[]>> = {
   warehouse: ["board", "poster"],
   shipping: ["board", "poster"],
   pilot: ["clock", "poster"],
+  verification: ["clock", "poster"],
   qc: ["clock", "poster"],
   discovery: ["clock", "poster"],
   proto: ["clock", "poster"],

@@ -8,6 +8,7 @@ export const BALANCE = {
     minSwing: 16, maxSwing: 28, seasonal: 24, healthStep: 6, maxRise: 40,
     sharedChance: 0.22, premiumSensitivity: 0.48, sensitivityRange: 0.33,
   },
+  verification: { capacity:1.4, speed:1.4, withDesk:1.7 },
   automation: { base:0.20, withBench:0.28 },
   adoption: { quick:2, intermediate:2, slots:3, major:4, platform:6, withLab:2 },
   training: { feeShare: 0.45 },

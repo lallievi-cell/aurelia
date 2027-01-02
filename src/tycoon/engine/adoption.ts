@@ -11,6 +11,7 @@ const projects = new Map<TechId, number>([
   ["affidabilita", rules.major],
   ["specializzazione", rules.major],
   ["rete-campus", rules.major],
+  ["specialistiche", rules.major],
   ["automazione", rules.major],
   ["flessibili", rules.major],
   ["interventi-coordinati", rules.major],
